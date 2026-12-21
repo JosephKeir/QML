@@ -302,19 +302,42 @@ namespace Model
 
 variable (M : Model.{u} σ)
 
+/-- A product's first component. -/
+def fstObj : M.frame.Obj → Option M.frame.Obj
+  | ⟨w, .prod S _, x⟩ => some ⟨w, S, (x : M.frame.Dom w S × _).1⟩
+  | _ => none
+
+/-- A product's second component. -/
+def sndObj : M.frame.Obj → Option M.frame.Obj
+  | ⟨w, .prod _ T, x⟩ => some ⟨w, T, (x : _ × M.frame.Dom w T).2⟩
+  | _ => none
+
 open Classical in
-/-- ⭐**A step from an object**, given how world references resolve: a component; a `ν`-object's
+/-- A `ν`-object's value at the successor `v`, held where the object is. -/
+noncomputable def appObj : M.frame.Obj → M.frame.W → Option M.frame.Obj
+  | ⟨w, .nu G, n⟩, v => if h : M.frame.R w v then some ⟨w, G.inst 0 v, M.ev n v h⟩ else none
+  | _, _ => none
+
+/-- An `@v` object read at `v`. -/
+def atObj : M.frame.Obj → Option M.frame.Obj
+  | ⟨_, .at v S, x⟩ => some ⟨v, S, x⟩
+  | _ => none
+
+open Classical in
+/-- A possible object's content at `v`, where it is present. -/
+noncomputable def diaObj : M.frame.Obj → M.frame.W → Option M.frame.Obj
+  | ⟨_, .dia G, p⟩, v => if h : M.ext p v then some ⟨v, G.inst 0 v, M.cont p v h⟩ else none
+  | _, _ => none
+
+/-- ⭐**A step from an object**, given the worlds of positions: a component; a `ν`-object's
     value at a successor (held where it was); an `@v` object read at `v`; a possible object's
     content where present. -/
-noncomputable def stepObj (ws : WRef → M.frame.W) : M.frame.Obj → Step → Option M.frame.Obj
-  | ⟨w, .prod S _, x⟩, .fst => some ⟨w, S, (x : M.frame.Dom w S × _).1⟩
-  | ⟨w, .prod _ T, x⟩, .snd => some ⟨w, T, (x : _ × M.frame.Dom w T).2⟩
-  | ⟨w, .nu G, n⟩, .app u =>
-      if h : M.frame.R w (ws u) then some ⟨w, G.inst 0 (ws u), M.ev n (ws u) h⟩ else none
-  | ⟨_, .at v S, x⟩, .at _ => some ⟨v, S, x⟩
-  | ⟨_, .dia G, p⟩, .dia u =>
-      if h : M.ext p (ws u) then some ⟨ws u, G.inst 0 (ws u), M.cont p (ws u) h⟩ else none
-  | _, _ => none
+noncomputable def stepObj (ws : Pos → M.frame.W) (o : M.frame.Obj) : Step → Option M.frame.Obj
+  | .fst => M.fstObj o
+  | .snd => M.sndObj o
+  | .app u => M.appObj o (ws u)
+  | .at _ => M.atObj o
+  | .dia u => M.diaObj o (ws u)
 
 open Classical in
 /-- ⭐**A `ν`-object from its values**: one held at `w` with body `G` whose value at each
@@ -360,9 +383,9 @@ def wsem (ρ : ℕ → M.frame.W) : WRef → M.frame.W
   | .bnd i => ρ i
 
 /-- ⭐**The object at an address**, computed along its steps. -/
-noncomputable def get (ρ : ℕ → M.frame.W) : Addr → Option M.frame.Obj
+noncomputable def get : Addr → Option M.frame.Obj
   | .root r => η.root r
-  | .step v s => (get ρ v).bind fun o => M.stepObj (η.wsem ρ) o s
+  | .step v s => (get v).bind fun o => M.stepObj η.world o s
 
 /-- ⭐**A type's meaning**: positions sent to their worlds, bound references outside every
     binder to `ρ`'s; `ν`'s and `◇`'s bodies keep their bound world. -/
@@ -400,7 +423,7 @@ structure Fits (L : Tree) : Prop where
   up : ∀ (p : Pos) (b : ℕ), L.Has p → L.Has (b :: p) → M.frame.R (η.world p) (η.world (b :: p))
   decl : ∀ r T, L.entry r = some T → ∃ x : M.frame.Dom (η.world r.pos) (η.sem T),
     η.root r = some ⟨_, _, x⟩
-  opened : ∀ y, L.Opened y → (η.get η.ρ₀ y).isSome
+  opened : ∀ y, L.Opened y → (η.get y).isSome
 
 end Env
 
@@ -467,7 +490,7 @@ mutual
       `@` object; `diatm` is the possible object present where `x`'s
       content is, with the body's values as contents. -/
   def Term.interp : (η : Env M) → {V : View} → {T : Ty} → Term σ V T → Option M.frame.Obj
-    | η, _, _, .var v _ => η.get η.ρ₀ v
+    | η, _, _, .var v _ => η.get v
     | η, _, _, .func f => (Func.interp η f).map fun G => ⟨G.1, .base, G.2 Fin.elim0⟩
     | η, V, _, .unit => some ⟨η.world V.focus, .unit, PUnit.unit⟩
     | η, _, _, .pair s t =>
@@ -479,7 +502,7 @@ mutual
         (Term.interp η u).map fun o => ⟨η.world V.focus, .at o.1 o.2.1, o.2.2⟩
     | η, V, _, .diatm (A := A) x _ _ u =>
         M.diaVal (η.world V.focus) (η.semB η.ρ₀ (A.abst 0 V.c))
-          (fun v => ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome)
+          (fun v => ((η.push V.c v).get (V.contC x)).isSome)
           fun v => Term.interp (η.push V.c v) u
 end
 
@@ -516,7 +539,7 @@ def sat : (η : Env M) → {Γ : Ctx} → WFF σ Γ → Prop
         sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩) φ
   | η, Γ, .nu m _ φ => ∀ v, M.frame.R (η.world m) v → sat (η.push (Γ.newAt m) v) φ
   | η, _, .goto _ _ φ => sat η φ
-  | η, _, .opn y _ φ => (η.get η.ρ₀ y).isSome ∧ sat η φ
+  | η, _, .opn y _ φ => (η.get y).isSome ∧ sat η φ
 
 end
 

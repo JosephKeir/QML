@@ -47,13 +47,13 @@ theorem arrow_child (V : View) : V.child.tree.Arrow V.focus V.c :=
   .up V.child.here V.child_has_c
 
 /-- The content of a possible object visible at the focus, read at the new branch. -/
-abbrev contC (V : View) (x : Addr) : Addr := .step x (.dia (.free V.c))
+abbrev contC (V : View) (x : Addr) : Addr := .step x (.dia V.c)
 
 /-- ⭐**A possible object's content at the new branch is a possible content there.** -/
 theorem wit_contC {V : View} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X)) :
     V.child.tree.Wit (V.contC x) (X.inst 0 V.c) := by
   refine ⟨X, V.tree_child.ref hx.2, ?_, rfl⟩
-  change Tree.ArrowW _ x.pos (.free V.c)
+  change Tree.Arrow _ x.pos V.c
   rw [hx.1]
   exact V.arrow_child
 
@@ -107,18 +107,6 @@ theorem WRef.inst_shift (k : ℕ) (p : Pos) : ∀ w : WRef, (w.shift k).inst k p
         rw [if_neg h]
         change (if i = k then free p else if k < i then bnd (i - 1) else bnd i) = _
         rw [if_neg h₁, if_neg h₂]
-
-theorem Step.inst_shift (k : ℕ) (p : Pos) : ∀ s : Step, (s.shift k).inst k p = s
-  | .fst => rfl
-  | .snd => rfl
-  | .app w => congrArg Step.app (w.inst_shift k p)
-  | .at w => congrArg Step.at (w.inst_shift k p)
-  | .dia w => congrArg Step.dia (w.inst_shift k p)
-
-theorem Addr.inst_shift (k : ℕ) (p : Pos) : ∀ v : Addr, (v.shift k).inst k p = v
-  | .root _ => rfl
-  | .step v s => by
-      simp only [Addr.shift, Addr.inst, Addr.inst_shift k p v, Step.inst_shift k p s]
 
 /-- ⭐**Opening a shifted type gives it back.** -/
 theorem Ty.inst_shift : ∀ (k : ℕ) (p : Pos) (A : Ty), (A.shift k).inst k p = A

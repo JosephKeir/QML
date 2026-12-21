@@ -166,7 +166,7 @@ theorem WFF.ontoBox_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
   refine WFF.all_ex_eqH_congr eT rfl ?_ ?_
   · refine (Term.move_eta' _ _ _ _).trans
       (Term.eta_bind₂_heq eT ?_)
-    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
+    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
   · refine (Term.move_eta' _ _ _ _).trans
       (Term.eta_bind₂_heq eT ?_)
     simp only [Addr.move, ef, N.view.tree.bnd, esd]
@@ -207,9 +207,9 @@ theorem WFF.injBox_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (
   simp only [WFF.move, WFF.eqH_move]
   refine WFF.all_all_imp_eqH_congr eT ?_ ?_ (eq_of_heq ?_) (eq_of_heq ?_)
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' eT ?_)
-    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
+    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' eT ?_)
-    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, esd]
+    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, esd]
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' rfl ?_)
     simp only [Addr.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' rfl ?_)
@@ -273,12 +273,12 @@ theorem WFF.ontoDia_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
   unfold WFF.ontoDia
   simp only [WFF.move, WFF.eqH_move]
   have ey : (Γ.contO hT t).move ρ ν = Γ'.contO hT' (ρ t) := by
-    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
+    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
       Ctx.contO]
   refine WFF.dshape_congr eT rfl rfl ey eX ?_ ?_
   · exact (Term.move_eta' _ _ _ _).trans (Term.eta_dshape_heq eT rfl rfl ey eX ey)
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_dshape_heq eT rfl rfl ey eX ?_)
-    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, esd]
+    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, esd]
 
 /-- The dia injectivity law's premise context, in general: two binders, a move to `t`, two
     contents opened. -/
@@ -344,11 +344,11 @@ theorem WFF.injDia_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (
   unfold WFF.injDia
   simp only [WFF.move, WFF.eqH_move]
   have ey : (Γ.contO hA t).move ρ ν = Γ'.contO hA' (ρ t) := by
-    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
+    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
       Ctx.contO]
-  have ez : (Addr.step Γ.slotN (.dia (.free t))).move ρ ν =
-      .step Γ'.slotN (.dia (.free (ρ t))) := by
-    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, esd]
+  have ez : (Addr.step Γ.slotN (.dia t)).move ρ ν =
+      .step Γ'.slotN (.dia (ρ t)) := by
+    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, esd]
   refine WFF.ishape_congr eX rfl ey ez ?_ ?_ (eq_of_heq ?_) (eq_of_heq ?_)
   · exact (Term.move_eta' _ _ _ _).trans (Term.eta_ishape_heq eX rfl ey ez ey)
   · exact (Term.move_eta' _ _ _ _).trans (Term.eta_ishape_heq eX rfl ey ez ez)
@@ -428,11 +428,11 @@ theorem WFF.ontoLiftB_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
   simp only [WFF.move, WFF.eqH_move]
   refine WFF.lshape_congr rfl rfl rfl (upd_self _ _ _) eX ?_ ?_
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_lshape_heq rfl rfl rfl (upd_self _ _ _) eX ?_)
-    simp only [Addr.move, Step.move, WRef.move, upd_self, upd_ne hnf, ef, N.view.tree.bnd,
+    simp only [Addr.move, Step.move, upd_self, upd_ne hnf, ef, N.view.tree.bnd,
       Ctx.sd_bind, esd, Ctx.slotO]
     rfl
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_lshape_heq rfl rfl rfl (upd_self _ _ _) eX ?_)
-    simp only [Addr.move, Step.move, WRef.move, upd_self, upd_ne hnf, upd_ne hnt, ef,
+    simp only [Addr.move, Step.move, upd_self, upd_ne hnf, upd_ne hnt, ef,
       N.view.tree.bnd, esd]
     rfl
 
@@ -525,12 +525,12 @@ theorem WFF.ontoLiftD_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
   have e₁ : (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)).move
       (upd ρ ((Γ.bind₂ hT hA).newAt t) ((Γ'.bind₂ hT' hA').newAt (ρ t))) ν =
       Γ'.liftDO hT' ((Γ'.bind₂ hT' hA').newAt (ρ t)) := by
-    simp only [Addr.move, Step.move, WRef.move, upd_self, upd_ne hnf, ef, N.view.tree.bnd,
+    simp only [Addr.move, Step.move, upd_self, upd_ne hnf, ef, N.view.tree.bnd,
       Ctx.sd_bind, esd, Ctx.slotO, Ctx.liftDO]
   have e₂ : (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)).move
       (upd ρ ((Γ.bind₂ hT hA).newAt t) ((Γ'.bind₂ hT' hA').newAt (ρ t))) ν =
       Γ'.liftDN (ρ t) ((Γ'.bind₂ hT' hA').newAt (ρ t)) := by
-    simp only [Addr.move, Step.move, WRef.move, upd_self, upd_ne hnf, upd_ne hnt, ef,
+    simp only [Addr.move, Step.move, upd_self, upd_ne hnf, upd_ne hnt, ef,
       N.view.tree.bnd, esd, Ctx.liftDN]
   unfold WFF.ontoLiftD
   simp only [WFF.move, WFF.eqH_move]
@@ -571,13 +571,13 @@ theorem WFF.ontoLiftBE_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Nam
   simp only [WFF.move, WFF.eqH_move]
   refine WFF.lshape_congr rfl rfl ef eu eX ?_ ?_
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_lshape_heq rfl rfl ef eu eX ?_)
-    simp only [Addr.move, Step.move, WRef.move]
+    simp only [Addr.move, Step.move]
     erw [upd_ne hnf, upd_ne hns, upd_self]
     simp only [ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
     erw [ef]
     rfl
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_lshape_heq rfl rfl ef eu eX ?_)
-    simp only [Addr.move, Step.move, WRef.move]
+    simp only [Addr.move, Step.move]
     erw [upd_ne hnf, upd_self]
     simp only [ef, N.view.tree.bnd, esd]
     erw [ef]
@@ -613,12 +613,12 @@ theorem WFF.ontoLiftDE_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Nam
   have e₁ : (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)).move
       (upd ρ ((Γ.bind₂ hT hU).newAt Γ.focus) ((Γ'.bind₂ hT' hU').newAt (ρ Γ.focus))) ν =
       Γ'.liftDOE hT' (ρ s) ((Γ'.bind₂ hT' hU').newAt Γ'.focus) := by
-    simp only [Addr.move, Step.move, WRef.move, upd_ne hnf, upd_ne hns, ef, N.view.tree.bnd,
+    simp only [Addr.move, Step.move, upd_ne hnf, upd_ne hns, ef, N.view.tree.bnd,
       Ctx.sd_bind, esd, Ctx.slotO, Ctx.liftDOE, upd_self]
   have e₂ : (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)).move
       (upd ρ ((Γ.bind₂ hT hU).newAt Γ.focus) ((Γ'.bind₂ hT' hU').newAt (ρ Γ.focus))) ν =
       Γ'.liftDNE ((Γ'.bind₂ hT' hU').newAt Γ'.focus) := by
-    simp only [Addr.move, Step.move, WRef.move, upd_ne hnf, ef, N.view.tree.bnd, esd,
+    simp only [Addr.move, Step.move, upd_ne hnf, ef, N.view.tree.bnd, esd,
       Ctx.liftDNE, upd_self]
   unfold WFF.ontoLiftDE
   simp only [WFF.move, WFF.eqH_move]
@@ -968,13 +968,13 @@ theorem Ctx.Moves.freshEta_moved {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root �
       rw [M.view.focus]
     have k : (Term.freshEta (σ := σ) Γ' (T.move ρ ν) hT').ent =
         SubE.tm (Γ'.addEntry _ hT').toView (T.move ρ (Γ.freshNames Γ' ν))
-          (Term.move N (Term.freshEta (σ := σ) Γ T hT)) (fun q => .free q) (fun r => r.name) :=
+          (Term.move N (Term.freshEta (σ := σ) Γ T hT)) (fun q => q) (fun r => r.name) :=
       have hw := N.ty (Γ.ty_fresh T hT)
       have hT₁ := N.wfTy (hT.mono (Γ.le_addEntry T hT))
       SubE.tm_heq (Ty.move_name ρ ν _ T) ((Term.eta_heq (Ty.move_name ρ ν (Γ.freshNames Γ' ν) T)
         ew.symm _ _ hw hT₁).trans (Term.move_eta T N _ _ _ hw hT₁).symm)
     rw [k]
-    exact .tm _ N (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+    exact .tm _ N (fun _ _ => rfl) (fun _ _ => rfl)
   · have hne : r ≠ ⟨Γ.focus, .bnd Γ.sd⟩ := fun e' => Tree.not_hasRoot_slot
       (Tree.slotsBelow_nextSlot _) Γ.focus (e' ▸ ht)
     have hne' : (⟨ρ r.pos, ν r⟩ : Root) ≠ ⟨Γ'.focus, .bnd Γ'.sd⟩ := fun e' =>

@@ -160,7 +160,7 @@ abbrev Ctx.slotAddr (Γ : Ctx) : Addr := .root ⟨Γ.focus, .bnd Γ.sd⟩
 
 /-- The bound necessary object's value at `□`'s branch: `(y.app c).at c`. -/
 abbrev Ctx.boxVal (Γ : Ctx) : Addr :=
-  .step (.step Γ.slotAddr (.app (.free Γ.bx))) (.at (.free Γ.bx))
+  .step (.step Γ.slotAddr (.app Γ.bx)) (.at Γ.bx)
 
 /-- `□`'s branch in the binder's body is `□`'s branch outside it. -/
 theorem Ctx.bx_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : (Γ.bind T hT).bx = Γ.bx := rfl
@@ -253,7 +253,7 @@ def WFF.bfDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
 
 /-- The bound necessary object's value, at a fresh root in its place: `(y₀.app c).at c`. -/
 abbrev Ctx.freshBoxVal (Γ : Ctx) : Addr :=
-  .step (.step (.root ⟨Γ.focus, .free Γ.nextEntry⟩) (.app (.free Γ.bx))) (.at (.free Γ.bx))
+  .step (.step (.root ⟨Γ.focus, .free Γ.nextEntry⟩) (.app Γ.bx)) (.at Γ.bx)
 
 /-- The fresh value has the value type at `□`'s branch. -/
 theorem Ctx.ty_freshBoxVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT) :
@@ -354,11 +354,11 @@ def Proof.Raw.all_wk {Γ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.
 /-- `m`'s content at `c`, for the body of `∀m:@c X. goto c ψ(m's content)`. -/
 theorem Ctx.atUp_on {N : Ctx} {c : Pos} (ha : N.tree.Arrow N.focus c) {X : Ty}
     (hX : (N.goto c ha).toView.WfTy X) (hAX : N.toView.WfTy (.at (.free c) X)) :
-    (Subst.inst (N.goto c ha) (SubE.ren (.step N.slotAddr (.at (.free c)))) : Subst σ).OnC
+    (Subst.inst (N.goto c ha) (SubE.ren (.step N.slotAddr (.at c))) : Subst σ).OnC
       ((N.goto c ha).bind X hX) ((N.bind _ hAX).goto c ((N.le_bind _ hAX).sk.arrow ha)) :=
   Subst.OnC.inst (Γ := N.goto c ha) (hT := hX)
     (Δ := (N.bind _ hAX).goto c ((N.le_bind _ hAX).sk.arrow ha)) (N.le_bind _ hAX) rfl rfl
-    (Ctx.ty_fits (T := X) (w := .step N.slotAddr (.at (.free c)))
+    (Ctx.ty_fits (T := X) (w := .step N.slotAddr (.at c))
       (Γ := (N.bind _ hAX).goto c ((N.le_bind _ hAX).sk.arrow ha))
       ⟨rfl, (N.ty_slot _ hAX).2⟩)
 
@@ -443,8 +443,8 @@ theorem WFF.eqH_at_eta {Γ : Ctx} {c : Pos} {X : Ty} {v x : Addr}
     (hv : Γ.toView.Ty v (.at (.free c) X)) (hx : Γ.toView.Ty x (.at (.free c) X))
     (hT : Γ.toView.WfTy (.at (.free c) X)) :
     WFF.eqH (σ := σ) (.at (.free c) X) (Term.eta _ v hv hT) (Term.eta _ x hx hT) =
-      .goto c hT.at_inv.1 (WFF.eqH X (Term.eta X (.step v (.at (.free c))) ⟨rfl, hv.2⟩
-        hT.at_inv.2) (Term.eta X (.step x (.at (.free c))) ⟨rfl, hx.2⟩ hT.at_inv.2)) := by
+      .goto c hT.at_inv.1 (WFF.eqH X (Term.eta X (.step v (.at c)) ⟨rfl, hv.2⟩
+        hT.at_inv.2) (Term.eta X (.step x (.at c)) ⟨rfl, hx.2⟩ hT.at_inv.2)) := by
   rw [Term.eta, Term.eta, WFF.eqH]
 
 /-- The fact naming a term gives at a fresh root `m₀`: `m₀ ≡ t`. -/
@@ -471,7 +471,7 @@ abbrev WFF.ontoFact (Δ : Ctx) {t : Pos} (ha : Δ.tree.Arrow Δ.focus t) {B : Ty
     (hT : Δ.toView.WfTy (B.inst 0 t)) (hB : Δ.toView.WfTy (.nu B)) {m : Addr}
     (hm : Δ.toView.Ty m (B.inst 0 t)) : WFF σ (Δ.addEntry (.nu B) hB) :=
   WFF.eqH (B.inst 0 t)
-    (Term.eta _ (.step Δ.freshAddr (.app (.free t)))
+    (Term.eta _ (.step Δ.freshAddr (.app t))
       ⟨rfl, B, Δ.entry_addEntry _ hB, (Δ.le_addEntry _ hB).sk.arrow ha, rfl⟩
       (hT.mono (Δ.le_addEntry _ hB)))
     (Term.eta _ m ⟨hm.1, (Δ.le_addEntry _ hB).ref hm.2⟩ (hT.mono (Δ.le_addEntry _ hB)))

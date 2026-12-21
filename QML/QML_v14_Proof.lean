@@ -161,21 +161,21 @@ def WFF.ontoLiftB (Γ : Ctx) {k : Kind} {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k
     (Tree.WfTy.at_inv ((Tree.WfTy.at_inv (hT.mono (Γ.le_bind₂ hT hB))).2.nu_inv _
       ((Γ.bind₂ hT hB).toView.good.freshB (Nat.le_refl _)) false)).2
   .all _ hT (.ex _ _ (.nu t hl₂.has (.goto _ hu (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hB).newAt t))
-    (Term.eta _ (.step (.step (Γ.slotO hT) (.app (.free ((Γ.bind₂ hT hB).newAt t))))
-        (.at (.free ((Γ.bind₂ hT hB).newAt t))))
+    (Term.eta _ (.step (.step (Γ.slotO hT) (.app ((Γ.bind₂ hT hB).newAt t)))
+        (.at ((Γ.bind₂ hT hB).newAt t)))
       ⟨rfl, _, (((Γ.bind₂ hT hB).inc_nu t hl₂.has).tree.ref
         ((Γ.bind _ hT).ty_slot A.boxT _).2), hu, rfl⟩ hX)
-    (Term.eta _ (.step (.step (.step Γ.slotN (.at (.free t)))
-        (.app (.free ((Γ.bind₂ hT hB).newAt t)))) (.at (.free ((Γ.bind₂ hT hB).newAt t))))
+    (Term.eta _ (.step (.step (.step Γ.slotN (.at t))
+        (.app ((Γ.bind₂ hT hB).newAt t))) (.at ((Γ.bind₂ hT hB).newAt t)))
       ⟨rfl, _, (((Γ.bind₂ hT hB).inc_nu t hl₂.has).tree.ref (Γ.ty_slotN hT hB).2),
         (Γ.bind₂ hT hB).arrow_nu t hl₂.has, rfl⟩ hX)))))
 
 /-- The forward `◇A` lift law's contents at `ν_t`'s new branch `u`: `o`'s, and `n`'s at `t`. -/
 abbrev Ctx.liftDO (Γ : Ctx) {T : Ty} (hT : Γ.toView.WfTy T) (u : Pos) : Addr :=
-  .step (Γ.slotO hT) (.dia (.free u))
+  .step (Γ.slotO hT) (.dia u)
 
 abbrev Ctx.liftDN (Γ : Ctx) (t u : Pos) : Addr :=
-  .step (.step Γ.slotN (.at (.free t))) (.dia (.free u))
+  .step (.step Γ.slotN (.at t)) (.dia u)
 
 /-- ⭐**The forward lift onto law for `◇A`** (step 5c, strong 4's lift), at a lift pair
     `(Γ.focus, t)` with `t` one move on: every `◇A` object at `t` is the lift of one at the
@@ -242,20 +242,20 @@ def WFF.ontoLiftBE (Γ : Ctx) {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK 
       ((Γ.bind₂ hT hU).toView.good.freshB (Nat.le_refl _)) false)).2
   .all _ hT (.ex _ _ (.nu _ (Γ.bind₂ hT hU).here (.goto _ hu
     (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus))
-    (Term.eta _ (.step (.step (.step (Γ.slotO hT) (.at (.free s)))
-        (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
-        (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+    (Term.eta _ (.step (.step (.step (Γ.slotO hT) (.at s))
+        (.app ((Γ.bind₂ hT hU).newAt Γ.focus)))
+        (.at ((Γ.bind₂ hT hU).newAt Γ.focus)))
       ⟨rfl, _, hin.ref ((Γ.bind _ hT).ty_slot _ _).2, (Γ.bind₂ hT hU).liftArrowE hl₂, rfl⟩ hX)
-    (Term.eta _ (.step (.step Γ.slotN (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
-        (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+    (Term.eta _ (.step (.step Γ.slotN (.app ((Γ.bind₂ hT hU).newAt Γ.focus)))
+        (.at ((Γ.bind₂ hT hU).newAt Γ.focus)))
       ⟨rfl, _, hin.ref (Γ.ty_slotN hT hU).2, hu, rfl⟩ hX)))))
 
 /-- The backward `◇A` lift law's contents at the focus's new branch `u`: `o`'s at `s`, and
     `n`'s. -/
 abbrev Ctx.liftDOE (Γ : Ctx) {T : Ty} (hT : Γ.toView.WfTy T) (s u : Pos) : Addr :=
-  .step (.step (Γ.slotO hT) (.at (.free s))) (.dia (.free u))
+  .step (.step (Γ.slotO hT) (.at s)) (.dia u)
 
-abbrev Ctx.liftDNE (Γ : Ctx) (u : Pos) : Addr := .step Γ.slotN (.dia (.free u))
+abbrev Ctx.liftDNE (Γ : Ctx) (u : Pos) : Addr := .step Γ.slotN (.dia u)
 
 /-- ⭐**The backward lift onto law for `◇A`** (step 5c, strong 5's lift), at a lift pair
     `(s, Γ.focus)` with `s` one move on: every `◇A` object here is the lift of one at `s`,

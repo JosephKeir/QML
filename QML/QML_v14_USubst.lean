@@ -178,16 +178,37 @@ theorem Env.semTy_reread (η : Env M) (T : Ty) (ρ : ℕ → M.frame.W) :
     (η.reread rel func).semTy ρ T = η.semTy ρ T :=
   congrArg (SemTy.ofTy · T) (η.wsem_reread ρ)
 
-theorem Model.stepObj_reread (ws : WRef → M.frame.W) (o : M.frame.Obj) (s : Step) :
+theorem Model.fstObj_reread (o : M.frame.Obj) : (M.reread rel func).fstObj o = M.fstObj o := by
+  obtain ⟨w, S, x⟩ := o
+  cases S <;> rfl
+
+theorem Model.sndObj_reread (o : M.frame.Obj) : (M.reread rel func).sndObj o = M.sndObj o := by
+  obtain ⟨w, S, x⟩ := o
+  cases S <;> rfl
+
+theorem Model.atObj_reread (o : M.frame.Obj) : (M.reread rel func).atObj o = M.atObj o := by
+  obtain ⟨w, S, x⟩ := o
+  cases S <;> rfl
+
+theorem Model.appObj_reread (o : M.frame.Obj) (v : M.frame.W) :
+    (M.reread rel func).appObj o v = M.appObj o v := by
+  obtain ⟨w, S, x⟩ := o
+  cases S <;> rfl
+
+theorem Model.diaObj_reread (o : M.frame.Obj) (v : M.frame.W) :
+    (M.reread rel func).diaObj o v = M.diaObj o v := by
+  obtain ⟨w, S, x⟩ := o
+  cases S <;> rfl
+
+theorem Model.stepObj_reread (ws : Pos → M.frame.W) (o : M.frame.Obj) (s : Step) :
     (M.reread rel func).stepObj ws o s = M.stepObj ws o s := by
   obtain ⟨w, S, x⟩ := o
   cases S <;> cases s <;> rfl
 
-theorem Env.get_reread (η : Env M) (ρ : ℕ → M.frame.W) : ∀ v : Addr,
-    (η.reread rel func).get ρ v = η.get ρ v
+theorem Env.get_reread (η : Env M) : ∀ v : Addr, (η.reread rel func).get v = η.get v
   | .root _ => rfl
   | .step v s => by
-      simp only [Env.get, Env.get_reread η ρ v, Env.wsem_reread, Model.stepObj_reread]
+      simp only [Env.get, Env.get_reread η v, Model.stepObj_reread]
       rfl
 
 theorem Env.push_reread (η : Env M) (c : Pos) (v : M.frame.W) :
@@ -202,7 +223,7 @@ theorem Env.Fits.reread {η : Env M} {L : Tree} (h : η.Fits L) :
   · obtain ⟨x, hx⟩ := h.decl r T hr
     obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (η.semTy_reread T _).symm x
     exact ⟨x', hx.trans (congrArg some hx')⟩
-  · change ((η.reread rel func).get _ y).isSome
+  · change ((η.reread rel func).get y).isSome
     rw [Env.get_reread]
     exact h.opened y hy
 
@@ -213,7 +234,7 @@ theorem Env.Fits.of_reread {η : Env M} {L : Tree} (h : (η.reread rel func).Fit
     obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (η.semTy_reread T _) x
     exact ⟨x', hx.trans (congrArg some hx')⟩
   · have := h.opened y hy
-    change ((η.reread rel func).get _ y).isSome at this
+    change ((η.reread rel func).get y).isSome at this
     rwa [Env.get_reread] at this
 
 theorem Model.Laws.reread (hO : M.Laws) : (M.reread rel func).Laws :=
@@ -273,7 +294,7 @@ mutual
 
   theorem interp_toU : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M),
       Term.interp (η.toU ψ) t = Term.interp η t
-    | _, _, .var v _, η => Env.get_reread η _ v
+    | _, _, .var v _, η => Env.get_reread η v
     | _, _, .func f, η => by
         simp only [Term.interp, func_toU f η]
         rfl
@@ -296,7 +317,6 @@ mutual
         congr 1
         · funext v
           rw [Env.push_reread, Env.get_reread]
-          rfl
         · funext v
           exact interp_toU u (η.push _ v)
 end
@@ -309,8 +329,8 @@ theorem eval_uswap : ∀ (P : Comb σ) (ws : WRef → M.frame.W) (o : M.frame.Ob
   induction P with
   | id => intros; rfl
   | comp g h ihg ihh => intro ws o; simp only [Comb.eval, ihg, ihh]
-  | fst => intros; exact Model.stepObj_reread _ _ _
-  | snd => intros; exact Model.stepObj_reread _ _ _
+  | fst => intros; exact Model.fstObj_reread _
+  | snd => intros; exact Model.sndObj_reread _
   | pair g h ihg ihh => intro ws o; simp only [Comb.eval, ihg, ihh]; rfl
   | unit => intros; rfl
   | func f gs ih =>
@@ -324,8 +344,8 @@ theorem eval_uswap : ∀ (P : Comb σ) (ws : WRef → M.frame.W) (o : M.frame.Ob
       congr 1
       funext i
       exact ih i ws o
-  | app u => intros; exact Model.stepObj_reread _ _ _
-  | atOut u => intros; exact Model.stepObj_reread _ _ _
+  | app u => intros; exact Model.appObj_reread _ _
+  | atOut u => intros; exact Model.atObj_reread _
   | atIn u => intros; rfl
   | atRe u => intro ws o; obtain ⟨w, S, x⟩ := o; cases S <;> rfl
   | atJoin =>
@@ -334,11 +354,17 @@ theorem eval_uswap : ∀ (P : Comb σ) (ws : WRef → M.frame.W) (o : M.frame.Ob
       cases S with
       | «at» v S' => cases S' <;> rfl
       | _ => rfl
-  | atMap u g ih => intro ws o; simp only [Comb.eval, ih, Model.stepObj_reread]; rfl
-  | atPair u => intro ws o; simp only [Comb.eval, Model.stepObj_reread]; rfl
+  | atMap u g ih => intro ws o; simp only [Comb.eval, ih, Model.atObj_reread]; rfl
+  | atPair u =>
+      intro ws o
+      simp only [Comb.eval, Model.fstObj_reread, Model.sndObj_reread, Model.atObj_reread]
+      rfl
   | atUnit u => intros; rfl
   | nuLam c B g ih => intro ws o; simp only [Comb.eval, ih]; rfl
-  | diaLam x c B g ih => intro ws o; simp only [Comb.eval, ih, Model.stepObj_reread]; rfl
+  | diaLam x c B g ih =>
+      intro ws o
+      simp only [Comb.eval, ih, Model.fstObj_reread, Model.sndObj_reread, Model.diaObj_reread]
+      rfl
 
 theorem closed_uswap (hM : M.Closed) : (M.uswap ψ).Closed := by
   intro P A B L x ws hP hO hR d

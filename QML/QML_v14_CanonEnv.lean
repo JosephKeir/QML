@@ -21,16 +21,16 @@ variable [ModalSys] {σ : Signature}
 /-- An address applied at a successor, η-expanded: the graft of its η-expansion. -/
 theorem Term.graft_eta {V : View} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
     (hT : V.tree.WfTy V.focus (.nu B)) {l : Pos} (ha : V.tree.Arrow V.focus l)
-    (h' : V.Ty (.step w (.app (.free l))) (B.inst 0 l))
+    (h' : V.Ty (.step w (.app l)) (B.inst 0 l))
     (hT' : V.tree.WfTy V.focus (B.inst 0 l)) :
     (Term.eta (σ := σ) (.nu B) w h hT).graft ha =
-      Term.eta (B.inst 0 l) (.step w (.app (.free l))) h' hT' := by
+      Term.eta (B.inst 0 l) (.step w (.app l)) h' hT' := by
   have hs := V.good.ref h.2
   have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true
   have M := V.graftMoves ha
-  have ew : (Addr.step w (.app (.free V.c))).move (upd (fun q => q) V.c l) (fun r => r.name) =
-      .step w (.app (.free l)) := by
-    simp only [Addr.move, Step.move, WRef.move, upd_self]
+  have ew : (Addr.step w (.app V.c)).move (upd (fun q => q) V.c l) (fun r => r.name) =
+      .step w (.app l) := by
+    simp only [Addr.move, Step.move, upd_self]
     rw [Addr.move_fix (fun q hq => upd_ne (V.ne_newAt hq V.focus)) hs.1]
   refine eq_of_heq ((Term.graft_heq _ ha).trans ((Term.move_heq M rfl
     (Term.eta_nuBody w h hT)).trans ((Term.move_eta _ M _ _ hB (M.ty (View.ty_app h))
@@ -41,10 +41,10 @@ theorem Term.diaAt_eta {V W : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
     (hT : V.tree.WfTy V.focus (.dia A)) {l : Pos} (hle : V.tree.Le W.tree)
     (ha : W.tree.Arrow V.focus l) (hW : W.focus = l)
     (ho : W.tree.Opened ((Term.eta (σ := σ) (.dia A) w h hT).diaY l))
-    (h' : W.Ty (.step w (.dia (.free l))) (A.inst 0 l))
+    (h' : W.Ty (.step w (.dia l)) (A.inst 0 l))
     (hT' : W.tree.WfTy W.focus (A.inst 0 l)) :
     (Term.eta (σ := σ) (.dia A) w h hT).diaAt hle ha hW ho =
-      Term.eta (A.inst 0 l) (.step w (.dia (.free l))) h' hT' := by
+      Term.eta (A.inst 0 l) (.step w (.dia l)) h' hT' := by
   have hs := V.good.ref h.2
   have hA := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true).mono
     (Tree.le_openW V.child.tree (V.contC w))
@@ -54,7 +54,7 @@ theorem Term.diaAt_eta {V W : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
   have M : (V.diaBody w ⟨A, h⟩).Moves (upd (fun q => q) V.c l) W (fun r => r.name) :=
     ev ▸ t.diaMoves hle ha hW ho
   have ew : (V.contC w).move (upd (fun q => q) V.c l) (fun r => r.name) =
-      .step w (.dia (.free l)) := by
+      .step w (.dia l) := by
     rw [View.contC_move_upd h, Addr.move_id]
   refine eq_of_heq ((Term.diaAt_heq _ hle ha hW ho).trans ((Term.move_heq_view ev rfl
     (Term.eta_diaBodyTm w h hT) _ M).trans ((Term.move_eta _ M _ _ hA (M.ty (View.ty_contC h))
@@ -68,14 +68,14 @@ variable {g : Grow} {S : Set (Hyp σ)} {H : Henk g S}
 
 /-- A typed address of a stage, at its position: its η-expansion. -/
 noncomputable def etaAt {n : ℕ} {p : Pos} (h : (g.L n).Has p) {v : Addr} {T : Ty}
-    (hp : v.pos = .free p) (hv : (g.L n).Ref v T) : Term σ (g.cx n p h).toView T :=
+    (hp : v.pos = p) (hv : (g.L n).Ref v T) : Term σ (g.cx n p h).toView T :=
   Term.eta T v ⟨hp, hv⟩ (by have := (g.C n).good.wfTy_ref hv; rwa [hp] at this)
 
 /-- A typed address's position is in the tree. -/
 theorem pos_of_ref {L : Tree} {bd : ℕ} (hg : L.Good bd) {v : Addr} {T : Ty} (hv : L.Ref v T) :
-    ∃ p, v.pos = .free p ∧ L.Has p := by
+    ∃ p, v.pos = p ∧ L.Has p := by
   have hs := (hg.ref hv).1
-  suffices k : ∀ {v : Addr}, L.SuppAddr v → ∃ p, v.pos = .free p ∧ L.Has p from k hs
+  suffices k : ∀ {v : Addr}, L.SuppAddr v → ∃ p, v.pos = p ∧ L.Has p from k hs
   intro v hv
   induction v with
   | root r => exact ⟨r.pos, rfl, hv.has⟩
@@ -85,18 +85,12 @@ theorem pos_of_ref {L : Tree} {bd : ℕ} (hg : L.Good bd) {v : Addr} {T : Ty} (h
       | fst => exact ⟨p, by simp only [Addr.pos, Step.to, hp], hpL⟩
       | snd => exact ⟨p, by simp only [Addr.pos, Step.to, hp], hpL⟩
       | app _ => exact ⟨p, by simp only [Addr.pos, Step.to, hp], hpL⟩
-      | «at» w =>
-          cases w with
-          | free q => exact ⟨q, rfl, hv.2⟩
-          | bnd i => exact absurd hv.2 (Nat.not_lt_zero i)
-      | dia w =>
-          cases w with
-          | free q => exact ⟨q, rfl, hv.2⟩
-          | bnd i => exact absurd hv.2 (Nat.not_lt_zero i)
+      | «at» q => exact ⟨q, rfl, hv.2⟩
+      | dia q => exact ⟨q, rfl, hv.2⟩
 
 /-- An address's η-expansion, weakened: the η-expansion. -/
 theorem etaAt_wk {n m : ℕ} (hm : n ≤ m) {p : Pos} (h : (g.L n).Has p) (h' : (g.L m).Has p)
-    {v : Addr} {T : Ty} (hp : v.pos = .free p) (hv : (g.L n).Ref v T) (hv' : (g.L m).Ref v T) :
+    {v : Addr} {T : Ty} (hp : v.pos = p) (hv : (g.L n).Ref v T) (hv' : (g.L m).Ref v T) :
     (etaAt (σ := σ) h hp hv).wk (Grow.cx_inc hm h h') = etaAt h' hp hv' := by
   have M := (Grow.cx_inc hm h h').moves.view
   have hT : (g.L n).WfTy p T := by have := (g.C n).good.wfTy_ref hv; rwa [hp] at this
@@ -108,7 +102,7 @@ theorem etaAt_wk {n m : ℕ} (hm : n ≤ m) {p : Pos} (h : (g.L n).Has p) (h' : 
 
 /-- An address's object does not depend on the stage. -/
 theorem tob_etaAt {n m : ℕ} {p : Pos} (h : (g.L n).Has p) (h' : (g.L m).Has p) {v : Addr}
-    {T : Ty} (hp : v.pos = .free p) (hv : (g.L n).Ref v T) (hv' : (g.L m).Ref v T) :
+    {T : Ty} (hp : v.pos = p) (hv : (g.L n).Ref v T) (hv' : (g.L m).Ref v T) :
     tob (S := S) (H := H) (etaAt (σ := σ) h hp hv) = tob (etaAt (σ := σ) h' hp hv') := by
   have l₁ := Nat.le_max_left n m
   have l₂ := Nat.le_max_right n m
@@ -137,7 +131,7 @@ theorem rootObj_eq {r : Root} {n : ℕ} {T : Ty} (hr : (g.L n).entry r = some T)
   obtain rfl : T = hex.choose_spec.choose :=
     Tree.Ref.unique (v := .root r) ((g.mono (Nat.le_max_right _ n)).entry hr)
       ((g.mono (Nat.le_max_left _ n)).entry hr')
-  exact congrArg some (tob_etaAt _ _ rfl _ _)
+  exact congrArg some (tob_etaAt (v := .root r) _ _ rfl _ _)
 
 /-- ⭐⭐**The canonical environment.** -/
 noncomputable def env (H : Henk g S) : Env (model g S H) :=
@@ -150,54 +144,53 @@ theorem env_wsem (H : Henk g S) : (env H).wsem (env H).ρ₀ = ws₀ g := by
 /-! ## Addresses' objects -/
 
 theorem etaAt_base {n : ℕ} {p : Pos} (h : (g.L n).Has p) {u : Addr}
-    (hp : u.pos = .free p) (hu : (g.L n).Ref u .base) :
+    (hp : u.pos = p) (hu : (g.L n).Ref u .base) :
     etaAt (σ := σ) h hp hu = .var u ⟨hp, hu⟩ := by
   unfold etaAt
   rw [Term.eta]
 
 theorem etaAt_prod {n : ℕ} {p : Pos} (h : (g.L n).Has p) {u : Addr} {A B : Ty}
-    (hp : u.pos = .free p) (hu : (g.L n).Ref u (.prod A B)) :
+    (hp : u.pos = p) (hu : (g.L n).Ref u (.prod A B)) :
     etaAt (σ := σ) h hp hu = .pair (etaAt h (v := .step u .fst) hp ⟨B, hu⟩)
       (etaAt h (v := .step u .snd) hp ⟨A, hu⟩) := by
   unfold etaAt
   rw [Term.eta]
 
 theorem val_etaAt_at {n : ℕ} {q t : Pos} (hq : (g.L n).Has q) {u : Addr} {A : Ty}
-    (hp : u.pos = .free q) (hu : (g.L n).Ref u (.at (.free t) A)) (ht : (g.L n).Has t) :
+    (hp : u.pos = q) (hu : (g.L n).Ref u (.at (.free t) A)) (ht : (g.L n).Has t) :
     val (S := S) (H := H) (.at (.free t) A) (w := ⟨q, n, hq⟩) (etaAt (σ := σ) hq hp hu) =
       cast (dom_eq (S := S) (H := H) ht A)
-        (val A (w := ⟨t, n, ht⟩) (etaAt (σ := σ) ht (v := .step u (.at (.free t))) rfl hu)) := by
+        (val A (w := ⟨t, n, ht⟩) (etaAt (σ := σ) ht (v := .step u (.at t)) rfl hu)) := by
   unfold etaAt
   rw [Term.eta]
   rfl
 
 theorem etaAt_diaY {n : ℕ} {p : Pos} (h : (g.L n).Has p) {u : Addr} {A : Ty}
-    (hp : u.pos = .free p) (hu : (g.L n).Ref u (.dia A)) (l : Pos) :
-    (etaAt (σ := σ) h hp hu).diaY l = .step u (.dia (.free l)) := by
+    (hp : u.pos = p) (hu : (g.L n).Ref u (.dia A)) (l : Pos) :
+    (etaAt (σ := σ) h hp hu).diaY l = .step u (.dia l) := by
   unfold etaAt
   rw [Term.diaY, Term.eta_diaHeld]
 
 /-- ⭐**Every typed address has its η-expansion's object.** -/
 theorem get_ref (H : Henk g S) : ∀ (v : Addr) {n : ℕ} {T : Ty} (hv : (g.L n).Ref v T) {p : Pos}
-    (hp : v.pos = .free p) (h : (g.L n).Has p),
-    (env H).get (env H).ρ₀ v = some (tob (S := S) (H := H) (etaAt (σ := σ) h hp hv))
+    (hp : v.pos = p) (h : (g.L n).Has p),
+    (env H).get v = some (tob (S := S) (H := H) (etaAt (σ := σ) h hp hv))
   | .root r, n, T, hv, p, hp, h => by
-      have hp' : WRef.free r.pos = .free p := hp
-      obtain rfl : r.pos = p := WRef.free.inj hp'
+      obtain rfl : r.pos = p := hp
       exact rootObj_eq hv
   | .step u .fst, n, T, ⟨B, hu⟩, p, hp, h => by
-      change ((env H).get _ u).bind _ = _
+      change ((env H).get u).bind _ = _
       rw [get_ref H u hu hp h, Option.bind_some, tob, etaAt_prod h (u := u) hp hu]
       rfl
   | .step u .snd, n, T, ⟨A, hu⟩, p, hp, h => by
-      change ((env H).get _ u).bind _ = _
+      change ((env H).get u).bind _ = _
       rw [get_ref H u hu hp h, Option.bind_some, tob, etaAt_prod h (u := u) hp hu]
       rfl
-  | .step u (.app (.free l)), n, _, ⟨B, hu, ha, rfl⟩, p, hp, h => by
-      have hp' : u.pos = .free p := hp
+  | .step u (.app l), n, _, ⟨B, hu, ha, rfl⟩, p, hp, h => by
+      have hp' : u.pos = p := hp
       have ha' : (g.L n).Arrow p l := by rw [hp'] at ha; exact ha
       have hl := ha'.has.2
-      change ((env H).get _ u).bind _ = _
+      change ((env H).get u).bind _ = _
       rw [get_ref H u hu hp' h, Option.bind_some]
       refine (Model.stepObj_app_eq (model g S H) _ (w := ⟨p, n, h⟩) _ _
         (⟨l, n, hl⟩ : g.World) (wd_stage hl) ⟨n, ha'⟩).trans ?_
@@ -207,12 +200,10 @@ theorem get_ref (H : Henk g S) : ∀ (v : Addr) {n : ℕ} {T : Ty} (hv : (g.L n)
         (⟨l, n, hl⟩ : g.World) ⟨n, ha'⟩ ha')).trans ((cast_heq _ _).trans
           (val_heq rfl (heq_of_eq ?_)))
       exact Term.graft_eta _ _ _ _ _ _
-  | .step _ (.app (.bnd _)), _, _, hv, _, _, _ => hv.elim
-  | .step u (.at (.free t)), n, T, hv, p, hp, h => by
-      have hp' : WRef.free t = .free p := hp
-      obtain rfl : t = p := WRef.free.inj hp'
+  | .step u (.at t), n, T, hv, p, hp, h => by
+      obtain rfl : t = p := hp
       obtain ⟨q, hpu, hq⟩ := pos_of_ref (g.C n).good (v := u) hv
-      change ((env H).get _ u).bind _ = _
+      change ((env H).get u).bind _ = _
       rw [get_ref H u hv hpu hq, Option.bind_some, tob]
       change some (⟨wd g t, csem g T,
         val (S := S) (H := H) (.at (.free t) T) (w := ⟨q, n, hq⟩)
@@ -220,26 +211,22 @@ theorem get_ref (H : Henk g S) : ∀ (v : Addr) {n : ℕ} {T : Ty} (hv : (g.L n)
           (frame g S H).Obj) = _
       rw [val_etaAt_at hq hpu hv h]
       exact congrArg some (obj_wd h T _)
-  | .step u (.at (.bnd i)), n, T, hv, p, hp, h => by
-      have hp' : WRef.bnd i = .free p := hp
-      cases hp'
-  | .step u (.dia (.free l)), n, _, ⟨A, hu, ha, rfl, ho⟩, p, hp, h => by
-      have hp' : WRef.free l = .free p := hp
-      obtain rfl : l = p := WRef.free.inj hp'
+  | .step u (.dia l), n, _, ⟨A, hu, ha, rfl, ho⟩, p, hp, h => by
+      obtain rfl : l = p := hp
       obtain ⟨q, hpu, hq⟩ := pos_of_ref (g.C n).good (v := u) hu
       have ha' : (g.L n).Arrow q l := by rw [hpu] at ha; exact ha
       set s := etaAt (σ := σ) hq hpu hu with hs
       have ho' : (g.L n).Opened (s.diaY l) := by rw [hs, etaAt_diaY]; exact ho
       have hpe : posExt g S (ob s) l := (posExt_ob s le_rfl h ha').mpr
         (Holds.thm (Grow.cx_lim h) (.opn_intro (Γ := g.cx n l h) ho' .top_intro))
-      change ((env H).get _ u).bind _ = _
-      rw [get_ref H u hu hpu hq, Option.bind_some, ← hs,
-        stepObj_dia_some' s _ (.free l) (v := ⟨l, n, h⟩) (wd_stage h) hpe]
+      change ((env H).get u).bind _ = _
+      rw [get_ref H u hu hpu hq, Option.bind_some, ← hs]
+      change (model g S H).diaObj (tob s) (wd g l) = _
+      rw [wd_stage h, diaObj_some s _ hpe]
       refine congrArg some (obj_eq (F := frame g S H) (csem_inst _ A).symm ?_)
       erw [cont_ob H (w := ⟨q, n, hq⟩) rfl s ⟨l, n, h⟩ hpe le_rfl h ha' ho']
       refine (cast_heq _ _).trans (val_heq rfl (heq_of_eq ?_))
       exact Term.diaAt_eta _ _ _ _ _ _ _ _ _
-  | .step _ (.dia (.bnd _)), _, _, hv, _, _, _ => hv.elim
 
 theorem env_world (H : Henk g S) (w : g.World) : (env H).world w.1 = w := wd_world w
 
@@ -249,7 +236,7 @@ theorem env_sem (H : Henk g S) (T : Ty) : (env H).sem T = csem g T := by
 
 /-- A typed address has a value. -/
 theorem get_isSome (H : Henk g S) {n : ℕ} {v : Addr} {T : Ty} (hv : (g.L n).Ref v T) :
-    ((env H).get (env H).ρ₀ v).isSome := by
+    ((env H).get v).isSome := by
   obtain ⟨p, hp, h⟩ := pos_of_ref (g.C n).good hv
   rw [get_ref H v hv hp h]
   rfl
@@ -359,9 +346,9 @@ mutual
     | V, _, .var v hv, ρ, ν, n, N => by
         have M : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν := ⟨rfl, N⟩
         have hv' : (stageAt g n (ρ V.focus) (N.has V.here)).Ty (v.move ρ ν) .base := M.ty hv
-        change ((env H).pull ρ ν).get _ v = _
-        rw [← (Env.along_pull (env H) ρ ν V.tree.Has V.tree.HasRoot).get0
-          (b' := (env H).ρ₀) (V.good.ref hv.2).1, get_ref H _ hv'.2 hv'.1 (N.has V.here),
+        change ((env H).pull ρ ν).get v = _
+        rw [← (Env.along_pull (env H) ρ ν V.tree.Has V.tree.HasRoot).get_move
+          (V.good.ref hv.2).1, get_ref H _ hv'.2 hv'.1 (N.has V.here),
           gom_piece N V.here (Term.var (V := V) v hv) _ rfl, etaAt_base]
         rfl
     | V, _, .func f, ρ, ν, n, N => by
@@ -439,19 +426,17 @@ mutual
           rw [Term.diaHeld_move]
           exact (Term.eta_diaHeld _ _ _).symm
         have hy : V.child.tree.SuppAddr (V.contC x) := (V.child.good.wit' (View.wit_contC hXd)).1
-        have hE : ∀ v : g.World, ((((env H).pull ρ ν).push V.c v).get
-            ((env H).pull ρ ν).ρ₀ (V.contC x)).isSome ↔
+        have hE : ∀ v : g.World, ((((env H).pull ρ ν).push V.c v).get (V.contC x)).isSome ↔
               posExt g S (ob (etaAt (σ := σ) hpn hx'.1 hx'.2)) v.1 := by
           intro v
-          rw [Env.get_congr (push_agree H V ρ ν true v).world (push_agree H V ρ ν true v).root
-            (ρ' := ((env H).pull (upd ρ V.c v.1) ν).ρ₀)
-            (fun i hi => absurd hi (Nat.not_lt_zero _)) hy,
-            ← (Env.along_pull (env H) (upd ρ V.c v.1) ν _ _).get0 (b' := (env H).ρ₀) hy,
+          rw [Env.get_congr (push_agree H V ρ ν true v).world (push_agree H V ρ ν true v).root hy,
+            ← (Env.along_pull (env H) (upd ρ V.c v.1) ν _ _).get_move hy,
             View.contC_move_upd hXd]
-          change (((env H).get _ (x.move ρ ν)).bind _).isSome ↔ _
-          rw [get_ref H _ hx'.2 hx'.1 hpn, Option.bind_some, stepObj_dia_isSome]
-          change posExt g S _ (wd g v.1).1 ↔ _
-          rw [wd_world]
+          change (((env H).get (x.move ρ ν)).bind _).isSome ↔ _
+          rw [get_ref H _ hx'.2 hx'.1 hpn, Option.bind_some]
+          simp only [Model.stepObj]
+          change ((model g S H).diaObj _ (wd g v.1)).isSome ↔ _
+          rw [wd_world, diaObj_isSome]
         simp only [Term.interp]
         rw [pull_world H hpn, gom_piece N V.here (Term.diatm (V := V) x hx hA u) _ rfl]
         refine (Model.diaVal_eq (model g S H) (w := ⟨ρ V.focus, n, hpn⟩)
@@ -469,7 +454,7 @@ mutual
         have haK : (g.L K).Arrow (ρ V.focus) v.1 := arrow_of_le hmK ham
         have hoC : (g.L K).Opened ((V.contC x).move (upd ρ V.c v.1) ν) := by
           have e : (Term.move M (Term.diatm x hx hA u)).diaY v.1 =
-              .step (x.move ρ ν) (.dia (.free v.1)) := by
+              .step (x.move ρ ν) (.dia v.1) := by
             rw [Term.diaY, Term.diaHeld_move]
             rfl
           rw [View.contC_move_upd hXd, ← e]

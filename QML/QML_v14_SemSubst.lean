@@ -26,17 +26,15 @@ variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
 noncomputable section
 
-open SubE (posOf)
-
 /-! ## Values of entries -/
 
 /-- ⭐**The object an entry stands for**: an address's object, or a term's value in the environment
     pulled back along its map; a content read through a term only where it is present. -/
 def SubE.val (η : Env M) : SubE σ → Option M.frame.Obj
-  | .ren w => η.get η.ρ₀ w
-  | .tm _ _ t f ν => Term.interp (η.pull (posOf f) ν) t
+  | .ren w => η.get w
+  | .tm _ _ t f ν => Term.interp (η.pull f ν) t
   | .body z _ _ t f ν =>
-      if (η.get η.ρ₀ z).isSome then Term.interp (η.pull (posOf f) ν) t else none
+      if (η.get z).isSome then Term.interp (η.pull f ν) t else none
   | .hide => none
 
 /-- ⭐**The source environment a substitution induces.** -/
@@ -73,17 +71,17 @@ theorem SubE.val_agree {L : Tree} {bd : ℕ} (hg : L.Good bd) {η η' : Env M}
 
 /-- A term entry's value has the moved type's meaning where it lands. -/
 theorem SubE.TmFits.interp (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {p : Pos}
-    {V : View} {U T : Ty} (t : Term σ V U) {f : Pos → WRef} {ν : Root → Name}
+    {V : View} {U T : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name}
     (h : SubE.TmFits L p V U f ν T) :
     ∃ x : M.frame.Dom (η.world p) (η.sem T),
-      Term.interp (η.pull (posOf f) ν) t = some ⟨_, _, x⟩ := by
+      Term.interp (η.pull f ν) t = some ⟨_, _, x⟩ := by
   obtain ⟨x, hx⟩ := Term.interp_some hM t (hη.pull V.good h.moves)
-  have hw : (η.pull (posOf f) ν).world V.focus = η.world p := by
-    change η.world (posOf f V.focus) = _
+  have hw : (η.pull f ν).world V.focus = η.world p := by
+    change η.world (f V.focus) = _
     rw [← h.focus]
-  have hs : (η.pull (posOf f) ν).sem U = η.sem T := by
+  have hs : (η.pull f ν).sem U = η.sem T := by
     rw [← h.ty]
-    exact ((η.along_pull (posOf f) ν V.tree.Has V.tree.HasRoot).sem0 (Term.suppTy t)).symm
+    exact ((η.along_pull f ν V.tree.Has V.tree.HasRoot).sem0 (Term.suppTy t)).symm
   obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := η.sem T) hw hs x
   exact ⟨x', hx.trans (congrArg some hx')⟩
 
@@ -95,7 +93,7 @@ theorem SubE.val_typed (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {
   | ren w =>
       obtain ⟨hp, hw⟩ := he
       obtain ⟨x, hx⟩ := hη.get w T hw
-      have e : η.wsem η.ρ₀ w.pos = η.world p := by rw [hp]; rfl
+      have e : η.world w.pos = η.world p := by rw [hp]
       obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := η.sem T) e rfl x
       exact ⟨x', hx.trans (congrArg some hx')⟩
   | tm V U t f ν => exact SubE.TmFits.interp hM hη t he
@@ -107,7 +105,7 @@ theorem SubE.val_typed (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {
 /-- ⭐**A content entry has a value just when its content is present.** -/
 theorem SubE.val_isSome (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {e : SubE σ}
     {p : Pos} {X : Ty} (he : e.FitsW L p X) :
-    (SubE.val η e).isSome = (η.get η.ρ₀ e.wIdx).isSome := by
+    (SubE.val η e).isSome = (η.get e.wIdx).isSome := by
   cases e with
   | ren z => rfl
   | body z V U t f ν =>
@@ -157,17 +155,17 @@ include hM hη
 
 omit hM in
 /-- A content entry that fits a value is read as its term. -/
-theorem SubE.val_body {z : Addr} {V : View} {U : Ty} {t : Term σ V U} {f : Pos → WRef}
+theorem SubE.val_body {z : Addr} {V : View} {U : Ty} {t : Term σ V U} {f : Pos → Pos}
     {ν : Root → Name} {T : Ty} (he : (SubE.body z V U t f ν).Fits L p T) :
-    SubE.val η (.body z V U t f ν) = Term.interp (η.pull (posOf f) ν) t :=
+    SubE.val η (.body z V U t f ν) = Term.interp (η.pull f ν) t :=
   if_pos (hη.opened z he.2.2)
 
 theorem SubE.val_fst {e : SubE σ} {A B : Ty} (he : e.Fits L p (.prod A B)) :
-    SubE.val η (e.proj .fst) = (SubE.val η e).bind fun o => M.stepObj (η.wsem η.ρ₀) o .fst := by
-  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → WRef} {ν : Root → Name},
+    SubE.val η (e.proj .fst) = (SubE.val η e).bind fun o => M.stepObj η.world o .fst := by
+  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
       SubE.TmFits L p V U f ν (.prod A B) →
       SubE.val η (SubE.projTm V f ν U t .fst) =
-        (Term.interp (η.pull (posOf f) ν) t).bind fun o => M.stepObj (η.wsem η.ρ₀) o .fst := by
+        (Term.interp (η.pull f ν) t).bind fun o => M.stepObj η.world o .fst := by
     intro V U t f ν h
     cases t
     case pair a b =>
@@ -184,11 +182,11 @@ theorem SubE.val_fst {e : SubE σ} {A B : Ty} (he : e.Fits L p (.prod A B)) :
   | hide => exact he.elim
 
 theorem SubE.val_snd {e : SubE σ} {A B : Ty} (he : e.Fits L p (.prod A B)) :
-    SubE.val η (e.proj .snd) = (SubE.val η e).bind fun o => M.stepObj (η.wsem η.ρ₀) o .snd := by
-  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → WRef} {ν : Root → Name},
+    SubE.val η (e.proj .snd) = (SubE.val η e).bind fun o => M.stepObj η.world o .snd := by
+  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
       SubE.TmFits L p V U f ν (.prod A B) →
       SubE.val η (SubE.projTm V f ν U t .snd) =
-        (Term.interp (η.pull (posOf f) ν) t).bind fun o => M.stepObj (η.wsem η.ρ₀) o .snd := by
+        (Term.interp (η.pull f ν) t).bind fun o => M.stepObj η.world o .snd := by
     intro V U t f ν h
     cases t
     case pair a b =>
@@ -207,18 +205,18 @@ theorem SubE.val_snd {e : SubE σ} {A B : Ty} (he : e.Fits L p (.prod A B)) :
 /-- ⭐**A `ν`-object's value, one move away**, by modal β. -/
 theorem SubE.val_app {e : SubE σ} {B : Ty} (he : e.Fits L p (.nu B)) {l : Pos}
     (ha : L.Arrow p l) :
-    SubE.val η (e.proj (.app (.free l))) =
-      (SubE.val η e).bind fun o => M.stepObj (η.wsem η.ρ₀) o (.app (.free l)) := by
-  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → WRef} {ν : Root → Name},
+    SubE.val η (e.proj (.app l)) =
+      (SubE.val η e).bind fun o => M.stepObj η.world o (.app l) := by
+  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
       SubE.TmFits L p V U f ν (.nu B) →
-      SubE.val η (SubE.projTm V f ν U t (.app (.free l))) =
-        (Term.interp (η.pull (posOf f) ν) t).bind
-          fun o => M.stepObj (η.wsem η.ρ₀) o (.app (.free l)) := by
+      SubE.val η (SubE.projTm V f ν U t (.app l)) =
+        (Term.interp (η.pull f ν) t).bind
+          fun o => M.stepObj η.world o (.app l) := by
     intro V U t f ν h
     cases t
     case nutm B₀ t =>
-      have hR : M.frame.R ((η.pull (posOf f) ν).world V.focus) (η.world l) := by
-        change M.frame.R (η.world (posOf f V.focus)) _
+      have hR : M.frame.R ((η.pull f ν).world V.focus) (η.world l) := by
+        change M.frame.R (η.world (f V.focus)) _
         rw [← h.focus]
         exact hη.arrow ha
       obtain ⟨n', hn'⟩ := Term.interp_some hM (Term.nutm t) (hη.pull V.good h.moves)
@@ -226,9 +224,9 @@ theorem SubE.val_app {e : SubE σ} {B : Ty} (he : e.Fits L p (.nu B)) {l : Pos}
       simp only [Term.interp] at hb
       obtain ⟨n, hno, hspec⟩ := Model.nuVal_some hb
       simp only [SubE.projTm, SubE.val]
-      rw [SubE.posOf_updW, hn', hno, Option.bind_some,
-        M.stepObj_app (η.wsem η.ρ₀) n (.free l) hR]
-      exact (Term.interp_agree t (Env.pull_upd V η (posOf f) ν true l)).trans (hspec _ hR)
+      rw [hn', hno, Option.bind_some,
+        M.stepObj_app η.world n l hR]
+      exact (Term.interp_agree t (Env.pull_upd V η f ν true l)).trans (hspec _ hR)
     all_goals exact absurd h.ty (fun e => by cases e)
   cases e with
   | ren w => rfl
@@ -239,13 +237,13 @@ theorem SubE.val_app {e : SubE σ} {B : Ty} (he : e.Fits L p (.nu B)) {l : Pos}
 omit hM in
 /-- An `@` object's value. -/
 theorem SubE.val_at {e : SubE σ} {t : Pos} {A : Ty} (he : e.Fits L p (.at (.free t) A)) :
-    SubE.val η (e.proj (.at (.free t))) =
-      (SubE.val η e).bind fun o => M.stepObj (η.wsem η.ρ₀) o (.at (.free t)) := by
-  have key : ∀ {V : View} {U : Ty} (u : Term σ V U) {f : Pos → WRef} {ν : Root → Name},
+    SubE.val η (e.proj (.at t)) =
+      (SubE.val η e).bind fun o => M.stepObj η.world o (.at t) := by
+  have key : ∀ {V : View} {U : Ty} (u : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
       SubE.TmFits L p V U f ν (.at (.free t) A) →
-      SubE.val η (SubE.projTm V f ν U u (.at (.free t))) =
-        (Term.interp (η.pull (posOf f) ν) u).bind
-          fun o => M.stepObj (η.wsem η.ρ₀) o (.at (.free t)) := by
+      SubE.val η (SubE.projTm V f ν U u (.at t)) =
+        (Term.interp (η.pull f ν) u).bind
+          fun o => M.stepObj η.world o (.at t) := by
     intro V U u f ν h
     cases u
     case atm t₀ ha₀ u =>
@@ -261,18 +259,18 @@ theorem SubE.val_at {e : SubE σ} {t : Pos} {A : Ty} (he : e.Fits L p (.at (.fre
 /-- ⭐**A possible object's content, one move away**, by modal β. -/
 theorem SubE.val_dia {e : SubE σ} {A : Ty} (he : e.Fits L p (.dia A)) {l : Pos}
     (ha : L.Arrow p l) :
-    SubE.val η (e.proj (.dia (.free l))) =
-      (SubE.val η e).bind fun o => M.stepObj (η.wsem η.ρ₀) o (.dia (.free l)) := by
-  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → WRef} {ν : Root → Name},
+    SubE.val η (e.proj (.dia l)) =
+      (SubE.val η e).bind fun o => M.stepObj η.world o (.dia l) := by
+  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
       SubE.TmFits L p V U f ν (.dia A) →
-      SubE.val η (SubE.projTm V f ν U t (.dia (.free l))) =
-        (Term.interp (η.pull (posOf f) ν) t).bind
-          fun o => M.stepObj (η.wsem η.ρ₀) o (.dia (.free l)) := by
+      SubE.val η (SubE.projTm V f ν U t (.dia l)) =
+        (Term.interp (η.pull f ν) t).bind
+          fun o => M.stepObj η.world o (.dia l) := by
     intro V U t f ν h
     cases t
     case diatm A₀ x hx hA u =>
-      have hR : M.frame.R ((η.pull (posOf f) ν).world V.focus) (η.world l) := by
-        change M.frame.R (η.world (posOf f V.focus)) _
+      have hR : M.frame.R ((η.pull f ν).world V.focus) (η.world l) := by
+        change M.frame.R (η.world (f V.focus)) _
         rw [← h.focus]
         exact hη.arrow ha
       obtain ⟨q', hq'⟩ := Term.interp_some hM (Term.diatm x hx hA u) (hη.pull V.good h.moves)
@@ -281,31 +279,27 @@ theorem SubE.val_dia {e : SubE σ} {A : Ty} (he : e.Fits L p (.dia A)) {l : Pos}
       obtain ⟨q, hqo, hext, hspec⟩ := Model.diaVal_some hq
       obtain ⟨X, hxp, hxr⟩ := hx
       have hs := (V.good.ref hxr).1
-      have hxm : x.mapW f ν = x.move (posOf f) ν := by
-        rw [← Addr.mapW_free]
-        exact Addr.mapW_congr (fun q hq => h.free q hq) (fun r hr => hr.has) hs
-      have hold : ∀ q, V.tree.Has q → upd (posOf f) V.c l q = posOf f q := fun q hq =>
+      have hold : ∀ q, V.tree.Has q → upd f V.c l q = f q := fun q hq =>
         upd_ne fun e => V.not_has_bd V.focus (by have h := hq; rw [e] at h; exact h)
-      have hc : (V.contC x).move (upd (posOf f) V.c l) ν =
-          (x.mapW f ν).step (.dia (.free l)) := by
-        simp only [Addr.move, Step.move, WRef.move, upd_self]
-        rw [hxm, Addr.move_congr (ρ' := posOf f) (ν' := ν) (fun q hq => hold q hq)
+      have hc : (V.contC x).move (upd f V.c l) ν =
+          (x.move f ν).step (.dia l) := by
+        simp only [Addr.move, Step.move, upd_self]
+        rw [Addr.move_congr (ρ' := f) (ν' := ν) (fun q hq => hold q hq)
           (fun r hr => ⟨hold _ hr.has, rfl⟩) hs]
-      have ag := Env.pull_upd V η (posOf f) ν true l
+      have ag := Env.pull_upd V η f ν true l
       have hsc := (V.child.good.wit' (View.wit_contC ⟨hxp, hxr⟩)).1
-      have hg : η.get η.ρ₀ ((x.mapW f ν).step (.dia (.free l))) =
-          ((η.pull (posOf f) ν).push V.c (η.world l)).get
-            ((η.pull (posOf f) ν).push V.c (η.world l)).ρ₀ (V.contC x) := by
-        rw [← hc, (η.along_pull (upd (posOf f) V.c l) ν V.child.tree.Has
-          V.child.tree.HasRoot).get0 hsc]
+      have hg : η.get ((x.move f ν).step (.dia l)) =
+          ((η.pull f ν).push V.c (η.world l)).get (V.contC x) := by
+        rw [← hc, (η.along_pull (upd f V.c l) ν V.child.tree.Has
+          V.child.tree.HasRoot).get_move hsc]
         exact ag.get hsc
       simp only [SubE.projTm, SubE.val]
-      rw [SubE.posOf_updW, hq', hqo, Option.bind_some]
+      rw [hq', hqo, Option.bind_some]
       by_cases hp : M.ext q (η.world l)
-      · rw [M.stepObj_dia (η.wsem η.ρ₀) q (.free l) hp,
+      · rw [M.stepObj_dia η.world q l hp,
           if_pos (by rw [hg]; exact ((hext _).mp hp).2)]
         exact (Term.interp_agree u (ag.openW (V.contC x))).trans (hspec _ hp)
-      · rw [M.stepObj_dia_neg (η.wsem η.ρ₀) q (.free l) hp, if_neg]
+      · rw [M.stepObj_dia_neg η.world q l hp, if_neg]
         intro hs'
         rw [hg] at hs'
         exact hp ((hext _).mpr ⟨hR, hs'⟩)
@@ -323,22 +317,18 @@ variable {θ : Subst σ} {L₀ : Tree} {bd₀ bd : ℕ} (hθ : θ.Ok L₀ L) (hg
 include hθ hg₀ hg
 
 theorem Subst.env_get_dia {u : Addr} {A : Ty} (hu : L₀.Ref u (.dia A)) {l : Pos}
-    (ha : L₀.ArrowW u.pos (.free l))
-    (ih : (θ.env η).get (θ.env η).ρ₀ u = SubE.val η (θ.at u)) :
-    (θ.env η).get (θ.env η).ρ₀ (u.step (.dia (.free l))) =
-      SubE.val η (θ.at (u.step (.dia (.free l)))) := by
+    (ha : L₀.Arrow u.pos l)
+    (ih : (θ.env η).get u = SubE.val η (θ.at u)) :
+    (θ.env η).get (u.step (.dia l)) =
+      SubE.val η (θ.at (u.step (.dia l))) := by
   have hf := hθ.fits hg₀ hg hu
   simp only [Env.get]
   rw [ih]
-  cases hp : u.pos with
-  | free q =>
-      rw [hp] at ha hf
-      exact (SubE.val_dia hM hη hf (hθ.sk.arrow ha)).symm
-  | bnd _ => rw [hp] at ha; exact ha.elim
+  exact (SubE.val_dia hM hη hf (hθ.sk.arrow ha)).symm
 
 /-- ⭐**The induced environment computes every typed address as its entry's value.** -/
 theorem Subst.env_get : ∀ {v : Addr} {T : Ty}, L₀.Ref v T →
-    (θ.env η).get (θ.env η).ρ₀ v = SubE.val η (θ.at v)
+    (θ.env η).get v = SubE.val η (θ.at v)
   | .root _, _, _ => rfl
   | .step u .fst, _, ⟨_, hu⟩ => by
       simp only [Env.get]
@@ -348,34 +338,23 @@ theorem Subst.env_get : ∀ {v : Addr} {T : Ty}, L₀.Ref v T →
       simp only [Env.get]
       rw [Subst.env_get hu]
       exact (SubE.val_snd hM hη (hθ.fits hg₀ hg hu)).symm
-  | .step u (.app (.free l)), _, ⟨_, hu, ha, _⟩ => by
+  | .step u (.app l), _, ⟨_, hu, ha, _⟩ => by
       have hf := hθ.fits hg₀ hg hu
       simp only [Env.get]
       rw [Subst.env_get hu]
-      cases hp : u.pos with
-      | free q =>
-          rw [hp] at ha hf
-          exact (SubE.val_app hM hη hf (hθ.sk.arrow ha)).symm
-      | bnd _ => rw [hp] at ha; exact ha.elim
-  | .step u (.app (.bnd _)), _, hv => hv.elim
-  | .step u (.at w), _, hv => by
-      have hw := (hg₀.ref (v := u) hv).2.1
-      cases w with
-      | free t =>
-          simp only [Env.get]
-          rw [Subst.env_get (v := u) hv]
-          exact (SubE.val_at hη (hθ.fits hg₀ hg (v := u) hv)).symm
-      | bnd i => exact absurd hw (Nat.not_lt_zero i)
-  | .step u (.dia (.free l)), _, ⟨_, hu, ha, _, _⟩ =>
+      exact (SubE.val_app hM hη hf (hθ.sk.arrow ha)).symm
+  | .step u (.at _), _, hv => by
+      simp only [Env.get]
+      rw [Subst.env_get (v := u) hv]
+      exact (SubE.val_at hη (hθ.fits hg₀ hg (v := u) hv)).symm
+  | .step u (.dia l), _, ⟨_, hu, ha, _, _⟩ =>
       Subst.env_get_dia hM hη hθ hg₀ hg hu ha (Subst.env_get hu)
-  | .step u (.dia (.bnd _)), _, hv => hv.elim
 
 /-- The induced environment computes every possible content as its entry's value. -/
 theorem Subst.env_get_wit : ∀ {y : Addr} {X : Ty}, L₀.Wit y X →
-    (θ.env η).get (θ.env η).ρ₀ y = SubE.val η (θ.at y)
-  | .step _ (.dia (.free _)), _, ⟨_, hu, ha, _⟩ =>
+    (θ.env η).get y = SubE.val η (θ.at y)
+  | .step _ (.dia _), _, ⟨_, hu, ha, _⟩ =>
       Subst.env_get_dia hM hη hθ hg₀ hg hu ha (Subst.env_get hM hη hθ hg₀ hg hu)
-  | .step _ (.dia (.bnd _)), _, hy => hy.elim
   | .root _, _, hy => hy.elim
   | .step _ .fst, _, hy => hy.elim
   | .step _ .snd, _, hy => hy.elim
@@ -384,7 +363,7 @@ theorem Subst.env_get_wit : ∀ {y : Addr} {X : Ty}, L₀.Wit y X →
 
 /-- A possible content of the source is present just when its image is. -/
 theorem Subst.env_present {y : Addr} {X : Ty} (hy : L₀.Wit y X) :
-    ((θ.env η).get (θ.env η).ρ₀ y).isSome = (η.get η.ρ₀ (θ.wit y)).isSome := by
+    ((θ.env η).get y).isSome = (η.get (θ.wit y)).isSome := by
   rw [Subst.env_get_wit hM hη hθ hg₀ hg hy]
   exact SubE.val_isSome hM hη (hθ.fitsW hg₀ hg hy)
 
@@ -499,11 +478,6 @@ theorem Model.diaVal_congr' {w : M.frame.W} {G G' : SemTy M.frame.W} (hG : G = G
   subst hG
   exact Model.diaVal_congr hE hI
 
-/-- An address supported by a tree reads the same under any bound worlds. -/
-theorem Env.get_bnd {η : Env M} {L : Tree} {a : Addr} (ha : L.SuppAddr a) (ρ ρ' : ℕ → M.frame.W) :
-    η.get ρ a = η.get ρ' a :=
-  Env.get_congr (fun _ _ => rfl) (fun _ _ => rfl) (fun _ h => absurd h (Nat.not_lt_zero _)) ha
-
 mutual
   theorem Func.interp_subst (hM : M.Full) {θ : Subst σ} {V W : View} (h : θ.On V W) {η : Env M}
       (hη : η.Fits W.tree) :
@@ -550,20 +524,15 @@ mutual
         have hy : V.child.tree.SuppAddr (V.contC x) := (V.child.good.wit' (View.wit_contC hX)).1
         have hwit : θ.wit (V.contC x) = W.contC (θ.at x).held := by
           have hf := (h.fits hX).held
-          change ((θ.at x).proj (.dia (.free V.c))).wIdx = (θ.at x).held.step (.dia (.free W.c))
+          change ((θ.at x).proj (.dia V.c)).wIdx = (θ.at x).held.step (.dia W.c)
           rw [hf.2.2, h.c]
         have hfw := h.child.ok.fitsW V.child.good W.child.good (View.wit_contC hX)
-        obtain ⟨X', hX'⟩ := hfw.wit.2
-        have hy' : W.child.tree.SuppAddr (W.contC (θ.at x).held) := by
-          rw [← hwit]; exact (W.child.good.wit' hX').1
         have key : ∀ v, M.frame.R (η.world W.focus) v →
-            ((η.push W.c v).get η.ρ₀ (W.contC (θ.at x).held)).isSome =
-              (((θ.env η).push V.c v).get (θ.env η).ρ₀ (V.contC x)).isSome := fun v hv => by
+            ((η.push W.c v).get (W.contC (θ.at x).held)).isSome =
+              (((θ.env η).push V.c v).get (V.contC x)).isSome := fun v hv => by
           have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
           have ag := h.env_push η true v
-          rw [Env.get_bnd hy' η.ρ₀ (η.push W.c v).ρ₀, ← hwit,
-            ← Env.get_congr ag.world ag.root (ρ := (θ.env (η.push W.c v)).ρ₀)
-              (fun _ h => absurd h (Nat.not_lt_zero _)) hy,
+          rw [← hwit, ← Env.get_congr ag.world ag.root hy,
             Subst.env_get_wit hM hη₁ h.child.ok V.child.good W.child.good (View.wit_contC hX)]
           exact (SubE.val_isSome hM hη₁ hfw).symm
         have hw : (θ.env η).world V.focus = η.world W.focus := by rw [h.focus]; rfl
@@ -576,8 +545,8 @@ mutual
           rfl
         · rw [key v hv]
         · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
-          have hs : ((η.push W.c v).get (η.push W.c v).ρ₀ (W.contC (θ.at x).held)).isSome := by
-            rw [Env.get_bnd hy' _ η.ρ₀]; exact hE
+          have hs : ((η.push W.c v).get (W.contC (θ.at x).held)).isSome := by
+            exact hE
           rw [Term.interp_subst hM (h.diaBody hx (h.held hx)) (hη₁.openW hs) u]
           exact Term.interp_agree u ((h.env_push η true v).openW (V.contC x))
 end

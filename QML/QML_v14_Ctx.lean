@@ -45,69 +45,53 @@ theorem Le.entry {L L' : Tree} (h : L.Le L') {r : Root} {T : Ty} (hr : L.entry r
       exact ⟨ℓ', hℓ', hle.slots d T he⟩
 
 theorem Le.opened {L L' : Tree} (h : L.Le L') {y : Addr} (hy : L.Opened y) : L'.Opened y := by
-  obtain ⟨p, ℓ, hp, hℓ, hy⟩ := hy
-  obtain ⟨ℓ', hℓ', hle⟩ := h p ℓ hℓ
-  exact ⟨p, ℓ', hp, hℓ', hle.opened y hy⟩
-
-theorem Le.arrowW {L L' : Tree} (h : L.Le L') : ∀ {a b : WRef}, L.ArrowW a b → L'.ArrowW a b
-  | .free _, .free _, ha => h.sk.arrow ha
-  | .free _, .bnd _, ha => ha.elim
-  | .bnd _, _, ha => ha.elim
+  obtain ⟨ℓ, hℓ, hy⟩ := hy
+  obtain ⟨ℓ', hℓ', hle⟩ := h _ ℓ hℓ
+  exact ⟨ℓ', hℓ', hle.opened y hy⟩
 
 /-- ⭐**Inclusion keeps an address's type.** -/
 theorem Le.ref {L L' : Tree} (h : L.Le L') : ∀ {v : Addr} {T : Ty}, L.Ref v T → L'.Ref v T
   | .root _, _, hv => h.entry hv
   | .step _ .fst, _, ⟨B, hv⟩ => ⟨B, h.ref hv⟩
   | .step _ .snd, _, ⟨A, hv⟩ => ⟨A, h.ref hv⟩
-  | .step _ (.app (.free _)), _, ⟨B, hv, ha, e⟩ => ⟨B, h.ref hv, h.arrowW ha, e⟩
-  | .step _ (.app (.bnd _)), _, hv => hv.elim
+  | .step _ (.app _), _, ⟨B, hv, ha, e⟩ => ⟨B, h.ref hv, h.sk.arrow ha, e⟩
   | .step v (.at _), _, hv => h.ref (v := v) hv
-  | .step _ (.dia (.free _)), _, ⟨A, hv, ha, e, ho⟩ => ⟨A, h.ref hv, h.arrowW ha, e, h.opened ho⟩
-  | .step _ (.dia (.bnd _)), _, hv => hv.elim
+  | .step _ (.dia _), _, ⟨A, hv, ha, e, ho⟩ => ⟨A, h.ref hv, h.sk.arrow ha, e, h.opened ho⟩
 
 theorem Le.wit {L L' : Tree} (h : L.Le L') : ∀ {y : Addr} {X : Ty}, L.Wit y X → L'.Wit y X
-  | .step _ (.dia (.free _)), _, ⟨A, hv, ha, e⟩ => ⟨A, h.ref hv, h.arrowW ha, e⟩
-  | .step _ (.dia (.bnd _)), _, hy => hy.elim
+  | .step _ (.dia _), _, ⟨A, hv, ha, e⟩ => ⟨A, h.ref hv, h.sk.arrow ha, e⟩
   | .root _, _, hy => hy.elim
   | .step _ .fst, _, hy => hy.elim
   | .step _ .snd, _, hy => hy.elim
   | .step _ (.app _), _, hy => hy.elim
   | .step _ (.at _), _, hy => hy.elim
 
-theorem Le.openW {L L' : Tree} (h : L.Le L') (y : Addr) : (L.openW y).Le (L'.openW y) := by
-  unfold Tree.openW
-  split
-  · exact h.modify (fun _ _ h => h.openF y) _
-  · exact h
+theorem Le.openW {L L' : Tree} (h : L.Le L') (y : Addr) : (L.openW y).Le (L'.openW y) :=
+  h.modify (fun _ _ h => h.openF y) _
 
 /-- An opened content's tree, within a tree where the content is opened already. -/
 theorem Le.openW_into {L L' : Tree} (h : L.Le L') {y : Addr} (hy : L'.Opened y) :
     (L.openW y).Le L' := by
   unfold Tree.openW
-  cases hp : y.pos with
-  | bnd _ => exact h
-  | free q =>
-      obtain ⟨p', ℓy, hp', hℓy, hmem⟩ := hy
-      rw [hp] at hp'
-      cases hp'
-      intro q' ℓ hq'
-      rw [Tree.at_modify] at hq'
-      split_ifs at hq' with e
-      · subst e
-        cases hℓ : L.at q' with
-        | none => rw [hℓ] at hq'; cases hq'
-        | some ℓ₀ =>
-            rw [hℓ] at hq'
-            cases hq'
-            obtain ⟨ℓ', hℓ', hm⟩ := h q' ℓ₀ hℓ
-            have e : ℓ' = ℓy := Option.some.inj (hℓ'.symm.trans hℓy)
-            subst e
-            refine ⟨ℓ', hℓ', hm.entries, hm.slots, fun z hz => ?_, hm.frozen⟩
-            simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
-            rcases hz with hz | rfl
-            · exact hm.opened z hz
-            · exact hmem
-      · exact h q' ℓ hq'
+  obtain ⟨ℓy, hℓy, hmem⟩ := hy
+  intro q' ℓ hq'
+  rw [Tree.at_modify] at hq'
+  split_ifs at hq' with e
+  · subst e
+    cases hℓ : L.at y.pos with
+    | none => rw [hℓ] at hq'; cases hq'
+    | some ℓ₀ =>
+        rw [hℓ] at hq'
+        cases hq'
+        obtain ⟨ℓ', hℓ', hm⟩ := h y.pos ℓ₀ hℓ
+        have e : ℓ' = ℓy := Option.some.inj (hℓ'.symm.trans hℓy)
+        subst e
+        refine ⟨ℓ', hℓ', hm.entries, hm.slots, fun z hz => ?_, hm.frozen⟩
+        simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
+        rcases hz with hz | rfl
+        · exact hm.opened z hz
+        · exact hmem
+  · exact h q' ℓ hq'
 
 theorem FreshB.of_le {L L' : Tree} (h : L.Le L') {b : ℕ} (hb : L'.FreshB b) : L.FreshB b :=
   fun q hq => hb q (h.sk.has q hq)
@@ -213,7 +197,7 @@ theorem Tree.Le.suppTy {L L' : Tree} (h : L.Le L') {T : Ty} (hT : L.SuppTy T) : 
 structure Tree.Good (L : Tree) (bd : ℕ) : Prop where
   boxes : ∀ p, L.Has p → ∀ d ∈ p, d < bd
   opened : ∀ (p : Pos) (ℓ : Layer), L.at p = some ℓ → ∀ y ∈ ℓ.opened,
-    y.pos = .free p ∧ ∃ X, L.Wit y X
+    y.pos = p ∧ ∃ X, L.Wit y X
   supp : ∀ r T, L.entry r = some T → L.SuppTy T
   wf : ∀ r T, L.entry r = some T → L.WfTy r.pos T
   /-- The root position is held. -/
@@ -227,8 +211,8 @@ def Tree.SlotsBelow (L : Tree) (d : ℕ) : Prop :=
 
 theorem Tree.Good.wit {L : Tree} {bd : ℕ} (h : L.Good bd) {y : Addr} (hy : L.Opened y) :
     ∃ X, L.Wit y X := by
-  obtain ⟨p, ℓ, _, hℓ, hy⟩ := hy
-  exact (h.opened p ℓ hℓ y hy).2
+  obtain ⟨ℓ, hℓ, hy⟩ := hy
+  exact (h.opened _ ℓ hℓ y hy).2
 
 /-- Growing a layer changes no position. -/
 theorem Tree.has_modify_iff {L : Tree} {f : Layer → Layer} {p q : Pos} :
@@ -244,7 +228,7 @@ theorem Tree.has_modify_iff {L : Tree} {f : Layer → Layer} {p q : Pos} :
     roots' types are supported and well formed there. -/
 theorem Tree.Good.modify {L : Tree} {bd : ℕ} (h : L.Good bd) {f : Layer → Layer} {p : Pos}
     (hf : ∀ ℓ, L.at p = some ℓ → ℓ.Le (f ℓ))
-    (ho : ∀ ℓ, ∀ y ∈ (f ℓ).opened, y ∈ ℓ.opened ∨ y.pos = .free p ∧ ∃ X, L.Wit y X)
+    (ho : ∀ ℓ, ∀ y ∈ (f ℓ).opened, y ∈ ℓ.opened ∨ y.pos = p ∧ ∃ X, L.Wit y X)
     (hs : ∀ ℓ n U, (f ℓ).entryOf n = some U → ℓ.entryOf n = some U ∨ L.SuppTy U)
     (hw : ∀ ℓ n U, (f ℓ).entryOf n = some U → ℓ.entryOf n = some U ∨ L.WfTy p U) :
     (L.modify f p).Good bd := by
@@ -310,54 +294,41 @@ theorem Tree.Good.add {L : Tree} {bd bd' : ℕ} (h : L.Good bd) {p : Pos} (hp : 
 theorem Tree.Good.openW {L : Tree} {bd : ℕ} (h : L.Good bd) {y : Addr} (hy : ∃ X, L.Wit y X) :
     (L.openW y).Good bd := by
   unfold Tree.openW
-  split
-  · rename_i q hq
-    exact h.modify (fun ℓ _ => ℓ.le_openF y) (fun ℓ z hz => by
+  · exact h.modify (fun ℓ _ => ℓ.le_openF y) (fun ℓ z hz => by
         simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
         rcases hz with hz | rfl
         · exact Or.inl hz
-        · exact Or.inr ⟨hq, hy⟩)
+        · exact Or.inr ⟨rfl, hy⟩)
       (fun ℓ n U hU => Or.inl (by rw [Layer.entryOf_openF] at hU; exact hU))
       fun ℓ n U hU => Or.inl (by rw [Layer.entryOf_openF] at hU; exact hU)
-  · exact h
 
-theorem Tree.le_openW (L : Tree) (y : Addr) : L.Le (L.openW y) := by
-  unfold Tree.openW
-  split
-  · exact Tree.le_modify fun ℓ _ => ℓ.le_openF y
-  · exact Tree.Le.refl L
+theorem Tree.le_openW (L : Tree) (y : Addr) : L.Le (L.openW y) :=
+  Tree.le_modify fun ℓ _ => ℓ.le_openF y
 
 /-- Opening changes no position and no root. -/
 theorem Tree.openW_le (L : Tree) (y : Addr) {T : Ty} (h : (L.openW y).SuppTy T) : L.SuppTy T := by
   unfold Tree.openW at h
-  split at h
-  · refine Ty.Supp.mono (fun q hq => ?_) (fun r ⟨U, hU⟩ => ⟨U, ?_⟩) (Nat.le_refl _) h
-    · exact (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2.has q hq
-    · rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩
-      · exact hU
-      · rw [Tree.entry_eq, e, hℓ]
-        rw [Layer.entryOf_openF] at hU
-        exact hU
-  · exact h
+  refine Ty.Supp.mono (fun q hq => ?_) (fun r ⟨U, hU⟩ => ⟨U, ?_⟩) (Nat.le_refl _) h
+  · exact (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2.has q hq
+  · rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩
+    · exact hU
+    · rw [Tree.entry_eq, e, hℓ]
+      rw [Layer.entryOf_openF] at hU
+      exact hU
 
 theorem Tree.hasRoot_openW {L : Tree} {y : Addr} {r : Root} (h : (L.openW y).HasRoot r) :
     L.HasRoot r := by
   obtain ⟨U, hU⟩ := h
   refine ⟨U, ?_⟩
   unfold Tree.openW at hU
-  split at hU
-  · rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩
-    · exact hU
-    · rw [Tree.entry_eq, e, hℓ]
-      rw [Layer.entryOf_openF] at hU
-      exact hU
+  rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩
   · exact hU
+  · rw [Tree.entry_eq, e, hℓ]
+    rw [Layer.entryOf_openF] at hU
+    exact hU
 
-theorem Tree.has_openW {L : Tree} {y : Addr} {q : Pos} (h : (L.openW y).Has q) : L.Has q := by
-  unfold Tree.openW at h
-  split at h
-  · exact (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2.has q h
-  · exact h
+theorem Tree.has_openW {L : Tree} {y : Addr} {q : Pos} (h : (L.openW y).Has q) : L.Has q :=
+  (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2.has q h
 
 /-! ## Support of what is typed -/
 
@@ -367,38 +338,26 @@ theorem Tree.Good.ref {L : Tree} {bd : ℕ} (hG : L.Good bd) :
   | .root r, T, h => ⟨⟨T, h⟩, hG.supp r T h⟩
   | .step v .fst, _, ⟨_, h⟩ => let ih := hG.ref h; ⟨⟨ih.1, trivial⟩, ih.2.1⟩
   | .step v .snd, _, ⟨_, h⟩ => let ih := hG.ref h; ⟨⟨ih.1, trivial⟩, ih.2.2⟩
-  | .step v (.app (.free l)), _, ⟨B, h, ha, e⟩ => by
+  | .step v (.app l), _, ⟨B, h, ha, e⟩ => by
       subst e
       have ih := hG.ref h
-      have hl : L.Has l := by
-        cases hp : v.pos with
-        | free q => rw [hp] at ha; exact (Tree.Arrow.has ha).2
-        | bnd _ => rw [hp] at ha; exact ha.elim
+      have hl : L.Has l := (Tree.Arrow.has ha).2
       exact ⟨⟨ih.1, hl⟩, Ty.Supp.inst hl (Nat.le_refl 0) ih.2⟩
-  | .step v (.app (.bnd _)), _, h => h.elim
   | .step v (.at u), _, h => let ih := hG.ref (v := v) h; ⟨⟨ih.1, ih.2.1⟩, ih.2.2⟩
-  | .step v (.dia (.free u)), _, ⟨A, h, ha, e, _⟩ => by
+  | .step v (.dia u), _, ⟨A, h, ha, e, _⟩ => by
       subst e
       have ih := hG.ref h
-      have hu : L.Has u := by
-        cases hp : v.pos with
-        | free q => rw [hp] at ha; exact (Tree.Arrow.has ha).2
-        | bnd _ => rw [hp] at ha; exact ha.elim
+      have hu : L.Has u := (Tree.Arrow.has ha).2
       exact ⟨⟨ih.1, hu⟩, Ty.Supp.inst hu (Nat.le_refl 0) ih.2⟩
-  | .step v (.dia (.bnd _)), _, h => h.elim
 
 /-- A possible content and its type are supported by the tree. -/
 theorem Tree.Good.wit' {L : Tree} {bd : ℕ} (hG : L.Good bd) :
     ∀ {y : Addr} {X : Ty}, L.Wit y X → L.SuppAddr y ∧ L.SuppTy X
-  | .step v (.dia (.free u)), _, ⟨A, h, ha, e⟩ => by
+  | .step v (.dia u), _, ⟨A, h, ha, e⟩ => by
       subst e
       have ih := hG.ref h
-      have hu : L.Has u := by
-        cases hp : v.pos with
-        | free q => rw [hp] at ha; exact (Tree.Arrow.has ha).2
-        | bnd _ => rw [hp] at ha; exact ha.elim
+      have hu : L.Has u := (Tree.Arrow.has ha).2
       exact ⟨⟨ih.1, hu⟩, Ty.Supp.inst hu (Nat.le_refl 0) ih.2⟩
-  | .step _ (.dia (.bnd _)), _, h => h.elim
   | .root _, _, h => h.elim
   | .step _ .fst, _, h => h.elim
   | .step _ .snd, _, h => h.elim
@@ -502,7 +461,7 @@ structure View where
 namespace View
 
 /-- The addresses visible at the focus, with their types. -/
-def Ty (V : View) (v : Addr) (T : V14.Ty) : Prop := v.pos = .free V.focus ∧ V.tree.Ref v T
+def Ty (V : View) (v : Addr) (T : V14.Ty) : Prop := v.pos = V.focus ∧ V.tree.Ref v T
 
 /-- A type well formed at the focus. -/
 def WfTy (V : View) (T : V14.Ty) : Prop := V.tree.WfTy V.focus T
@@ -541,11 +500,7 @@ def openW (V : View) (y : Addr) (hy : ∃ X, V.tree.Wit y X) : View where
   bd := V.bd
   focus := V.focus
   good := V.good.openW hy
-  here := by
-    unfold Tree.openW
-    split
-    · exact (Tree.sk_modify _ (fun _ => by rfl) _ _).1.has _ V.here
-    · exact V.here
+  here := (Tree.sk_modify _ (fun _ => by rfl) _ _).1.has _ V.here
 
 /-- A slot at depth `d` at the focus. -/
 def bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : V14.Ty) (hT : V.WfTy T) :
@@ -598,11 +553,8 @@ theorem Tree.Thawed.modify {L : Tree} (h : L.Thawed) {f : Layer → Layer}
     (hf : ∀ ℓ, (f ℓ).frozen = ℓ.frozen) (p : Pos) : (L.modify f p).Thawed := fun q hq =>
   (Tree.sk_modify f hf L p).1.free q (h q ((Tree.sk_modify f hf L p).2.has q hq))
 
-theorem Tree.Thawed.openW {L : Tree} (h : L.Thawed) (y : Addr) : (L.openW y).Thawed := by
-  unfold Tree.openW
-  split
-  · exact h.modify (f := Layer.openF y) (fun _ => rfl) _
-  · exact h
+theorem Tree.Thawed.openW {L : Tree} (h : L.Thawed) (y : Addr) : (L.openW y).Thawed :=
+  h.modify (f := Layer.openF y) (fun _ => rfl) _
 
 /-- ⭐**A context**: a view whose tree has no frozen layer.  There is no walk: every node of the tree
     is held, and the focus moves only by `goto`. -/

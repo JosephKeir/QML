@@ -37,11 +37,8 @@ theorem Tree.nextSlot_modify {f : Layer → Layer} (hf : ∀ ℓ, (f ℓ).slots 
       · simp only [Tree.nextSlot, hf]
       · simp only [Tree.nextSlot, Tree.nextSlot_modify hf p L]
 
-theorem Tree.nextSlot_openW (L : Tree) (y : Addr) : (L.openW y).nextSlot = L.nextSlot := by
-  unfold Tree.openW
-  split
-  · exact Tree.nextSlot_modify (f := Layer.openF y) (fun _ => rfl) _ L
-  · rfl
+theorem Tree.nextSlot_openW (L : Tree) (y : Addr) : (L.openW y).nextSlot = L.nextSlot :=
+  Tree.nextSlot_modify (f := Layer.openF y) (fun _ => rfl) _ L
 
 /-- A slot at a position of the tree raises the next bound name past it. -/
 theorem Tree.nextSlot_bind (d : ℕ) (T : Ty) (p : Pos) :

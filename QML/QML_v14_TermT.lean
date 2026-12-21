@@ -85,9 +85,9 @@ theorem Term.move_eta : ∀ (T : Ty) {V V' : View} {ρ : Pos → Pos} {ν : Root
       have hs := V.good.ref hw.2
       have eB : (B.inst 0 V.c).move (upd ρ V.c V'.c) ν = (B.move ρ ν).inst 0 V'.c :=
         Ty.inst_move_c hs.2
-      have ew : (Addr.step w (.app (.free V.c))).move (upd ρ V.c V'.c) ν =
-          .step (w.move ρ ν) (.app (.free V'.c)) := by
-        simp only [Addr.move, Step.move, WRef.move, upd_self]
+      have ew : (Addr.step w (.app V.c)).move (upd ρ V.c V'.c) ν =
+          .step (w.move ρ ν) (.app V'.c) := by
+        simp only [Addr.move, Step.move, upd_self]
         congr 1
         exact Addr.move_congr (fun q hq => upd_ne (V.ne_newAt hq V.focus))
           (fun r hr => ⟨upd_ne (V.ne_newAt hr.has V.focus), rfl⟩) hs.1
@@ -106,7 +106,7 @@ theorem Term.move_eta : ∀ (T : Ty) {V V' : View} {ρ : Pos → Pos} {ν : Root
       have Mt := M.at t ht (M.tree.has ht)
       simp only [Term.eta, Term.move]
       exact Term.atm_heq rfl rfl _ _
-        (Term.move_eta A Mt _ _ _ (Mt.ty (v := .step w (.at (.free t))) ⟨rfl, hw.2⟩)
+        (Term.move_eta A Mt _ _ _ (Mt.ty (v := .step w (.at t)) ⟨rfl, hw.2⟩)
           (Mt.wfTy hT.at_inv.2))
   | .at (.bnd _) _, _, _, _, _, _, _, _, hT, _, _ => absurd hT Tree.WfTy.not_at_bnd
   | .dia A, V, V', ρ, ν, M, w, hw, hT, hw', hT' => by

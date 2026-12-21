@@ -195,7 +195,7 @@ theorem Model.box_of_sat (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
     (G₂ := η.semB η.ρ₀ B)
     rfl y₀ x fun hR => ?_
   erw [M.stepObj_app (G := η₁.semB η₁.ρ₀ B)
-    (η.wsem η.ρ₀) y₀ (.free t) hR] at hy
+    η.world y₀ t hR] at hy
   exact (Frame.Obj.heq_of_eq (Option.some.inj hy)).trans (cast_heq _ x)
 
 /-- ⭐**The box injectivity law's meaning**: `ν`-objects with one value at `t` are the same. -/
@@ -232,7 +232,7 @@ theorem Model.sat_injBox (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
   simp only [Env.get]
   erw [Env.set_root_eq _ _ rfl, Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
   simp only [Option.bind_some]
-  erw [M.stepObj_app (η.wsem η.ρ₀) y (.free t) hR, M.stepObj_app (η.wsem η.ρ₀) x (.free t) hR]
+  erw [M.stepObj_app η.world y t hR, M.stepObj_app η.world x t hR]
   constructor
   · intro h e
     exact Frame.Obj.mk_inj (Option.some.inj (h (congrArg (fun z => some (⟨η.world Γ.focus,
@@ -243,8 +243,8 @@ theorem Model.sat_injBox (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
 
 open Classical in
 /-- A possible object's step at a reference whose world is known. -/
-theorem Model.stepObj_dia_eq (ws : WRef → M.frame.W) {w v : M.frame.W} {G : SemTy M.frame.W}
-    (p : M.frame.Pos w G) (u : WRef) (hu : ws u = v) :
+theorem Model.stepObj_dia_eq (ws : Pos → M.frame.W) {w v : M.frame.W} {G : SemTy M.frame.W}
+    (p : M.frame.Pos w G) (u : Pos) (hu : ws u = v) :
     M.stepObj ws ⟨w, .dia G, p⟩ (.dia u) =
       if h : M.ext p v then some ⟨v, G.inst 0 v, M.cont p v h⟩ else none := by
   subst hu
@@ -283,13 +283,13 @@ theorem Model.sat_injDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
       simp only [Env.get]
       erw [Env.set_root_eq _ _ rfl]
       simp only [Option.bind_some]
-      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl]
+      erw [Model.stepObj_dia_eq (v := η.world t) η.world y t rfl]
       rw [dif_pos hy]
-      rfl)).openW (y := .step Γ.slotN (.dia (.free t))) (by
+      rfl)).openW (y := .step Γ.slotN (.dia t)) (by
       simp only [Env.get]
       erw [Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
       simp only [Option.bind_some]
-      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl]
+      erw [Model.stepObj_dia_eq (v := η.world t) η.world x t rfl]
       rw [dif_pos hx]
       rfl)
   rw [sat_eqH hM _ hf₂, Term.interp_eta _ _ _ _ _ hf₂, Term.interp_eta _ _ _ _ _ hf₂]
@@ -302,13 +302,13 @@ theorem Model.sat_injDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
     · simp only [Env.get]
       erw [Env.set_root_eq _ _ rfl]
       simp only [Option.bind_some]
-      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl]
+      erw [Model.stepObj_dia_eq (v := η.world t) η.world y t rfl]
       rw [dif_pos hy]
       rfl
     · simp only [Env.get]
       erw [Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
       simp only [Option.bind_some]
-      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl]
+      erw [Model.stepObj_dia_eq (v := η.world t) η.world x t rfl]
       rw [dif_pos hx]
       rfl
     · rw [sat_eqH hM _ (hf₃ hy hx), Term.interp_eta _ _ _ _ _ (hf₃ hy hx),
@@ -316,8 +316,8 @@ theorem Model.sat_injDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
       simp only [Env.get]
       erw [Env.set_root_eq _ _ rfl, Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
       simp only [Option.bind_some]
-      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl,
-        Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl]
+      erw [Model.stepObj_dia_eq (v := η.world t) η.world y t rfl,
+        Model.stepObj_dia_eq (v := η.world t) η.world x t rfl]
       rw [dif_pos hy, dif_pos hx]
       exact congrArg (fun z => some (⟨η.world t, (η.semB η.ρ₀ A).inst 0 (η.world t), z⟩ :
         M.frame.Obj)) e
@@ -327,7 +327,7 @@ theorem Model.sat_injDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
       simp only [Env.get] at s₁
       erw [Env.set_root_eq _ _ rfl] at s₁
       simp only [Option.bind_some] at s₁
-      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl] at s₁
+      erw [Model.stepObj_dia_eq (v := η.world t) η.world y t rfl] at s₁
       rw [dif_neg hn] at s₁
       exact absurd s₁ (by simp)
     have hx : M.ext x (η.world t) := by
@@ -335,7 +335,7 @@ theorem Model.sat_injDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
       simp only [Env.get] at s₂
       erw [Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl] at s₂
       simp only [Option.bind_some] at s₂
-      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl] at s₂
+      erw [Model.stepObj_dia_eq (v := η.world t) η.world x t rfl] at s₂
       rw [dif_neg hn] at s₂
       exact absurd s₂ (by simp)
     rw [sat_eqH hM _ (hf₃ hy hx), Term.interp_eta _ _ _ _ _ (hf₃ hy hx),
@@ -343,8 +343,8 @@ theorem Model.sat_injDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
     simp only [Env.get] at hq
     erw [Env.set_root_eq _ _ rfl, Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl] at hq
     simp only [Option.bind_some] at hq
-    erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl,
-      Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl] at hq
+    erw [Model.stepObj_dia_eq (v := η.world t) η.world y t rfl,
+      Model.stepObj_dia_eq (v := η.world t) η.world x t rfl] at hq
     rw [dif_pos hy, dif_pos hx] at hq
     have e := H hy hx (Frame.Obj.mk_inj (Option.some.inj hq))
     simp only [Env.get]
@@ -396,12 +396,12 @@ theorem Model.dia_of_sat (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
   rw [Env.set_root_ne _ _ hne', Env.set_root_eq _ _ rfl, Option.bind_some] at hy
   let η₁ : Env M := η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x₀⟩
   by_cases hp : M.ext p₀ (η.world t)
-  · erw [M.stepObj_dia (G := η₁.semB η₁.ρ₀ A) _ p₀ (.free t) hp] at hy
+  · erw [M.stepObj_dia (G := η₁.semB η₁.ρ₀ A) _ p₀ t hp] at hy
     refine Model.pos_transfer (G₁ := η₁.semB η₁.ρ₀ A)
       (G₂ := η.semB η.ρ₀ A)
       rfl p₀ x hp ?_
     exact (Frame.Obj.heq_of_eq (Option.some.inj hy)).trans (cast_heq _ x)
-  · erw [M.stepObj_dia_neg (G := η₁.semB η₁.ρ₀ A) _ p₀ (.free t) hp]
+  · erw [M.stepObj_dia_neg (G := η₁.semB η₁.ρ₀ A) _ p₀ t hp]
       at hs
     exact absurd hs (by simp)
 
@@ -448,12 +448,12 @@ theorem Model.sat_dStrong {Γ : Ctx} (η : Env M) :
       ∃ p : M.frame.Pos (η.world Γ.focus) .unit, ∃ v, M.ext p v := by
   have hne : Γ.focus ≠ (Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus :=
     (Γ.bind _ Γ.wfTy_diaUnit).toView.ne_newAt (Γ.bind _ Γ.wfTy_diaUnit).here Γ.focus
-  have key : ∀ (x : M.frame.Pos (η.world Γ.focus) .unit) (v : M.frame.W)
-      (ρ : ℕ → M.frame.W), (((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+  have key : ∀ (x : M.frame.Pos (η.world Γ.focus) .unit) (v : M.frame.W),
+      (((η.set ⟨Γ.focus, .bnd Γ.sd⟩
         ⟨η.world Γ.focus, η.sem (.dia .unit), x⟩).push
-        ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) v).get ρ
+        ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) v).get
         ((Γ.bind _ Γ.wfTy_diaUnit).cont (.root ⟨Γ.focus, .bnd Γ.sd⟩))).isSome ↔ M.ext x v := by
-    intro x v ρ
+    intro x v
     have hr : ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
         ⟨η.world Γ.focus, η.sem (.dia .unit), x⟩).push
         ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
@@ -461,8 +461,8 @@ theorem Model.sat_dStrong {Γ : Ctx} (η : Env M) :
       (if_neg hne).trans (if_pos rfl)
     have hw : ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
         ⟨η.world Γ.focus, η.sem (.dia .unit), x⟩).push
-        ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) v).wsem ρ
-        (.free ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus)) = v := if_pos rfl
+        ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) v).world
+        ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) = v := if_pos rfl
     simp only [Env.get, hr, Option.bind_some]
     by_cases h : M.ext x v
     · erw [M.stepObj_dia _ x _ (cast (congrArg (M.ext x) hw.symm) h)]
@@ -475,13 +475,13 @@ theorem Model.sat_dStrong {Γ : Ctx} (η : Env M) :
   · rintro ⟨x, hx⟩
     refine ⟨x, ?_⟩
     by_contra hc
-    exact hx fun v _ hs => hc ⟨v, (key x v _).mp hs.1⟩
+    exact hx fun v _ hs => hc ⟨v, (key x v).mp hs.1⟩
   · rintro ⟨p, v, hv⟩
-    exact ⟨p, fun hall => hall v (M.ext_R p hv) ⟨(key p v _).mpr hv, trivial⟩⟩
+    exact ⟨p, fun hall => hall v (M.ext_R p hv) ⟨(key p v).mpr hv, trivial⟩⟩
 
 /-- An `@`-object's content. -/
-theorem Model.stepObj_at (ws : WRef → M.frame.W) {w v : M.frame.W} {S : SemTy M.frame.W}
-    (x : M.frame.Dom v S) (r : WRef) :
+theorem Model.stepObj_at (ws : Pos → M.frame.W) {w v : M.frame.W} {S : SemTy M.frame.W}
+    (x : M.frame.Dom v S) (r : Pos) :
     M.stepObj ws ⟨w, .at v S, x⟩ (.at r) = some ⟨v, S, x⟩ := rfl
 
 /-- Objects of one world, equal types and heterogeneously equal values are equal. -/
@@ -545,14 +545,14 @@ theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
       let η₃ := ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
         ⟨η.world Γ.focus, η.sem (.at (.free t) A.boxT), x⟩).set
           ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ ⟨_, _, o⟩).push ((Γ.bind₂ hT hB).newAt t) u
-      η₃.get η₃.ρ₀ (.step (.step (Γ.slotO hT) (.app (.free ((Γ.bind₂ hT hB).newAt t))))
-          (.at (.free ((Γ.bind₂ hT hB).newAt t)))) =
+      η₃.get (.step (.step (Γ.slotO hT) (.app ((Γ.bind₂ hT hB).newAt t)))
+          (.at ((Γ.bind₂ hT hB).newAt t))) =
         some ⟨u, _, M.ev (G := (η.set ⟨Γ.focus, .bnd Γ.sd⟩
           ⟨η.world Γ.focus, η.sem (.at (.free t) A.boxT), x⟩).semB (η.set ⟨Γ.focus, .bnd Γ.sd⟩
           ⟨η.world Γ.focus, η.sem (.at (.free t) A.boxT), x⟩).ρ₀ (.at (.bnd 0) A)) o u
           (hK.succ hv)⟩ ∧
-      η₃.get η₃.ρ₀ (.step (.step (.step Γ.slotN (.at (.free t)))
-          (.app (.free ((Γ.bind₂ hT hB).newAt t)))) (.at (.free ((Γ.bind₂ hT hB).newAt t)))) =
+      η₃.get (.step (.step (.step Γ.slotN (.at t))
+          (.app ((Γ.bind₂ hT hB).newAt t))) (.at ((Γ.bind₂ hT hB).newAt t))) =
         some ⟨u, _, M.ev x u hv⟩ := by
     intro x o u hv η₃
     have gO : η₃.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ = some ⟨_, _, o⟩ :=
@@ -560,12 +560,12 @@ theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     have gN : η₃.root ⟨Γ.focus, .bnd Γ.sd⟩ =
         some ⟨η.world Γ.focus, η.sem (.at (.free t) A.boxT), x⟩ :=
       (if_neg hnf).trans ((if_neg hne).trans (if_pos rfl))
-    have gw : η₃.wsem η₃.ρ₀ (.free ((Γ.bind₂ hT hB).newAt t)) = u := if_pos rfl
+    have gw : η₃.world ((Γ.bind₂ hT hB).newAt t) = u := if_pos rfl
     simp only [Env.get, gO, gN, Option.bind_some]
     refine ⟨?_, ?_⟩
     · erw [Model.stepObj_app_eq _ _ o _ _ gw (hK.succ hv), Option.bind_some]
       rfl
-    · rw [show ∀ r, M.stepObj (η₃.wsem η₃.ρ₀)
+    · rw [show ∀ r, M.stepObj η₃.world
           ⟨η.world Γ.focus, η.sem (.at (.free t) A.boxT), x⟩ (.at r) =
           some ⟨η.world t, .nu (η.semB η.ρ₀ (.at (.bnd 0) A)), x⟩
           from fun r => rfl, Option.bind_some, Model.stepObj_app_eq _ _ x _ _ gw hv,
@@ -644,11 +644,11 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
       let η₃ := ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
         ⟨η.world Γ.focus, η.sem (.at (.free t) (.dia A)), x⟩).set
           ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ ⟨_, _, o⟩).push ((Γ.bind₂ hT hA).newAt t) u
-      ((η₃.get η₃.ρ₀ (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t))).isSome ↔ M.ext o u) ∧
-      ((η₃.get η₃.ρ₀ (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t))).isSome ↔ M.ext x u) ∧
-      (∀ h, η₃.get η₃.ρ₀ (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)) =
+      ((η₃.get (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t))).isSome ↔ M.ext o u) ∧
+      ((η₃.get (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t))).isSome ↔ M.ext x u) ∧
+      (∀ h, η₃.get (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)) =
         some ⟨u, _, M.cont o u h⟩) ∧
-      (∀ h, η₃.get η₃.ρ₀ (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)) =
+      (∀ h, η₃.get (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)) =
         some ⟨u, _, M.cont x u h⟩) := by
     intro x o u η₃
     have gO : η₃.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ = some ⟨_, _, o⟩ :=
@@ -656,11 +656,11 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     have gN : η₃.root ⟨Γ.focus, .bnd Γ.sd⟩ =
         some ⟨η.world Γ.focus, η.sem (.at (.free t) (.dia A)), x⟩ :=
       (if_neg hnf).trans ((if_neg hne).trans (if_pos rfl))
-    have gw : η₃.wsem η₃.ρ₀ (.free ((Γ.bind₂ hT hA).newAt t)) = u := if_pos rfl
+    have gw : η₃.world ((Γ.bind₂ hT hA).newAt t) = u := if_pos rfl
     have d₁ := Model.stepObj_dia_eq _ o _ gw
     have d₂ := Model.stepObj_dia_eq _ x _ gw
     simp only [Env.get, gO, gN, Option.bind_some]
-    rw [show ∀ r, M.stepObj (η₃.wsem η₃.ρ₀)
+    rw [show ∀ r, M.stepObj η₃.world
         ⟨η.world Γ.focus, η.sem (.at (.free t) (.dia A)), x⟩ (.at r) =
         some ⟨η.world t, .dia (η.semB η.ρ₀ A), x⟩
         from fun r => rfl, Option.bind_some]
@@ -756,14 +756,14 @@ theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
       let η₃ := ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
         ⟨η.world Γ.focus, η.sem A.boxT, x⟩).set
           ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ ⟨_, _, o⟩).push ((Γ.bind₂ hT hU).newAt Γ.focus) u
-      η₃.get η₃.ρ₀ (.step (.step (.step (Γ.slotO hT) (.at (.free s)))
-          (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
-          (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) =
+      η₃.get (.step (.step (.step (Γ.slotO hT) (.at s))
+          (.app ((Γ.bind₂ hT hU).newAt Γ.focus)))
+          (.at ((Γ.bind₂ hT hU).newAt Γ.focus))) =
         some ⟨u, _, M.ev (G := (η.set ⟨Γ.focus, .bnd Γ.sd⟩
           ⟨η.world Γ.focus, η.sem A.boxT, x⟩).semB (η.set ⟨Γ.focus, .bnd Γ.sd⟩
           ⟨η.world Γ.focus, η.sem A.boxT, x⟩).ρ₀ (.at (.bnd 0) A)) o u (hK.succ hv)⟩ ∧
-      η₃.get η₃.ρ₀ (.step (.step Γ.slotN (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
-          (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) =
+      η₃.get (.step (.step Γ.slotN (.app ((Γ.bind₂ hT hU).newAt Γ.focus)))
+          (.at ((Γ.bind₂ hT hU).newAt Γ.focus))) =
         some ⟨u, _, M.ev x u hv⟩ := by
     intro x o u hv η₃
     have gO : η₃.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ = some ⟨_, _, o⟩ :=
@@ -771,10 +771,10 @@ theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     have gN : η₃.root ⟨Γ.focus, .bnd Γ.sd⟩ =
         some ⟨η.world Γ.focus, η.sem A.boxT, x⟩ :=
       (if_neg hnf).trans ((if_neg hne).trans (if_pos rfl))
-    have gw : η₃.wsem η₃.ρ₀ (.free ((Γ.bind₂ hT hU).newAt Γ.focus)) = u := if_pos rfl
+    have gw : η₃.world ((Γ.bind₂ hT hU).newAt Γ.focus) = u := if_pos rfl
     simp only [Env.get, gO, gN, Option.bind_some]
     refine ⟨?_, ?_⟩
-    · rw [show ∀ r, M.stepObj (η₃.wsem η₃.ρ₀) ⟨η.world Γ.focus,
+    · rw [show ∀ r, M.stepObj η₃.world ⟨η.world Γ.focus,
           (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem A.boxT, x⟩).sem
             (.at (.free s) A.boxT), o⟩ (.at r) =
           some ⟨η.world s, .nu ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
@@ -837,11 +837,11 @@ theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
       let η₃ := ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
         ⟨η.world Γ.focus, η.sem (.dia A), x⟩).set
           ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ ⟨_, _, o⟩).push ((Γ.bind₂ hT hU).newAt Γ.focus) u
-      ((η₃.get η₃.ρ₀ (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus))).isSome ↔ M.ext o u) ∧
-      ((η₃.get η₃.ρ₀ (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus))).isSome ↔ M.ext x u) ∧
-      (∀ h, η₃.get η₃.ρ₀ (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)) =
+      ((η₃.get (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus))).isSome ↔ M.ext o u) ∧
+      ((η₃.get (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus))).isSome ↔ M.ext x u) ∧
+      (∀ h, η₃.get (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)) =
         some ⟨u, _, M.cont o u h⟩) ∧
-      (∀ h, η₃.get η₃.ρ₀ (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)) =
+      (∀ h, η₃.get (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)) =
         some ⟨u, _, M.cont x u h⟩) := by
     intro x o u η₃
     have gO : η₃.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ = some ⟨_, _, o⟩ :=
@@ -849,11 +849,11 @@ theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     have gN : η₃.root ⟨Γ.focus, .bnd Γ.sd⟩ =
         some ⟨η.world Γ.focus, η.sem (.dia A), x⟩ :=
       (if_neg hnf).trans ((if_neg hne).trans (if_pos rfl))
-    have gw : η₃.wsem η₃.ρ₀ (.free ((Γ.bind₂ hT hU).newAt Γ.focus)) = u := if_pos rfl
+    have gw : η₃.world ((Γ.bind₂ hT hU).newAt Γ.focus) = u := if_pos rfl
     have d₁ := Model.stepObj_dia_eq _ o _ gw
     have d₂ := Model.stepObj_dia_eq _ x _ gw
     simp only [Env.get, gO, gN, Option.bind_some]
-    rw [show ∀ r, M.stepObj (η₃.wsem η₃.ρ₀) ⟨η.world Γ.focus,
+    rw [show ∀ r, M.stepObj η₃.world ⟨η.world Γ.focus,
         (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (.dia A), x⟩).sem
           (.at (.free s) (.dia A)), o⟩ (.at r) =
         some ⟨η.world s, .dia

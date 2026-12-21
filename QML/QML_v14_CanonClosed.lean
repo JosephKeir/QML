@@ -254,7 +254,7 @@ theorem realises_app (u : WRef) (B : Ty) : Realises H (.app u) (.nu B) (B.instW 
   have ha' : (g.L n).Arrow (ρ (f x)) (ρ (f u)) := N.arrow ha
   have M : View.Moves ρ ⟨V.tree, V.bd, f x, V.good, hp⟩
       (stageAt g n (ρ (f x)) (N.has hp)) ν := ⟨rfl, N⟩
-  refine Eq.trans (Model.stepObj_app_eq (model g S H) ws (w := ⟨ρ (f x), n, N.has hp⟩) _ u
+  refine Eq.trans (Model.appObj_eq (model g S H) (w := ⟨ρ (f x), n, N.has hp⟩) _ (ws u)
     (⟨ρ (f u), n, hu⟩ : g.World) ((hws u hW).trans (wd_stage hu)) ⟨n, ha'⟩) ?_
   refine congrArg some (obj_eq (F := frame g S H) ?_ ?_)
   · rw [← csem_inst, Ty.inst_move]
@@ -510,22 +510,20 @@ theorem posExt_held {n : ℕ} {w : Pos} {h : (g.L n).Has w} {A A' : Ty}
   exact (posExt_ob t' hm hv ha).mpr
     ((pres_held hm hv ha t t' e).mp ((posExt_ob t hm hv ha).mp hp))
 
-theorem stepObj_dia_some {n : ℕ} {p : Pos} {h : (g.L n).Has p} {A : Ty}
-    (s : Term σ (g.cx n p h).toView (.dia A)) (ws : WRef → g.World) (u : WRef)
-    (hp : posExt g S (ob s) (ws u).1) :
-    (model g S H).stepObj ws (tob (S := S) (H := H) s) (.dia u) =
-      some ⟨ws u, (csemB g A).inst 0 (ws u),
-        cont H (⟨⟨A, rfl⟩, ob s⟩ : (frame g S H).Pos ⟨p, n, h⟩ _) (ws u) hp⟩ :=
+theorem diaObj_some {n : ℕ} {p : Pos} {h : (g.L n).Has p} {A : Ty}
+    (s : Term σ (g.cx n p h).toView (.dia A)) (v : g.World) (hp : posExt g S (ob s) v.1) :
+    (model g S H).diaObj (tob (S := S) (H := H) s) v =
+      some ⟨v, (csemB g A).inst 0 v,
+        cont H (⟨⟨A, rfl⟩, ob s⟩ : (frame g S H).Pos ⟨p, n, h⟩ _) v hp⟩ :=
   dif_pos hp
 
-theorem stepObj_dia_isSome {n : ℕ} {p : Pos} {h : (g.L n).Has p} {A : Ty}
-    (s : Term σ (g.cx n p h).toView (.dia A)) (ws : WRef → g.World) (u : WRef) :
-    ((model g S H).stepObj ws (tob (S := S) (H := H) s) (.dia u)).isSome ↔
-      posExt g S (ob s) (ws u).1 := by
-  by_cases hp : posExt g S (ob s) (ws u).1
-  · rw [stepObj_dia_some s ws u hp]
+theorem diaObj_isSome {n : ℕ} {p : Pos} {h : (g.L n).Has p} {A : Ty}
+    (s : Term σ (g.cx n p h).toView (.dia A)) (v : g.World) :
+    ((model g S H).diaObj (tob (S := S) (H := H) s) v).isSome ↔ posExt g S (ob s) v.1 := by
+  by_cases hp : posExt g S (ob s) v.1
+  · rw [diaObj_some s v hp]
     simp only [Option.isSome_some, hp]
-  · have e : (model g S H).stepObj ws (tob (S := S) (H := H) s) (.dia u) = none :=
+  · have e : (model g S H).diaObj (tob (S := S) (H := H) s) v = none :=
       dif_neg hp
     rw [e]
     simp [hp]
@@ -548,15 +546,6 @@ theorem Term.diaAt_move_of {V V₁ W : View} {ρ : Pos → Pos} {ν : Root → N
   refine (Term.move_heq _ (Ty.inst_move_c (show A.Supp _ _ 1 from Term.suppTy s)).symm
     (Term.diaBodyTm_move M s hmv)).trans ?_
   exact Term.move_move hmv _ Mo rfl e (fun _ _ => rfl) _
-
-theorem stepObj_dia_some' {n : ℕ} {p : Pos} {h : (g.L n).Has p} {A : Ty}
-    (s : Term σ (g.cx n p h).toView (.dia A)) (ws : WRef → g.World) (u : WRef) {v : g.World}
-    (hu : ws u = v) (hp : posExt g S (ob s) v.1) :
-    (model g S H).stepObj ws (tob (S := S) (H := H) s) (.dia u) =
-      some ⟨v, (csemB g A).inst 0 v,
-        cont H (⟨⟨A, rfl⟩, ob s⟩ : (frame g S H).Pos ⟨p, n, h⟩ _) v hp⟩ := by
-  subst hu
-  exact stepObj_dia_some s ws u hp
 
 theorem model_cont {w : g.World} {F : SemTy g.World} (q : (frame g S H).Pos w F)
     (v : g.World) (hv : posExt g S q.2 v.1) : (model g S H).cont q v hv = cont H q v hv := rfl
@@ -657,9 +646,9 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
     fam_ren (g := g) (ν := ν) hws (Ty.within_abst hBW)
   have hheld : (Term.move M tout).diaHeld = (Term.move M t).diaHeld := by
     rw [Term.diaHeld_move, Term.diaHeld_move, hheld0]
-  have hsnd : (model g S H).stepObj ws
+  have hsnd : (model g S H).sndObj
       (gom (S := S) (H := H) (p := f x) (T := (Ty.prod E (.dia A)).ren f 0) N (Ge, ⟨hp, t⟩))
-      .snd = some (tob (Term.move M t)) :=
+      = some (tob (Term.move M t)) :=
     congrArg some (gom_piece N hp t
       (⟨hp, t⟩ : GTb σ V.tree V.bd V.good (f x) ((Ty.dia A).ren f 0)) rfl)
   rw [gom_piece N hp tout _ rfl, Comb.eval]
@@ -670,8 +659,7 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
     (fun v => ?_) (fun v hv => ?_)).trans (congrArg some ((pos_mk hF _).trans rfl))
   · change posExt g S (ob (Term.move M tout)) v.1 ↔ Acc g (ρ (f x)) v.1 ∧ _
     simp only [hsnd, Option.bind_some]
-    rw [stepObj_dia_isSome]
-    simp only [RefMap.upd, if_true]
+    rw [diaObj_isSome]
     exact (posExt_held _ _ hheld v.1).trans ⟨fun h => ⟨posExt_acc h, h⟩, fun h => h.2⟩
   have hv₀ : posExt g S (ob (Term.move M tout)) v.1 := hv
   have hv' : posExt g S (ob (Term.move M t)) v.1 := (posExt_held _ _ hheld v.1).mp hv₀
@@ -681,7 +669,7 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
   have hvK : (g.L K).Has v.1 := Grow.has_up hmK ham.has.2
   have haK : (g.L K).Arrow (ρ (f x)) v.1 := arrow_of_le hmK ham
   have hoK' : (g.L K).Opened ((Term.move M tout).diaY v.1) := by
-    change (g.L K).Opened (.step (Term.move M tout).diaHeld (.dia (.free v.1)))
+    change (g.L K).Opened (.step (Term.move M tout).diaHeld (.dia v.1))
     rw [hheld]
     exact hoK
   obtain ⟨Xd, hXd⟩ := t.diaHeld_ty
@@ -711,9 +699,9 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
     · simp only [hf'def, RefMap.upd, RefPos.upd, if_neg e]
       rw [upd_ne (hfr r (hr.resolve_right e)), hws r (hr.resolve_right e)]
   have h1 := hGb K _ ν N'' (RefMap.upd ws c v) hws'
-  have hfst : (model g S H).stepObj ws
+  have hfst : (model g S H).fstObj
       (gom (S := S) (H := H) (p := f x) (T := (Ty.prod E (.dia A)).ren f 0) N (Ge, ⟨hp, t⟩))
-      .fst = some (gom N Ge) := rfl
+      = some (gom N Ge) := rfl
   have hc : gom (S := S) (H := H) N'' Gin.2 = tob ((Term.move M t).diaAt
       (W := (g.cx K v.1 hvK).toView) (g.mono hnK) haK rfl hoK) := by
     simp only [hGin]
@@ -723,9 +711,8 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
       (Term.diaAt_move_of t M (W := (g.cx K v.1 hvK).toView) (g.mono hnK) haK rfl hoK Mo
         fun q hq => hagree q (Tree.has_openW (L := (V.at (f x) hp).child.tree)
           (y := (V.at (f x) hp).contC t.diaHeld) hq)).symm)
-  have hdia : (model g S H).stepObj (RefMap.upd ws c v) (tob (Term.move M t))
-      (.dia (.free c)) = some (gom N'' Gin.2) :=
-    (stepObj_dia_some' _ _ _ (if_pos rfl) hv').trans (congrArg some
+  have hdia : (model g S H).diaObj (tob (Term.move M t)) v = some (gom N'' Gin.2) :=
+    (diaObj_some _ _ hv').trans (congrArg some
       ((congrArg (fun d => (⟨v, _, d⟩ : (frame g S H).Obj))
         (cont_ob H (w := ⟨ρ (f x), n, hpn⟩) rfl (Term.move M t) v hv' hnK hvK haK
           hoK)).trans

@@ -160,12 +160,11 @@ mutual
         simp only [Term.interp, Option.isSome_map]
         exact Term.interp_one u η hη
     | V, _, .diatm x hx _ u, η, hη => by
-        have present : ∀ v, ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome := fun v => by
+        have present : ∀ v, ((η.push V.c v).get (V.contC x)).isSome := fun v => by
           obtain ⟨X, hX⟩ := hx
           obtain ⟨p, hp⟩ := hη.get x _ hX.2
-          have eg : (η.push V.c v).get η.ρ₀ x = η.get η.ρ₀ x := by
-            rw [(Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1,
-              Env.ρ₀_push η (List.cons_ne_nil _ _)]
+          have eg : (η.push V.c v).get x = η.get x := by
+            rw [(Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1]
           simp only [Env.get, eg, hp, Option.bind_some]
           exact Option.isSome_iff_exists.mpr ⟨_, Model.stepObj_dia _ p _ trivial⟩
         simp only [Term.interp]
@@ -176,7 +175,7 @@ mutual
         refine absurd ⟨PUnit.unit, fun v => ⟨fun _ => ⟨trivial, present v⟩, fun _ => trivial⟩,
           fun v _ => ?_⟩ hn
         have hf := (hη.push V.good V.here true (v := v) trivial).openW (y := V.contC x)
-          (by rw [Env.ρ₀_push η (List.cons_ne_nil _ _)]; exact present v)
+          (present v)
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_one u _ hf)
         obtain ⟨y, rfl⟩ := Term.interp_typed u hf ho
         change Term.interp _ u = _
@@ -196,18 +195,17 @@ theorem Term.extent_held {M : Model.{u} σ} {η : Env M} {V : View} (hη : η.Fi
     (t : Term σ V (.dia A)) {o : M.frame.Obj} (ht : Term.interp η t = some o) :
     ∃ (q : M.frame.Pos (η.world V.focus) (η.semB η.ρ₀ A))
       (w : M.frame.W) (G : SemTy M.frame.W) (p : M.frame.Pos w G),
-      o = ⟨η.world V.focus, .dia _, q⟩ ∧ η.get η.ρ₀ t.diaHeld = some ⟨w, .dia G, p⟩ ∧
+      o = ⟨η.world V.focus, .dia _, q⟩ ∧ η.get t.diaHeld = some ⟨w, .dia G, p⟩ ∧
       ∀ v, M.ext q v ↔ M.frame.R (η.world V.focus) v ∧ M.ext p v := by
   obtain ⟨X, hX⟩ := t.diaHeld_ty
   obtain ⟨p, hp⟩ := hη.get _ _ hX.2
-  have hp' : η.get η.ρ₀ t.diaHeld = some ⟨_, .dia (η.semB η.ρ₀ X), p⟩ := hp
+  have hp' : η.get t.diaHeld = some ⟨_, .dia (η.semB η.ρ₀ X), p⟩ := hp
   rw [Term.interp_dia] at ht
   obtain ⟨q, rfl, he, -⟩ := Model.diaVal_some ht
   refine ⟨q, _, _, p, rfl, hp', fun v => (he v).trans (and_congr_right fun _ => ?_)⟩
-  have eg : (η.push V.c v).get η.ρ₀ t.diaHeld = η.get η.ρ₀ t.diaHeld := by
-    rw [(Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1,
-      Env.ρ₀_push η (List.cons_ne_nil _ _)]
-  have hw : (η.push V.c v).wsem η.ρ₀ (.free V.c) = v := if_pos rfl
+  have eg : (η.push V.c v).get t.diaHeld = η.get t.diaHeld := by
+    rw [(Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1]
+  have hw : (η.push V.c v).world V.c = v := if_pos rfl
   simp only [Env.get, eg, hp', Option.bind_some]
   by_cases hpv : M.ext p v
   · rw [Model.stepObj_dia _ p _ (by rw [hw]; exact hpv)]
@@ -251,7 +249,7 @@ def Ctx.root : Ctx where
 theorem Proof.Raw.consistent : ¬ Nonempty (Proof.Raw σ Ctx.root [] .bot) := by
   rintro ⟨p⟩
   have hfit : (⟨fun _ => PUnit.unit, fun _ => none⟩ : Env (Model.one σ)).Fits Ctx.root.tree := by
-    refine ⟨fun _ _ _ _ => trivial, fun r T h => ?_, fun y ⟨_, _, _, h, hy⟩ => ?_⟩
+    refine ⟨fun _ _ _ _ => trivial, fun r T h => ?_, fun y ⟨_, h, hy⟩ => ?_⟩
     · change Tree.root.entry r = some T at h
       rw [Tree.entry_root] at h
       cases h

@@ -138,18 +138,19 @@ deriving DecidableEq
 
 /-! ## Addresses -/
 
-/-- The steps of an address. -/
+/-- The steps of an address.  Every step is at a position: addresses live in terms and formulas,
+    never inside a type, so they never step at a bound world. -/
 inductive Step where
   /-- A product's first component. -/
   | fst
   /-- A product's second component. -/
   | snd
   /-- A `ν`-family applied at the successor `w`; the object stays where the family is held. -/
-  | app (w : WRef)
+  | app (w : Pos)
   /-- An object of `@w A`, read at `w`. -/
-  | at (w : WRef)
+  | at (w : Pos)
   /-- A possible object's content at `w` (a value where it is opened). -/
-  | dia (w : WRef)
+  | dia (w : Pos)
 deriving DecidableEq
 
 /-- ⭐**An address**: a root and steps, innermost last. -/
@@ -159,37 +160,12 @@ inductive Addr where
 deriving DecidableEq
 
 /-- Where a step from `w` leads. -/
-def Step.to (w : WRef) : Step → WRef
+def Step.to (w : Pos) : Step → Pos
   | .fst => w
   | .snd => w
   | .app _ => w
   | .at u => u
   | .dia u => u
-
-namespace Step
-
-/-- A step, under one more binder. -/
-def shift (c : ℕ) : Step → Step
-  | .app w => .app (w.shift c)
-  | .at w => .at (w.shift c)
-  | .dia w => .dia (w.shift c)
-  | s => s
-
-/-- A step, opened. -/
-def inst (k : ℕ) (p : Pos) : Step → Step
-  | .app w => .app (w.inst k p)
-  | .at w => .at (w.inst k p)
-  | .dia w => .dia (w.inst k p)
-  | s => s
-
-/-- A step, closed. -/
-def abst (k : ℕ) (p : Pos) : Step → Step
-  | .app w => .app (w.abst k p)
-  | .at w => .at (w.abst k p)
-  | .dia w => .dia (w.abst k p)
-  | s => s
-
-end Step
 
 namespace Addr
 
@@ -199,24 +175,9 @@ def rt : Addr → Root
   | step v _ => v.rt
 
 /-- ⭐**Where an address lives.** -/
-def pos : Addr → WRef
-  | root r => .free r.pos
+def pos : Addr → Pos
+  | root r => r.pos
   | step v s => s.to v.pos
-
-/-- An address, under one more binder. -/
-def shift (c : ℕ) : Addr → Addr
-  | root r => root r
-  | step v s => step (v.shift c) (s.shift c)
-
-/-- An address, opened. -/
-def inst (k : ℕ) (p : Pos) : Addr → Addr
-  | root r => root r
-  | step v s => step (v.inst k p) (s.inst k p)
-
-/-- An address, closed. -/
-def abst (k : ℕ) (p : Pos) : Addr → Addr
-  | root r => root r
-  | step v s => step (v.abst k p) (s.abst k p)
 
 end Addr
 

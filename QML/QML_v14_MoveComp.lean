@@ -26,19 +26,19 @@ theorem WRef.move_move {ρ ρ' ρ'' : Pos → Pos} {P : Pos → Prop}
   | .bnd _, _ => rfl
 
 theorem Step.move_move {ρ ρ' ρ'' : Pos → Pos} {P : Pos → Prop}
-    (e : ∀ q, P q → ρ' (ρ q) = ρ'' q) {k : ℕ} :
-    ∀ {s : Step}, s.Supp P k → (s.move ρ).move ρ' = s.move ρ''
+    (e : ∀ q, P q → ρ' (ρ q) = ρ'' q) :
+    ∀ {s : Step}, s.Supp P → (s.move ρ).move ρ' = s.move ρ''
   | .fst, _ => rfl
   | .snd, _ => rfl
-  | .app _, hs => congrArg Step.app (WRef.move_move e hs)
-  | .at _, hs => congrArg Step.at (WRef.move_move e hs)
-  | .dia _, hs => congrArg Step.dia (WRef.move_move e hs)
+  | .app _, hs => congrArg Step.app (e _ hs)
+  | .at _, hs => congrArg Step.at (e _ hs)
+  | .dia _, hs => congrArg Step.dia (e _ hs)
 
 /-- ⭐**An address moved twice**, the roots renamed twice. -/
 theorem Addr.move_move {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name} {P : Pos → Prop}
     {Q : Root → Prop} (e : ∀ q, P q → ρ' (ρ q) = ρ'' q)
-    (en : ∀ r, Q r → ρ' (ρ r.pos) = ρ'' r.pos ∧ ν' ⟨ρ r.pos, ν r⟩ = ν'' r) {k : ℕ} :
-    ∀ {v : Addr}, v.Supp P Q k → (v.move ρ ν).move ρ' ν' = v.move ρ'' ν''
+    (en : ∀ r, Q r → ρ' (ρ r.pos) = ρ'' r.pos ∧ ν' ⟨ρ r.pos, ν r⟩ = ν'' r) :
+    ∀ {v : Addr}, v.Supp P Q → (v.move ρ ν).move ρ' ν' = v.move ρ'' ν''
   | .root r, hv => by
       simp only [Addr.move, (en r hv).1, (en r hv).2]
   | .step _ _, hv => by

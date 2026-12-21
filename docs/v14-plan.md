@@ -1919,7 +1919,8 @@ In order.
        some natural formula is lost.  None has come up.
 6. The general clean-up (`docs/v12-cleanup.md`, V14 entries first: parent closure, the lift rows' parallel
    copies, `Tree.entry_bind_cases`, step 5a leftovers, misplaced term lemmas, `◇⁰_y B` leftovers; then the
-   older entries as V14 supersedes V13).
+   older entries as V14 supersedes V13).  *2026-12-21:* the V14 entries are done, the last being the
+   `◇⁰_y B` leftovers (address steps hold positions, `Env.get` without bound worlds; cleanup doc).
 7. **A web tool for writing proofs in the system** (user, 2026-12-15; academic tool, presentation not
    important).  The user builds a tree, puts hypotheses at its nodes, and makes a derivation by the
    calculus's rules: working at a focus, moving to any accessible node, `ν` opening a branch fresh of

@@ -79,7 +79,7 @@ theorem push (h : η.Fits L) {bd : ℕ} (hg : L.Good bd) {m : Pos} (hm : L.Has m
   h.pushB hg hm (hg.freshB (Nat.le_refl _)) f hv
 
 /-- ⭐**Opening a present content.** -/
-theorem openW (h : η.Fits L) {y : Addr} (hs : (η.get η.ρ₀ y).isSome) : η.Fits (L.openW y) :=
+theorem openW (h : η.Fits L) {y : Addr} (hs : (η.get y).isSome) : η.Fits (L.openW y) :=
   ⟨fun p b hp hb => h.up p b (Tree.has_openW hp) (Tree.has_openW hb),
     fun r T hr => h.decl r T (by rw [Tree.entry_openW] at hr; exact hr),
     fun z hz => (Tree.opened_openW hz).elim (h.opened z) (fun e => e ▸ hs)⟩
@@ -116,7 +116,7 @@ theorem pull (h : η.Fits L) {L₀ : Tree} {bd₀ : ℕ} (hg₀ : L₀.Good bd�
     obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (hal.sem0 (hg₀.supp r T hr)) x
     exact ⟨x', hx.trans (congrArg some hx')⟩
   · obtain ⟨X, hX⟩ := hg₀.wit hy
-    rw [← hal.get0 (b' := η.ρ₀) (hg₀.wit' hX).1]
+    rw [← hal.get_move (hg₀.wit' hX).1]
     exact h.opened _ (hm.opened hy)
 
 end Env.Fits
@@ -199,7 +199,7 @@ theorem Term.interp_typed {η : Env M} : ∀ {V : View} {T : Ty} (t : Term σ V 
       simp only [Term.interp] at h
       rw [hx] at h
       cases h
-      have e : η.wsem η.ρ₀ v.pos = η.world V.focus := by rw [hv.1]; rfl
+      have e : η.world v.pos = η.world V.focus := by rw [hv.1]
       exact Frame.Obj.eq_of_eq e rfl x
   | V, _, .func f, _, _, h => by
       simp only [Term.interp] at h

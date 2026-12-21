@@ -151,7 +151,7 @@ mutual
 
   theorem interp_toF : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M), t.Avoids f →
       Term.interp (η.toF f w₀ d) t = Term.interp η t
-    | _, _, .var v _, η, _ => Env.get_reread η _ v
+    | _, _, .var v _, η, _ => Env.get_reread η v
     | _, _, .func g, η, hg => by
         simp only [Term.interp, func_toF g η hg]
         rfl
@@ -174,7 +174,6 @@ mutual
         congr 1
         · funext v
           rw [Env.push_reread, Env.get_reread]
-          rfl
         · funext v
           exact interp_toF u (η.push _ v) hu
 end
@@ -228,10 +227,10 @@ theorem sat_toF : ∀ {Γ : Ctx} (φ : WFF σ Γ) (η : Env M), φ.Avoids f →
 /-- A possible object's body opened at a successor: its environment fits. -/
 theorem fits_diaBody {V : View} {η : Env M} (hη : η.Fits V.tree) {x : Addr}
     (hx : ∃ X, V.Ty x (.dia X)) {v : M.frame.W} (hv : M.frame.R (η.world V.focus) v)
-    (hE : ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome) :
+    (hE : ((η.push V.c v).get (V.contC x)).isSome) :
     (η.push V.c v).Fits (V.diaBody x hx).tree :=
   (hη.push V.good V.here true hv).openW
-    (y := V.contC x) (by rw [Env.ρ₀_push η (List.cons_ne_nil _ _)]; exact hE)
+    (y := V.contC x) (hE)
 
 /-- `f` read at `w₀`: `d`. -/
 theorem interp_const {V : View} (η : Env M) (hw : η.world V.focus = w₀)
@@ -253,7 +252,7 @@ theorem At.push {V : View} {η : Env M} {r : Root} (h : At w₀ d V η r)
     (hr : V.Ty (.root r) .base) {v : M.frame.W} (hv : M.frame.R (η.world V.focus) v) :
     At w₀ d V.child (η.push V.c v) r := by
   have hc : r.pos ≠ V.c := fun e' =>
-    V.ne_newAt V.here V.focus ((WRef.free.inj hr.1).symm.trans e')
+    V.ne_newAt V.here V.focus (hr.1.symm.trans e')
   refine ⟨h.fits.push V.good V.here true hv, ?_, ?_⟩
   · change (if V.focus = V.c then v else η.world V.focus) = w₀
     rw [if_neg (V.ne_newAt V.here V.focus)]
@@ -279,7 +278,7 @@ mutual
       successor, never `w₀`. -/
   theorem interp_ne : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M), η.Fits V.tree →
       η.world V.focus ≠ w₀ → Term.interp (η.toF f w₀ d) t = Term.interp η t
-    | _, _, .var v _, η, _, _ => Env.get_reread η _ v
+    | _, _, .var v _, η, _, _ => Env.get_reread η v
     | _, _, .func g, η, hη, hw => by
         simp only [Term.interp, func_ne g η hη hw]
         rfl
@@ -305,7 +304,6 @@ mutual
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
         refine Model.diaVal_congr (fun v _ => ?_) fun v hv hE => ?_
         · rw [Env.push_reread, Env.get_reread]
-          rfl
         · rw [Env.push_reread, Env.get_reread] at hE
           rw [Env.push_reread]
           refine interp_ne u (η.push V.c v) (fits_diaBody hη hx hv hE) ?_
@@ -331,7 +329,7 @@ mutual
   theorem interp_replF (hf : σ.funcArity f = 0) : ∀ {V : View} {T : Ty} (t : Term σ V T)
       (η : Env M) {r : Root} (hr : V.Ty (.root r) .base), At w₀ d V η r →
       Term.interp (η.toF f w₀ d) t = Term.interp η (Term.replF f r hr t)
-    | _, _, .var v _, η, _, _, _ => Env.get_reread η _ v
+    | _, _, .var v _, η, _, _, _ => Env.get_reread η v
     | _, _, .func (.F g), η, _, hr, h => by
         obtain ⟨g, hg⟩ := g
         by_cases e : g = f
@@ -367,7 +365,6 @@ mutual
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
         refine Model.diaVal_congr (fun v _ => ?_) fun v hv hE => ?_
         · rw [Env.push_reread, Env.get_reread]
-          rfl
         · rw [Env.push_reread, Env.get_reread] at hE
           rw [Env.push_reread]
           refine interp_ne hw₀ u (η.push V.c v) (fits_diaBody h.fits hx hv hE) ?_

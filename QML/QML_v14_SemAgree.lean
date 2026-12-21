@@ -4,8 +4,8 @@ import QML.QML_v14_SemTyping
 # QML v14 — agreement: meaning depends only on what is mentioned
 
 * ⭐**Congruence under support** (`Env.semTy_congr`, `Env.get_congr`): environments that agree on
-  the positions and roots a type or address mentions, and bound worlds that agree below its depth,
-  give it the same meaning.
+  the positions and roots a type or address mentions (and, for a type, bound worlds that agree
+  below its depth) give it the same meaning.
 * ⭐**Closing** (`Env.semTy_abst`): a body closed over a fresh branch means, at `v`, what the body
   means with the branch sent to `v`.  This is what ties `nutm`'s and `diatm`'s families to their
   bodies.
@@ -32,39 +32,28 @@ theorem wsem_congr {P : Pos → Prop} {k : ℕ} {η η' : Env M} {ρ ρ' : ℕ �
   | .free q, h => hw q h
   | .bnd i, h => hρ i h
 
-theorem stepObj_congr {ws ws' : WRef → M.frame.W} (o : M.frame.Obj) :
+theorem stepObj_congr {ws ws' : Pos → M.frame.W} (o : M.frame.Obj) :
     ∀ (s : Step), (∀ u, (s = .app u ∨ s = .dia u) → ws u = ws' u) →
       M.stepObj ws o s = M.stepObj ws' o s
-  | .app u, h => by
-      have e := h u (Or.inl rfl)
-      calc M.stepObj ws o (.app u) = M.stepObj (fun _ => ws u) o (.app u) := by
-            obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-        _ = M.stepObj (fun _ => ws' u) o (.app u) := by rw [e]
-        _ = M.stepObj ws' o (.app u) := by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .dia u, h => by
-      have e := h u (Or.inr rfl)
-      calc M.stepObj ws o (.dia u) = M.stepObj (fun _ => ws u) o (.dia u) := by
-            obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-        _ = M.stepObj (fun _ => ws' u) o (.dia u) := by rw [e]
-        _ = M.stepObj ws' o (.dia u) := by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .fst, _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .snd, _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .at _, _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
+  | .app u, h => by simp only [Model.stepObj, h u (Or.inl rfl)]
+  | .dia u, h => by simp only [Model.stepObj, h u (Or.inr rfl)]
+  | .fst, _ => rfl
+  | .snd, _ => rfl
+  | .at _, _ => rfl
 
 /-- ⭐**An address's value depends only on what it mentions.** -/
-theorem get_congr {P : Pos → Prop} {Q : Root → Prop} {k : ℕ} {η η' : Env M}
-    {ρ ρ' : ℕ → M.frame.W} (hw : ∀ q, P q → η.world q = η'.world q)
-    (hr : ∀ r, Q r → η.root r = η'.root r) (hρ : ∀ i, i < k → ρ i = ρ' i) :
-    ∀ {v : Addr}, v.Supp P Q k → η.get ρ v = η'.get ρ' v
+theorem get_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
+    (hw : ∀ q, P q → η.world q = η'.world q) (hr : ∀ r, Q r → η.root r = η'.root r) :
+    ∀ {v : Addr}, v.Supp P Q → η.get v = η'.get v
   | .root r, h => hr r h
   | .step v s, h => by
-      simp only [get, get_congr hw hr hρ h.1]
+      simp only [get, get_congr hw hr h.1]
       congr 1
       funext o
       refine stepObj_congr o s fun u hu => ?_
       rcases hu with rfl | rfl
-      · exact wsem_congr hw hρ h.2
-      · exact wsem_congr hw hρ h.2
+      · exact hw _ h.2
+      · exact hw _ h.2
 
 /-- ⭐**A type's meaning depends only on what it mentions**: maps of references agreeing on
     what it can mention give it one meaning, under any number of binders. -/
@@ -142,8 +131,8 @@ theorem sem {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {T : Ty}
 
 /-- An address supported by the tree has one value. -/
 theorem get {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {v : Addr} (hv : L.SuppAddr v) :
-    η.get η.ρ₀ v = η'.get η'.ρ₀ v :=
-  Env.get_congr h.world h.root (fun _ h => absurd h (Nat.not_lt_zero _)) hv
+    η.get v = η'.get v :=
+  Env.get_congr h.world h.root hv
 
 end Env.Agree
 
@@ -229,8 +218,7 @@ mutual
         congr 1
         · exact Env.semB_congr h.world (k := 0) (fun _ hi => absurd hi (by omega)) hA
         · funext v
-          rw [Env.get_congr (h.push V.c true v).world (h.push V.c true v).root
-            (fun _ h => absurd h (Nat.not_lt_zero _)) hy]
+          rw [Env.get_congr (h.push V.c true v).world (h.push V.c true v).root hy]
         · funext v
           exact Term.interp_agree u ((h.push V.c true v).openW (V.contC x))
 end

@@ -60,12 +60,6 @@ theorem liftK (h : Tree.Moves ρ L L' ν) {k : Kind} {p q : Pos} (ha : L.LiftK k
     L'.LiftK k (ρ p) (ρ q) :=
   Tree.LiftK.map h.arrow ha
 
-theorem arrowW (h : Tree.Moves ρ L L' ν) : ∀ {a b : WRef}, L.ArrowW a b →
-    L'.ArrowW (a.move ρ) (b.move ρ)
-  | .free _, .free _, ha => h.arrow ha
-  | .free _, .bnd _, ha => ha.elim
-  | .bnd _, _, ha => ha.elim
-
 /-- ⭐**Roots' types move along.** -/
 theorem entry (h : Tree.Moves ρ L L' ν) {r : Root} {T : Ty} (hr : L.entry r = some T) :
     L'.entry ⟨ρ r.pos, ν r⟩ = some (T.move ρ ν) := by
@@ -99,9 +93,9 @@ theorem hasRoot (h : Tree.Moves ρ L L' ν) {r : Root} (hr : L.HasRoot r) :
 
 theorem opened (h : Tree.Moves ρ L L' ν) {y : Addr} (hy : L.Opened y) :
     L'.Opened (y.move ρ ν) := by
-  obtain ⟨p, ℓ, hp, hℓ, ho⟩ := hy
-  obtain ⟨ℓ', hℓ', hm⟩ := h.layer p ℓ hℓ
-  exact ⟨ρ p, ℓ', by rw [Addr.pos_move, hp]; rfl, hℓ', hm.opened y ho⟩
+  obtain ⟨ℓ, hℓ, ho⟩ := hy
+  obtain ⟨ℓ', hℓ', hm⟩ := h.layer _ ℓ hℓ
+  exact ⟨ℓ', by rw [Addr.pos_move]; exact hℓ', hm.opened y ho⟩
 
 /-- ⭐**Typed addresses move along, their types moved.** -/
 theorem ref (h : Tree.Moves ρ L L' ν) :
@@ -109,29 +103,26 @@ theorem ref (h : Tree.Moves ρ L L' ν) :
   | .root _, _, hv => h.entry hv
   | .step _ .fst, _, ⟨B, hv⟩ => ⟨B.move ρ ν, h.ref hv⟩
   | .step _ .snd, _, ⟨A, hv⟩ => ⟨A.move ρ ν, h.ref hv⟩
-  | .step v (.app (.free l)), _, ⟨B, hv, ha, e⟩ => by
+  | .step v (.app l), _, ⟨B, hv, ha, e⟩ => by
       subst e
       refine ⟨B.move ρ ν, h.ref hv, ?_, Ty.inst_move ρ ν 0 l B⟩
       rw [Addr.pos_move]
-      exact h.arrowW ha
-  | .step _ (.app (.bnd _)), _, hv => hv.elim
+      exact h.arrow ha
   | .step v (.at _), _, hv => h.ref (v := v) hv
-  | .step v (.dia (.free u)), _, ⟨A, hv, ha, e, ho⟩ => by
+  | .step v (.dia u), _, ⟨A, hv, ha, e, ho⟩ => by
       subst e
       refine ⟨A.move ρ ν, h.ref hv, ?_, Ty.inst_move ρ ν 0 u A, h.opened ho⟩
       rw [Addr.pos_move]
-      exact h.arrowW ha
-  | .step _ (.dia (.bnd _)), _, hv => hv.elim
+      exact h.arrow ha
 
 /-- ⭐**Possible contents move along.** -/
 theorem wit (h : Tree.Moves ρ L L' ν) :
     ∀ {y : Addr} {X : Ty}, L.Wit y X → L'.Wit (y.move ρ ν) (X.move ρ ν)
-  | .step v (.dia (.free u)), _, ⟨A, hv, ha, e⟩ => by
+  | .step v (.dia u), _, ⟨A, hv, ha, e⟩ => by
       subst e
       refine ⟨A.move ρ ν, h.ref hv, ?_, Ty.inst_move ρ ν 0 u A⟩
       rw [Addr.pos_move]
-      exact h.arrowW ha
-  | .step _ (.dia (.bnd _)), _, hy => hy.elim
+      exact h.arrow ha
   | .root _, _, hy => hy.elim
   | .step _ .fst, _, hy => hy.elim
   | .step _ .snd, _, hy => hy.elim
@@ -225,16 +216,13 @@ theorem openW (h : Tree.Moves ρ L L' ν) (y : Addr) :
     Tree.Moves ρ (L.openW y) (L'.openW (y.move ρ ν)) ν := by
   unfold Tree.openW
   rw [Addr.pos_move]
-  cases hp : y.pos with
-  | bnd _ => exact h
-  | free q =>
-      exact h.modify q (fun _ => rfl) (fun _ => rfl) (fun _ _ _ hm =>
-        ⟨hm.entries, hm.slots, fun z hz => by
-          simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz ⊢
-          exact hz.imp (hm.opened z) fun e => by rw [e], hm.frozen⟩)
-        fun _ _ _ _ hm => ⟨hm.entries, hm.slots, fun z hz => by
-          simp only [Layer.openF, List.mem_append, List.mem_singleton]
-          exact Or.inl (hm.opened z hz), hm.frozen⟩
+  exact h.modify y.pos (fun _ => rfl) (fun _ => rfl) (fun _ _ _ hm =>
+    ⟨hm.entries, hm.slots, fun z hz => by
+      simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz ⊢
+      exact hz.imp (hm.opened z) fun e => by rw [e], hm.frozen⟩)
+    fun _ _ _ _ hm => ⟨hm.entries, hm.slots, fun z hz => by
+      simp only [Layer.openF, List.mem_append, List.mem_singleton]
+      exact Or.inl (hm.opened z hz), hm.frozen⟩
 
 /-- Under a binder: a slot at `p`, and its image with its type moved. -/
 theorem bind (h : Tree.Moves ρ L L' ν) (p : Pos) {d : ℕ} (hd : L.SlotsBelow d) (T : Ty) :
@@ -275,7 +263,7 @@ variable {ρ : Pos → Pos} {ν : Root → Name} {V V' : View}
 
 theorem ty (h : V.Moves ρ V' ν) {v : Addr} {T : V14.Ty} (hv : V.Ty v T) :
     V'.Ty (v.move ρ ν) (T.move ρ ν) :=
-  ⟨by rw [Addr.pos_move, hv.1, h.focus]; rfl, h.tree.ref hv.2⟩
+  ⟨by rw [Addr.pos_move, hv.1, h.focus], h.tree.ref hv.2⟩
 
 /-- ⭐**Into a term's `ν`**: the new branch goes to the new one. -/
 theorem child (h : V.Moves ρ V' ν) : V.child.Moves (upd ρ V.c V'.c) V'.child ν := by

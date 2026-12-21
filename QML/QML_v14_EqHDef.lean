@@ -189,13 +189,13 @@ def WFF.ontoBox (Γ : Ctx) {B : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
     (hT : Γ.toView.WfTy (B.inst 0 t)) (hB : Γ.toView.WfTy (.nu B)) : WFF σ Γ :=
   have hle := Γ.le_bind₂ hT hB
   .all _ hT (.ex _ _ (WFF.eqH (B.inst 0 t)
-    (Term.eta _ (.step (Γ.slotO hT) (.app (.free t)))
+    (Term.eta _ (.step (Γ.slotO hT) (.app t))
       ⟨rfl, B, ((Γ.bind _ hT).ty_slot (.nu B) _).2, hle.sk.arrow ha, rfl⟩ (hT.mono hle))
     (Term.eta _ Γ.slotN (Γ.ty_slotN hT hB) (hT.mono hle))))
 
 /-- The inner slot `o`'s content at `t`. -/
 abbrev Ctx.contO (Γ : Ctx) {T : Ty} (hT : Γ.toView.WfTy T) (t : Pos) : Addr :=
-  .step (Γ.slotO hT) (.dia (.free t))
+  .step (Γ.slotO hT) (.dia t)
 
 /-- `o`'s content at a successor `t` is a possible content in the inner body. -/
 theorem Ctx.wit_contO (Γ : Ctx) {T A : Ty} (hT : Γ.toView.WfTy T) (hA : Γ.toView.WfTy (.dia A))
@@ -224,7 +224,7 @@ def WFF.ontoDia (Γ : Ctx) {A : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
     (Tree.WfTy.at_inv hT).2.mono (Γ.le_ontoDia hT hA ha)
   .all _ hT (.ex _ _ (.goto t _ (.opn _ ⟨_, hw⟩ (WFF.eqH (A.inst 0 t)
     (Term.eta _ (Γ.contO hT t) ⟨rfl, ((Tree.le_openW _ _).wit hw).ref hw.opened_openW⟩ hX)
-    (Term.eta _ (.step Γ.slotN (.at (.free t)))
+    (Term.eta _ (.step Γ.slotN (.at t))
       ⟨rfl, (Tree.le_openW (Γ.bind₂ hT hA).tree (Γ.contO hT t)).ref (Γ.ty_slotN hT hA).2⟩
       hX)))))
 
@@ -236,9 +236,9 @@ def WFF.injBox (Γ : Ctx) {B : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
   have hle := Γ.le_bind₂ hB hB
   .all _ hB (.all _ _ (.imp
     (WFF.eqH (B.inst 0 t)
-      (Term.eta _ (.step (Γ.slotO hB) (.app (.free t)))
+      (Term.eta _ (.step (Γ.slotO hB) (.app t))
         ⟨rfl, B, ((Γ.bind _ hB).ty_slot (.nu B) _).2, hle.sk.arrow ha, rfl⟩ (hT.mono hle))
-      (Term.eta _ (.step Γ.slotN (.app (.free t)))
+      (Term.eta _ (.step Γ.slotN (.app t))
         ⟨rfl, B, (Γ.ty_slotN hB hB).2, hle.sk.arrow ha, rfl⟩ (hT.mono hle)))
     (WFF.eqH (.nu B)
       (Term.eta _ (Γ.slotO hB) ((Γ.bind _ hB).ty_slot (.nu B) _) (hB.mono hle))
@@ -247,18 +247,18 @@ def WFF.injBox (Γ : Ctx) {B : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
 /-- The outer slot `n`'s content at a successor `t` is a possible content in the inner body. -/
 theorem Ctx.wit_contN (Γ : Ctx) {A U : Ty} (hA : Γ.toView.WfTy (.dia A)) (hU : Γ.toView.WfTy U)
     {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) :
-    (Γ.bind₂ hA hU).tree.Wit (.step Γ.slotN (.dia (.free t))) (A.inst 0 t) :=
+    (Γ.bind₂ hA hU).tree.Wit (.step Γ.slotN (.dia t)) (A.inst 0 t) :=
   ⟨A, (Γ.ty_slotN hA hU).2, (Γ.le_bind₂ hA hU).sk.arrow ha, rfl⟩
 
 /-- The dia injectivity law's premise context: at `t`, both contents opened. -/
 abbrev Ctx.injDiaCtx (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) {t : Pos}
     (ha : Γ.tree.Arrow Γ.focus t) : Ctx :=
-  (Γ.ontoDiaCtx hA hA ha).openW (.step Γ.slotN (.dia (.free t)))
+  (Γ.ontoDiaCtx hA hA ha).openW (.step Γ.slotN (.dia t))
     ⟨_, (Tree.le_openW _ (Γ.contO hA t)).wit (Γ.wit_contN hA hA ha)⟩
 
 theorem Ctx.le_injDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) {t : Pos}
     (ha : Γ.tree.Arrow Γ.focus t) : Γ.tree.Le (Γ.injDiaCtx hA ha).tree :=
-  (Γ.le_ontoDia hA hA ha).trans (Tree.le_openW _ (.step Γ.slotN (.dia (.free t))))
+  (Γ.le_ontoDia hA hA ha).trans (Tree.le_openW _ (.step Γ.slotN (.dia t)))
 
 /-- ⭐**The dia injectivity law, as an axiom**, at an arrow `Γ.focus → t` (D's rows, plan §8
     item 3): possible objects both present at `t` with one content there are the same,
@@ -273,12 +273,12 @@ def WFF.injDia (Γ : Ctx) {A : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
     (Tree.WfTy.at_inv hT).2.mono (Γ.le_injDia hA ha)
   .all _ hA (.all _ (hA.mono (Γ.le_bind _ hA)) (.imp
     (.goto t (hle.sk.arrow ha) (.opn (Γ.contO hA t) ⟨_, hw⟩
-      (.opn (.step Γ.slotN (.dia (.free t))) ⟨_, hwN⟩ (WFF.eqH (A.inst 0 t)
+      (.opn (.step Γ.slotN (.dia t)) ⟨_, hwN⟩ (WFF.eqH (A.inst 0 t)
       (Term.eta _ (Γ.contO hA t)
-        ⟨rfl, (Tree.le_openW _ (.step Γ.slotN (.dia (.free t)))).ref
+        ⟨rfl, (Tree.le_openW _ (.step Γ.slotN (.dia t))).ref
           (((Tree.le_openW _ (Γ.contO hA t)).wit hw).ref hw.opened_openW)⟩ hX)
-      (Term.eta _ (.step Γ.slotN (.dia (.free t)))
-        ⟨rfl, ((Tree.le_openW _ (.step Γ.slotN (.dia (.free t)))).wit hwN).ref
+      (Term.eta _ (.step Γ.slotN (.dia t))
+        ⟨rfl, ((Tree.le_openW _ (.step Γ.slotN (.dia t))).wit hwN).ref
           hwN.opened_openW⟩ hX)))))
     (WFF.eqH (.dia A)
       (Term.eta _ (Γ.slotO hA) ((Γ.bind _ hA).ty_slot (.dia A) _) (hA.mono hle))

@@ -48,8 +48,8 @@ theorem Ty.Supp.avoids {P : Pos → Prop} {Q : Root → Prop} {c : Pos} (hc : ¬
   | dia A iA => exact fun h => iA h
 
 /-- An address's world is a supported position. -/
-theorem Addr.Supp.pos {P : Pos → Prop} {Q : Root → Prop} {k : ℕ} (hQ : ∀ r, Q r → P r.pos) :
-    ∀ {a : Addr}, a.Supp P Q k → ∀ {p : Pos}, a.pos = .free p → P p
+theorem Addr.Supp.pos {P : Pos → Prop} {Q : Root → Prop} (hQ : ∀ r, Q r → P r.pos) :
+    ∀ {a : Addr}, a.Supp P Q → ∀ {p : Pos}, a.pos = p → P p
   | .root r, h, _, e => by cases e; exact hQ r h
   | .step _ .fst, h, _, e => Addr.Supp.pos hQ h.1 e
   | .step _ .snd, h, _, e => Addr.Supp.pos hQ h.1 e
@@ -65,7 +65,7 @@ theorem Addr.Supp.pos {P : Pos → Prop} {Q : Root → Prop} {k : ℕ} (hQ : ∀
 
 /-- A typed address's world is a position of the tree. -/
 theorem Tree.Good.pos {L : Tree} {bd : ℕ} (hG : L.Good bd) {a : Addr} {A : Ty} (h : L.Ref a A)
-    {p : Pos} (e : a.pos = .free p) : L.Has p :=
+    {p : Pos} (e : a.pos = p) : L.Has p :=
   Addr.Supp.pos (fun _ hr => Tree.HasRoot.has hr) (hG.ref h).1 e
 
 /-! ## Objects -/
@@ -101,24 +101,20 @@ namespace Model
 
 variable (M : Model.{u} σ)
 
-theorem stepObj_wrapAt (ws : WRef → M.frame.W) (v : M.frame.W) (u : WRef) (o : M.frame.Obj) :
-    M.stepObj ws (o.wrapAt v) (.at u) = some o := by
+theorem atObj_wrapAt (v : M.frame.W) (o : M.frame.Obj) : M.atObj (o.wrapAt v) = some o := by
   obtain ⟨w, S, x⟩ := o
   rfl
 
-theorem stepObj_at_mk (ws : WRef → M.frame.W) {w v : M.frame.W} {S : SemTy M.frame.W}
-    (x : M.frame.Dom v S) (u : WRef) :
-    M.stepObj ws ⟨w, .at v S, (x : M.frame.Dom w (.at v S))⟩ (.at u) = some ⟨v, S, x⟩ := rfl
+theorem atObj_mk {w v : M.frame.W} {S : SemTy M.frame.W} (x : M.frame.Dom v S) :
+    M.atObj ⟨w, .at v S, (x : M.frame.Dom w (.at v S))⟩ = some ⟨v, S, x⟩ := rfl
 
-theorem stepObj_fst_mk (ws : WRef → M.frame.W) {w : M.frame.W} {S T : SemTy M.frame.W}
+theorem fstObj_mk {w : M.frame.W} {S T : SemTy M.frame.W}
     (x : M.frame.Dom w S) (y : M.frame.Dom w T) :
-    M.stepObj ws ⟨w, .prod S T, ((x, y) : M.frame.Dom w S × M.frame.Dom w T)⟩ .fst =
-      some ⟨w, S, x⟩ := rfl
+    M.fstObj ⟨w, .prod S T, ((x, y) : M.frame.Dom w S × M.frame.Dom w T)⟩ = some ⟨w, S, x⟩ := rfl
 
-theorem stepObj_snd_mk (ws : WRef → M.frame.W) {w : M.frame.W} {S T : SemTy M.frame.W}
+theorem sndObj_mk {w : M.frame.W} {S T : SemTy M.frame.W}
     (x : M.frame.Dom w S) (y : M.frame.Dom w T) :
-    M.stepObj ws ⟨w, .prod S T, ((x, y) : M.frame.Dom w S × M.frame.Dom w T)⟩ .snd =
-      some ⟨w, T, y⟩ := rfl
+    M.sndObj ⟨w, .prod S T, ((x, y) : M.frame.Dom w S × M.frame.Dom w T)⟩ = some ⟨w, T, y⟩ := rfl
 
 end Model
 
@@ -153,7 +149,7 @@ def Supp.ty : Supp → Ty
 /-- Every address of the support has its world and type in the tree. -/
 def Supp.Typed (L : Tree) : Supp → Prop
   | .none => True
-  | .leaf a p A => a.pos = .free p ∧ L.Ref a A
+  | .leaf a p A => a.pos = p ∧ L.Ref a A
   | .node S₁ S₂ => S₁.Typed L ∧ S₂.Typed L
 
 theorem Supp.Typed.mono {L L' : Tree} (h : L.Le L') : ∀ {S : Supp}, S.Typed L → S.Typed L'
@@ -174,7 +170,7 @@ variable {M : Model.{u} σ}
 /-- ⭐**The support's values**, carried to the world `w`. -/
 noncomputable def Supp.val (η : Env M) (w : M.frame.W) : Supp → Option M.frame.Obj
   | .none => some ⟨w, .unit, PUnit.unit⟩
-  | .leaf a _ _ => (η.get η.ρ₀ a).map (·.wrapAt w)
+  | .leaf a _ _ => (η.get a).map (·.wrapAt w)
   | .node S₁ S₂ => (Supp.val η w S₁).bind fun a => (Supp.val η w S₂).bind fun b => a.pair b
 
 /-- ⭐**A typed support has values** of its type in a fitting environment. -/
@@ -184,9 +180,9 @@ theorem Supp.val_some {η : Env M} {L : Tree} (hη : η.Fits L) (w : M.frame.W) 
   | .none, _ => ⟨PUnit.unit, rfl⟩
   | .leaf a p A, ⟨hp, hr⟩ => by
       obtain ⟨x, hx⟩ := hη.get a A hr
-      have e : η.wsem η.ρ₀ a.pos = η.world p := by rw [hp]; rfl
+      have e : η.world a.pos = η.world p := by rw [hp]
       obtain ⟨d, hd⟩ := Frame.Obj.eq_of_eq (w := w)
-        (S := .at (η.wsem η.ρ₀ a.pos) (η.sem A))
+        (S := .at (η.world a.pos) (η.sem A))
         (S' := SemTy.ofTy (η.wsem η.ρ₀) (.at (.free p) A))
         rfl (by rw [e]; rfl) x
       exact ⟨d, by simp only [Supp.val, hx, Option.map_some]; exact congrArg some hd⟩
@@ -251,29 +247,17 @@ theorem Supp.dist_eval (η : Env M) (ws : WRef → M.frame.W) (t : WRef) (w : M.
       have e₂ := Supp.dist_eval η ws t w S₂ hb hb'
       obtain ⟨_, _, _, x, y, rfl, rfl, rfl⟩ := Frame.Obj.pair_some h
       obtain ⟨_, _, _, x', y', rfl, rfl, rfl⟩ := Frame.Obj.pair_some h'
-      simp only [Supp.dist, Comb.eval, Model.stepObj_fst_mk, Model.stepObj_snd_mk,
-        Option.bind_some, e₁, e₂, Frame.Obj.wrapAt_mk, Frame.Obj.pair_mk, Model.stepObj_at_mk,
+      simp only [Supp.dist, Comb.eval, Model.fstObj_mk, Model.sndObj_mk,
+        Option.bind_some, e₁, e₂, Frame.Obj.wrapAt_mk, Frame.Obj.pair_mk, Model.atObj_mk,
         Option.map_some]
 
 /-! ## A body's support, read off the focus -/
-
-/-- An address's world is a position (no bound index outside every binder). -/
-theorem Addr.Supp.pos_free {P : Pos → Prop} {Q : Root → Prop} :
-    ∀ {a : Addr}, a.Supp P Q 0 → ∃ q, a.pos = .free q
-  | .root r, _ => ⟨r.pos, rfl⟩
-  | .step _ .fst, h => let ⟨q, e⟩ := Addr.Supp.pos_free h.1; ⟨q, e⟩
-  | .step _ .snd, h => let ⟨q, e⟩ := Addr.Supp.pos_free h.1; ⟨q, e⟩
-  | .step _ (.app _), h => let ⟨q, e⟩ := Addr.Supp.pos_free h.1; ⟨q, e⟩
-  | .step _ (.at (.free q)), _ => ⟨q, rfl⟩
-  | .step _ (.at (.bnd _)), h => absurd h.2 (Nat.not_lt_zero _)
-  | .step _ (.dia (.free q)), _ => ⟨q, rfl⟩
-  | .step _ (.dia (.bnd _)), h => absurd h.2 (Nat.not_lt_zero _)
 
 theorem Frame.Obj.wrapAt_fst {F : Frame.{u} σ} (v : F.W) (o : F.Obj) : (o.wrapAt v).1 = v := rfl
 
 /-- ⭐**The body of a term's own branch**: the tree `L` adds the new branch `V.c`, with nothing in
     it but the contents `O`, of type `X`, read at `h`. -/
-structure View.Body (V : View) (L : Tree) (bd : ℕ) (h : WRef) (O : Addr → Prop) (X : V14.Ty) :
+structure View.Body (V : View) (L : Tree) (bd : ℕ) (h : Pos) (O : Addr → Prop) (X : V14.Ty) :
     Prop where
   good : L.Good bd
   le : V.tree.Le L
@@ -289,25 +273,25 @@ theorem View.child_free (V : View) {q : Pos} (h : V.child.tree.Free q) : V.tree.
   (Tree.free_of_add h).2
 
 /-- ⭐**A body's moves are the tree's with the new branch added, frozen.** -/
-theorem View.Body.sk {V : View} {L : Tree} {bd : ℕ} {h : WRef} {O : Addr → Prop} {X : V14.Ty}
+theorem View.Body.sk {V : View} {L : Tree} {bd : ℕ} {h : Pos} {O : Addr → Prop} {X : V14.Ty}
     (hB : V.Body L bd h O X) : L.Sk (V.tree.add V.c true) :=
   ⟨fun q hq => (hB.has q hq).elim (fun h => V.tree_child.sk.has q h)
       fun e => by subst e; exact V.child_has_c,
     fun q hq => V.tree_child.sk.free q (hB.free q hq)⟩
 
 /-- A body holds every position of the tree with the new branch. -/
-theorem View.Body.has_add {V : View} {L : Tree} {bd : ℕ} {h : WRef} {O : Addr → Prop}
+theorem View.Body.has_add {V : View} {L : Tree} {bd : ℕ} {h : Pos} {O : Addr → Prop}
     {X : V14.Ty} (hB : V.Body L bd h O X) : ∀ q, (V.tree.add V.c true).Has q → L.Has q :=
   fun q hq => (Tree.has_add hq).elim (fun e => by subst e; exact hB.has_c) fun h => hB.le.sk.has q h
 
 /-- What a body's address reads, from the support at the focus and the content. -/
-def View.Exits (V : View) (h : WRef) (O : Addr → Prop) (X : V14.Ty) (a : Addr) (p : Pos)
+def View.Exits (V : View) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (a : Addr) (p : Pos)
     (A : V14.Ty) (S : Supp) (H : Comb σ) : Prop :=
   S.Typed V.tree ∧ H.Has (.prod (.at (.free V.focus) S.ty) X) (.at (.free p) A) ∧
-    H.Ok (V.tree.add V.c true) h ∧
+    H.Ok (V.tree.add V.c true) (.free h) ∧
     ∀ (M : Model.{u} σ) (η : Env M) (o : M.frame.Obj), Supp.val η (η.world V.focus) S = some o →
       ∀ (v : M.frame.W) (z : M.frame.Obj),
-        (∀ y, O y → (η.push V.c v).get (η.push V.c v).ρ₀ y = some z) →
+        (∀ y, O y → (η.push V.c v).get y = some z) →
           Supp.val (η.push V.c v) z.1 (.leaf a p A) =
             (Frame.Obj.pair (o.wrapAt z.1) z).bind (H.eval M (RefMap.upd (η.wsem η.ρ₀) V.c v))
 
@@ -317,8 +301,8 @@ theorem Comb.eval_comp_bind (M : Model.{u} σ) (g h : Comb σ) (ws : WRef → M.
   cases x <;> rfl
 
 /-- An address of the tree is read from the support. -/
-theorem View.exits_old (V : View) {h : WRef} {O : Addr → Prop} {X : V14.Ty} {a : Addr} {p : Pos}
-    {A : V14.Ty} (e : a.pos = .free p) (hold : V.tree.Ref a A) :
+theorem View.exits_old (V : View) {h : Pos} {O : Addr → Prop} {X : V14.Ty} {a : Addr} {p : Pos}
+    {A : V14.Ty} (e : a.pos = p) (hold : V.tree.Ref a A) :
     View.Exits.{u} (σ := σ) V h O X a p A (.leaf a p A) (.comp .atJoin .fst) := by
   refine ⟨⟨e, hold⟩, .comp (.atJoin _ _ _) (.fst _ _), ⟨trivial, trivial⟩,
     fun M η o ho v z _ => ?_⟩
@@ -328,30 +312,30 @@ theorem View.exits_old (V : View) {h : WRef} {O : Addr → Prop} {X : V14.Ty} {a
   obtain ⟨gw, gS, gd⟩ := g
   obtain ⟨zw, zS, zd⟩ := z
   simp only [Option.map_some, Frame.Obj.wrapAt_mk, Frame.Obj.pair_mk, Comb.eval,
-    Model.stepObj_fst_mk, Option.bind_some]
+    Model.fstObj_mk, Option.bind_some]
 
 /-- One step inside `@p`, from a body's address read from the support. -/
 theorem View.exit_step {M : Model.{u} σ} (η : Env M) {c : Pos} (hc : c ≠ []) (v : M.frame.W)
     (u : Addr) (s : Step) (w : M.frame.W) (p : WRef) (C : Comb σ)
     (hC : ∀ g, C.eval M (RefMap.upd (η.wsem η.ρ₀) c v) g =
-      M.stepObj (RefMap.upd (η.wsem η.ρ₀) c v) g s) :
-    ((η.push c v).get (η.push c v).ρ₀ (.step u s)).map (·.wrapAt w) =
-      (((η.push c v).get (η.push c v).ρ₀ u).map (·.wrapAt w)).bind
+      M.stepObj (fun q => RefMap.upd (η.wsem η.ρ₀) c v (.free q)) g s) :
+    ((η.push c v).get (.step u s)).map (·.wrapAt w) =
+      (((η.push c v).get u).map (·.wrapAt w)).bind
         ((Comb.atMap p C).eval M (RefMap.upd (η.wsem η.ρ₀) c v)) := by
-  change (((η.push c v).get _ u).bind (M.stepObj ((η.push c v).wsem (η.push c v).ρ₀) · s)).map _
-    = _
+  change (((η.push c v).get u).bind
+    (M.stepObj (fun q => (η.push c v).wsem (η.push c v).ρ₀ (.free q)) · s)).map _ = _
   rw [Env.wsem_push η hc]
-  cases (η.push c v).get (η.push c v).ρ₀ u with
+  cases (η.push c v).get u with
   | none => rfl
   | some g =>
-      simp only [Option.bind_some, Option.map_some, Comb.eval, Model.stepObj_wrapAt, hC,
+      simp only [Option.bind_some, Option.map_some, Comb.eval, Model.atObj_wrapAt, hC,
         Frame.Obj.wrapAt_fst]
 
 /-- ⭐**Where a body's address comes from**: an address of the tree, a `ν`-object's value at the
     new branch, steps that follow, or the opened content. -/
-theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : WRef}
+theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : Pos}
     {O : Addr → Prop} {X : V14.Ty} (hB : V.Body L bd h O X) :
-    ∀ (a : Addr) (p : Pos) (A : V14.Ty), a.pos = .free p → L.Ref a A →
+    ∀ (a : Addr) (p : Pos) (A : V14.Ty), a.pos = p → L.Ref a A →
       ∃ (S : Supp) (H : Comb σ), View.Exits.{u} V h O X a p A S H
   | .root r, p, A, e, hr => ⟨_, _, V.exits_old e (hB.entry r A hr)⟩
   | .step u .fst, p, A, e, hr => by
@@ -376,14 +360,14 @@ theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : WRef}
       simp only [Supp.val] at this ⊢
       rw [Comb.eval_comp_bind, ← this]
       exact View.exit_step η (List.cons_ne_nil _ _) v u .snd _ _ _ fun _ => rfl
-  | .step u (.app (.free l)), p, A, e, hr => by
-      by_cases hold : V.tree.Ref (.step u (.app (.free l))) A
+  | .step u (.app l), p, A, e, hr => by
+      by_cases hold : V.tree.Ref (.step u (.app l)) A
       · exact ⟨_, _, V.exits_old e hold⟩
       obtain ⟨B, hu, ha, hA⟩ := hr
       obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit u p (.nu B) e hu
       have ha' : L.Arrow p l := by
-        change L.ArrowW u.pos _ at ha
-        rw [show u.pos = .free p from e] at ha
+        change L.Arrow u.pos _ at ha
+        rw [show u.pos = p from e] at ha
         exact ha
       refine ⟨S, .comp (.atMap (.free p) (.app (.free l))) H, hS, ?_,
         ⟨hB.sk.arrow ha', hok⟩, fun M η o ho v z hz => ?_⟩
@@ -393,28 +377,26 @@ theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : WRef}
       simp only [Supp.val] at this ⊢
       rw [Comb.eval_comp_bind, ← this]
       exact View.exit_step η (List.cons_ne_nil _ _) v u _ _ _ _ fun _ => rfl
-  | .step _ (.app (.bnd _)), _, _, _, hr => hr.elim
   | .step u (.at w'), p, A, e, hr => by
       by_cases hold : V.tree.Ref (.step u (.at w')) A
       · exact ⟨_, _, V.exits_old e hold⟩
       change w' = _ at e
       subst e
-      obtain ⟨q, hq⟩ := Addr.Supp.pos_free (hB.good.ref (v := u) hr).1
-      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit u q _ hq hr
+      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit u u.pos _ rfl hr
       refine ⟨S, .comp .atJoin H, hS, .comp (.atJoin _ _ _) hH, ⟨trivial, hok⟩,
         fun M η o ho v z hz => ?_⟩
       have := hv M η o ho v z hz
       simp only [Supp.val] at this ⊢
       rw [Comb.eval_comp_bind, ← this]
-      change (((η.push V.c v).get _ u).bind
-        (M.stepObj ((η.push V.c v).wsem (η.push V.c v).ρ₀) · _)).map _ = _
-      cases (η.push V.c v).get (η.push V.c v).ρ₀ u with
+      change (((η.push V.c v).get u).bind
+        (M.stepObj (η.push V.c v).world · _)).map _ = _
+      cases (η.push V.c v).get u with
       | none => rfl
       | some g =>
           obtain ⟨gw, gS, gd⟩ := g
           cases gS <;> rfl
-  | .step u (.dia (.free l)), p, A, e, hr => by
-      by_cases hold : V.tree.Ref (.step u (.dia (.free l))) A
+  | .step u (.dia l), p, A, e, hr => by
+      by_cases hold : V.tree.Ref (.step u (.dia l)) A
       · exact ⟨_, _, V.exits_old e hold⟩
       have hr' := hr
       obtain ⟨A₀, hu, ha, hA, ho⟩ := hr
@@ -426,30 +408,29 @@ theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : WRef}
         rw [Tree.Ref.unique hr' (hB.le.ref hr'')]
         exact hr''
       obtain ⟨hAX, hpos⟩ := hB.cont _ A hO hr'
-      refine ⟨.none, .comp (.atIn (.free p)) .snd, trivial, ?_, ⟨e.symm.trans hpos, trivial⟩,
-        fun M η o _ v z hz => ?_⟩
+      refine ⟨.none, .comp (.atIn (.free p)) .snd, trivial, ?_,
+        ⟨congrArg WRef.free (e.symm.trans hpos), trivial⟩, fun M η o _ v z hz => ?_⟩
       · rw [hAX]
         exact .comp (.atIn _ _) (.snd _ _)
       simp only [Supp.val, hz _ hO, Option.map_some]
       obtain ⟨zw, zS, zd⟩ := z
       obtain ⟨ow, oS, od⟩ := o
       simp only [Frame.Obj.wrapAt_mk, Frame.Obj.pair_mk, Comb.eval, Option.bind_some,
-        Model.stepObj_snd_mk]
-  | .step _ (.dia (.bnd _)), _, _, _, hr => hr.elim
+        Model.sndObj_mk]
 
 /-- What a body's support reads, from the support at the focus and the content. -/
-def View.ExitsS (V : View) (h : WRef) (O : Addr → Prop) (X : V14.Ty) (S' S : Supp)
+def View.ExitsS (V : View) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (S' S : Supp)
     (H : Comb σ) : Prop :=
   S.Typed V.tree ∧ H.Has (.prod (.at (.free V.focus) S.ty) X) S'.ty ∧
-    H.Ok (V.tree.add V.c true) h ∧
+    H.Ok (V.tree.add V.c true) (.free h) ∧
     ∀ (M : Model.{u} σ) (η : Env M) (o : M.frame.Obj), Supp.val η (η.world V.focus) S = some o →
       ∀ (v : M.frame.W) (z : M.frame.Obj),
-        (∀ y, O y → (η.push V.c v).get (η.push V.c v).ρ₀ y = some z) →
+        (∀ y, O y → (η.push V.c v).get y = some z) →
           Supp.val (η.push V.c v) z.1 S' =
             (Frame.Obj.pair (o.wrapAt z.1) z).bind (H.eval M (RefMap.upd (η.wsem η.ρ₀) V.c v))
 
 /-- ⭐**A body's support, read off the focus**: from a support of the tree, and the content. -/
-theorem View.Body.supp {V : View} {L : Tree} {bd : ℕ} {h : WRef}
+theorem View.Body.supp {V : View} {L : Tree} {bd : ℕ} {h : Pos}
     {O : Addr → Prop} {X : V14.Ty} (hB : V.Body L bd h O X) :
     ∀ S' : Supp, S'.Typed L → ∃ (S : Supp) (H : Comb σ), View.ExitsS.{u} V h O X S' S H
   | .none, _ => ⟨.none, .unit, trivial, .unit _, trivial, fun M η o _ v z _ => by
@@ -477,8 +458,8 @@ theorem View.Body.supp {V : View} {L : Tree} {bd : ℕ} {h : WRef}
       have e₂ := v₂ M η _ ho₂ v z hz
       obtain ⟨zw, zS, zd⟩ := z
       simp only [Frame.Obj.wrapAt_mk, Frame.Obj.pair_mk, Option.bind_some] at e₁ e₂ ⊢
-      simp only [Supp.val, e₁, e₂, Comb.eval, Model.stepObj_fst_mk, Model.stepObj_snd_mk,
-        Model.stepObj_at_mk, Option.bind_some, Option.map_some, Frame.Obj.wrapAt_mk,
+      simp only [Supp.val, e₁, e₂, Comb.eval, Model.fstObj_mk, Model.sndObj_mk,
+        Model.atObj_mk, Option.bind_some, Option.map_some, Frame.Obj.wrapAt_mk,
         Frame.Obj.pair_mk]
 
 /-! ## Compiling terms -/
@@ -498,22 +479,17 @@ theorem Supp.val_world {η : Env M} {w : M.frame.W} :
       rw [ho]
       exact this
 
-/-- In an environment with a new branch, the bound worlds outside every type are the old ones. -/
-theorem Env.get_ρ₀_push (η : Env M) {c : Pos} (hc : c ≠ []) (v : M.frame.W) (a : Addr) :
-    (η.push c v).get η.ρ₀ a = (η.push c v).get (η.push c v).ρ₀ a := by
-  rw [Env.ρ₀_push η hc v]
-
-theorem Model.stepObj_dia_world (M : Model.{u} σ) (ws : WRef → M.frame.W) {o z : M.frame.Obj}
-    {u : WRef} (h : M.stepObj ws o (.dia u) = some z) : z.1 = ws u := by
+/-- A possible object's content at `v` is held at `v`. -/
+theorem Model.diaObj_world (M : Model.{u} σ) {o z : M.frame.Obj} {v : M.frame.W}
+    (h : M.diaObj o v = some z) : z.1 = v := by
   obtain ⟨w, S, x⟩ := o
   cases S with
   | dia G =>
-      by_cases hh : M.ext (x : M.frame.Pos w G) (ws u)
-      · rw [Model.stepObj_dia ws x u hh] at h
-        cases h
+      simp only [Model.diaObj] at h
+      split at h
+      · cases h
         rfl
-      · rw [Model.stepObj_dia_neg ws x u hh] at h
-        cases h
+      · cases h
   | _ => cases h
 
 /-- The tree's arrows hold in a fitting environment. -/
@@ -536,7 +512,7 @@ theorem Tree.WfTy.spine {L : Tree} {p : Pos} {T : V14.Ty} (h : L.WfTy p T)
 
 /-- ⭐**A term's own `ν`'s body.** -/
 theorem View.body_child (V : View) :
-    V.Body V.child.tree (V.bd + 1) (.free V.focus) (fun _ => False) .unit where
+    V.Body V.child.tree (V.bd + 1) V.focus (fun _ => False) .unit where
   good := V.child.good
   le := V.tree_child
   has := fun _ hq => (Tree.has_add hq).symm
@@ -549,7 +525,7 @@ theorem View.body_child (V : View) :
 /-- ⭐**A possible object's body**, its content opened. -/
 theorem View.body_dia (V : View) {x : Addr} {X : V14.Ty} (hX : V.Ty x (.dia X))
     (hx : ∃ X, V.Ty x (.dia X)) :
-    V.Body (V.child.tree.openW (V.contC x)) (V.bd + 1) (.free V.c) (· = V.contC x)
+    V.Body (V.child.tree.openW (V.contC x)) (V.bd + 1) V.c (· = V.contC x)
       (X.inst 0 V.c) where
   good := (V.diaBody x hx).good
   le := V.tree_child.trans (Tree.le_openW _ _)
@@ -635,7 +611,7 @@ mutual
           · simp only [Comb.eval, hk, Option.bind_some]
             rfl
           · refine Fin.cases ?_ (fun j => ?_) i
-            · simp only [Fin.cons_zero, Comb.eval, hk, Option.bind_some, Model.stepObj_snd_mk]
+            · simp only [Fin.cons_zero, Comb.eval, hk, Option.bind_some, Model.sndObj_mk]
               rw [hy]
               exact hd₀
             · simp only [Fin.cons_succ]
@@ -653,7 +629,7 @@ mutual
           fun η _ o ho => ?_⟩
         simp only [Supp.val] at ho
         obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp ho
-        simp only [Term.interp, hg, Comb.eval, Model.stepObj_wrapAt]
+        simp only [Term.interp, hg, Comb.eval, Model.atObj_wrapAt]
     | V, _, .func f => by
         obtain ⟨S, Φ, hS, hΦ, oΦ, e⟩ := Func.compiles M hM f
         refine ⟨S, Φ .id Fin.elim0, hS, hΦ _ _ _ (.id _) (fun i => i.elim0),
@@ -675,8 +651,8 @@ mutual
         obtain ⟨a, ha, ho'⟩ := Option.bind_eq_some_iff.mp ho
         obtain ⟨b, hb, ho''⟩ := Option.bind_eq_some_iff.mp ho'
         obtain ⟨w, U₁, U₂, x, y, rfl, rfl, rfl⟩ := Frame.Obj.pair_some ho''
-        simp only [Term.interp, e₁ η hη _ ha, e₂ η hη _ hb, Comb.eval, Model.stepObj_fst_mk,
-          Model.stepObj_snd_mk, Option.bind_some]
+        simp only [Term.interp, e₁ η hη _ ha, e₂ η hη _ hb, Comb.eval, Model.fstObj_mk,
+          Model.sndObj_mk, Option.bind_some]
     | V, _, .nutm (B := B) t => by
         obtain ⟨S', G', hS', hG', ok', e'⟩ := Term.compiles M hM t
         obtain ⟨S, H, hS, hH, okH, hv⟩ := V.body_child.supp S' hS'
@@ -712,7 +688,7 @@ mutual
         obtain ⟨d, hd⟩ := Supp.val_some hη (η.world t) hS
         have hu := e η hη _ hd
         simp only [Comb.eval, Supp.dist_eval η (η.wsem η.ρ₀) (.free t) _ S ho hd, Option.bind_some,
-          Model.stepObj_wrapAt]
+          Model.atObj_wrapAt]
         change (Term.interp η u).map _ = _
         rw [hu]
         rfl
@@ -747,7 +723,7 @@ mutual
         rw [hp]
         intro q hq
         obtain rfl : gx = _ := Option.some.inj (hgx.symm.trans hq)
-        have hq2 : η.get η.ρ₀ x = some ⟨η.world V.focus,
+        have hq2 : η.get x = some ⟨η.world V.focus,
             .dia (η.semB η.ρ₀ X), q⟩ := hq
         have hxw2 : (⟨η.world V.focus, .at (η.world V.focus)
             (.dia (η.semB η.ρ₀ X)),
@@ -761,29 +737,28 @@ mutual
               .prod U₁ (.dia (η.semB η.ρ₀ X)),
               ((eS, q) : M.frame.Dom (η.world V.focus) U₁ × M.frame.Dom (η.world V.focus)
                 (.dia (η.semB η.ρ₀ X)))⟩ := by
-          simp only [Comb.eval, Model.stepObj_fst_mk, Model.stepObj_snd_mk, Option.bind_some,
-            ← hxw2, Model.stepObj_at_mk, Frame.Obj.pair_mk]
-        have hpx : ∀ v, (η.push V.c v).get (η.push V.c v).ρ₀ (V.contC x) =
-            M.stepObj (RefMap.upd (η.wsem η.ρ₀) V.c v) ⟨η.world V.focus,
-              .dia (η.semB η.ρ₀ X), q⟩
-              (.dia (.free V.c)) := fun v => by
-          change ((η.push V.c v).get _ x).bind (M.stepObj ((η.push V.c v).wsem _) · _) = _
+          simp only [Comb.eval, Model.fstObj_mk, Model.sndObj_mk, Option.bind_some,
+            ← hxw2, Model.atObj_mk, Frame.Obj.pair_mk]
+        have hpx : ∀ v, (η.push V.c v).get (V.contC x) =
+            M.diaObj ⟨η.world V.focus, .dia (η.semB η.ρ₀ X), q⟩ v := fun v => by
+          change ((η.push V.c v).get x).bind (M.stepObj (η.push V.c v).world · _) = _
           rw [← (Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1, hq2,
-            Env.wsem_push η (List.cons_ne_nil _ _)]
-          rfl
+            Option.bind_some]
+          simp only [Model.stepObj]
+          rw [show (η.push V.c v).world V.c = v from if_pos rfl]
         rw [Comb.eval, hpre, Option.bind_some]
         change M.diaVal _ _ _ _ = M.diaVal (η.world V.focus) _ _ _
         refine Model.diaVal_congr (fun v _ => ?_) (fun v hv' hE => ?_)
-        · rw [Env.get_ρ₀_push η (List.cons_ne_nil _ _), hpx v]
+        · rw [hpx v]
           rfl
-        · rw [Env.get_ρ₀_push η (List.cons_ne_nil _ _), hpx v] at hE
+        · rw [hpx v] at hE
           obtain ⟨z, hz⟩ := Option.isSome_iff_exists.mp hE
-          have hz1 : z.1 = v := (M.stepObj_dia_world _ hz).trans (if_pos rfl)
+          have hz1 : z.1 = v := M.diaObj_world hz
           have hη' : (η.push V.c v).Fits (V.child.tree.openW (V.contC x)) :=
             (hη.push V.good V.here true hv').openW (y := V.contC x)
               (by
-                change ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome = true
-                rw [Env.get_ρ₀_push η (List.cons_ne_nil _ _), hpx v, hz]; rfl)
+                change ((η.push V.c v).get (V.contC x)).isSome = true
+                rw [hpx v, hz]; rfl)
           have hwc : (η.push V.c v).world V.c = v := if_pos rfl
           obtain ⟨d', hd'⟩ := Supp.val_some hη' ((η.push V.c v).world V.c) hS'
           generalize (⟨_, _, d'⟩ : M.frame.Obj) = o' at hd'
@@ -792,7 +767,7 @@ mutual
           rw [hwc] at hd'
           have hzz := hv M η _ hoS v z fun y hy => by subst hy; rw [hpx v, hz]
           rw [hz1, hd'] at hzz
-          rw [Model.stepObj_fst_mk, Model.stepObj_snd_mk, Option.bind_some, Option.bind_some, hz,
+          rw [Model.fstObj_mk, Model.sndObj_mk, Option.bind_some, Option.bind_some, hz,
             Option.bind_some, Comb.eval_comp_bind, ← hzz, Option.bind_some]
 end
 

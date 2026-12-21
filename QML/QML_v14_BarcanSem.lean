@@ -121,17 +121,16 @@ theorem Model.sat_diaVal_iff
   have g : (η₁.push Γ.bx v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
       some ⟨η.world Γ.focus, η.sem (.dia A), p⟩ :=
     (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
-  have key : (η₁.push Γ.bx v).get (η₁.push Γ.bx v).ρ₀ ((Γ.bind (.dia A) hA).cont Γ.slotAddr) =
+  have key : (η₁.push Γ.bx v).get ((Γ.bind (.dia A) hA).cont Γ.slotAddr) =
       if h : M.ext p v then
         some (⟨v, (η.semB η.ρ₀ A).inst 0 v, M.cont p v h⟩ : M.frame.Obj) else none := by
     simp only [Env.get, g, Option.bind_some]
-    exact M.stepObj_dia_eq (v := v) ((η₁.push Γ.bx v).wsem (η₁.push Γ.bx v).ρ₀) p (.free Γ.bx)
-      (if_pos rfl)
-  change ((η₁.push Γ.bx v).get (η₁.push Γ.bx v).ρ₀
+    exact M.stepObj_dia_eq (v := v) (η₁.push Γ.bx v).world p Γ.bx (if_pos rfl)
+  change ((η₁.push Γ.bx v).get
       ((Γ.bind (.dia A) hA).cont Γ.slotAddr)).isSome ∧
     sat (η₁.push Γ.bx v) (WFF.atDiaVal Γ hA φ) ↔ _
   by_cases hp : M.ext p v
-  · have hs : ((η₁.push Γ.bx v).get (η₁.push Γ.bx v).ρ₀
+  · have hs : ((η₁.push Γ.bx v).get
         ((Γ.bind (.dia A) hA).cont Γ.slotAddr)).isSome := by
       rw [key, dif_pos hp]; rfl
     have hI := sat_instOn (Δ := Γ.diaValCtx hA) hM (Γ.le_diaValCtx hA) rfl rfl
@@ -273,13 +272,13 @@ theorem Model.sat_boxVal_iff
   have g : (η₁.push Γ.bx v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
       some ⟨η.world Γ.focus, η.sem A.boxT, n⟩ :=
     (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
-  have key : (η₁.push Γ.bx v).get (η₁.push Γ.bx v).ρ₀ Γ.boxVal =
+  have key : (η₁.push Γ.bx v).get Γ.boxVal =
       some (⟨v, (η.semB η.ρ₀ A).inst 0 v, M.ev n v hv⟩ : M.frame.Obj) := by
-    have e₁ : M.stepObj ((η₁.push Γ.bx v).wsem (η₁.push Γ.bx v).ρ₀)
-        ⟨η.world Γ.focus, η.sem A.boxT, n⟩ (.app (.free Γ.bx)) =
+    have e₁ : M.stepObj (η₁.push Γ.bx v).world
+        ⟨η.world Γ.focus, η.sem A.boxT, n⟩ (.app Γ.bx) =
         some ⟨η.world Γ.focus, (η.semB η.ρ₀ (.at (.bnd 0) A)).inst 0 v,
           M.ev n v hv⟩ :=
-      M.stepObj_app_eq ((η₁.push Γ.bx v).wsem (η₁.push Γ.bx v).ρ₀) n (.free Γ.bx) v
+      M.stepObj_app_eq (η₁.push Γ.bx v).world n Γ.bx v
         (if_pos rfl) hv
     simp only [Env.get, g, Option.bind_some, e₁]
     rfl

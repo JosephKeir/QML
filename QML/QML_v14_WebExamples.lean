@@ -2481,7 +2481,7 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
 def t0 : Term σ c3.toView .base :=
-  .var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+  .var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c2 [h0]
@@ -2511,7 +2511,7 @@ def l3 : Proof.Raw σ c3 [h0]
 def l5 : Proof.Raw σ c3 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
   .all_elim t0 l3
 /-- Line 6 (gotoI). -/
@@ -2519,7 +2519,7 @@ def l6 : Proof.Raw σ c2 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
 /-- Line 7 (nuI). -/
@@ -2528,7 +2528,7 @@ def l7 : Proof.Raw σ c1 [h0]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .nu_intro l6
 /-- Line 8 (allI). -/
@@ -2540,7 +2540,7 @@ def l8 : Proof.Raw σ c0 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .all_intro l7
 /-- Line 9 (impI). -/
@@ -2557,7 +2557,7 @@ def l9 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
@@ -2581,7 +2581,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   l9
 
@@ -2630,7 +2630,7 @@ def f0 : WFF σ c0 :=
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
@@ -2644,7 +2644,7 @@ def l1 : Proof.Raw σ c0 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
@@ -2664,7 +2664,7 @@ def l6 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2687,7 +2687,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2749,7 +2749,7 @@ def f0 : WFF σ c1 :=
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h0 : Hyp σ := ⟨c1, f0⟩
 /-- Line 1 (hyp). -/
@@ -2758,7 +2758,7 @@ def l1 : Proof.Raw σ c1 [h0]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
@@ -2772,14 +2772,14 @@ def l2 : Proof.Raw σ c1 [h0]
     (.goto [] (.refl rfl ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
             ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) l1
 /-- Line 3 (gotoE). -/
 def l3 : Proof.Raw σ c1 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
           ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))) :=
   .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) l2
 /-- Line 4 (impI). -/
@@ -2789,11 +2789,11 @@ def l4 : Proof.Raw σ c1 []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
             ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
@@ -2817,11 +2817,11 @@ def l5 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free []))) (.at (.free [])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .all_intro l4
 
@@ -2835,11 +2835,11 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free []))) (.at (.free [])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
   l5
 
@@ -3019,7 +3019,7 @@ def c4 : Ctx :=
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def t0 : Term σ c4.toView .base :=
-  .var (.step (.root ⟨[0], .free 0⟩) (.at (.free []))) ⟨rfl, rfl⟩
+  .var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c4 [h0]
     (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
@@ -3032,16 +3032,13 @@ def l1 : Proof.Raw σ c4 [h0]
       rfl)
 /-- Line 3 (allE). -/
 def l3 : Proof.Raw σ c4 [h0]
-    (.atom
-      (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[0], .free 0⟩) (.at (.free []))) ⟨rfl, rfl⟩))) :=
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩))) :=
   .all_elim t0 l1
 /-- Line 4 (gotoI). -/
 def l4 : Proof.Raw σ c3 [h0]
     (.goto [] (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
       (.atom
-        (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[0], .free 0⟩) (.at (.free []))) ⟨rfl, rfl⟩)))) :=
+        (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩)))) :=
   .goto_intro (t := []) (ha := (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩))) l3
 /-- Line 5 (allI). -/
 def l5 : Proof.Raw σ c2 [h0]
@@ -3049,8 +3046,7 @@ def l5 : Proof.Raw σ c2 [h0]
       (View.wfTy_at (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
       (.goto [] (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
         (.atom
-          (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[0], .bnd 0⟩) (.at (.free []))) ⟨rfl, rfl⟩))))) :=
+          (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))) :=
   .all_intro l4
 /-- Line 6 (gotoI). -/
 def l6 : Proof.Raw σ c1 [h0]
@@ -3060,7 +3056,7 @@ def l6 : Proof.Raw σ c1 [h0]
         (.goto [] (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[0], .bnd 0⟩) (.at (.free []))) ⟨rfl, rfl⟩)))))) :=
+              (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
 /-- Line 7 (nuI). -/
 def l7 : Proof.Raw σ c0 [h0]
@@ -3071,7 +3067,7 @@ def l7 : Proof.Raw σ c0 [h0]
           (.goto [] (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[0], .bnd 0⟩) (.at (.free []))) ⟨rfl, rfl⟩))))))) :=
+                (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))))) :=
   .nu_intro l6
 /-- Line 8 (impI). -/
 def l8 : Proof.Raw σ c0 []
@@ -3084,7 +3080,7 @@ def l8 : Proof.Raw σ c0 []
             (.goto [] (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[0], .bnd 0⟩) (.at (.free []))) ⟨rfl, rfl⟩)))))))) :=
+                  (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0) (ps := [([], [])]) (ps' := [([], [])]) rfl rfl rfl rfl)
@@ -3104,7 +3100,7 @@ def theorem_ : Proof σ Ctx.root []
             (.goto [] (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[0], .bnd 0⟩) (.at (.free []))) ⟨rfl, rfl⟩)))))))) :=
+                  (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))))) :=
   l8
 
 end WebExport.Ex22
@@ -3153,7 +3149,7 @@ def f0 : WFF σ c0 :=
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
@@ -3173,7 +3169,7 @@ def f1 : WFF σ c1 :=
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h1 : Hyp σ := ⟨c1, f1⟩
 def c2 : Ctx :=
@@ -3205,7 +3201,7 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
 def t0 : Term σ c3.toView .base :=
-  .var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+  .var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩
 /-- Line 2 (hyp). -/
 def l2 : Proof.Raw σ c2 [h0, h1]
@@ -3213,7 +3209,7 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .ax (Γ := c2) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTy (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
@@ -3227,14 +3223,14 @@ def l3 : Proof.Raw σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l2
 /-- Line 4 (gotoE). -/
 def l4 : Proof.Raw σ c3 [h0, h1]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l3
 /-- Line 5 (exI). -/
@@ -3263,7 +3259,7 @@ def l1 : Proof.Raw σ c0 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0) (ps := [([], [])]) (ps' := [([], [])]) rfl rfl rfl rfl)
@@ -3302,7 +3298,7 @@ def l9 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3326,7 +3322,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3390,27 +3386,16 @@ def f0 : WFF σ c1 :=
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.and
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
               (.atom
                 (.eval (.R ⟨Sym.«Q», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_,
-                      rfl,
-                      (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                      rfl,
-                      _,
-                      _,
-                      rfl,
-                      rfl,
-                      List.mem_cons_self⟩⟩)))))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c1, f0⟩
@@ -3418,13 +3403,11 @@ def f1 : WFF σ c1 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
         .bot))
 def h1 : Hyp σ := ⟨c1, f1⟩
 /-- Line 1 (hyp). -/
@@ -3433,35 +3416,16 @@ def l1 : Proof.Raw σ c1 [h0]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.and
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩)))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                 (.atom
                   (.eval (.R ⟨Sym.«Q», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩)))))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
             .bot)))
       .bot) :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
@@ -3477,35 +3441,16 @@ def l16 : Proof.Raw σ c1 [h0, h1]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.and
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩)))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                 (.atom
                   (.eval (.R ⟨Sym.«Q», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩)))))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
             .bot)))
       .bot) :=
   .use
@@ -3556,29 +3501,27 @@ def c3 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def f2 : WFF σ c3 :=
-  .opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+  .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.and
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
       (.atom
         (.eval (.R ⟨Sym.«Q», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
 def h2 : Hyp σ := ⟨c3, f2⟩
 /-- Line 9 (hyp). -/
 def l9 : Proof.Raw σ c2 [h0, h1, h2]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
           .bot))) :=
   .ax (Γ := c2) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
@@ -3591,30 +3534,25 @@ def l9 : Proof.Raw σ c2 [h0, h1, h2]
 def l10 : Proof.Raw σ c2 [h0, h1, h2]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
         .bot)) :=
   .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l9
 /-- Line 11 (gotoE). -/
 def l11 : Proof.Raw σ c3 [h0, h1, h2]
     (.imp
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
       .bot) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l10
 def c4 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    [0]
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
     (by decide)
     (by decide)
@@ -3637,19 +3575,18 @@ def f3 : WFF σ c4 :=
   .and
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
     (.atom
       (.eval (.R ⟨Sym.«Q», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 def h3 : Hyp σ := ⟨c4, f3⟩
 def c5 : Ctx :=
   Ctx.ofTO
     [([0],
       [],
-      [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))),
-       (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+      [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
      ([], [(.dia .base)], [])]
     1
     [0]
@@ -3678,21 +3615,19 @@ def l2 : Proof.Raw σ c5 [h0, h3]
     (.and
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
       (.atom
         (.eval (.R ⟨Sym.«Q», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
   .ax (Γ := c5) (Γ' := c4) (ψ := f3) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c5)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       (ps' :=
         [([0],
           [],
-          [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))),
-           (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+          [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
          ([], [(.dia .base)], [])])
       rfl
       rfl
@@ -3702,32 +3637,28 @@ def l2 : Proof.Raw σ c5 [h0, h3]
 def l3 : Proof.Raw σ c5 [h0, h3]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))) :=
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
   .and_elim1 l2
 /-- Line 4 (opnI). -/
 def l4 : Proof.Raw σ c4 [h0, h3]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
-  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))))
-    ⟨[0], _, rfl, rfl, List.mem_cons_self⟩
-    l3
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩ l3
 /-- Line 5 (W). -/
 def l5 : Proof.Raw σ c4 [h0, h2, h3]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -3735,18 +3666,13 @@ def l5 : Proof.Raw σ c4 [h0, h2, h3]
     (HypsIn.cons
       (HypsIn.cons (HypsIn.nil c4)
         (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-          (ps :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -3759,17 +3685,16 @@ def l5 : Proof.Raw σ c4 [h0, h2, h3]
     l4
 /-- Line 6 (hyp). -/
 def l6 : Proof.Raw σ c3 [h0, h2]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.and
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
         (.atom
           (.eval (.R ⟨Sym.«Q», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl,
-               ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))) :=
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
   .ax (Γ := c3) (Γ' := c3) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -3779,18 +3704,16 @@ def l6 : Proof.Raw σ c3 [h0, h2]
       rfl)
 /-- Line 7 (opnE). -/
 def l7 : Proof.Raw σ c3 [h0, h2]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
   .opn_elim l6
     (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-        (ps :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -3800,15 +3723,12 @@ def l7 : Proof.Raw σ c3 [h0, h2]
         (HypsIn.cons (HypsIn.nil c4)
           (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [], []), ([], [(.dia .base)], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -3820,11 +3740,11 @@ def l7 : Proof.Raw σ c3 [h0, h2]
       l5)
 /-- Line 8 (W). -/
 def l8 : Proof.Raw σ c3 [h0, h1, h2]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
   .use
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -3858,18 +3778,16 @@ def l12 : Proof.Raw σ c3 [h0, h1, h2]
 /-- Line 13 (impI). -/
 def l13 : Proof.Raw σ c3 [h0, h1]
     (.imp
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.and
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
           (.atom
             (.eval (.R ⟨Sym.«Q», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
       .bot) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c3) (Δ := c3) (ψ := f2)
@@ -3902,19 +3820,16 @@ def l13 : Proof.Raw σ c3 [h0, h1]
 def l14 : Proof.Raw σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.and
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
             (.atom
               (.eval (.R ⟨Sym.«Q», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
         .bot)) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l13
 /-- Line 15 (nuI). -/
@@ -3922,27 +3837,16 @@ def l15 : Proof.Raw σ c1 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.and
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
               (.atom
                 (.eval (.R ⟨Sym.«Q», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_,
-                      rfl,
-                      (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                      rfl,
-                      _,
-                      _,
-                      rfl,
-                      rfl,
-                      List.mem_cons_self⟩⟩)))))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
           .bot))) :=
   .nu_intro l14
 /-- Line 17 (impE). -/
@@ -3955,13 +3859,11 @@ def l18 : Proof.Raw σ c1 [h0]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
       .bot) :=
   .imp_intro
@@ -3990,56 +3892,30 @@ def l19 : Proof.Raw σ c1 []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.and
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                        ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩)))
+                      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                   (.atom
                     (.eval (.R ⟨Sym.«Q», rfl⟩)
-                      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩)))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
               .bot)))
         .bot)
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot)) :=
   .imp_intro
@@ -4062,56 +3938,32 @@ def l20 : Proof.Raw σ c0 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.and
                     (.atom
                       (.eval (.R ⟨Sym.«P», rfl⟩)
-                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩)))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                     (.atom
                       (.eval (.R ⟨Sym.«Q», rfl⟩)
-                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩)))))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
                 .bot)))
           .bot)
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))) :=
   .all_intro l19
@@ -4124,56 +3976,32 @@ def theorem_ : Proof σ Ctx.root []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.and
                     (.atom
                       (.eval (.R ⟨Sym.«P», rfl⟩)
-                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩)))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                     (.atom
                       (.eval (.R ⟨Sym.«Q», rfl⟩)
-                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩)))))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
                 .bot)))
           .bot)
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))) :=
   l20
@@ -4234,13 +4062,11 @@ def f0 : WFF σ c1 :=
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c1, f0⟩
@@ -4318,13 +4144,11 @@ def l1 : Proof.Raw σ c1 [h0]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
       .bot) :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
@@ -4340,13 +4164,11 @@ def l21 : Proof.Raw σ c1 [h0, h2]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
       .bot) :=
   .use
@@ -4397,16 +4219,14 @@ def c3 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def f3 : WFF σ c3 :=
-  .opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+  .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 def h3 : Hyp σ := ⟨c3, f3⟩
 def c4 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    [0]
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
     (by decide)
     (by decide)
@@ -4428,13 +4248,11 @@ def c4 : Ctx :=
 def f4 : WFF σ c4 :=
   .atom
     (.eval (.R ⟨Sym.«P», rfl⟩)
-      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))
+      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
 def h4 : Hyp σ := ⟨c4, f4⟩
 def c5 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    []
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide)
     (by decide)
     (by decide)
@@ -4467,8 +4285,7 @@ def l12 : Proof.Raw σ c5 [h0, h2, h4]
       .bot) :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -4492,8 +4309,7 @@ def l5 : Proof.Raw σ c5 [h0, h4, h5]
   .ax (Γ := c5) (Γ' := c0) (ψ := f5)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -4513,20 +4329,18 @@ def l7 : Proof.Raw σ c4 [h0, h4, h5]
       .bot) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l6
 def t0 : Term σ c4.toView .base :=
-  .var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩
+  .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 /-- Line 2 (hyp). -/
 def l2 : Proof.Raw σ c4 [h0, h4]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))) :=
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
   .ax (Γ := c4) (Γ' := c4) (ψ := f4) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -4540,10 +4354,8 @@ def l4 : Proof.Raw σ c4 [h0, h4, h5]
     (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -4551,18 +4363,13 @@ def l4 : Proof.Raw σ c4 [h0, h4, h5]
     (HypsIn.cons
       (HypsIn.cons (HypsIn.nil c4)
         (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-          (ps :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -4593,8 +4400,7 @@ def l10 : Proof.Raw σ c5 [h0, h4]
   .imp_intro
     (Proof.Raw.rehome (Γ := c5) (Δ := c0) (ψ := f5)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -4604,18 +4410,14 @@ def l10 : Proof.Raw σ c5 [h0, h4]
         (HypsIn.cons (HypsIn.nil c5)
           (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
             (ps :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -4637,10 +4439,8 @@ def l11 : Proof.Raw σ c5 [h0, h2, h4]
       .bot) :=
   .use
     (Ctx.inc_of_ofTO (Δ := c5) (Γ := c5)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -4648,18 +4448,13 @@ def l11 : Proof.Raw σ c5 [h0, h2, h4]
     (HypsIn.cons
       (HypsIn.cons (HypsIn.nil c5)
         (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
-          (ps :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -4683,10 +4478,8 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
     .bot :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -4696,24 +4489,19 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
         (HypsIn.cons (HypsIn.nil c4)
           (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
             (ps :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -4729,11 +4517,11 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
     l14
 /-- Line 15 (hyp). -/
 def l15 : Proof.Raw σ c3 [h0, h2, h3]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
   .ax (Γ := c3) (Γ' := c3) (ψ := f3)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
@@ -4748,10 +4536,8 @@ def l17 : Proof.Raw σ c3 [h0, h2, h3]
   .opn_elim l15
     (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f4)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-        (ps :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -4762,22 +4548,18 @@ def l17 : Proof.Raw σ c3 [h0, h2, h3]
           (HypsIn.cons (HypsIn.nil c4)
             (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [], []), ([], [(.dia .base)], [])])
               (ps' :=
-                [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-                 ([], [(.dia .base)], [])])
+                [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
               rfl
               rfl
               rfl))
           (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -4792,12 +4574,11 @@ def l17 : Proof.Raw σ c3 [h0, h2, h3]
 /-- Line 18 (impI). -/
 def l18 : Proof.Raw σ c3 [h0, h2]
     (.imp
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
       .bot) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c3) (Δ := c3) (ψ := f3)
@@ -4830,13 +4611,11 @@ def l18 : Proof.Raw σ c3 [h0, h2]
 def l19 : Proof.Raw σ c2 [h0, h2]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
         .bot)) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l18
 /-- Line 20 (nuI). -/
@@ -4844,13 +4623,11 @@ def l20 : Proof.Raw σ c1 [h0, h2]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
           .bot))) :=
   .nu_intro l19
 /-- Line 22 (impE). -/
@@ -4931,21 +4708,12 @@ def l27 : Proof.Raw σ c1 []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot)
       (.imp
@@ -4976,21 +4744,13 @@ def l28 : Proof.Raw σ c0 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot)
         (.imp
@@ -5011,21 +4771,13 @@ def theorem_ : Proof σ Ctx.root []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot)
         (.imp
@@ -5100,14 +4852,12 @@ def f1 : WFF σ c1 :=
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.imp
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
               .bot))
           .bot)))
     .bot
@@ -5118,22 +4868,12 @@ def l2 : Proof.Raw σ c1 [h0, h1]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.imp
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩)))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                 .bot))
             .bot)))
       .bot) :=
@@ -5177,18 +4917,16 @@ def c3 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def f2 : WFF σ c3 :=
-  .opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+  .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.imp
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
       .bot)
 def h2 : Hyp σ := ⟨c3, f2⟩
 def c4 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    [0]
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
     (by decide)
     (by decide)
@@ -5211,8 +4949,8 @@ def f3 : WFF σ c4 :=
   .imp
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
     .bot
 def h3 : Hyp σ := ⟨c4, f3⟩
 /-- Line 3 (hyp). -/
@@ -5220,27 +4958,23 @@ def l3 : Proof.Raw σ c4 [h0, h1, h3]
     (.imp
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
       .bot) :=
   .ax (Γ := c4) (Γ' := c4) (ψ := f3)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
       rfl)
 def t0 : Term σ c4.toView .base :=
-  .var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩
+  .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 def c5 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    []
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide)
     (by decide)
     (by decide)
@@ -5267,8 +5001,7 @@ def l4 : Proof.Raw σ c5 [h0, h1, h3]
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -5288,8 +5021,8 @@ def l6 : Proof.Raw σ c4 [h0, h1, h3]
 def l7 : Proof.Raw σ c4 [h0, h1, h3]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))) :=
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
   .all_elim t0 l6
 /-- Line 8 (impE). -/
 def l8 : Proof.Raw σ c4 [h0, h1, h3]
@@ -5300,10 +5033,8 @@ def l10 : Proof.Raw σ c4 [h0, h1, h2, h3]
     .bot :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -5313,24 +5044,19 @@ def l10 : Proof.Raw σ c4 [h0, h1, h2, h3]
         (HypsIn.cons (HypsIn.nil c4)
           (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
             (ps :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -5346,12 +5072,12 @@ def l10 : Proof.Raw σ c4 [h0, h1, h2, h3]
     l8
 /-- Line 9 (hyp). -/
 def l9 : Proof.Raw σ c3 [h0, h1, h2]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.imp
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
         .bot)) :=
   .ax (Γ := c3) (Γ' := c3) (ψ := f2)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
@@ -5367,10 +5093,8 @@ def l11 : Proof.Raw σ c3 [h0, h1, h2]
   .opn_elim l9
     (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-        (ps :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -5381,22 +5105,18 @@ def l11 : Proof.Raw σ c3 [h0, h1, h2]
           (HypsIn.cons (HypsIn.nil c4)
             (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [], []), ([], [(.dia .base)], [])])
               (ps' :=
-                [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-                 ([], [(.dia .base)], [])])
+                [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
               rfl
               rfl
               rfl))
           (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -5411,13 +5131,12 @@ def l11 : Proof.Raw σ c3 [h0, h1, h2]
 /-- Line 12 (impI). -/
 def l12 : Proof.Raw σ c3 [h0, h1]
     (.imp
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.imp
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
           .bot))
       .bot) :=
   .imp_intro
@@ -5451,14 +5170,12 @@ def l12 : Proof.Raw σ c3 [h0, h1]
 def l13 : Proof.Raw σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.imp
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
             .bot))
         .bot)) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l12
@@ -5467,14 +5184,12 @@ def l14 : Proof.Raw σ c1 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.imp
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
               .bot))
           .bot))) :=
   .nu_intro l13
@@ -5489,22 +5204,13 @@ def l16 : Proof.Raw σ c1 [h0]
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.imp
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                        ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩)))
+                      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                   .bot))
               .bot)))
         .bot)
@@ -5536,22 +5242,14 @@ def l17 : Proof.Raw σ c0 [h0]
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.imp
                     (.atom
                       (.eval (.R ⟨Sym.«P», rfl⟩)
-                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩)))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                     .bot))
                 .bot)))
           .bot)
@@ -5570,22 +5268,14 @@ def l18 : Proof.Raw σ c0 []
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.imp
-                  (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                  (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                     ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                     (.imp
                       (.atom
                         (.eval (.R ⟨Sym.«P», rfl⟩)
-                          (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                          (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                             ⟨rfl,
-                             ⟨_,
-                              rfl,
-                              (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                              rfl,
-                              _,
-                              _,
-                              rfl,
-                              rfl,
-                              List.mem_cons_self⟩⟩)))
+                             ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                       .bot))
                   .bot)))
             .bot)
@@ -5613,22 +5303,14 @@ def theorem_ : Proof σ Ctx.root []
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.imp
-                  (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                  (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                     ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                     (.imp
                       (.atom
                         (.eval (.R ⟨Sym.«P», rfl⟩)
-                          (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                          (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                             ⟨rfl,
-                             ⟨_,
-                              rfl,
-                              (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                              rfl,
-                              _,
-                              _,
-                              rfl,
-                              rfl,
-                              List.mem_cons_self⟩⟩)))
+                             ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                       .bot))
                   .bot)))
             .bot)
@@ -5691,23 +5373,14 @@ def f0 : WFF σ c1 :=
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.func
                   (.eval (.F ⟨Fun.«f», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                       ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))))
+                       ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c1, f0⟩
@@ -5715,31 +5388,22 @@ def t0 : Term σ c1.toView (.dia .base) :=
   Term.diatm (V := c1.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.func
       (.eval (.F ⟨Fun.«f», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c1 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
                   (.func
                     (.eval (.F ⟨Fun.«f», rfl⟩)
-                      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))
             .bot)))
       .bot) :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
@@ -5756,21 +5420,12 @@ def l5 : Proof.Raw σ c1 [h0]
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot)) :=
   .ex_intro t0 l1
@@ -5781,23 +5436,15 @@ def l6 : Proof.Raw σ c1 []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
                     (.func
                       (.eval (.F ⟨Fun.«f», rfl⟩)
-                        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩))))))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))
               .bot)))
         .bot)
       (.ex (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
@@ -5805,21 +5452,13 @@ def l6 : Proof.Raw σ c1 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))) :=
   .imp_intro
@@ -5842,21 +5481,19 @@ def l7 : Proof.Raw σ c0 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
                       (.func
                         (.eval (.F ⟨Fun.«f», rfl⟩)
-                          (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                          (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                             ⟨rfl,
                              ⟨_,
                               rfl,
                               (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                               rfl,
                               _,
-                              _,
-                              rfl,
                               rfl,
                               List.mem_cons_self⟩⟩))))))
                 .bot)))
@@ -5866,21 +5503,13 @@ def l7 : Proof.Raw σ c0 []
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.imp
-                  (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
+                  (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                     ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                     (.atom
                       (.eval (.R ⟨Sym.«P», rfl⟩)
-                        (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩))))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                   .bot)))
             .bot)))) :=
   .all_intro l6
@@ -5893,21 +5522,19 @@ def theorem_ : Proof σ Ctx.root []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
                       (.func
                         (.eval (.F ⟨Fun.«f», rfl⟩)
-                          (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                          (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                             ⟨rfl,
                              ⟨_,
                               rfl,
                               (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                               rfl,
                               _,
-                              _,
-                              rfl,
                               rfl,
                               List.mem_cons_self⟩⟩))))))
                 .bot)))
@@ -5917,21 +5544,13 @@ def theorem_ : Proof σ Ctx.root []
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.imp
-                  (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
+                  (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                     ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                     (.atom
                       (.eval (.R ⟨Sym.«P», rfl⟩)
-                        (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩))))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                   .bot)))
             .bot)))) :=
   l7
@@ -5987,38 +5606,26 @@ def c1 : Ctx :=
        (fun _ h => by cases h)⟩)
 def t0 : Term σ c1.toView (.dia .base) :=
   Term.diatm (V := c1.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
-    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
 /-- Line 1 (eqhRefl). -/
 def l1 : Proof.Raw σ c1 []
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.or
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top)
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top))
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.eq
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl,
-                   ⟨_,
-                    rfl,
-                    (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                    rfl,
-                    _,
-                    _,
-                    rfl,
-                    rfl,
-                    List.mem_cons_self⟩⟩))))))) :=
+                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))) :=
   Proof.Raw.cast (WFF.eqH_size t0 t0) (Proof.Raw.eqH_refl _ t0)
 /-- Line 2 (allI). -/
 def l2 : Proof.Raw σ c0 []
@@ -6027,31 +5634,21 @@ def l2 : Proof.Raw σ c0 []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
             (.or
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 .top)
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 .top))
-            (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+            (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.eq
-                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                     ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_,
-                      rfl,
-                      (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                      rfl,
-                      _,
-                      _,
-                      rfl,
-                      rfl,
-                      List.mem_cons_self⟩⟩)))))))) :=
+                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))) :=
   .all_intro l1
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -6061,31 +5658,21 @@ def theorem_ : Proof σ Ctx.root []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
             (.or
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 .top)
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 .top))
-            (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+            (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.eq
-                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                     ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_,
-                      rfl,
-                      (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                      rfl,
-                      _,
-                      _,
-                      rfl,
-                      rfl,
-                      List.mem_cons_self⟩⟩)))))))) :=
+                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))) :=
   l2
 
 end WebExport.Ex28
@@ -6163,9 +5750,9 @@ def f0 : WFF σ c2 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.eq
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c2, f0⟩
 def f1 : WFF σ c1 :=
@@ -6173,18 +5760,18 @@ def f1 : WFF σ c1 :=
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h1 : Hyp σ := ⟨c1, f1⟩
 def t0 : Term σ c2.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c2.toView)
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def t1 : Term σ c2.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c2.toView)
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def p2 : WFF σ
     (c2.bind (.nu (.at (.bnd 0) .base))
@@ -6194,16 +5781,16 @@ def p2 : WFF σ
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c2) (Γ := c2)
@@ -6219,7 +5806,7 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .ax (Γ := c2) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTy (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
@@ -6234,7 +5821,7 @@ def l3 : Proof.Raw σ c2 [h0, h1]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   Proof.Raw.leibniz (φ := p2) (t := t0) (s := t1) (Proof.Raw.cast (WFF.eqH_size t0 t1).symm l1) l2
 /-- Line 4 (impI). -/
@@ -6244,13 +5831,13 @@ def l4 : Proof.Raw σ c2 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c2) (Δ := c1) (ψ := f1)
@@ -6278,22 +5865,22 @@ def l5 : Proof.Raw σ c2 []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.eq
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f0)
@@ -6317,22 +5904,22 @@ def l6 : Proof.Raw σ c1 []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.eq
-              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))) :=
   .all_intro l5
 /-- Line 7 (allI). -/
@@ -6347,22 +5934,22 @@ def l7 : Proof.Raw σ c0 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.eq
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
           (.imp
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))) :=
   .all_intro l6
 
@@ -6378,22 +5965,22 @@ def theorem_ : Proof σ Ctx.root []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.eq
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
           (.imp
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))) :=
   l7
 
@@ -6446,7 +6033,7 @@ def f0 : WFF σ c0 :=
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
@@ -6502,7 +6089,7 @@ def c5 : Ctx :=
 def f1 : WFF σ c5 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
     (.eq
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
       (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))
 def h1 : Hyp σ := ⟨c5, f1⟩
@@ -6529,7 +6116,7 @@ def c6 : Ctx :=
 def p2 : WFF σ (c6.bind .base .base) :=
   .atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))
 def t0 : Term σ c6.toView .base :=
-  .var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+  .var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩
 def t1 : Term σ c6.toView .base :=
   .var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩
@@ -6537,7 +6124,7 @@ def t1 : Term σ c6.toView .base :=
 def l3 : Proof.Raw σ c5 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.eq
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
         (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
   .ax (Γ := c5) (Γ' := c5) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
@@ -6551,14 +6138,14 @@ def l3 : Proof.Raw σ c5 [h0, h1]
 /-- Line 4 (gotoE). -/
 def l4 : Proof.Raw σ c6 [h0, h1]
     (.eq
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
       (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l3
 def t2 : Term σ c5.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c5.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 5 (hyp). -/
 def l5 : Proof.Raw σ c5 [h0, h1]
@@ -6569,7 +6156,7 @@ def l5 : Proof.Raw σ c5 [h0, h1]
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [1]))) (.at (.free [1])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [1])) (.at [1]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c5) (ps := [([], [])])
@@ -6584,7 +6171,7 @@ def l6 : Proof.Raw σ c5 [h0, h1]
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .all_elim t2 l5
 /-- Line 7 (nuE). -/
@@ -6592,14 +6179,14 @@ def l7 : Proof.Raw σ c5 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l6
 /-- Line 8 (gotoE). -/
 def l8 : Proof.Raw σ c6 [h0, h1]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l7
 /-- Line 9 (eqE). -/
@@ -6632,9 +6219,9 @@ def l1 : Proof.Raw σ c4 [h0]
           (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.eq
-            (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) ⟨rfl, rfl⟩))))) :=
+            (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) law1
 /-- Line 2 (allE). -/
 def l2 : Proof.Raw σ c4 [h0]
@@ -6643,7 +6230,7 @@ def l2 : Proof.Raw σ c4 [h0]
         (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))) :=
   .all_elim t3 l1
@@ -6703,7 +6290,7 @@ def l16 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6727,7 +6314,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6814,9 +6401,9 @@ def f0 : WFF σ c2 :=
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
     .bot
 def h0 : Hyp σ := ⟨c2, f0⟩
@@ -6870,9 +6457,9 @@ def c4 : Ctx :=
           (fun _ h => by cases h)⟩)⟩)
 def f1 : WFF σ c4 :=
   .eq
-    (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+    (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-    (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+    (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
 def h1 : Hyp σ := ⟨c4, f1⟩
 /-- Line 4 (hyp). -/
@@ -6881,9 +6468,9 @@ def l4 : Proof.Raw σ c3 [h0, h1]
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.eq
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
       .bot) :=
   .ax (Γ := c3) (Γ' := c2) (ψ := f0) List.mem_cons_self
@@ -6897,19 +6484,19 @@ def l4 : Proof.Raw σ c3 [h0, h1]
 def t0 : Term σ c3.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c3.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def t1 : Term σ c3.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c3.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c4 [h0, h1]
     (.eq
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)) :=
   .ax (Γ := c4) (Γ' := c4) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTy (Δ := c4) (Γ := c4)
@@ -6923,9 +6510,9 @@ def l1 : Proof.Raw σ c4 [h0, h1]
 def l2 : Proof.Raw σ c3 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.eq
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l1
 theorem hp1 : c3.tree.ArrowK .edge [] [0] :=
@@ -6940,9 +6527,9 @@ def l3 : Proof.Raw σ c3 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   Proof.Raw.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) law1
 /-- Line 5 (impE). -/
@@ -6957,9 +6544,9 @@ def l6 : Proof.Raw σ c4 [h0, h1]
 def l7 : Proof.Raw σ c4 [h0]
     (.imp
       (.eq
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
       .bot) :=
   .imp_intro
@@ -6988,9 +6575,9 @@ def l8 : Proof.Raw σ c3 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
         .bot)) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l7
@@ -7000,9 +6587,9 @@ def l9 : Proof.Raw σ c2 [h0]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.eq
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
           .bot))) :=
   .nu_intro l8
@@ -7013,18 +6600,18 @@ def l10 : Proof.Raw σ c2 []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.eq
-              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-              (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
         .bot)
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
             (.eq
-              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-              (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
             .bot)))) :=
   .imp_intro
@@ -7050,18 +6637,18 @@ def l11 : Proof.Raw σ c1 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.eq
-                (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
           .bot)
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
               (.eq
-                (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
               .bot))))) :=
   .all_intro l10
@@ -7078,18 +6665,18 @@ def l12 : Proof.Raw σ c0 []
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.eq
-                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
             .bot)
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
                 (.eq
-                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
                 .bot)))))) :=
   .all_intro l11
@@ -7107,18 +6694,18 @@ def theorem_ : Proof σ Ctx.root []
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.eq
-                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
             .bot)
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
                 (.eq
-                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
                 .bot)))))) :=
   l12
@@ -7183,21 +6770,13 @@ def l32 : Proof.Raw σ c0 [h0]
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))
       (.imp
@@ -7206,21 +6785,13 @@ def l32 : Proof.Raw σ c0 [h0]
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.imp
-                  (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                  (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                     ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                     (.atom
                       (.eval (.R ⟨Sym.«P», rfl⟩)
-                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                           ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩))))
+                           ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                   .bot)))
             .bot))
         .bot)) :=
@@ -7230,21 +6801,12 @@ def l32 : Proof.Raw σ c0 [h0]
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot))
 def f1 : WFF σ c0 :=
@@ -7253,13 +6815,11 @@ def f1 : WFF σ c0 :=
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                  (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
       .bot)
 def h1 : Hyp σ := ⟨c0, f1⟩
@@ -7270,21 +6830,12 @@ def l33 : Proof.Raw σ c0 [h0, h1]
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot)) :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
@@ -7297,21 +6848,12 @@ def f2 : WFF σ c0 :=
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot))
     .bot
@@ -7400,10 +6942,10 @@ def c5 : Ctx :=
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def f5 : WFF σ c5 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.eq
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
         (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
 def h5 : Hyp σ := ⟨c5, f5⟩
 def c6 : Ctx :=
@@ -7428,9 +6970,7 @@ def c6 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c7 : Ctx :=
-  Ctx.ofTO
-    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
+  Ctx.ofTO [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1
     [0]
     (by decide)
     (by decide)
@@ -7457,14 +6997,12 @@ def c7 : Ctx :=
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def f6 : WFF σ c7 :=
   .eq
-    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
     (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)
 def h6 : Hyp σ := ⟨c7, f6⟩
 def c8 : Ctx :=
-  Ctx.ofTO
-    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
+  Ctx.ofTO [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1
     []
     (by decide)
     (by decide)
@@ -7497,37 +7035,28 @@ def l16 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
           (.nu [] ⟨_, rfl⟩
             (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))
       .bot) :=
   .ax (Γ := c8) (Γ' := c0) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c8) (ps := [([], [], [])])
       (ps' :=
-        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-         ([], [(.dia .base)], [])])
+        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
       rfl)
 def t0 : Term σ c8.toView (.dia .base) :=
   Term.diatm (V := c8.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
-    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+    (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
 def c9 : Ctx :=
   Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -7544,13 +7073,11 @@ def f7 : WFF σ c9 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
         .bot))
 def h7 : Hyp σ := ⟨c9, f7⟩
 /-- Line 9 (hyp). -/
@@ -7558,13 +7085,11 @@ def l9 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
           .bot))) :=
   .ax (Γ := c8) (Γ' := c9) (ψ := f7)
     (List.mem_cons_of_mem _
@@ -7574,8 +7099,7 @@ def l9 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
             (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))))
     (Ctx.inc_of_ofTO (Δ := c9) (Γ := c8) (ps := [([], [(.dia .base)], [])])
       (ps' :=
-        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-         ([], [(.dia .base)], [])])
+        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -7584,32 +7108,28 @@ def l9 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
 def l10 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
         .bot)) :=
   .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l9
 /-- Line 11 (gotoE). -/
 def l11 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
     (.imp
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
       .bot) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l10
 def c10 : Ctx :=
   Ctx.ofTO
     [([0],
       [.base],
-      [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))),
-       (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+      [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
      ([], [(.dia .base)], [])]
     1
     [0]
@@ -7643,13 +7163,13 @@ def p8 : WFF σ (c10.bind .base .base) :=
 def t1 : Term σ c10.toView .base :=
   .var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩
 def t2 : Term σ c10.toView .base :=
-  .var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩
+  .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 /-- Line 3 (hyp). -/
 def l3 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
     (.eq
-      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
       (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)) :=
   .ax (Γ := c10) (Γ' := c7) (ψ := f6)
     (List.mem_cons_of_mem _
@@ -7657,14 +7177,11 @@ def l3 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
         (List.mem_cons_of_mem _
           (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))))
     (Ctx.inc_of_ofTO (Δ := c7) (Γ := c10)
-      (ps :=
-        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-         ([], [(.dia .base)], [])])
+      (ps := [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       (ps' :=
         [([0],
           [.base],
-          [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))),
-           (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+          [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
          ([], [(.dia .base)], [])])
       rfl
       rfl
@@ -7673,8 +7190,8 @@ def l3 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
 /-- Line 4 (eqhSymm). -/
 def l4 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
     (.eq (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)
-      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)) :=
+      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)) :=
   Proof.Raw.cast (WFF.eqH_size t1 t2)
     (Proof.Raw.eqH_symm (Proof.Raw.cast (WFF.eqH_size t2 t1).symm l3))
 /-- Line 5 (hyp). -/
@@ -7686,8 +7203,7 @@ def l5 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
       (ps' :=
         [([0],
           [.base],
-          [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))),
-           (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+          [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
          ([], [(.dia .base)], [])])
       rfl
       rfl
@@ -7697,34 +7213,29 @@ def l5 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
 def l6 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))) :=
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
   .eq_elim (φ := p8) t1 t2 l4 l5
 /-- Line 7 (opnI). -/
 def l7 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
-  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))))
-    ⟨[0], _, rfl, rfl, List.mem_cons_self⟩
-    l6
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩ l6
 /-- Line 8 (W). -/
 def l8 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
   .use
     (Ctx.inc_of_ofTO (Δ := c7) (Γ := c7)
-      (ps :=
-        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-         ([], [(.dia .base)], [])])
+      (ps := [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       (ps' :=
-        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-         ([], [(.dia .base)], [])])
+        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -7737,10 +7248,10 @@ def l8 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
               (HypsIn.cons (HypsIn.nil c7)
                 (Ctx.in_of_ofTO (Δ := c7) (Γ := c7)
                   (ps :=
-                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                      ([], [(.dia .base)], [])])
                   (ps' :=
-                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                      ([], [(.dia .base)], [])])
                   rfl
                   rfl
@@ -7748,36 +7259,34 @@ def l8 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
               (Ctx.in_of_ofTO (Δ := c5) (Γ := c7)
                 (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
                 (ps' :=
-                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                    ([], [(.dia .base)], [])])
                 rfl
                 rfl
                 rfl))
             (Ctx.in_of_ofTO (Δ := c3) (Γ := c7) (ps := [([0], [.base], []), ([], [], [])])
               (ps' :=
-                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                  ([], [(.dia .base)], [])])
               rfl
               rfl
               rfl))
           (Ctx.in_of_ofTO (Δ := c2) (Γ := c7) (ps := [([0], [], []), ([], [], [])])
             (ps' :=
-              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
           (ps' :=
-            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
         (ps' :=
-          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-           ([], [(.dia .base)], [])])
+          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -7817,21 +7326,18 @@ def l14 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
       .bot) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c8) (Δ := c9) (ψ := f7)
       (Ctx.inc_of_ofTO (Δ := c9) (Γ := c8) (ps := [([], [(.dia .base)], [])])
         (ps' :=
-          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-           ([], [(.dia .base)], [])])
+          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -7845,10 +7351,10 @@ def l14 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
                 (HypsIn.cons (HypsIn.nil c8)
                   (Ctx.in_of_ofTO (Δ := c7) (Γ := c8)
                     (ps :=
-                      [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                      [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                        ([], [(.dia .base)], [])])
                     (ps' :=
-                      [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                      [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                        ([], [(.dia .base)], [])])
                     rfl
                     rfl
@@ -7856,36 +7362,35 @@ def l14 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
                 (Ctx.in_of_ofTO (Δ := c5) (Γ := c8)
                   (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
                   (ps' :=
-                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                      ([], [(.dia .base)], [])])
                   rfl
                   rfl
                   rfl))
               (Ctx.in_of_ofTO (Δ := c3) (Γ := c8) (ps := [([0], [.base], []), ([], [], [])])
                 (ps' :=
-                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                    ([], [(.dia .base)], [])])
                 rfl
                 rfl
                 rfl))
             (Ctx.in_of_ofTO (Δ := c2) (Γ := c8) (ps := [([0], [], []), ([], [], [])])
               (ps' :=
-                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                  ([], [(.dia .base)], [])])
               rfl
               rfl
               rfl))
           (Ctx.in_of_ofTO (Δ := c0) (Γ := c8) (ps := [([], [], [])])
             (ps' :=
-              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c0) (Γ := c8) (ps := [([], [], [])])
           (ps' :=
-            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -7921,21 +7426,12 @@ def l15 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
         (.nu [] ⟨_, rfl⟩
           (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot)) :=
   .ex_intro t0 l14
@@ -7950,11 +7446,10 @@ def l18 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6]
 /-- Line 19 (hyp). -/
 def l19 : Proof.Raw σ c5 [h0, h2, h3, h4, h5]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.eq
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
           (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))) :=
   .ax (Γ := c5) (Γ' := c5) (ψ := f5)
     (List.mem_cons_of_mem _
@@ -7967,10 +7462,10 @@ def l19 : Proof.Raw σ c5 [h0, h2, h3, h4, h5]
       rfl)
 /-- Line 20 (gotoE). -/
 def l20 : Proof.Raw σ c6 [h0, h2, h3, h4, h5]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.eq
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
         (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l19
 /-- Line 21 (opnE). -/
@@ -7980,11 +7475,9 @@ def l21 : Proof.Raw σ c6 [h0, h2, h3, h4, h5]
     (Proof.Raw.rehome (Γ := c7) (Δ := c7) (ψ := f6)
       (Ctx.inc_of_ofTO (Δ := c7) (Γ := c7)
         (ps :=
-          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-           ([], [(.dia .base)], [])])
+          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         (ps' :=
-          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-           ([], [(.dia .base)], [])])
+          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -7998,36 +7491,35 @@ def l21 : Proof.Raw σ c6 [h0, h2, h3, h4, h5]
                 (Ctx.in_of_ofTO (Δ := c5) (Γ := c7)
                   (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
                   (ps' :=
-                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                      ([], [(.dia .base)], [])])
                   rfl
                   rfl
                   rfl))
               (Ctx.in_of_ofTO (Δ := c3) (Γ := c7) (ps := [([0], [.base], []), ([], [], [])])
                 (ps' :=
-                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                    ([], [(.dia .base)], [])])
                 rfl
                 rfl
                 rfl))
             (Ctx.in_of_ofTO (Δ := c2) (Γ := c7) (ps := [([0], [], []), ([], [], [])])
               (ps' :=
-                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                  ([], [(.dia .base)], [])])
               rfl
               rfl
               rfl))
           (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
             (ps' :=
-              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
                ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
           (ps' :=
-            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -8068,22 +7560,20 @@ def l1 : Proof.Raw σ c4 [h0, h2, h3, h4]
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
-              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) ⟨rfl, rfl⟩)))))) :=
+              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) law1
 /-- Line 2 (allE). -/
 def l2 : Proof.Raw σ c4 [h0, h2, h3, h4]
     (.ex (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.eq
-            (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+            (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
             (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))))) :=
   .all_elim t3 l1
 /-- Line 23 (exE). -/
@@ -8247,21 +7737,12 @@ def l34 : Proof.Raw σ c0 [h0, h2]
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot)) :=
   .bot_elim (Γ := c0) (Γ' := c0) rfl
@@ -8270,21 +7751,12 @@ def l34 : Proof.Raw σ c0 [h0, h2]
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot))
     l31
@@ -8295,21 +7767,12 @@ def l35 : Proof.Raw σ c0 [h0]
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot)) :=
   .or_elim l32
@@ -8353,21 +7816,13 @@ def l36 : Proof.Raw σ c0 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))) :=
   .imp_intro
@@ -8396,21 +7851,13 @@ def theorem_ : Proof σ Ctx.root []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))) :=
   l36
@@ -9012,7 +8459,7 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
 def t0 : Term σ c3.toView .base :=
-  .var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+  .var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c2 [h0]
@@ -9042,7 +8489,7 @@ def l3 : Proof.Raw σ c3 [h0]
 def l4 : Proof.Raw σ c3 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
   .all_elim t0 l3
 /-- Line 5 (gotoI). -/
@@ -9050,7 +8497,7 @@ def l5 : Proof.Raw σ c2 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
 /-- Line 6 (nuI). -/
@@ -9059,7 +8506,7 @@ def l6 : Proof.Raw σ c1 [h0]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .nu_intro l5
 /-- Line 7 (allI). -/
@@ -9071,7 +8518,7 @@ def l7 : Proof.Raw σ c0 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .all_intro l6
 /-- Line 8 (impI). -/
@@ -9088,7 +8535,7 @@ def l8 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
@@ -9112,7 +8559,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   l8
 
@@ -9161,7 +8608,7 @@ def f0 : WFF σ c0 :=
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
@@ -9175,7 +8622,7 @@ def l1 : Proof.Raw σ c0 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
@@ -9195,7 +8642,7 @@ def l6 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9218,7 +8665,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9280,7 +8727,7 @@ def f0 : WFF σ c1 :=
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h0 : Hyp σ := ⟨c1, f0⟩
 /-- Line 1 (hyp). -/
@@ -9289,7 +8736,7 @@ def l1 : Proof.Raw σ c1 [h0]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
@@ -9303,14 +8750,14 @@ def l2 : Proof.Raw σ c1 [h0]
     (.goto [] (.refl rfl ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
             ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) l1
 /-- Line 3 (gotoE). -/
 def l3 : Proof.Raw σ c1 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
           ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))) :=
   .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) l2
 /-- Line 4 (impI). -/
@@ -9320,11 +8767,11 @@ def l4 : Proof.Raw σ c1 []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
             ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
@@ -9348,11 +8795,11 @@ def l5 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free []))) (.at (.free [])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .all_intro l4
 
@@ -9366,11 +8813,11 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free []))) (.at (.free [])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
   l5
 
@@ -9420,7 +8867,7 @@ def f0 : WFF σ c0 :=
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
@@ -9438,7 +8885,7 @@ def c1 : Ctx :=
 def t0 : Term σ c1.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c1.toView)
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c1 [h0]
@@ -9449,7 +8896,7 @@ def l1 : Proof.Raw σ c1 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c1) (ps := [([], [])])
@@ -9464,7 +8911,7 @@ def l2 : Proof.Raw σ c1 [h0]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .all_elim t0 l1
 /-- Line 3 (allI). -/
@@ -9476,7 +8923,7 @@ def l3 : Proof.Raw σ c0 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .all_intro l2
 /-- Line 4 (impI). -/
@@ -9489,7 +8936,7 @@ def l4 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.all (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -9498,7 +8945,7 @@ def l4 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
@@ -9518,7 +8965,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.all (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -9527,7 +8974,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   l4
 
@@ -9669,7 +9116,7 @@ def l2 : Proof.Raw σ c0 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .ex_intro t0 l1
 /-- Line 3 (impI). -/
@@ -9685,7 +9132,7 @@ def l3 : Proof.Raw σ c0 []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
@@ -9708,7 +9155,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   l3
 
@@ -9764,7 +9211,7 @@ def f0 : WFF σ c0 :=
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 /-- Line 1 (hyp). -/
@@ -9773,7 +9220,7 @@ def l1 : Proof.Raw σ c0 [h0]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
@@ -9787,7 +9234,7 @@ def g0 : WFF σ c0 :=
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 /-- Hypothesis 1, at node 0. -/
 def a0 : HypAt σ c0 := ⟨[], c0.here, g0⟩
@@ -9798,7 +9245,7 @@ def result : Proof σ c0 [a0]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
@@ -9873,17 +9320,15 @@ def c1 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def f0 : WFF σ c1 :=
-  .opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+  .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
 def h0 : Hyp σ := ⟨c1, f0⟩
 def c2 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    []
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide)
     (by decide)
     (by decide)
@@ -9906,13 +9351,11 @@ def f1 : WFF σ c2 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 def h1 : Hyp σ := ⟨c2, f1⟩
 def c3 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    [0]
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
     (by decide)
     (by decide)
@@ -9932,21 +9375,19 @@ def c3 : Ctx :=
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def t0 : Term σ c3.toView .base :=
-  .var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩
+  .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 /-- Line 2 (hyp). -/
 def l2 : Proof.Raw σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -9955,8 +9396,8 @@ def l2 : Proof.Raw σ c2 [h0, h1]
 def l3 : Proof.Raw σ c3 [h0, h1]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))) :=
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
 /-- Line 4 (exI). -/
 def l4 : Proof.Raw σ c3 [h0, h1]
@@ -9970,13 +9411,12 @@ def l5 : Proof.Raw σ c2 [h0, h1]
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c1 [h0]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl,
-               ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))) :=
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([0], [], []), ([], [(.dia .base)], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -9992,10 +9432,8 @@ def l6 : Proof.Raw σ c1 [h0]
   .opn_elim l1
     (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
-        (ps :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -10003,9 +9441,7 @@ def l6 : Proof.Raw σ c1 [h0]
       rfl
       (HypsIn.cons (HypsIn.nil c2)
         (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([0], [], []), ([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -10016,14 +9452,12 @@ def l6 : Proof.Raw σ c1 [h0]
 /-- Line 7 (impI). -/
 def l7 : Proof.Raw σ c1 []
     (.imp
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.ex .base .base
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
@@ -10043,14 +9477,12 @@ def l7 : Proof.Raw σ c1 []
 def l8 : Proof.Raw σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
       (.imp
-        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))))
+                (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.ex .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩))))))) :=
@@ -10060,14 +9492,12 @@ def l8 : Proof.Raw σ c0 []
 def result : Proof σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
       (.imp
-        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))))
+                (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.ex .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩))))))) :=
@@ -10109,9 +9539,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    [0]
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
     (by decide)
     (by decide)
@@ -10133,13 +9561,11 @@ def c0 : Ctx :=
 def f0 : WFF σ c0 :=
   .atom
     (.eval (.R ⟨Sym.«P», rfl⟩)
-      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))
+      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    []
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide)
     (by decide)
     (by decide)
@@ -10162,8 +9588,7 @@ def c2 : Ctx :=
   Ctx.ofTO
     [([0],
       [],
-      [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))),
-       (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+      [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
      ([], [(.dia .base)], [])]
     1
     [0]
@@ -10191,17 +9616,15 @@ def c2 : Ctx :=
 def l1 : Proof.Raw σ c2 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))) :=
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
   .ax (Γ := c2) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c2)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       (ps' :=
         [([0],
           [],
-          [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))),
-           (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
+          [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
          ([], [(.dia .base)], [])])
       rfl
       rfl
@@ -10209,49 +9632,41 @@ def l1 : Proof.Raw σ c2 [h0]
       rfl)
 /-- Line 2 (opnI). -/
 def l2 : Proof.Raw σ c0 [h0]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
-  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))))
-    ⟨[0], _, rfl, rfl, List.mem_cons_self⟩
-    l1
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩ l1
 /-- Line 3 (gotoI). -/
 def l3 : Proof.Raw σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl,
-               ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))) :=
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
 def g0 : WFF σ c0 :=
   .atom
     (.eval (.R ⟨Sym.«P», rfl⟩)
-      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))
+      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
 /-- Hypothesis 1, at node 1. -/
 def a0 : HypAt σ c1 := ⟨[0], c0.here, g0⟩
 
 /-- ⭐Line 3, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c1 [a0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl,
-               ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))) :=
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
   Proof.Raw.reseat (Γ := c1) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -10318,20 +9733,17 @@ def c1 : Ctx :=
 def f0 : WFF σ c0 :=
   .all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-        .top))
+      (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩ .top))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def t0 : Term σ c1.toView (.dia .base) :=
   Term.diatm (V := c1.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
-    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+    (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c1 [h0]
     (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           .top))) :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c1) (ps := [([0], []), ([], [])])
@@ -10343,8 +9755,7 @@ def l1 : Proof.Raw σ c1 [h0]
 /-- Line 2 (allE). -/
 def l2 : Proof.Raw σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         .top)) :=
   .all_elim t0 l1
 /-- Line 3 (impI). -/
@@ -10352,12 +9763,10 @@ def l3 : Proof.Raw σ c1 []
     (.imp
       (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             .top)))
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           .top))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c1) (Δ := c0) (ψ := f0)
@@ -10377,12 +9786,10 @@ def l4 : Proof.Raw σ c0 []
       (.imp
         (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-            (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top)))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             .top)))) :=
   .all_intro l3
 
@@ -10392,12 +9799,10 @@ def result : Proof σ c0 []
       (.imp
         (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-            (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top)))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             .top)))) :=
   l4
 
@@ -10462,38 +9867,28 @@ def c1 : Ctx :=
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def f0 : WFF σ c1 :=
   .all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
-    (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))))
+            (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
 def h0 : Hyp σ := ⟨c1, f0⟩
 def t0 : Term σ c0.toView (.dia .base) :=
   Term.diatm (V := c0.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.func
       (.eval (.F ⟨Fun.«f», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c0 [h0]
     (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
-      (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_,
-                  rfl,
-                  (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                  rfl,
-                  _,
-                  _,
-                  rfl,
-                  rfl,
-                  List.mem_cons_self⟩⟩)))))) :=
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))) :=
   .ax (Γ := c0) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c0) (ps := [([0], [], []), ([], [], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -10503,131 +9898,82 @@ def l1 : Proof.Raw σ c0 [h0]
       rfl)
 /-- Line 2 (allE). -/
 def l2 : Proof.Raw σ c0 [h0]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.func
               (.eval (.F ⟨Fun.«f», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl,
-                   ⟨_,
-                    rfl,
-                    (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                    rfl,
-                    _,
-                    _,
-                    rfl,
-                    rfl,
-                    List.mem_cons_self⟩⟩))))))) :=
+                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))) :=
   .all_elim t0 l1
 /-- Line 6 (allE). -/
 def l6 : Proof.Raw σ c0 [h0]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.func
               (.eval (.F ⟨Fun.«f», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl,
-                   ⟨_,
-                    rfl,
-                    (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                    rfl,
-                    _,
-                    _,
-                    rfl,
-                    rfl,
-                    List.mem_cons_self⟩⟩))))))) :=
+                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))) :=
   .all_elim t0 l1
 /-- Line 7 (andI). -/
 def l7 : Proof.Raw σ c0 [h0]
     (.and
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.func
                 (.eval (.F ⟨Fun.«f», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_,
-                      rfl,
-                      (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                      rfl,
-                      _,
-                      _,
-                      rfl,
-                      rfl,
-                      List.mem_cons_self⟩⟩)))))))
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.func
                 (.eval (.F ⟨Fun.«f», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl,
-                     ⟨_,
-                      rfl,
-                      (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                      rfl,
-                      _,
-                      _,
-                      rfl,
-                      rfl,
-                      List.mem_cons_self⟩⟩)))))))) :=
+                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))) :=
   .and_intro l2 l6
 /-- Line 8 (impI). -/
 def l8 : Proof.Raw σ c0 []
     (.imp
       (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
-        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))))
+                (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))
       (.and
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.func
                   (.eval (.F ⟨Fun.«f», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl,
+                       ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.func
+                  (.eval (.F ⟨Fun.«f», rfl⟩)
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                       ⟨rfl,
                        ⟨_,
                         rfl,
                         (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                         rfl,
                         _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩)))))))
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-            (.atom
-              (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.func
-                  (.eval (.F ⟨Fun.«f», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
                         rfl,
                         List.mem_cons_self⟩⟩))))))))) :=
   .imp_intro
@@ -10647,49 +9993,35 @@ def l8 : Proof.Raw σ c0 []
 def result : Proof σ c0 []
     (.imp
       (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
-        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))))
+                (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))
       (.and
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.func
                   (.eval (.F ⟨Fun.«f», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl,
+                       ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.func
+                  (.eval (.F ⟨Fun.«f», rfl⟩)
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                       ⟨rfl,
                        ⟨_,
                         rfl,
                         (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                         rfl,
                         _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩)))))))
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-            (.atom
-              (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.func
-                  (.eval (.F ⟨Fun.«f», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
                         rfl,
                         List.mem_cons_self⟩⟩))))))))) :=
   l8
@@ -10750,13 +10082,11 @@ def f0 : WFF σ c1 :=
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c1, f0⟩
@@ -10834,13 +10164,11 @@ def l1 : Proof.Raw σ c1 [h0]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
       .bot) :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
@@ -10856,13 +10184,11 @@ def l21 : Proof.Raw σ c1 [h0, h2]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                    ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                  (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
       .bot) :=
   .use
@@ -10913,16 +10239,14 @@ def c3 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def f3 : WFF σ c3 :=
-  .opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+  .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 def h3 : Hyp σ := ⟨c3, f3⟩
 def c4 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    [0]
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
     (by decide)
     (by decide)
@@ -10944,13 +10268,11 @@ def c4 : Ctx :=
 def f4 : WFF σ c4 :=
   .atom
     (.eval (.R ⟨Sym.«P», rfl⟩)
-      (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))
+      (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
 def h4 : Hyp σ := ⟨c4, f4⟩
 def c5 : Ctx :=
-  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])]
-    1
-    []
+  Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide)
     (by decide)
     (by decide)
@@ -10983,8 +10305,7 @@ def l12 : Proof.Raw σ c5 [h0, h2, h4]
       .bot) :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -11008,8 +10329,7 @@ def l5 : Proof.Raw σ c5 [h0, h4, h5]
   .ax (Γ := c5) (Γ' := c0) (ψ := f5)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -11029,20 +10349,18 @@ def l7 : Proof.Raw σ c4 [h0, h4, h5]
       .bot) :=
   .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l6
 def t0 : Term σ c4.toView .base :=
-  .var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩
+  .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 /-- Line 2 (hyp). -/
 def l2 : Proof.Raw σ c4 [h0, h4]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))) :=
+        (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
   .ax (Γ := c4) (Γ' := c4) (ψ := f4) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -11056,10 +10374,8 @@ def l4 : Proof.Raw σ c4 [h0, h4, h5]
     (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -11067,18 +10383,13 @@ def l4 : Proof.Raw σ c4 [h0, h4, h5]
     (HypsIn.cons
       (HypsIn.cons (HypsIn.nil c4)
         (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-          (ps :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -11109,8 +10420,7 @@ def l10 : Proof.Raw σ c5 [h0, h4]
   .imp_intro
     (Proof.Raw.rehome (Γ := c5) (Δ := c0) (ψ := f5)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -11120,18 +10430,14 @@ def l10 : Proof.Raw σ c5 [h0, h4]
         (HypsIn.cons (HypsIn.nil c5)
           (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
             (ps :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -11153,10 +10459,8 @@ def l11 : Proof.Raw σ c5 [h0, h2, h4]
       .bot) :=
   .use
     (Ctx.inc_of_ofTO (Δ := c5) (Γ := c5)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -11164,18 +10468,13 @@ def l11 : Proof.Raw σ c5 [h0, h2, h4]
     (HypsIn.cons
       (HypsIn.cons (HypsIn.nil c5)
         (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
-          (ps :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -11199,10 +10498,8 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
     .bot :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-      (ps :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-      (ps' :=
-        [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
@@ -11212,24 +10509,19 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
         (HypsIn.cons (HypsIn.nil c4)
           (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
             (ps :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl))
@@ -11245,11 +10537,11 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
     l14
 /-- Line 15 (hyp). -/
 def l15 : Proof.Raw σ c3 [h0, h2, h3]
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
   .ax (Γ := c3) (Γ' := c3) (ψ := f3)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
@@ -11264,10 +10556,8 @@ def l17 : Proof.Raw σ c3 [h0, h2, h3]
   .opn_elim l15
     (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f4)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
-        (ps :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
-        (ps' :=
-          [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]), ([], [(.dia .base)], [])])
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
         rfl
         rfl
@@ -11278,22 +10568,18 @@ def l17 : Proof.Raw σ c3 [h0, h2, h3]
           (HypsIn.cons (HypsIn.nil c4)
             (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [], []), ([], [(.dia .base)], [])])
               (ps' :=
-                [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-                 ([], [(.dia .base)], [])])
+                [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
               rfl
               rfl
               rfl))
           (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
             (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-               ([], [(.dia .base)], [])])
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
             rfl
             rfl
             rfl))
         (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-          (ps' :=
-            [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))]),
-             ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
           rfl
           rfl
           rfl))
@@ -11308,12 +10594,11 @@ def l17 : Proof.Raw σ c3 [h0, h2, h3]
 /-- Line 18 (impI). -/
 def l18 : Proof.Raw σ c3 [h0, h2]
     (.imp
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
       .bot) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c3) (Δ := c3) (ψ := f3)
@@ -11346,13 +10631,11 @@ def l18 : Proof.Raw σ c3 [h0, h2]
 def l19 : Proof.Raw σ c2 [h0, h2]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
-        (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                ⟨rfl,
-                 ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+              (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
         .bot)) :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l18
 /-- Line 20 (nuI). -/
@@ -11360,13 +10643,11 @@ def l20 : Proof.Raw σ c1 [h0, h2]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                  ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩))))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
           .bot))) :=
   .nu_intro l19
 /-- Line 22 (impE). -/
@@ -11447,21 +10728,12 @@ def l27 : Proof.Raw σ c1 []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
-              (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
+              (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-                      ⟨rfl,
-                       ⟨_,
-                        rfl,
-                        (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                        rfl,
-                        _,
-                        _,
-                        rfl,
-                        rfl,
-                        List.mem_cons_self⟩⟩))))
+                    (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot)
       (.imp
@@ -11492,21 +10764,13 @@ def l28 : Proof.Raw σ c0 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot)
         (.imp
@@ -11527,21 +10791,13 @@ def theorem_ : Proof σ Ctx.root []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.imp
-                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.atom
                     (.eval (.R ⟨Sym.«P», rfl⟩)
-                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                      (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                         ⟨rfl,
-                         ⟨_,
-                          rfl,
-                          (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                          rfl,
-                          _,
-                          _,
-                          rfl,
-                          rfl,
-                          List.mem_cons_self⟩⟩))))
+                         ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot)
         (.imp
@@ -11629,9 +10885,9 @@ def f0 : WFF σ c2 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.eq
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c2, f0⟩
 def f1 : WFF σ c1 :=
@@ -11639,18 +10895,18 @@ def f1 : WFF σ c1 :=
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h1 : Hyp σ := ⟨c1, f1⟩
 def t0 : Term σ c2.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c2.toView)
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def t1 : Term σ c2.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c2.toView)
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def p2 : WFF σ
     (c2.bind (.nu (.at (.bnd 0) .base))
@@ -11660,16 +10916,16 @@ def p2 : WFF σ
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 /-- Line 4 (eqhRefl). -/
 def l4 : Proof.Raw σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   Proof.Raw.cast (WFF.eqH_size t0 t0)
     (Proof.Raw.addHyps (Proof.Raw.eqH_refl _ t0) (fun _ h => by cases h))
@@ -11678,9 +10934,9 @@ def l1 : Proof.Raw σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c2) (Γ := c2)
@@ -11695,9 +10951,9 @@ def l5 : Proof.Raw σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   Proof.Raw.cast (WFF.eqH_size t0 t1)
     (Proof.Raw.eqH_trans (Proof.Raw.cast (WFF.eqH_size t0 t0).symm l4)
@@ -11708,7 +10964,7 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   .ax (Γ := c2) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTy (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
@@ -11723,7 +10979,7 @@ def l6 : Proof.Raw σ c2 [h0, h1]
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
   Proof.Raw.leibniz (φ := p2) (t := t0) (s := t1) (Proof.Raw.cast (WFF.eqH_size t0 t1).symm l5) l2
 /-- Line 7 (impI). -/
@@ -11733,13 +10989,13 @@ def l7 : Proof.Raw σ c2 [h0]
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c2) (Δ := c1) (ψ := f1)
@@ -11767,22 +11023,22 @@ def l8 : Proof.Raw σ c2 []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.eq
-            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+            (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
   .imp_intro
     (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f0)
@@ -11806,22 +11062,22 @@ def l9 : Proof.Raw σ c1 []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.eq
-              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))) :=
   .all_intro l8
 /-- Line 10 (allI). -/
@@ -11836,22 +11092,22 @@ def l10 : Proof.Raw σ c0 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.eq
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
           (.imp
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))) :=
   .all_intro l9
 
@@ -11867,22 +11123,22 @@ def theorem_ : Proof σ Ctx.root []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.eq
-                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
           (.imp
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
-                    (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))) :=
   l10
 
@@ -11940,12 +11196,11 @@ def l1 : Proof.Raw σ c0 []
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
-              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) ⟨rfl, rfl⟩)))))) :=
+              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) law1
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
@@ -11953,12 +11208,11 @@ def result : Proof σ c0 []
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
-              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) ⟨rfl, rfl⟩)))))) :=
+              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
   l1
 
 end WebExport.Check19
@@ -12021,9 +11275,9 @@ def l1 : Proof.Raw σ c0 []
           (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
         (.goto [] (.refl rfl ⟨_, rfl⟩)
           (.eq
-            (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free []))) (.at (.free [])))
+            (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free []))) ⟨rfl, rfl⟩))))) :=
+            (.var (.step (.root ⟨[], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) law1
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -12034,9 +11288,9 @@ def theorem_ : Proof σ Ctx.root []
           (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
         (.goto [] (.refl rfl ⟨_, rfl⟩)
           (.eq
-            (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free []))) (.at (.free [])))
+            (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free []))) ⟨rfl, rfl⟩))))) :=
+            (.var (.step (.root ⟨[], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))) :=
   l1
 
 end WebExport.Check20
@@ -12094,12 +11348,11 @@ def l1 : Proof.Raw σ c0 []
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
-              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) ⟨rfl, rfl⟩)))))) :=
+              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) law1
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
@@ -12107,12 +11360,11 @@ def result : Proof σ c0 []
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
-              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) ⟨rfl, rfl⟩)))))) :=
+              (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
   l1
 
 end WebExport.Check21
@@ -12175,9 +11427,9 @@ def l1 : Proof.Raw σ c0 []
                 (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.eq
-                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                  (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) ⟨rfl, rfl⟩)))))
+                  (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))
           .bot))
       .bot) :=
   Proof.Raw.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) law1
@@ -12193,9 +11445,9 @@ def theorem_ : Proof σ Ctx.root []
                 (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.eq
-                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [0]))) (.at (.free [0])))
+                  (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-                  (.var (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) ⟨rfl, rfl⟩)))))
+                  (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))
           .bot))
       .bot) :=
   l1
@@ -12257,68 +11509,47 @@ def l1 : Proof.Raw σ c0 []
             (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
               (.imp
                 (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-                  (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
+                  (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                     ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-                    (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                    (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                       ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                       (.eq
-                        (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
+                          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                           ⟨rfl,
                            ⟨_,
                             rfl,
                             (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                             rfl,
                             _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩)
-                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                          ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
                             rfl,
                             (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩)))))
                 (.nu [] ⟨_, rfl⟩
                   (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                     (.imp
                       (.or
-                        (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1])))
+                        (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [1]))
                           ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                           .top)
-                        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
+                        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                           ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                           .top))
-                      (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1])))
+                      (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [1]))
                         ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-                        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
+                        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                           ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                           (.eq
-                            (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1])))
+                            (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [1]))
+                              ⟨rfl,
+                               ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                            (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                               ⟨rfl,
                                ⟨_,
                                 rfl,
                                 (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                                 rfl,
                                 _,
-                                _,
-                                rfl,
-                                rfl,
-                                List.mem_cons_self⟩⟩)
-                            (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
-                              ⟨rfl,
-                               ⟨_,
-                                rfl,
-                                (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                                rfl,
-                                _,
-                                _,
-                                rfl,
                                 rfl,
                                 (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))))
           .bot))
@@ -12334,68 +11565,47 @@ def theorem_ : Proof σ Ctx.root []
             (.all (.dia .base) (View.wfTy_dia trivial (fun _ => .base))
               (.imp
                 (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-                  (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
+                  (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                     ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-                    (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
+                    (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                       ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                       (.eq
-                        (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [0])))
+                        (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
+                          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                           ⟨rfl,
                            ⟨_,
                             rfl,
                             (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                             rfl,
                             _,
-                            _,
-                            rfl,
-                            rfl,
-                            List.mem_cons_self⟩⟩)
-                        (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [0])))
-                          ⟨rfl,
-                           ⟨_,
-                            rfl,
-                            (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                            rfl,
-                            _,
-                            _,
-                            rfl,
                             rfl,
                             (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩)))))
                 (.nu [] ⟨_, rfl⟩
                   (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                     (.imp
                       (.or
-                        (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1])))
+                        (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [1]))
                           ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                           .top)
-                        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
+                        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                           ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                           .top))
-                      (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1])))
+                      (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [1]))
                         ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-                        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
+                        (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                           ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                           (.eq
-                            (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1])))
+                            (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [1]))
+                              ⟨rfl,
+                               ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                            (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                               ⟨rfl,
                                ⟨_,
                                 rfl,
                                 (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                                 rfl,
                                 _,
-                                _,
-                                rfl,
-                                rfl,
-                                List.mem_cons_self⟩⟩)
-                            (.var (.step (.root ⟨[], .bnd 0⟩) (.dia (.free [1])))
-                              ⟨rfl,
-                               ⟨_,
-                                rfl,
-                                (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
-                                rfl,
-                                _,
-                                _,
-                                rfl,
                                 rfl,
                                 (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))))
           .bot))
@@ -12470,9 +11680,7 @@ def l1 : Proof.Raw σ c0 []
             (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.trans (q := [1, 0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)))
             (.eq
-              (.var
-                (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [2, 1, 0])))
-                  (.at (.free [2, 1, 0])))
+              (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [2, 1, 0])) (.at [2, 1, 0]))
                 ⟨rfl,
                  ⟨_,
                   rfl,
@@ -12480,9 +11688,8 @@ def l1 : Proof.Raw σ c0 []
                     (.trans (q := [1, 0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))),
                   rfl⟩⟩)
               (.var
-                (.step
-                  (.step (.step (.root ⟨[], .bnd 0⟩) (.at (.free [1, 0]))) (.app (.free [2, 1, 0])))
-                  (.at (.free [2, 1, 0])))
+                (.step (.step (.step (.root ⟨[], .bnd 0⟩) (.at [1, 0])) (.app [2, 1, 0]))
+                  (.at [2, 1, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoLiftB, WFF.eqH_size, Term.eta_size]; rfl) law1
 
@@ -12500,9 +11707,7 @@ def result : Proof σ c0 []
             (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
               (.trans (q := [1, 0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)))
             (.eq
-              (.var
-                (.step (.step (.root ⟨[], .bnd 1⟩) (.app (.free [2, 1, 0])))
-                  (.at (.free [2, 1, 0])))
+              (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [2, 1, 0])) (.at [2, 1, 0]))
                 ⟨rfl,
                  ⟨_,
                   rfl,
@@ -12510,9 +11715,8 @@ def result : Proof σ c0 []
                     (.trans (q := [1, 0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))),
                   rfl⟩⟩)
               (.var
-                (.step
-                  (.step (.step (.root ⟨[], .bnd 0⟩) (.at (.free [1, 0]))) (.app (.free [2, 1, 0])))
-                  (.at (.free [2, 1, 0])))
+                (.step (.step (.step (.root ⟨[], .bnd 0⟩) (.at [1, 0])) (.app [2, 1, 0]))
+                  (.at [2, 1, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   l1
 
@@ -12576,46 +11780,41 @@ def l1 : Proof.Raw σ c0 []
           (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
             (.imp
               (.or
-                (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1, 0])))
+                (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [1, 0]))
                   ⟨_,
                    _,
                    rfl,
                    (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
                    rfl⟩
                   .top)
-                (.opn (.step (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) (.dia (.free [1, 0])))
+                (.opn (.step (.step (.root ⟨[], .bnd 0⟩) (.at [0])) (.dia [1, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   .top))
-              (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1, 0])))
+              (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [1, 0]))
                 ⟨_,
                  _,
                  rfl,
                  (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
                  rfl⟩
-                (.opn (.step (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) (.dia (.free [1, 0])))
+                (.opn (.step (.step (.root ⟨[], .bnd 0⟩) (.at [0])) (.dia [1, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.eq
-                    (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1, 0])))
+                    (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [1, 0]))
                       ⟨rfl,
                        ⟨_,
                         rfl,
                         (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
                         rfl,
                         _,
-                        _,
-                        rfl,
                         rfl,
                         List.mem_cons_self⟩⟩)
-                    (.var
-                      (.step (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) (.dia (.free [1, 0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.at [0])) (.dia [1, 0]))
                       ⟨rfl,
                        ⟨_,
                         rfl,
                         (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                         rfl,
                         _,
-                        _,
-                        rfl,
                         rfl,
                         (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoLiftD, WFF.eqH_size, Term.eta_size]; rfl) law1
@@ -12629,46 +11828,41 @@ def result : Proof σ c0 []
           (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
             (.imp
               (.or
-                (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1, 0])))
+                (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [1, 0]))
                   ⟨_,
                    _,
                    rfl,
                    (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
                    rfl⟩
                   .top)
-                (.opn (.step (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) (.dia (.free [1, 0])))
+                (.opn (.step (.step (.root ⟨[], .bnd 0⟩) (.at [0])) (.dia [1, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   .top))
-              (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1, 0])))
+              (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [1, 0]))
                 ⟨_,
                  _,
                  rfl,
                  (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
                  rfl⟩
-                (.opn (.step (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) (.dia (.free [1, 0])))
+                (.opn (.step (.step (.root ⟨[], .bnd 0⟩) (.at [0])) (.dia [1, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.eq
-                    (.var (.step (.root ⟨[], .bnd 1⟩) (.dia (.free [1, 0])))
+                    (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [1, 0]))
                       ⟨rfl,
                        ⟨_,
                         rfl,
                         (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
                         rfl,
                         _,
-                        _,
-                        rfl,
                         rfl,
                         List.mem_cons_self⟩⟩)
-                    (.var
-                      (.step (.step (.root ⟨[], .bnd 0⟩) (.at (.free [0]))) (.dia (.free [1, 0])))
+                    (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.at [0])) (.dia [1, 0]))
                       ⟨rfl,
                        ⟨_,
                         rfl,
                         (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                         rfl,
                         _,
-                        _,
-                        rfl,
                         rfl,
                         (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))) :=
   l1
@@ -12742,10 +11936,9 @@ def l1 : Proof.Raw σ c0 []
           (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.eq
               (.var
-                (.step (.step (.step (.root ⟨[0], .bnd 1⟩) (.at (.free [0]))) (.app (.free [2, 0])))
-                  (.at (.free [2, 0])))
+                (.step (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.app [2, 0])) (.at [2, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-              (.var (.step (.step (.root ⟨[0], .bnd 0⟩) (.app (.free [2, 0]))) (.at (.free [2, 0])))
+              (.var (.step (.step (.root ⟨[0], .bnd 0⟩) (.app [2, 0])) (.at [2, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoLiftBE, WFF.eqH_size, Term.eta_size]; rfl) law1
 
@@ -12763,10 +11956,9 @@ def result : Proof σ c0 []
           (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.eq
               (.var
-                (.step (.step (.step (.root ⟨[0], .bnd 1⟩) (.at (.free [0]))) (.app (.free [2, 0])))
-                  (.at (.free [2, 0])))
+                (.step (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.app [2, 0])) (.at [2, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-              (.var (.step (.step (.root ⟨[0], .bnd 0⟩) (.app (.free [2, 0]))) (.at (.free [2, 0])))
+              (.var (.step (.step (.root ⟨[0], .bnd 0⟩) (.app [2, 0])) (.at [2, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
   l1
 
@@ -12833,30 +12025,26 @@ def l1 : Proof.Raw σ c0 []
           (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
               (.or
-                (.opn (.step (.step (.root ⟨[0], .bnd 1⟩) (.at (.free [0]))) (.dia (.free [2, 0])))
+                (.opn (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.dia [2, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   .top)
-                (.opn (.step (.root ⟨[0], .bnd 0⟩) (.dia (.free [2, 0])))
+                (.opn (.step (.root ⟨[0], .bnd 0⟩) (.dia [2, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   .top))
-              (.opn (.step (.step (.root ⟨[0], .bnd 1⟩) (.at (.free [0]))) (.dia (.free [2, 0])))
+              (.opn (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.dia [2, 0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-                (.opn (.step (.root ⟨[0], .bnd 0⟩) (.dia (.free [2, 0])))
+                (.opn (.step (.root ⟨[0], .bnd 0⟩) (.dia [2, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.eq
-                    (.var
-                      (.step (.step (.root ⟨[0], .bnd 1⟩) (.at (.free [0]))) (.dia (.free [2, 0])))
-                      ⟨rfl,
-                       ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-                    (.var (.step (.root ⟨[0], .bnd 0⟩) (.dia (.free [2, 0])))
+                    (.var (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.dia [2, 0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                    (.var (.step (.root ⟨[0], .bnd 0⟩) (.dia [2, 0]))
                       ⟨rfl,
                        ⟨_,
                         rfl,
                         (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                         rfl,
                         _,
-                        _,
-                        rfl,
                         rfl,
                         (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))) :=
   Proof.Raw.cast (by simp only [WFF.ontoLiftDE, WFF.eqH_size, Term.eta_size]; rfl) law1
@@ -12872,30 +12060,26 @@ def result : Proof σ c0 []
           (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
               (.or
-                (.opn (.step (.step (.root ⟨[0], .bnd 1⟩) (.at (.free [0]))) (.dia (.free [2, 0])))
+                (.opn (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.dia [2, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   .top)
-                (.opn (.step (.root ⟨[0], .bnd 0⟩) (.dia (.free [2, 0])))
+                (.opn (.step (.root ⟨[0], .bnd 0⟩) (.dia [2, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   .top))
-              (.opn (.step (.step (.root ⟨[0], .bnd 1⟩) (.at (.free [0]))) (.dia (.free [2, 0])))
+              (.opn (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.dia [2, 0]))
                 ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-                (.opn (.step (.root ⟨[0], .bnd 0⟩) (.dia (.free [2, 0])))
+                (.opn (.step (.root ⟨[0], .bnd 0⟩) (.dia [2, 0]))
                   ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
                   (.eq
-                    (.var
-                      (.step (.step (.root ⟨[0], .bnd 1⟩) (.at (.free [0]))) (.dia (.free [2, 0])))
-                      ⟨rfl,
-                       ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-                    (.var (.step (.root ⟨[0], .bnd 0⟩) (.dia (.free [2, 0])))
+                    (.var (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.dia [2, 0]))
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                    (.var (.step (.root ⟨[0], .bnd 0⟩) (.dia [2, 0]))
                       ⟨rfl,
                        ⟨_,
                         rfl,
                         (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                         rfl,
                         _,
-                        _,
-                        rfl,
                         rfl,
                         (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))) :=
   l1
@@ -12965,28 +12149,28 @@ def c0 : Ctx :=
 def f0 : WFF σ c0 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
     (.eq
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def t1 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c0 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.eq
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0)
@@ -13008,17 +12192,17 @@ def l2 : Proof.Raw σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   Proof.Raw.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) law1
 def g0 : WFF σ c0 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
     (.eq
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [0]))) (.at (.free [0])))
+      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Hypothesis 1, at node 0. -/
 def a0 : HypAt σ c0 := ⟨[], c0.here, g0⟩
@@ -13028,9 +12212,9 @@ def result : Proof σ c0 [a0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0)
@@ -13105,51 +12289,44 @@ def c0 : Ctx :=
           (fun _ h => by cases h)⟩)⟩)
 def f0 : WFF σ c0 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-      (.opn (.step (.root ⟨[], .free 1⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.eq
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-          (.var (.step (.root ⟨[], .free 1⟩) (.dia (.free [0])))
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+          (.var (.step (.root ⟨[], .free 1⟩) (.dia [0]))
             ⟨rfl,
              ⟨_,
               rfl,
               (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
               rfl,
               _,
-              _,
-              rfl,
               rfl,
               (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def t0 : Term σ c0.toView (.dia .base) :=
   Term.diatm (V := c0.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
-    (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+    (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
 def t1 : Term σ c0.toView (.dia .base) :=
   Term.diatm (V := c0.toView) (.root ⟨[], .free 1⟩) ⟨_, rfl, rfl⟩ .base
-    (.var (.step (.root ⟨[], .free 1⟩) (.dia (.free [1])))
-      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
+    (.var (.step (.root ⟨[], .free 1⟩) (.dia [1]))
+      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c0 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-        (.opn (.step (.root ⟨[], .free 1⟩) (.dia (.free [0])))
-          ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+        (.opn (.step (.root ⟨[], .free 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.eq
-            (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-            (.var (.step (.root ⟨[], .free 1⟩) (.dia (.free [0])))
+            (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+            (.var (.step (.root ⟨[], .free 1⟩) (.dia [0]))
               ⟨rfl,
                ⟨_,
                 rfl,
                 (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                 rfl,
                 _,
-                _,
-                rfl,
                 rfl,
                 (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))) :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
@@ -13172,48 +12349,39 @@ def l2 : Proof.Raw σ c0 [h0]
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.or
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top)
-            (.opn (.step (.root ⟨[], .free 1⟩) (.dia (.free [1])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 1⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top))
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-            (.opn (.step (.root ⟨[], .free 1⟩) (.dia (.free [1])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 1⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.eq
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-                (.var (.step (.root ⟨[], .free 1⟩) (.dia (.free [1])))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                (.var (.step (.root ⟨[], .free 1⟩) (.dia [1]))
                   ⟨rfl,
                    ⟨_,
                     rfl,
                     (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                     rfl,
                     _,
-                    _,
-                    rfl,
                     rfl,
                     (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))) :=
   Proof.Raw.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) law1
 def g0 : WFF σ c0 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-    (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [0]))) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-      (.opn (.step (.root ⟨[], .free 1⟩) (.dia (.free [0])))
-        ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+    (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+      (.opn (.step (.root ⟨[], .free 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.eq
-          (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [0])))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-          (.var (.step (.root ⟨[], .free 1⟩) (.dia (.free [0])))
+          (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+          (.var (.step (.root ⟨[], .free 1⟩) (.dia [0]))
             ⟨rfl,
              ⟨_,
               rfl,
               (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
               rfl,
               _,
-              _,
-              rfl,
               rfl,
               (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))
 /-- Hypothesis 1, at node 0. -/
@@ -13225,28 +12393,22 @@ def result : Proof σ c0 [a0]
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.or
-            (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 0⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top)
-            (.opn (.step (.root ⟨[], .free 1⟩) (.dia (.free [1])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 1⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top))
-          (.opn (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-            ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-            (.opn (.step (.root ⟨[], .free 1⟩) (.dia (.free [1])))
-              ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+          (.opn (.step (.root ⟨[], .free 0⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
+            (.opn (.step (.root ⟨[], .free 1⟩) (.dia [1])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               (.eq
-                (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
-                (.var (.step (.root ⟨[], .free 1⟩) (.dia (.free [1])))
+                (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+                (.var (.step (.root ⟨[], .free 1⟩) (.dia [1]))
                   ⟨rfl,
                    ⟨_,
                     rfl,
                     (.up ⟨_, rfl⟩ ⟨_, rfl⟩),
                     rfl,
                     _,
-                    _,
-                    rfl,
                     rfl,
                     (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))) :=
   Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
@@ -13329,10 +12491,10 @@ def f0 : WFF σ c0 :=
   .nu [0] ⟨_, rfl⟩
     (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
       (.eq
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1, 0]))) (.at (.free [1, 0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1, 0])) (.at [1, 0]))
           ⟨rfl,
            ⟨_, rfl, (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)), rfl⟩⟩)
-        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1, 0]))) (.at (.free [1, 0])))
+        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1, 0])) (.at [1, 0]))
           ⟨rfl,
            ⟨_,
             rfl,
@@ -13342,25 +12504,25 @@ def h0 : Hyp σ := ⟨c0, f0⟩
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def t1 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+      (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c0 [h0]
     (.nu [0] ⟨_, rfl⟩
       (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1, 0]))) (.at (.free [1, 0])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1, 0])) (.at [1, 0]))
             ⟨rfl,
              ⟨_,
               rfl,
               (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
               rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1, 0]))) (.at (.free [1, 0])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1, 0])) (.at [1, 0]))
             ⟨rfl,
              ⟨_,
               rfl,
@@ -13386,19 +12548,19 @@ def l2 : Proof.Raw σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   Proof.Raw.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) law1
 def g0 : WFF σ c0 :=
   .nu [0] ⟨_, rfl⟩
     (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
       (.eq
-        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1, 0]))) (.at (.free [1, 0])))
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1, 0])) (.at [1, 0]))
           ⟨rfl,
            ⟨_, rfl, (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)), rfl⟩⟩)
-        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1, 0]))) (.at (.free [1, 0])))
+        (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1, 0])) (.at [1, 0]))
           ⟨rfl,
            ⟨_,
             rfl,
@@ -13412,9 +12574,9 @@ def result : Proof σ c0 [a0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
-          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app (.free [1]))) (.at (.free [1])))
+          (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
   Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
     (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0)

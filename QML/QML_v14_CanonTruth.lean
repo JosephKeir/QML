@@ -84,19 +84,19 @@ theorem term_of_obj (H : Henk g S) {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T
 
 /-- A possible content present in the canonical environment is opened at some stage. -/
 theorem get_wit (H : Henk g S) : ∀ {n : ℕ} {y : Addr} {X : Ty}, (g.L n).Wit y X →
-    ((env H).get (env H).ρ₀ y).isSome → ∃ K, (g.L K).Opened y
-  | n, .step u (.dia (.free l)), _, ⟨A, hu, ha, _⟩, hs => by
+    ((env H).get y).isSome → ∃ K, (g.L K).Opened y
+  | n, .step u (.dia l), _, ⟨A, hu, ha, _⟩, hs => by
       obtain ⟨q, hpu, hq⟩ := pos_of_ref (g.C n).good (v := u) hu
       have ha' : (g.L n).Arrow q l := by rw [hpu] at ha; exact ha
       have hl := ha'.has.2
-      change (((env H).get _ u).bind _).isSome at hs
-      rw [get_ref H u hu hpu hq, Option.bind_some, stepObj_dia_isSome] at hs
-      change posExt g S (ob _) (wd g l).1 at hs
-      rw [wd_stage hl] at hs
+      change (((env H).get u).bind _).isSome at hs
+      rw [get_ref H u hu hpu hq, Option.bind_some] at hs
+      simp only [Model.stepObj] at hs
+      change ((model g S H).diaObj _ (wd g l)).isSome at hs
+      rw [wd_stage hl, diaObj_isSome] at hs
       obtain ⟨K, -, hSer⟩ := pres_opened H le_rfl ((posExt_ob _ le_rfl hl ha').mp hs)
       rw [etaAt_diaY] at hSer
       exact ⟨K, hSer⟩
-  | _, .step _ (.dia (.bnd _)), _, hy, _ => hy.elim
   | _, .root _, _, hy, _ => hy.elim
   | _, .step _ .fst, _, hy, _ => hy.elim
   | _, .step _ .snd, _, hy, _ => hy.elim
@@ -224,7 +224,7 @@ theorem truth_opn {Δ : Ctx} (hl : Δ.Lim g) {y : Addr} {hy : ∃ X, Δ.tree.Wit
     (φ : WFF σ (Δ.openW y hy)) (hφ : φ.sz < k) :
     sat (env H) (.opn y hy φ) ↔ Holds g S ⟨Δ, .opn y hy φ⟩ := by
   obtain ⟨n, hin⟩ := id hl
-  change ((env H).get (env H).ρ₀ y).isSome ∧ sat (env H) φ ↔ _
+  change ((env H).get y).isSome ∧ sat (env H) φ ↔ _
   constructor
   · rintro ⟨hs, hsφ⟩
     obtain ⟨X, hX⟩ := id hy

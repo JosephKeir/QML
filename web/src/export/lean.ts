@@ -223,11 +223,11 @@ const plainTerm = (t: Term): boolean =>
   (t.k === 'var' && !t.v.steps.length) || (t.k === 'func' && t.args.every(plainTerm));
 
 /** A Lean address: its root (position, `.free n` or `.bnd d`, the root's type) and steps at
- *  positions. */
+ *  positions (a step holds a position, never a bound world). */
 type LStep = { k: 'fst' } | { k: 'snd' } | { k: 'app' | 'at' | 'dia'; w: Pos };
 interface LAddr { root: { pos: Pos; name: string; ty: LTy }; steps: LStep[] }
 const laddrLean = (a: LAddr): T => a.steps.reduce<T>((e, st) => app('.step', e,
-  st.k === 'fst' || st.k === 'snd' ? `.${st.k}` : app(`.${st.k}`, app('.free', plit(st.w)))),
+  st.k === 'fst' || st.k === 'snd' ? `.${st.k}` : app(`.${st.k}`, plit(st.w))),
 app('.root', `⟨${plit(a.root.pos)}, ${a.root.name}⟩`));
 const lkey = (a: LAddr) => flat(laddrLean(a));
 /** The position a content lives at. */
@@ -642,28 +642,28 @@ class Exporter {
           break;
         case 'app': {
           if (ty.k !== 'nu') throw new ExportError('internal: [w] off a ν type');
-          e = app('.step', e, app('.app', app('.free', plit(st.w))));
+          e = app('.step', e, app('.app', plit(st.w)));
           proof = anon('_', proof, this.arrow(v.ps, pos, st.w, v.frozen), 'rfl');
           ty = ltyInst(ty.b, st.w);
           break;
         }
         case 'at': {
           if (ty.k !== 'at') throw new ExportError('internal: @w off an @ type');
-          e = app('.step', e, app('.at', app('.free', plit(st.w))));
+          e = app('.step', e, app('.at', plit(st.w)));
           [pos, ty] = [st.w, ty.a];
           break;
         }
         case 'dia': {
           if (ty.k !== 'dia') throw new ExportError('internal: a content off a ◇ type');
           const ar = this.arrow(v.ps, pos, st.w, v.frozen);
-          e = app('.step', e, app('.dia', app('.free', plit(st.w))));
+          e = app('.step', e, app('.dia', plit(st.w)));
           if (wit && i === a.steps.length - 1) proof = anon('_', '_', proof, ar, 'rfl');
           else {
             const here: LAddr = { root: a.root, steps: a.steps.slice(0, i + 1) };
             const list = v.op[pkey(st.w)] ?? [], k = list.findIndex((y) => lkey(y) === lkey(here));
             if (k < 0 && !v.miss) throw new ExportError(`internal: ${flat(e)} is not opened here`);
             if (k < 0) v.miss!.set(lkey(here), here);
-            proof = anon('_', proof, ar, 'rfl', '_', '_', 'rfl', 'rfl', k < 0 ? 'sorry' : this.mem(k));
+            proof = anon('_', proof, ar, 'rfl', '_', 'rfl', k < 0 ? 'sorry' : this.mem(k));
           }
           [pos, ty] = [st.w, ltyInst(ty.a, st.w)];
           break;
@@ -692,7 +692,7 @@ class Exporter {
         this.eta({ ...step({ k: 'snd' }, app('.step', a.e, '.snd')), proof: anon('_', a.proof), pos: a.pos, ty: t.b }, v));
       case 'nu': {
         const c = [v.bd, ...v.focus], ch = this.child(v);
-        const inner = this.eta({ ...step({ k: 'app', w: c }, app('.step', a.e, app('.app', app('.free', plit(c))))),
+        const inner = this.eta({ ...step({ k: 'app', w: c }, app('.step', a.e, app('.app', plit(c)))),
           proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c, ch.frozen), 'rfl'), pos: a.pos, ty: ltyInst(t.b, c) }, ch);
         return app('Term.nutm', `(V := ${v.expr})`, inner);
       }
@@ -700,7 +700,7 @@ class Exporter {
         if (!('free' in t.w)) throw new ExportError('internal: @ at a bound world');
         const w = t.w.free;
         return app('.atm', plit(w), this.arrow(v.ps, v.focus, w, v.frozen),
-          this.eta({ ...step({ k: 'at', w }, app('.step', a.e, app('.at', app('.free', plit(w))))), proof: a.proof, pos: w,
+          this.eta({ ...step({ k: 'at', w }, app('.step', a.e, app('.at', plit(w)))), proof: a.proof, pos: w,
             ty: t.a }, this.atView(v, w)));
       }
       case 'dia': {
@@ -709,8 +709,8 @@ class Exporter {
         const hx = anon('_', 'rfl', a.proof);
         const body = this.diaBody(v, ch, a.la, hx);
         const k = body.op[pkey(c)].length - 1;
-        const inner = this.eta({ ...step({ k: 'dia', w: c }, app('.step', a.e, app('.dia', app('.free', plit(c))))),
-          proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c, ch.frozen), 'rfl', '_', '_', 'rfl', 'rfl', this.mem(k)),
+        const inner = this.eta({ ...step({ k: 'dia', w: c }, app('.step', a.e, app('.dia', plit(c)))),
+          proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c, ch.frozen), 'rfl', '_', 'rfl', this.mem(k)),
           pos: c, ty: ltyInst(t.a, c) }, body);
         return app('Term.diatm', `(V := ${v.expr})`, a.e, hx, this.wfTyAt(ltyInst(t.a, c), ch, c), inner);
       }
@@ -1179,7 +1179,7 @@ class Exporter {
         const yp = lcontentPos(y), k = (c.op?.[pkey(yp)] ?? []).findIndex((z) => lkey(z) === lkey(y));
         if (k < 0) throw new ExportError('internal: ◇⁰I of a content not opened');
         const prem = this.line(L.cites[0], { ...c, op: withOpening(c.op ?? {}, y) }, map, vmap);
-        body = app('.opn_intro', `(y := ${flat(laddrLean(y))})`, anon(plit(yp), '_', 'rfl', 'rfl', this.mem(k)), prem);
+        body = app('.opn_intro', `(y := ${flat(laddrLean(y))})`, anon('_', 'rfl', this.mem(k)), prem);
         break;
       }
       case 'opnE': {

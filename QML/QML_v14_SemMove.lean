@@ -33,26 +33,26 @@ theorem wsem_move (h : Along ρ ν P Q η η') (b : ℕ → M.frame.W) {k : ℕ}
   | .free q, hw => h.world q hw
   | .bnd _, _ => rfl
 
-theorem stepObj_move (ws : WRef → M.frame.W) (o : M.frame.Obj) :
-    ∀ s : Step, M.stepObj ws o (s.move ρ) = M.stepObj (fun w => ws (w.move ρ)) o s
-  | .app _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .dia _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .at _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .fst => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .snd => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
+theorem stepObj_move (ws : Pos → M.frame.W) (o : M.frame.Obj) :
+    ∀ s : Step, M.stepObj ws o (s.move ρ) = M.stepObj (fun w => ws (ρ w)) o s
+  | .app _ => rfl
+  | .dia _ => rfl
+  | .at _ => rfl
+  | .fst => rfl
+  | .snd => rfl
 
 /-- ⭐**A moved address has the original's value.** -/
-theorem get_move (h : Along ρ ν P Q η η') (b : ℕ → M.frame.W) {k : ℕ} :
-    ∀ {v : Addr}, v.Supp P Q k → η'.get b (v.move ρ ν) = η.get b v
+theorem Along.get_move (h : Along ρ ν P Q η η') :
+    ∀ {v : Addr}, v.Supp P Q → η'.get (v.move ρ ν) = η.get v
   | .root r, hv => h.root r hv
   | .step v s, hv => by
-      simp only [Addr.move, get, get_move h b hv.1, stepObj_move]
+      simp only [Addr.move, get, Along.get_move h hv.1, stepObj_move]
       congr 1
       funext o
       refine stepObj_congr o s fun u hu => ?_
       rcases hu with rfl | rfl
-      · exact wsem_move h b hv.2
-      · exact wsem_move h b hv.2
+      · exact h.world _ hv.2
+      · exact h.world _ hv.2
 
 /-- A move is a mapped type. -/
 theorem _root_.V14.Ty.move_mapR (ρ : Pos → Pos) (ν : Root → Name) :

@@ -153,7 +153,7 @@ mutual
         (η.assign (η.world V.focus))).map fun d => ⟨η.world V.focus, .base, d⟩
     | V, _, .var (.root r) hv, _, hη => by
         obtain ⟨x, hx⟩ := hη.get (.root r) .base hv.2
-        have hw : η.wsem η.ρ₀ (Addr.root r).pos = η.world V.focus := by rw [hv.1]; rfl
+        have hw : η.world (Addr.root r).pos = η.world V.focus := by rw [hv.1]
         obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq hw
           (rfl : η.sem Ty.base = SemTy.base) x
         change η.root r = _ at hx
@@ -406,12 +406,11 @@ mutual
         simp only [Term.interp, Option.isSome_map]
         exact Term.interp_foM u η hη
     | V, _, .diatm x hx _ u, η, hη => by
-        have present : ∀ v, ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome := fun v => by
+        have present : ∀ v, ((η.push V.c v).get (V.contC x)).isSome := fun v => by
           obtain ⟨X, hX⟩ := hx
           obtain ⟨p, hp⟩ := hη.get x _ hX.2
-          have eg : (η.push V.c v).get η.ρ₀ x = η.get η.ρ₀ x := by
-            rw [(Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1,
-              Env.ρ₀_push η (List.cons_ne_nil _ _)]
+          have eg : (η.push V.c v).get x = η.get x := by
+            rw [(Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1]
           simp only [Env.get, eg, hp, Option.bind_some]
           exact Option.isSome_iff_exists.mpr ⟨_, Model.stepObj_dia _ p _ trivial⟩
         simp only [Term.interp]
@@ -420,7 +419,7 @@ mutual
         · rfl
         rename_i hn
         have hf := (hη.push V.good V.here true (v := PUnit.unit) trivial).openW
-          (y := V.contC x) (by rw [Env.ρ₀_push η (List.cons_ne_nil _ _)]; exact present _)
+          (y := V.contC x) (present _)
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_foM u _ hf)
         obtain ⟨y, rfl⟩ := Term.interp_typed u hf ho
         have hT := Env.sem_push η V (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u))
@@ -452,7 +451,7 @@ def FOStruct.Fits {S : FOStruct.{u} σ} (Γ : Ctx) (a : Root → Option S.dom) :
 
 /-- The root is a first-order context. -/
 theorem Ctx.root_isFO : Ctx.root.IsFO := by
-  refine ⟨fun r T h => ?_, fun _ ⟨_, _, _, h, hy⟩ => ?_⟩
+  refine ⟨fun r T h => ?_, fun _ ⟨_, h, hy⟩ => ?_⟩
   · change Tree.root.entry r = some T at h
     rw [Tree.entry_root] at h
     cases h

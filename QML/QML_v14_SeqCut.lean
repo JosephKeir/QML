@@ -244,7 +244,7 @@ theorem WFF.instEta_subst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF 
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self]
     conv => rhs; rw [← hfr]
-    exact .tm _ hκ.view (fun _ _ => rfl) (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+    exact .tm _ hκ.view (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
   · rw [Subst.set_ne hs, Subst.set_ne hs]
     refine .ren _ ?_
     have hr' : Γ.tree.HasRoot r := (Ctx.hasRoot_bind hr).resolve_left hs

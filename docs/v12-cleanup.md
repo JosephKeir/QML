@@ -388,7 +388,18 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * `Ctx.RootFresh.rf` is the identity, kept so that the scripted `.root` → `.rf` migration of
   (C+) step 1 reads alike for `RootFresh` and `SlotsFrom` (§12.78 4): drop the `.rf` on
   `RootFresh` arguments and the lemma.
-* **V14, leftovers of the `◇⁰_y B` type** (dropped 2026-12-11, `docs/v14-plan.md` §7.2d): an
+* ~~**V14, leftovers of the `◇⁰_y B` type**~~ **Done 2026-12-21** (the principled form below):
+  steps hold positions (`Step.app/at/dia (w : Pos)`), `Addr.pos : Pos`, `Step.Supp`/`Addr.Supp`
+  without a depth; the address `shift/inst/abst` and their lemmas, `WRef.toPos`, `updW`,
+  `Addr.mapW` (now `Addr.move`), `SubE.posOf`, `TmFits.free`, `SubE.Moved`'s `free`,
+  `SubE.CompT`'s `hfree`, `Env.get`'s `ρ`, `Env.get_bnd`, `Env.Along.get0`, `Env.get_ρ₀_push`,
+  `Addr.Supp.pos_free`, `Tree.Le.arrowW`, `Tree.Moves.arrowW` gone; `Tree.Opened y` is
+  `∃ ℓ, L.at y.pos = some ℓ ∧ y ∈ ℓ.opened`.  Objects step through world-level helpers
+  (`Model.fstObj/sndObj/appObj/atObj/diaObj`), shared by `Model.stepObj` (positions, for `get`)
+  and `Comb.eval` (world references, for combinators, which legitimately see bound worlds).  The
+  web exporter writes the new steps.  Possible follow-ups: `Ty.move`'s root map `ν` and
+  `Ty.Supp`'s root predicate `Q` are unused for types (types mention no roots).
+  Original entry (dropped 2026-12-11, `docs/v14-plan.md` §7.2d): an
   entry's map sends positions to world references (`f : Pos → WRef`, `updW`, `Addr.mapW`,
   `SubE.posOf`, `TmFits.free`) where V13's sends them to positions, and `Env.get` takes bound
   worlds (`ρ`; `Env.get_bnd`, `Env.Along.get0`).  Both served addresses inside types stepping at

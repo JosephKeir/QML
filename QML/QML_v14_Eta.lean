@@ -73,13 +73,8 @@ end Tree.WfTy
 /-- ⭐**A possible content is opened once opened.** -/
 theorem Tree.Wit.opened_openW {L : Tree} :
     ∀ {y : Addr} {X : Ty}, L.Wit y X → (L.openW y).Opened y
-  | .step v (.dia (.free u)), _, ⟨_, _, ha, _⟩ => by
-      have hu : L.Has u := by
-        cases hp : v.pos with
-        | free q => rw [hp] at ha; exact (Tree.Arrow.has ha).2
-        | bnd _ => rw [hp] at ha; exact ha.elim
-      exact Tree.opened_openW_self hu rfl
-  | .step _ (.dia (.bnd _)), _, h => h.elim
+  | .step v (.dia u), _, ⟨_, _, ha, _⟩ => by
+      exact Tree.opened_openW_self (Tree.Arrow.has ha).2 rfl
   | .root _, _, h => h.elim
   | .step _ .fst, _, h => h.elim
   | .step _ .snd, _, h => h.elim
@@ -90,9 +85,9 @@ theorem Tree.Wit.opened_openW {L : Tree} :
 
 /-- The family applied at the term's own branch is typed in the child. -/
 theorem View.ty_app {V : View} {w : Addr} {B : V14.Ty} (h : V.Ty w (.nu B)) :
-    V.child.Ty (.step w (.app (.free V.c))) (B.inst 0 V.c) := by
+    V.child.Ty (.step w (.app V.c)) (B.inst 0 V.c) := by
   refine ⟨h.1, B, V.tree_child.ref h.2, ?_, rfl⟩
-  change V.child.tree.ArrowW w.pos (.free V.c)
+  change V.child.tree.Arrow w.pos V.c
   rw [h.1]
   exact V.arrow_child
 
@@ -112,11 +107,11 @@ def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty 
   | .nu B, V, w, h, hT =>
       have e : (B.inst 0 V.c).abst 0 V.c = B :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2
-      e ▸ .nutm (Term.eta (B.inst 0 V.c) (V := V.child) (.step w (.app (.free V.c)))
+      e ▸ .nutm (Term.eta (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
         (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true))
   | .at (.free t) A, V, w, h, hT =>
       .atm t hT.at_inv.1
-        (Term.eta A (V := V.at t hT.at_inv.1.has.2) (.step w (.at (.free t))) ⟨rfl, h.2⟩
+        (Term.eta A (V := V.at t hT.at_inv.1.has.2) (.step w (.at t)) ⟨rfl, h.2⟩
           hT.at_inv.2)
   | .at (.bnd _) _, _, _, _, hT => absurd hT Tree.WfTy.not_at_bnd
   | .dia A, V, w, h, hT =>

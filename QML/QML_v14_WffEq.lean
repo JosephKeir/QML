@@ -430,7 +430,7 @@ theorem WFF.eqH_at_tm {Γ : Ctx} {c : Pos} {X : Ty} {v : Addr}
     (hv : Γ.toView.Ty v (.at (.free c) X)) (hT : Γ.toView.WfTy (.at (.free c) X))
     (ha : Γ.tree.Arrow Γ.focus c) (u : Term σ (Γ.toView.at c ha.has.2) X) :
     WFF.eqH (.at (.free c) X) (Term.eta _ v hv hT) (Term.atm c ha u) =
-      .goto c ha (WFF.eqH X (Term.eta X (.step v (.at (.free c))) ⟨rfl, hv.2⟩ hT.at_inv.2) u) := by
+      .goto c ha (WFF.eqH X (Term.eta X (.step v (.at c)) ⟨rfl, hv.2⟩ hT.at_inv.2) u) := by
   rw [Term.eta, WFF.eqH]
 
 /-- `≡`, weakened, is `≡` of the weakened terms. -/

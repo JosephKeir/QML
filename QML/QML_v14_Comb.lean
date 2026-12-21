@@ -376,16 +376,16 @@ open Classical in
 noncomputable def eval : Comb σ → (WRef → M.frame.W) → M.frame.Obj → Option M.frame.Obj
   | .id, _, o => some o
   | .comp g h, ws, o => (eval h ws o).bind (eval g ws)
-  | .fst, ws, o => M.stepObj ws o .fst
-  | .snd, ws, o => M.stepObj ws o .snd
+  | .fst, _, o => M.fstObj o
+  | .snd, _, o => M.sndObj o
   | .pair g h, ws, o => (eval g ws o).bind fun a => (eval h ws o).bind fun b => a.pair b
   | .unit, _, o => some ⟨o.1, .unit, PUnit.unit⟩
   | .func f gs, ws, o =>
       if h : ∀ i, ∃ d, (eval (gs i) ws o).bind (Frame.Obj.as o.1 .base) = some d then
         some ⟨o.1, .base, M.funcInterp f o.1 fun i => (h i).choose⟩
       else none
-  | .app u, ws, o => M.stepObj ws o (.app u)
-  | .atOut u, ws, o => M.stepObj ws o (.at u)
+  | .app u, ws, o => M.appObj o (ws u)
+  | .atOut _, _, o => M.atObj o
   | .atIn _, _, o => some (o.wrapAt o.1)
   | .atRe u, ws, o =>
       match o with
@@ -395,10 +395,10 @@ noncomputable def eval : Comb σ → (WRef → M.frame.W) → M.frame.Obj → Op
       match o with
       | ⟨w, .at _ (.at p S), d⟩ => some ⟨w, .at p S, (d : M.frame.Dom p S)⟩
       | _ => none
-  | .atMap u g, ws, o => ((M.stepObj ws o (.at u)).bind (eval g ws)).map (·.wrapAt o.1)
-  | .atPair u, ws, o =>
-      ((M.stepObj ws o .fst).bind (M.stepObj ws · (.at u))).bind fun a =>
-        ((M.stepObj ws o .snd).bind (M.stepObj ws · (.at u))).bind fun b =>
+  | .atMap _ g, ws, o => ((M.atObj o).bind (eval g ws)).map (·.wrapAt o.1)
+  | .atPair _, _, o =>
+      ((M.fstObj o).bind M.atObj).bind fun a =>
+        ((M.sndObj o).bind M.atObj).bind fun b =>
           (a.pair b).map (·.wrapAt o.1)
   | .atUnit u, ws, o => some ⟨o.1, .at (ws u) .unit, PUnit.unit⟩
   | .nuLam c B g, ws, o =>
@@ -406,11 +406,10 @@ noncomputable def eval : Comb σ → (WRef → M.frame.W) → M.frame.Obj → Op
         eval g (RefMap.upd ws c v) o
   | .diaLam _ c B g, ws, o =>
       M.diaVal o.1 (SemTy.ofTyK ws 1 (B.abst 0 c))
-        (fun v => ((M.stepObj ws o .snd).bind
-          (M.stepObj (RefMap.upd ws c v) · (.dia (.free c)))).isSome)
+        (fun v => ((M.sndObj o).bind (M.diaObj · v)).isSome)
         fun v =>
-          ((M.stepObj ws o .fst).bind fun e =>
-            ((M.stepObj ws o .snd).bind (M.stepObj (RefMap.upd ws c v) · (.dia (.free c)))).bind
+          ((M.fstObj o).bind fun e =>
+            ((M.sndObj o).bind (M.diaObj · v)).bind
               fun z => (e.wrapAt v).pair z).bind (eval g (RefMap.upd ws c v))
 
 end Comb

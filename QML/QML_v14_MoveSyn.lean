@@ -4,7 +4,7 @@ import QML.QML_v14_Supp
 # QML v14 — maps of positions on raw syntax
 
 As V13's `QML_v13_MoveBase` (its first half), with types moved too: a stored type mentions
-positions (`@p`) and addresses (`◇⁰_y`), so a map of positions acts on it.
+positions (`@p`), so a map of positions acts on it.
 
 * `WRef.move ρ`, `Addr.move ρ ν`, `Ty.move ρ ν`: free positions sent along `ρ`, roots renamed by
   `ν`; bound indices untouched.
@@ -34,9 +34,9 @@ def WRef.move (ρ : Pos → Pos) : WRef → WRef
 
 /-- A step, moved. -/
 def Step.move (ρ : Pos → Pos) : Step → Step
-  | .app w => .app (w.move ρ)
-  | .at w => .at (w.move ρ)
-  | .dia w => .dia (w.move ρ)
+  | .app w => .app (ρ w)
+  | .at w => .at (ρ w)
+  | .dia w => .dia (ρ w)
   | s => s
 
 /-- ⭐**An address, moved**, its root renamed by `ν`. -/
@@ -55,7 +55,7 @@ def Ty.move (ρ : Pos → Pos) (ν : Root → Name) : Ty → Ty
 
 /-- ⭐**A moved address lives where its position goes.** -/
 theorem Addr.pos_move (ρ : Pos → Pos) (ν : Root → Name) :
-    ∀ v : Addr, (v.move ρ ν).pos = v.pos.move ρ
+    ∀ v : Addr, (v.move ρ ν).pos = ρ v.pos
   | .root _ => rfl
   | .step v .fst => Addr.pos_move ρ ν v
   | .step v .snd => Addr.pos_move ρ ν v
@@ -72,20 +72,6 @@ theorem WRef.inst_move (ρ : Pos → Pos) (k : ℕ) (p : Pos) (w : WRef) :
   | bnd i =>
       simp only [WRef.inst, WRef.move]
       split_ifs <;> rfl
-
-theorem Step.inst_move (ρ : Pos → Pos) (k : ℕ) (p : Pos) :
-    ∀ s : Step, (s.inst k p).move ρ = (s.move ρ).inst k (ρ p)
-  | .fst => rfl
-  | .snd => rfl
-  | .app w => congrArg Step.app (w.inst_move ρ k p)
-  | .at w => congrArg Step.at (w.inst_move ρ k p)
-  | .dia w => congrArg Step.dia (w.inst_move ρ k p)
-
-theorem Addr.inst_move (ρ : Pos → Pos) (ν : Root → Name) (k : ℕ) (p : Pos) :
-    ∀ v : Addr, (v.inst k p).move ρ ν = (v.move ρ ν).inst k (ρ p)
-  | .root _ => rfl
-  | .step v s => by
-      simp only [Addr.inst, Addr.move, Addr.inst_move ρ ν k p v, Step.inst_move]
 
 /-- ⭐**Moving commutes with opening.** -/
 theorem Ty.inst_move (ρ : Pos → Pos) (ν : Root → Name) :
@@ -113,22 +99,6 @@ theorem WRef.abst_move {ρ : Pos → Pos} {P : Pos → Prop} {c : Pos}
       simp only [WRef.abst, WRef.move]
       split_ifs <;> rfl
 
-theorem Step.abst_move {ρ : Pos → Pos} {P : Pos → Prop} {c : Pos}
-    (hρ : ∀ q, P q → q ≠ c → ρ q ≠ ρ c) (k : ℕ) {k' : ℕ} :
-    ∀ {s : Step}, s.Supp P k' → (s.abst k c).move ρ = (s.move ρ).abst k (ρ c)
-  | .fst, _ => rfl
-  | .snd, _ => rfl
-  | .app _, h => congrArg Step.app (WRef.abst_move hρ k h)
-  | .at _, h => congrArg Step.at (WRef.abst_move hρ k h)
-  | .dia _, h => congrArg Step.dia (WRef.abst_move hρ k h)
-
-theorem Addr.abst_move {ρ : Pos → Pos} {ν : Root → Name} {P : Pos → Prop} {Q : Root → Prop}
-    {c : Pos} (hρ : ∀ q, P q → q ≠ c → ρ q ≠ ρ c) (k : ℕ) {k' : ℕ} :
-    ∀ {v : Addr}, v.Supp P Q k' → (v.abst k c).move ρ ν = (v.move ρ ν).abst k (ρ c)
-  | .root _, _ => rfl
-  | .step _ _, h => by
-      simp only [Addr.abst, Addr.move, Addr.abst_move hρ k h.1, Step.abst_move hρ k h.2]
-
 /-- ⭐**Moving commutes with closing** when no other position of the type goes where the closed
     one goes. -/
 theorem Ty.abst_move {ρ : Pos → Pos} {ν : Root → Name} {P : Pos → Prop} {Q : Root → Prop}
@@ -152,17 +122,17 @@ theorem WRef.Supp.move {ρ : Pos → Pos} {P P' : Pos → Prop} (hP : ∀ q, P q
   | .free _, h => hP _ h
   | .bnd _, h => h
 
-theorem Step.Supp.move {ρ : Pos → Pos} {P P' : Pos → Prop} (hP : ∀ q, P q → P' (ρ q)) {k : ℕ} :
-    ∀ {s : Step}, s.Supp P k → (s.move ρ).Supp P' k
+theorem Step.Supp.move {ρ : Pos → Pos} {P P' : Pos → Prop} (hP : ∀ q, P q → P' (ρ q)) :
+    ∀ {s : Step}, s.Supp P → (s.move ρ).Supp P'
   | .fst, _ => trivial
   | .snd, _ => trivial
-  | .app _, h => WRef.Supp.move hP h
-  | .at _, h => WRef.Supp.move hP h
-  | .dia _, h => WRef.Supp.move hP h
+  | .app _, h => hP _ h
+  | .at _, h => hP _ h
+  | .dia _, h => hP _ h
 
 theorem Addr.Supp.move {ρ : Pos → Pos} {ν : Root → Name} {P P' : Pos → Prop}
-    {Q Q' : Root → Prop} (hP : ∀ q, P q → P' (ρ q)) (hQ : ∀ r, Q r → Q' ⟨ρ r.pos, ν r⟩) {k : ℕ} :
-    ∀ {v : Addr}, v.Supp P Q k → (v.move ρ ν).Supp P' Q' k
+    {Q Q' : Root → Prop} (hP : ∀ q, P q → P' (ρ q)) (hQ : ∀ r, Q r → Q' ⟨ρ r.pos, ν r⟩) :
+    ∀ {v : Addr}, v.Supp P Q → (v.move ρ ν).Supp P' Q'
   | .root _, h => hQ _ h
   | .step _ _, h => ⟨Addr.Supp.move hP hQ h.1, Step.Supp.move hP h.2⟩
 
@@ -184,18 +154,18 @@ theorem WRef.move_congr {ρ ρ' : Pos → Pos} {P : Pos → Prop} (h : ∀ q, P 
   | .free q, hw => congrArg WRef.free (h q hw)
   | .bnd _, _ => rfl
 
-theorem Step.move_congr {ρ ρ' : Pos → Pos} {P : Pos → Prop} (h : ∀ q, P q → ρ q = ρ' q)
-    {k : ℕ} : ∀ {s : Step}, s.Supp P k → s.move ρ = s.move ρ'
+theorem Step.move_congr {ρ ρ' : Pos → Pos} {P : Pos → Prop} (h : ∀ q, P q → ρ q = ρ' q) :
+    ∀ {s : Step}, s.Supp P → s.move ρ = s.move ρ'
   | .fst, _ => rfl
   | .snd, _ => rfl
-  | .app _, hs => congrArg Step.app (WRef.move_congr h hs)
-  | .at _, hs => congrArg Step.at (WRef.move_congr h hs)
-  | .dia _, hs => congrArg Step.dia (WRef.move_congr h hs)
+  | .app _, hs => congrArg Step.app (h _ hs)
+  | .at _, hs => congrArg Step.at (h _ hs)
+  | .dia _, hs => congrArg Step.dia (h _ hs)
 
 theorem Addr.move_congr {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {P : Pos → Prop}
     {Q : Root → Prop} (h : ∀ q, P q → ρ q = ρ' q)
-    (hn : ∀ r, Q r → ρ r.pos = ρ' r.pos ∧ ν r = ν' r) {k : ℕ} :
-    ∀ {v : Addr}, v.Supp P Q k → v.move ρ ν = v.move ρ' ν'
+    (hn : ∀ r, Q r → ρ r.pos = ρ' r.pos ∧ ν r = ν' r) :
+    ∀ {v : Addr}, v.Supp P Q → v.move ρ ν = v.move ρ' ν'
   | .root r, hv => by
       simp only [Addr.move, (hn r hv).1, (hn r hv).2]
   | .step _ _, hv => by

@@ -187,9 +187,9 @@ theorem WFF.subst_eqH : ∀ (T : Ty) {Γ Δ : Ctx} {θ : Subst σ} (h : θ.OnC �
           θ.wit (Γ.cont u.diaHeld) = Δ.cont (Term.subst h.view u).diaHeld := fun u => by
         rw [Term.diaHeld_subst]
         obtain ⟨_, hX⟩ := u.diaHeld_ty
-        change ((θ.at u.diaHeld).proj (.dia (.free Γ.toView.c))).wIdx = _
+        change ((θ.at u.diaHeld).proj (.dia Γ.toView.c)).wIdx = _
         rw [(h.view.fits hX).held.2.2]
-        exact congrArg (fun c => Addr.step _ (.dia (.free c))) h.view.c.symm
+        exact congrArg (fun c => Addr.step _ (.dia c)) h.view.c.symm
       have eA : A.inst 0 Γ.toView.c = A.inst 0 Δ.toView.c := by rw [h.view.c]
       have side : ∀ (u : Term σ Γ.toView (.dia A)) {Ω₀ Ω Ω' : Ctx}
           (hle₀ : (Γ.toView.diaBody u.diaHeld u.diaHeld_ty).tree.Le Ω₀.tree)
@@ -326,7 +326,7 @@ theorem Term.subst_eta {θ : Subst σ} : ∀ (T : Ty) {V W : View} (h : θ.On V 
   | .nu B, V, W, h, w, hw, hT, he, hT' => by
       have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true
       have hB' := hT'.nu_inv W.bd (W.good.freshB (Nat.le_refl _)) true
-      have k : ((θ.at w).proj (.app (.free V.c))).Fits W.child.tree W.child.focus
+      have k : ((θ.at w).proj (.app V.c)).Fits W.child.tree W.child.focus
           (B.inst 0 V.c) := h.child.fits (View.ty_app hw)
       rw [← h.c] at k
       refine Term.nu_ext ((Term.nuBody_subst h _).trans ((Term.subst_heq h.child rfl
@@ -339,8 +339,8 @@ theorem Term.subst_eta {θ : Subst σ} : ∀ (T : Ty) {V W : View} (h : θ.On V 
       have hat := h.at t hT.at_inv.1.has.2 rfl (h.arrow hT.at_inv.1).has.2
       rw [Term.eta]
       simp only [Term.subst]
-      rw [Term.subst_eta A hat (.step w (.at (.free t))) ⟨rfl, hw.2⟩ hT.at_inv.2
-        (hat.fits (v := .step w (.at (.free t))) ⟨rfl, hw.2⟩) (hat.wfTy hT.at_inv.2)]
+      rw [Term.subst_eta A hat (.step w (.at t)) ⟨rfl, hw.2⟩ hT.at_inv.2
+        (hat.fits (v := .step w (.at t)) ⟨rfl, hw.2⟩) (hat.wfTy hT.at_inv.2)]
       exact (SubE.toTermT_at _ he hT').symm
   | .at (.bnd _) _, _, _, _, _, _, hT, _, _ => absurd hT Tree.WfTy.not_at_bnd
   | .dia A, V, W, h, w, hw, hT, he, hT' => by
@@ -362,7 +362,7 @@ theorem Term.subst_eta {θ : Subst σ} : ∀ (T : Ty) {V W : View} (h : θ.On V 
         View.diaBody_congr eR.symm _ _
       have hdR : θ.On (V.diaBody w hx)
           (W.diaBody ((θ.at w).toTermT he hT').diaHeld (Term.diaHeld_ty _)) := eW₁ ▸ hd
-      have k : ((θ.at w).proj (.dia (.free V.c))).Fits
+      have k : ((θ.at w).proj (.dia V.c)).Fits
           (W.diaBody ((θ.at w).toTermT he hT').diaHeld (Term.diaHeld_ty _)).tree
           (W.diaBody ((θ.at w).toTermT he hT').diaHeld (Term.diaHeld_ty _)).focus
           (A.inst 0 V.c) := hdR.fits (View.ty_contC hw)

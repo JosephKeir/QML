@@ -21,13 +21,13 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐**A possible object's content at `l`**: its held object's content there. -/
 abbrev Term.diaY {V : View} {A : Ty} (t : Term σ V (.dia A)) (l : Pos) : Addr :=
-  .step t.diaHeld (.dia (.free l))
+  .step t.diaHeld (.dia l)
 
 theorem Term.diaY_wit {V : View} {A : Ty} (t : Term σ V (.dia A)) {L : Tree}
     (hle : V.tree.Le L) {l : Pos} (ha : L.Arrow V.focus l) : ∃ X, L.Wit (t.diaY l) X := by
   obtain ⟨X, hp, hr⟩ := t.diaHeld_ty
   refine ⟨_, X, hle.ref hr, ?_, rfl⟩
-  change Tree.ArrowW _ t.diaHeld.pos (.free l)
+  change Tree.Arrow _ t.diaHeld.pos l
   rw [hp]
   exact ha
 
@@ -35,7 +35,7 @@ theorem Term.diaY_wit {V : View} {A : Ty} (t : Term σ V (.dia A)) {L : Tree}
 theorem Term.contC_move {V : View} {A : Ty} (t : Term σ V (.dia A)) (l : Pos) :
     (V.contC t.diaHeld).move (upd (fun q => q) V.c l) (fun r => r.name) = t.diaY l := by
   obtain ⟨X, -, hX⟩ := t.diaHeld_ty
-  simp only [Addr.move, Step.move, WRef.move, upd_self]
+  simp only [Addr.move, Step.move, upd_self]
   rw [Addr.move_fix (fun q hq => upd_ne (V.ne_newAt hq V.focus)) (V.good.ref hX).1]
 
 theorem Term.diaHeld_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {A : Ty} (t : Term σ Γ.toView (.dia A)) :
@@ -542,7 +542,8 @@ theorem pos_bad {w : g.World} {A : Ty} {F : SemTy g.World}
     ← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) s
       (W := (g.cx (max K₁ K₂) l hlK).toView) (Tree.Le.refl _) haK rfl ho₂'' (g.mono hnK) haK
         ho₂')] at e
-  exact hbK (e.map (Proof.Raw.diaFact_of_eq haK ho₁'' ho₂'' (List.mem_singleton_self _)))
+  exact hbK (e.map (Proof.Raw.diaFact_of_eq (Γ := g.cx (max K₁ K₂) w.1 hwK) haK ho₁'' ho₂''
+    (List.mem_singleton_self _)))
 
 
 /-- ⭐**A possible object is its extent and its contents**, by `henk_nu`: a witness of `¬≡` is a

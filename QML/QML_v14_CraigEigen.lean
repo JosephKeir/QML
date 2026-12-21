@@ -34,7 +34,7 @@ def Ty.atChain : List Pos → Ty → Ty
 /-- ⭐**An address stepped into `@` along a chain.** -/
 def Addr.atChain : Addr → List Pos → Addr
   | v, [] => v
-  | v, c :: cs => Addr.atChain (.step v (.at (.free c))) cs
+  | v, c :: cs => Addr.atChain (.step v (.at c)) cs
 
 /-- The nested type is well formed at the chain's start. -/
 theorem Tree.WfTy.atChain {L : Tree} {T : Ty} : ∀ {p : Pos} {ts : List Pos}, L.Path p ts →
@@ -46,18 +46,18 @@ theorem Tree.WfTy.atChain {L : Tree} {T : Ty} : ∀ {p : Pos} {ts : List Pos}, L
 theorem Tree.Ref.atChain {L : Tree} {T : Ty} : ∀ {v : Addr} {ts : List Pos},
     L.Ref v (Ty.atChain ts T) → L.Ref (Addr.atChain v ts) T
   | _, [], h => h
-  | v, c :: cs, h => Tree.Ref.atChain (v := .step v (.at (.free c))) (ts := cs) h
+  | v, c :: cs, h => Tree.Ref.atChain (v := .step v (.at c)) (ts := cs) h
 
 /-- The stepped address lives at the chain's end. -/
-theorem Addr.pos_atChain : ∀ {v : Addr} {p : Pos} (ts : List Pos), v.pos = .free p →
-    (Addr.atChain v ts).pos = .free (Tree.Path.last p ts)
+theorem Addr.pos_atChain : ∀ {v : Addr} {p : Pos} (ts : List Pos), v.pos = p →
+    (Addr.atChain v ts).pos = (Tree.Path.last p ts)
   | _, _, [], h => h
-  | _, _, c :: cs, _ => Addr.pos_atChain (v := .step _ (.at (.free c))) (p := c) cs rfl
+  | _, _, c :: cs, _ => Addr.pos_atChain (v := .step _ (.at c)) (p := c) cs rfl
 
 /-- The stepped address has the root it starts from. -/
 theorem Addr.rt_atChain : ∀ (v : Addr) (ts : List Pos), (Addr.atChain v ts).rt = v.rt
   | _, [] => rfl
-  | v, c :: cs => Addr.rt_atChain (.step v (.at (.free c))) cs
+  | v, c :: cs => Addr.rt_atChain (.step v (.at c)) cs
 
 /-- ⭐**A term at the end of a chain, as an object of the nested type at its start**: one `atm`
     per move. -/
@@ -74,8 +74,8 @@ theorem Subst.at_atChain {κ : Subst σ} : ∀ (V : View) (ts : List Pos)
     κ.at v = (Term.atmChain V ts h u).ent → κ.at (Addr.atChain v ts) = u.ent
   | _, [], _, _, _, _, hv => hv
   | V, c :: cs, h, _, u, v, hv => by
-      refine Subst.at_atChain (V.at c h.1.has.2) cs h.2 u (.step v (.at (.free c))) ?_
-      change (κ.at v).proj (.at (.free c)) = _
+      refine Subst.at_atChain (V.at c h.1.has.2) cs h.2 u (.step v (.at c)) ?_
+      change (κ.at v).proj (.at c) = _
       rw [hv]
       rfl
 
@@ -125,7 +125,7 @@ theorem WFF.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self]
     conv => rhs; rw [← hfr _ rfl]
-    exact .tm _ hκ.view (fun _ _ => rfl) (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+    exact .tm _ hκ.view (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
   · rw [Subst.set_ne hs]
     refine .ren _ ?_
     have hr' : Γ.tree.HasRoot r := (Ctx.hasRoot_bind hr).resolve_left hs
@@ -167,7 +167,7 @@ theorem Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
   have hTz : (C.atF f hf).toView.WfTy (Ty.atChain ts T) := Tree.WfTy.atChain hp hT
   have hTz' : (((C.atF _ hq).addEntry T hT).atF f hf').toView.WfTy (Ty.atChain ts T) :=
     hTz.mono hle
-  have hpos : (Addr.atChain (.root ⟨f, .bnd C.sd⟩) ts).pos = .free (Tree.Path.last f ts) :=
+  have hpos : (Addr.atChain (.root ⟨f, .bnd C.sd⟩) ts).pos = (Tree.Path.last f ts) :=
     Addr.pos_atChain ts rfl
   -- the abstraction: the new root to the slot's chain address
   set θ₁ : V14.Subst σ := Subst.id.set (C.atF _ hq).newRoot

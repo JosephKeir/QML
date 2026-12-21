@@ -74,7 +74,7 @@ theorem contC_move (_h : V.Moves ρ V' ν) {x : Addr} {X : V14.Ty} (hx : V.Ty x 
   have hc : ¬ V.tree.Has V.c := V.not_has_bd _
   have hold : ∀ q, V.tree.Has q → upd ρ V.c V'.c q = ρ q := fun q hq =>
     upd_ne fun e => hc (e ▸ hq)
-  simp only [View.contC, Addr.move, Step.move, WRef.move, upd_self]
+  simp only [View.contC, Addr.move, Step.move, upd_self]
   rw [Addr.move_congr (ρ' := ρ) (ν' := ν) (fun q hq => hold q hq)
     (fun r hr => ⟨hold _ hr.has, rfl⟩) (V.good.ref hx.2).1]
 

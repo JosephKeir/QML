@@ -20,8 +20,8 @@ variable [ModalSys] {σ : Signature}
 /-! ## Fixed syntax -/
 
 /-- A map fixing the tree's positions, roots keeping their names, fixes what the tree supports. -/
-theorem Addr.move_fix {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p = p) {k : ℕ}
-    {v : Addr} (hv : v.Supp L.Has L.HasRoot k) : v.move ρ (fun r => r.name) = v :=
+theorem Addr.move_fix {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p = p)
+    {v : Addr} (hv : v.Supp L.Has L.HasRoot) : v.move ρ (fun r => r.name) = v :=
   (Addr.move_congr (ρ' := fun p => p) (ν' := fun r => r.name) hρ
     (fun _ hr => ⟨hρ _ hr.has, rfl⟩) hv).trans (Addr.move_id v)
 
@@ -298,11 +298,11 @@ theorem WFF.wk_self {Γ : Ctx} (h : Γ.Inc Γ) (φ : WFF σ Γ) : φ.wk h = φ :
 
 theorem View.contC_move_upd {V : View} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X))
     (ρ : Pos → Pos) (ν : Root → Name) (l : Pos) :
-    (V.contC x).move (upd ρ V.c l) ν = .step (x.move ρ ν) (.dia (.free l)) := by
+    (V.contC x).move (upd ρ V.c l) ν = .step (x.move ρ ν) (.dia l) := by
   have hc : ¬ V.tree.Has V.c := V.not_has_bd _
   have hold : ∀ q, V.tree.Has q → upd ρ V.c l q = ρ q := fun q hq =>
     upd_ne fun e => hc (e ▸ hq)
-  simp only [Addr.move, Step.move, WRef.move, upd_self]
+  simp only [Addr.move, Step.move, upd_self]
   rw [Addr.move_congr (ρ' := ρ) (ν' := ν) (fun q hq => hold q hq)
     (fun r hr => ⟨hold _ hr.has, rfl⟩) (V.good.ref hx.2).1]
 

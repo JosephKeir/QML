@@ -66,7 +66,7 @@ theorem Model.sat_ontoBox_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     η₁.sem (.nu B), y⟩ := if_pos rfl
   have gN : η₂.root ⟨Γ.focus, .bnd Γ.sd⟩ = some ⟨_, _, x⟩ := (if_neg hne).trans (if_pos rfl)
   simp only [Env.get, gO, gN, Option.bind_some]
-  erw [M.stepObj_app (η₂.wsem η₂.ρ₀) y (.free t) hR, hy hR]
+  erw [M.stepObj_app η₂.world y t hR, hy hR]
   exact congrArg some (Frame.Obj.mk_cast ex x)
 
 /-- ⭐**A dia onto axiom holds where its possible objects exist** (`Model.dia_of_sat`'s
@@ -102,15 +102,15 @@ theorem Model.sat_ontoDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
   have gO : η₂.root ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ =
     some ⟨η₁.world Γ.focus, η₁.sem (.dia A), p⟩ := if_pos rfl
   have gN : η₂.root ⟨Γ.focus, .bnd Γ.sd⟩ = some ⟨_, _, x⟩ := (if_neg hne).trans (if_pos rfl)
-  have gC : η₂.get η₂.ρ₀ (Γ.contO hT t) =
+  have gC : η₂.get (Γ.contO hT t) =
       some ⟨η.world t, _, M.cont p (η.world t) hp⟩ := by
     simp only [Env.get, gO, Option.bind_some]
-    exact M.stepObj_dia (η₂.wsem η₂.ρ₀) p (.free t) hp
-  have gS : η₂.get η₂.ρ₀ (.step Γ.slotN (.at (.free t))) =
+    exact M.stepObj_dia η₂.world p t hp
+  have gS : η₂.get (.step Γ.slotN (.at t)) =
       some ⟨η.world t, η.sem (A.inst 0 t), x'⟩ := by
     simp only [Env.get, gN, Option.bind_some]
     rfl
-  have hs₂ : (η₂.get η₂.ρ₀ (Γ.contO hT t)).isSome := by rw [gC]; rfl
+  have hs₂ : (η₂.get (Γ.contO hT t)).isSome := by rw [gC]; rfl
   refine ⟨hs₂, ?_⟩
   have hf₃ := hf₂.openW hs₂
   rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, gC, gS]
@@ -192,15 +192,13 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
     rw [ho, ho', M.ev_injK hs (hη.arrowK ha) e]
   | dia hs ha x y =>
     have hv : M.frame.R (η.world Γ.focus) (η.world _) := hη.arrow ha.arrow
-    have hc : Γ.toView.c ≠ [] := List.cons_ne_nil _ _
     rw [sat_move (Γ.nuE _ _ ha.arrow) _ (Env.along_nuE η Γ _ _ _)] at h
-    simp only [sat, Env.ρ₀_push η hc] at h
+    simp only [sat] at h
     obtain ⟨h₁, h₂, h₃⟩ := h
     have fit : (η.push Γ.toView.c (η.world _)).Fits
         (Γ.diaXXCtx _ _ x.diaHeld_ty y.diaHeld_ty).tree :=
-      ((hη.push Γ.good Γ.here false hv).openW (y := Γ.cont x.diaHeld)
-        (by rw [Env.ρ₀_push η hc]; exact h₁)).openW (y := Γ.cont y.diaHeld)
-        (by rw [Env.ρ₀_push η hc]; exact h₂)
+      ((hη.push Γ.good Γ.here false hv).openW (y := Γ.cont x.diaHeld) h₁).openW
+        (y := Γ.cont y.diaHeld) h₂
     rw [sat_eqH hM _ fit, Term.interp_wkTo, Term.interp_wkTo] at h₃
     rw [sat_eqH hM _ hη]
     obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ x η hη)
@@ -219,7 +217,6 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
       hab u (hk.succ hu) hu) h
   | @liftD k hs t hl A x y =>
     have hk := hη.liftK hl
-    have hc : Γ.toView.c ≠ [] := List.cons_ne_nil _ _
     rw [sat_eqH hM _ hη]
     obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ x η hη)
     obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.mp (hM _ _ y η hη)
@@ -236,19 +233,18 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
       refine M.cont_liftK hs hk (fun u hu => ?_) (fun u hu hq₁ hq₂ => ?_)
       · have hv := hk.succ hu
         have hb := body u hu
-        simp only [sat, Env.ρ₀_push η hc, and_true] at hb
+        simp only [sat, and_true] at hb
         rw [eq, eq']
         exact ⟨fun ⟨_, h₁⟩ => ⟨hv, (hb (.inl h₁)).2.1⟩,
           fun ⟨_, h₂⟩ => ⟨hv, (hb (.inr h₂)).1⟩⟩
       · have hv := hk.succ hu
         have hb := body u hu
-        simp only [sat, Env.ρ₀_push η hc, and_true] at hb
+        simp only [sat, and_true] at hb
         obtain ⟨h₁, h₂, h₃⟩ := hb (.inl ((eq u).mp hq₁).2)
         have fit : (η.push Γ.toView.c u).Fits
             (Γ.diaXXCtx _ _ x.diaHeld_ty y.diaHeld_ty).tree :=
-          ((hη.push Γ.good Γ.here false hv).openW (y := Γ.cont x.diaHeld)
-            (by rw [Env.ρ₀_push η hc]; exact h₁)).openW (y := Γ.cont y.diaHeld)
-            (by rw [Env.ρ₀_push η hc]; exact h₂)
+          ((hη.push Γ.good Γ.here false hv).openW (y := Γ.cont x.diaHeld) h₁).openW
+            (y := Γ.cont y.diaHeld) h₂
         rw [sat_eqH hM _ fit, Term.interp_wkTo, Term.interp_wkTo] at h₃
         exact Frame.Obj.mk_inj (Option.some.inj ((iq _ hq₁).symm.trans (h₃.trans (iq' _ hq₂))))
     rw [ho, ho', e]

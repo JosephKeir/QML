@@ -54,8 +54,8 @@ namespace Subst.IdOn
 
 variable {θ : Subst σ} {ρ : Pos → Pos} {ν : Root → Name}
 
-theorem «at» {L : Tree} (h : θ.IdOn ρ L ν) {P : Pos → Prop} {k : ℕ} :
-    ∀ {v : Addr}, v.Supp P L.HasRoot k → θ.at (v.move ρ ν) = .ren (v.move ρ ν)
+theorem «at» {L : Tree} (h : θ.IdOn ρ L ν) {P : Pos → Prop} :
+    ∀ {v : Addr}, v.Supp P L.HasRoot → θ.at (v.move ρ ν) = .ren (v.move ρ ν)
   | .root r, hv => h r hv
   | .step v s, hv => by
       change (θ.at (v.move ρ ν)).proj (s.move ρ) = _
@@ -148,29 +148,22 @@ end
 
 /-! ## Composition -/
 
-theorem Subst.IdOn.mapW {θ : Subst σ} {f : Pos → WRef} {ν : Root → Name} {L : Tree}
-    (h : θ.IdOn (SubE.posOf f) L ν) {P : Pos → Prop} {k : ℕ} :
-    ∀ {v : Addr}, v.Supp P L.HasRoot k → θ.at (v.mapW f ν) = .ren (v.mapW f ν)
+theorem Subst.IdOn.move {θ : Subst σ} {f : Pos → Pos} {ν : Root → Name} {L : Tree}
+    (h : θ.IdOn f L ν) {P : Pos → Prop} :
+    ∀ {v : Addr}, v.Supp P L.HasRoot → θ.at (v.move f ν) = .ren (v.move f ν)
   | .root r, hv => h r hv
   | .step v s, hv => by
-      change (θ.at (v.mapW f ν)).proj (s.mapW f) = _
-      rw [Subst.IdOn.mapW h hv.1]
+      change (θ.at (v.move f ν)).proj (s.move f) = _
+      rw [Subst.IdOn.move h hv.1]
       rfl
 
-theorem Subst.IdOn.childW {θ : Subst σ} {f : Pos → WRef} {ν : Root → Name} {V : View}
-    (h : θ.IdOn (SubE.posOf f) V.tree ν) (w : WRef) :
-    θ.IdOn (SubE.posOf (updW f V.c w)) V.child.tree ν := fun r hr => by
-  have hr' : V.tree.HasRoot r := Tree.hasRoot_add hr
-  change θ.root ⟨(updW f V.c w r.pos).toPos, ν r⟩ = .ren (.root ⟨(updW f V.c w r.pos).toPos, ν r⟩)
-  rw [updW_ne (V.ne_newAt hr'.has V.focus)]
-  exact h r hr'
 
 /-- ⭐**`e'` is `κ` after `e`.** -/
 def SubE.Comp (κ : Subst σ) : SubE σ → SubE σ → Prop
   | .ren w, e' => e' = κ.at w
-  | .tm V T t f ν, e' => e' = .tm V T t f ν ∧ κ.IdOn (SubE.posOf f) V.tree ν
+  | .tm V T t f ν, e' => e' = .tm V T t f ν ∧ κ.IdOn f V.tree ν
   | .body z V T t f ν, e' =>
-      e' = .body z V T t f ν ∧ κ.IdOn (SubE.posOf f) V.tree ν ∧ κ.at z = .ren z
+      e' = .body z V T t f ν ∧ κ.IdOn f V.tree ν ∧ κ.at z = .ren z
   | .hide, e' => e' = .hide
 
 /-- ⭐**`θ'` is `κ` after `θ`** on the tree's roots. -/
@@ -182,19 +175,19 @@ namespace SubE
 variable {κ : Subst σ}
 
 /-- A term's steps keep "`κ` after". -/
-theorem comp_projTm {V : View} {f : Pos → WRef} {ν : Root → Name}
-    (hid : κ.IdOn (posOf f) V.tree ν) {T : Ty} (t : Term σ V T) (s : Step) :
+theorem comp_projTm {V : View} {f : Pos → Pos} {ν : Root → Name}
+    (hid : κ.IdOn f V.tree ν) {T : Ty} (t : Term σ V T) (s : Step) :
     SubE.Comp κ (projTm V f ν T t s) (projTm V f ν T t s) := by
   unfold SubE.projTm
   split
   · exact ⟨rfl, hid⟩
   · exact ⟨rfl, hid⟩
-  · exact ⟨rfl, hid.childW _⟩
+  · exact ⟨rfl, hid.child _⟩
   · exact ⟨rfl, hid⟩
   · rename_i x hx _ _ w
-    refine ⟨rfl, (hid.childW w).openW (V.contC x), ?_⟩
-    change (κ.at (x.mapW f ν)).proj (.dia w) = _
-    rw [hid.mapW (hx.elim fun _ hX => (V.good.ref hX.2).1)]
+    refine ⟨rfl, (hid.child w).openW (V.contC x), ?_⟩
+    change (κ.at (x.move f ν)).proj (.dia w) = _
+    rw [hid.move (hx.elim fun _ hX => (V.good.ref hX.2).1)]
     rfl
   · rfl
 
@@ -228,14 +221,14 @@ theorem Comp.toTerm {W X : View} (hκ : κ.On W X) {e e' : SubE σ} (hc : SubE.C
 /-- The composed possible object. -/
 theorem Comp.held {e e' : SubE σ} (hc : SubE.Comp κ e e') {L : Tree} {p : Pos} {A : Ty}
     (he : e.Fits L p (.dia A)) : (κ.at e.held).held = e'.held := by
-  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → WRef} {ν : Root → Name},
-      κ.IdOn (posOf f) V.tree ν → U.move (posOf f) ν = .dia A →
+  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
+      κ.IdOn f V.tree ν → U.move f ν = .dia A →
       (κ.at (heldTm V f ν U t)).held = heldTm V f ν U t := by
     intro V U t f ν hid hU
     cases t
     case diatm x hx _ _ =>
-      change (κ.at (x.mapW f ν)).held = _
-      rw [hid.mapW (hx.elim fun _ hX => (V.good.ref hX.2).1)]
+      change (κ.at (x.move f ν)).held = _
+      rw [hid.move (hx.elim fun _ hX => (V.good.ref hX.2).1)]
       rfl
     all_goals exact absurd hU (fun e => by cases e)
   cases e with
@@ -260,8 +253,8 @@ theorem Comp.wIdx {e e' : SubE σ} (h : SubE.Comp κ e e') {L : Tree} {p : Pos} 
 end SubE
 
 /-- "`κ` after", at every address. -/
-theorem Subst.CompOn.at {κ θ θ' : Subst σ} {L : Tree} (hc : κ.CompOn θ θ' L) {P : Pos → Prop}
-    {k : ℕ} : ∀ {v : Addr}, v.Supp P L.HasRoot k → SubE.Comp κ (θ.at v) (θ'.at v)
+theorem Subst.CompOn.at {κ θ θ' : Subst σ} {L : Tree} (hc : κ.CompOn θ θ' L)
+    {P : Pos → Prop} : ∀ {v : Addr}, v.Supp P L.HasRoot → SubE.Comp κ (θ.at v) (θ'.at v)
   | .root r, hr => hc r hr
   | .step v s, hr => (Subst.CompOn.at hc (v := v) hr.1).proj s
 
@@ -335,9 +328,9 @@ theorem Rel.subst_comp {κ θ θ' : Subst σ} :
 theorem SubE.Comp.set {κ : Subst σ} {L : Tree} {bd : ℕ} (hg : L.Good bd) {r₀ : Root}
     (hn : ¬ L.HasRoot r₀) {e e' : SubE σ} (hc : SubE.Comp κ e e') {p : Pos} {T : Ty}
     (hf : e.Fits L p T) (e₀ : SubE σ) : SubE.Comp (κ.set r₀ e₀) e e' := by
-  have idOn : ∀ {V : View} {f : Pos → WRef} {ν : Root → Name},
-      Tree.Moves (SubE.posOf f) V.tree L ν → κ.IdOn (SubE.posOf f) V.tree ν →
-        (κ.set r₀ e₀).IdOn (SubE.posOf f) V.tree ν := fun hm hid r hr => by
+  have idOn : ∀ {V : View} {f : Pos → Pos} {ν : Root → Name},
+      Tree.Moves f V.tree L ν → κ.IdOn f V.tree ν →
+        (κ.set r₀ e₀).IdOn f V.tree ν := fun hm hid r hr => by
     rw [Subst.set_ne fun e => hn (by rw [← e]; exact hm.hasRoot hr)]
     exact hid r hr
   cases e with

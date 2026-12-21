@@ -366,7 +366,7 @@ def entry (L : Tree) : Root → Option Ty
 
 /-- The possible content is opened, where it lives. -/
 def Opened (L : Tree) (y : Addr) : Prop :=
-  ∃ p ℓ, y.pos = .free p ∧ L.at p = some ℓ ∧ y ∈ ℓ.opened
+  ∃ ℓ, L.at y.pos = some ℓ ∧ y ∈ ℓ.opened
 
 /-- ⭐**The type of an address**, where it denotes a value.  A `ν`-family applied at `l` (one move
     from where it is held) gives its body opened at `l`; a possible content is a value where it is
@@ -375,24 +375,21 @@ def Ref (L : Tree) : Addr → Ty → Prop
   | .root r, T => L.entry r = some T
   | .step v .fst, T => ∃ B, Ref L v (.prod T B)
   | .step v .snd, T => ∃ A, Ref L v (.prod A T)
-  | .step v (.app (.free l)), T => ∃ B, Ref L v (.nu B) ∧ L.ArrowW v.pos (.free l) ∧ T = B.inst 0 l
-  | .step _ (.app (.bnd _)), _ => False
-  | .step v (.at u), T => Ref L v (.at u T)
-  | .step v (.dia (.free u)), T => ∃ A, Ref L v (.dia A) ∧ L.ArrowW v.pos (.free u) ∧
-      T = A.inst 0 u ∧ L.Opened (.step v (.dia (.free u)))
-  | .step _ (.dia (.bnd _)), _ => False
+  | .step v (.app l), T => ∃ B, Ref L v (.nu B) ∧ L.Arrow v.pos l ∧ T = B.inst 0 l
+  | .step v (.at u), T => Ref L v (.at (.free u) T)
+  | .step v (.dia u), T => ∃ A, Ref L v (.dia A) ∧ L.Arrow v.pos u ∧
+      T = A.inst 0 u ∧ L.Opened (.step v (.dia u))
 
 /-- ⭐**The possible contents**, with their types: a possible object's content one move away (opened
     or not).  There are no witness roots. -/
 def Wit (L : Tree) : Addr → Ty → Prop
-  | .step v (.dia (.free u)), X => ∃ A, L.Ref v (.dia A) ∧ L.ArrowW v.pos (.free u) ∧
+  | .step v (.dia u), X => ∃ A, L.Ref v (.dia A) ∧ L.Arrow v.pos u ∧
       X = A.inst 0 u
   | _, _ => False
 
 /-- ⭐**An opened content is a value.** -/
 theorem Wit.ref {L : Tree} : ∀ {y : Addr} {X : Ty}, L.Wit y X → L.Opened y → L.Ref y X
-  | .step _ (.dia (.free _)), _, ⟨A, h₁, h₂, h₃⟩, ho => ⟨A, h₁, h₂, h₃, ho⟩
-  | .step _ (.dia (.bnd _)), _, h, _ => h.elim
+  | .step _ (.dia _), _, ⟨A, h₁, h₂, h₃⟩, ho => ⟨A, h₁, h₂, h₃, ho⟩
   | .root _, _, h, _ => h.elim
   | .step _ .fst, _, h, _ => h.elim
   | .step _ .snd, _, h, _ => h.elim
@@ -402,8 +399,7 @@ theorem Wit.ref {L : Tree} : ∀ {y : Addr} {X : Ty}, L.Wit y X → L.Opened y �
 /-- A possible content that is a value is opened. -/
 theorem Wit.opened_of_ref {L : Tree} :
     ∀ {y : Addr} {X T : Ty}, L.Wit y X → L.Ref y T → L.Opened y
-  | .step _ (.dia (.free _)), _, _, _, ⟨_, _, _, _, ho⟩ => ho
-  | .step _ (.dia (.bnd _)), _, _, h, _ => h.elim
+  | .step _ (.dia _), _, _, _, ⟨_, _, _, _, ho⟩ => ho
   | .root _, _, _, h, _ => h.elim
   | .step _ .fst, _, _, h, _ => h.elim
   | .step _ .snd, _, _, h, _ => h.elim
@@ -411,10 +407,7 @@ theorem Wit.opened_of_ref {L : Tree} :
   | .step _ (.at _), _, _, h, _ => h.elim
 
 /-- Open a possible content where it lives. -/
-def openW (L : Tree) (y : Addr) : Tree :=
-  match y.pos with
-  | .free q => L.modify (Layer.openF y) q
-  | .bnd _ => L
+def openW (L : Tree) (y : Addr) : Tree := L.modify (Layer.openF y) y.pos
 
 /-! ## Typing types -/
 

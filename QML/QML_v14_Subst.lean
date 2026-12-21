@@ -30,62 +30,54 @@ variable [ModalSys] {σ : Signature}
 
 theorem Tree.opened_add {L : Tree} {c : Pos} {f : Bool} {y : Addr}
     (h : (L.add c f).Opened y) : L.Opened y := by
-  obtain ⟨p, ℓ, hp, hℓ, hy⟩ := h
+  obtain ⟨ℓ, hℓ, hy⟩ := h
   rw [Tree.at_add] at hℓ
   split_ifs at hℓ with e
   · cases hℓ
     cases hy
-  · exact ⟨p, ℓ, hp, hℓ, hy⟩
+  · exact ⟨ℓ, hℓ, hy⟩
 
 theorem Tree.opened_modify {f : Layer → Layer} (hf : ∀ ℓ, (f ℓ).opened = ℓ.opened) {L : Tree}
     {p : Pos} {y : Addr} (h : (L.modify f p).Opened y) : L.Opened y := by
-  obtain ⟨q, ℓ, hq, hℓ, hy⟩ := h
+  obtain ⟨ℓ, hℓ, hy⟩ := h
   rw [Tree.at_modify] at hℓ
   split_ifs at hℓ with e
   · subst e
-    cases hℓ' : L.at q with
+    cases hℓ' : L.at y.pos with
     | none => rw [hℓ'] at hℓ; cases hℓ
     | some ℓ₀ =>
         rw [hℓ'] at hℓ
         cases hℓ
-        exact ⟨q, ℓ₀, hq, hℓ', by rw [hf] at hy; exact hy⟩
-  · exact ⟨q, ℓ, hq, hℓ, hy⟩
+        exact ⟨ℓ₀, hℓ', by rw [hf] at hy; exact hy⟩
+  · exact ⟨ℓ, hℓ, hy⟩
 
 theorem Tree.opened_openW {L : Tree} {y z : Addr} (h : (L.openW y).Opened z) :
     L.Opened z ∨ z = y := by
   unfold Tree.openW at h
-  split at h
-  · obtain ⟨q, ℓ, hq, hℓ, hz⟩ := h
-    rw [Tree.at_modify] at hℓ
-    split_ifs at hℓ with e
-    · subst e
-      cases hℓ' : L.at q with
-      | none => rw [hℓ'] at hℓ; cases hℓ
-      | some ℓ₀ =>
-          rw [hℓ'] at hℓ
-          cases hℓ
-          simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
-          exact hz.imp (fun hz => ⟨q, ℓ₀, hq, hℓ', hz⟩) id
-    · exact Or.inl ⟨q, ℓ, hq, hℓ, hz⟩
-  · exact Or.inl h
+  obtain ⟨ℓ, hℓ, hz⟩ := h
+  rw [Tree.at_modify] at hℓ
+  split_ifs at hℓ with e
+  · cases hℓ' : L.at z.pos with
+    | none => rw [← e, hℓ'] at hℓ; cases hℓ
+    | some ℓ₀ =>
+        rw [← e, hℓ'] at hℓ
+        cases hℓ
+        simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
+        exact hz.imp (fun hz => ⟨ℓ₀, hℓ', hz⟩) id
+  · exact Or.inl ⟨ℓ, hℓ, hz⟩
 
 theorem Tree.entry_openW (L : Tree) (y : Addr) (r : Root) : (L.openW y).entry r = L.entry r := by
   unfold Tree.openW
-  split
-  · rw [Tree.entry_eq, Tree.entry_eq, Tree.at_modify]
-    split_ifs with e
-    · rw [e]
-      cases L.at _ with
-      | none => rfl
-      | some ℓ => exact Layer.entryOf_openF y ℓ r.name
-    · rfl
+  rw [Tree.entry_eq, Tree.entry_eq, Tree.at_modify]
+  split_ifs with e
+  · rw [e]
+    cases L.at _ with
+    | none => rfl
+    | some ℓ => exact Layer.entryOf_openF y ℓ r.name
   · rfl
 
-theorem Tree.openW_sk (L : Tree) (y : Addr) : (L.openW y).Sk L := by
-  unfold Tree.openW
-  split
-  · exact (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2
-  · exact Tree.Sk.refl L
+theorem Tree.openW_sk (L : Tree) (y : Addr) : (L.openW y).Sk L :=
+  (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2
 
 /-- A binder's slot has the bound type. -/
 theorem Tree.entry_bind_self {L : Tree} {p : Pos} (hp : L.Has p) (d : ℕ) (T : Ty) :
@@ -116,25 +108,20 @@ namespace SubE
 /-- ⭐**What an entry of `◇A` holds**: a possible object at the position, whose contents are the
     entry's. -/
 theorem Fits.held {e : SubE σ} {L : Tree} {p : Pos} {A : Ty} (h : e.Fits L p (.dia A)) :
-    e.held.pos = .free p ∧ (∃ X, L.Ref e.held (.dia X)) ∧
+    e.held.pos = p ∧ (∃ X, L.Ref e.held (.dia X)) ∧
       ∀ w, (e.proj (.dia w)).wIdx = e.held.step (.dia w) := by
-  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → WRef} {ν : Root → Name},
+  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
       TmFits L p V U f ν (.dia A) →
-      (heldTm V f ν U t).pos = .free p ∧ (∃ X, L.Ref (heldTm V f ν U t) (.dia X)) ∧
+      (heldTm V f ν U t).pos = p ∧ (∃ X, L.Ref (heldTm V f ν U t) (.dia X)) ∧
         ∀ w, (projTm V f ν U t (.dia w)).wIdx = (heldTm V f ν U t).step (.dia w) := by
     intro V U t f ν h
     cases t
     case diatm x hx _ u =>
       obtain ⟨X, hxp, hxr⟩ := hx
-      have hxm : x.mapW f ν = x.move (posOf f) ν := by
-        rw [← Addr.mapW_free]
-        exact Addr.mapW_congr (fun q hq => h.free q hq) (fun r hr => hr.has) (V.good.ref hxr).1
-      refine ⟨?_, ⟨X.move (posOf f) ν, ?_⟩, fun w => rfl⟩
-      · change (x.mapW f ν).pos = _
-        rw [hxm, Addr.pos_move, hxp, h.focus]
-        rfl
-      · change L.Ref (x.mapW f ν) _
-        rw [hxm]
+      refine ⟨?_, ⟨X.move f ν, ?_⟩, fun w => rfl⟩
+      · change (x.move f ν).pos = _
+        rw [Addr.pos_move, hxp, h.focus]
+      · change L.Ref (x.move f ν) _
         exact h.moves.ref hxr
     all_goals exact absurd h.ty (fun e => by cases e)
   cases e with
@@ -172,10 +159,8 @@ theorem Ok.openW (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good
       exact ⟨X, (Tree.le_openW L y).wit hX, hf.mono hle⟩
     · subst e
       obtain ⟨X, hX⟩ := hy
-      obtain ⟨q, ℓ, hq, hℓ, -⟩ := hz
-      have hp : L'.Has z.pos.toPos := by
-        rw [hq]
-        exact h.sk.has q (Tree.has_openW (L := L) (y := z) ⟨ℓ, hℓ⟩)
+      obtain ⟨ℓ, hℓ, -⟩ := hz
+      have hp : L'.Has z.pos := h.sk.has _ (Tree.has_openW (L := L) (y := z) ⟨ℓ, hℓ⟩)
       exact ⟨X, (Tree.le_openW L z).wit hX, (h.fitsW hg hg' hX).opened hp⟩
 
 /-- ⭐**A binder's slot given an entry**: no root of the source is the slot. -/
@@ -228,10 +213,7 @@ theorem Ok.id (hle : L.Le L') {bd : ℕ} (hg : L.Good bd) : (Subst.id : Subst σ
   · obtain ⟨X, hX⟩ := hg.wit hy
     refine ⟨X, hX, ?_⟩
     rw [Subst.at_id]
-    have ⟨q, _, hq, _⟩ := hy
-    refine ⟨?_, (hle.wit hX).ref (hle.opened hy)⟩
-    rw [hq]
-    rfl
+    exact ⟨rfl, (hle.wit hX).ref (hle.opened hy)⟩
 
 end Subst
 
@@ -343,7 +325,7 @@ theorem diaBody (h : θ.On V W) {x : Addr} (hx : ∃ X, V.Ty x (.dia X))
   have hf := (h.fits hX).held
   unfold View.diaBody
   refine (h.child.at V.c V.child_has_c h.c W.child_has_c).openW (V.contC x) _ ?_ _
-  change ((θ.at x).proj (.dia (.free V.c))).wIdx = (θ.at x).held.step (.dia (.free W.c))
+  change ((θ.at x).proj (.dia V.c)).wIdx = (θ.at x).held.step (.dia W.c)
   rw [hf.2.2, h.c]
 
 /-- ⭐**A well-formed type stays well formed.** -/
@@ -616,11 +598,11 @@ theorem Term.wfTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.WfTy V.focus
 
 /-- ⭐**A term as an entry**, placed where it is. -/
 def Term.ent {V : View} {T : Ty} (t : Term σ V T) : SubE σ :=
-  .tm V T t (fun q => .free q) (fun r => r.name)
+  .tm V T t (fun q => q) (fun r => r.name)
 
 theorem Term.ent_fits {V : View} {T : Ty} (t : Term σ V T) {L : Tree} (hle : V.tree.Le L) :
     t.ent.Fits L V.focus T :=
-  ⟨fun _ _ => rfl, rfl, Tree.Moves.of_le hle, Ty.move_id T⟩
+  ⟨rfl, Tree.Moves.of_le hle, Ty.move_id T⟩
 
 /-- ⭐**A binder's body with a term for its slot**: the quantifier rules' instantiation. -/
 def WFF.inst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))

@@ -55,7 +55,7 @@ theorem Term.interp_nu (η : Env M) {V : View} {B : Ty} (t : Term σ V (.nu B)) 
 /-- A possible object's value, through what it holds and its content. -/
 theorem Term.interp_dia (η : Env M) {V : View} {A : Ty} (t : Term σ V (.dia A)) :
     Term.interp η t = M.diaVal (η.world V.focus) (η.semB η.ρ₀ A)
-      (fun v => ((η.push V.c v).get η.ρ₀ (V.contC t.diaHeld)).isSome)
+      (fun v => ((η.push V.c v).get (V.contC t.diaHeld)).isSome)
       (fun v => Term.interp (η.push V.c v) t.diaBodyTm) := by
   cases t with
   | diatm x hx hA u => simp only [Term.interp, Term.diaHeld, Term.diaBodyTm, Term.interp_cast]
@@ -134,20 +134,18 @@ theorem sat_eqH :
       obtain rfl := Frame.Obj.mk_inj e'
       exact (hn v hv).trans (hn' v hv).symm
   | .dia A, Γ, η, hη, t, s => by
-      have hc : Γ.toView.c ≠ [] := List.cons_ne_nil _ _
       obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ t η hη)
       obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.mp (hM _ _ s η hη)
       rw [Term.interp_dia η t] at ho ⊢
       rw [Term.interp_dia η s] at ho' ⊢
-      simp only [WFF.eqH, sat, and_true, Env.ρ₀_push η hc]
+      simp only [WFF.eqH, sat, and_true]
       have fit : ∀ v (hv : M.frame.R (η.world Γ.focus) v)
-          (h₁ : ((η.push Γ.toView.c v).get η.ρ₀ (Γ.toView.contC t.diaHeld)).isSome)
-          (h₂ : ((η.push Γ.toView.c v).get η.ρ₀ (Γ.toView.contC s.diaHeld)).isSome),
+          (h₁ : ((η.push Γ.toView.c v).get (Γ.toView.contC t.diaHeld)).isSome)
+          (h₂ : ((η.push Γ.toView.c v).get (Γ.toView.contC s.diaHeld)).isSome),
           (η.push Γ.toView.c v).Fits (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).tree :=
         fun v hv h₁ h₂ =>
           ((hη.push Γ.good Γ.here false hv).openW (y := Γ.cont t.diaHeld)
-            (by rw [Env.ρ₀_push η hc]; exact h₁)).openW (y := Γ.cont s.diaHeld)
-            (by rw [Env.ρ₀_push η hc]; exact h₂)
+            h₁).openW (y := Γ.cont s.diaHeld) h₂
       constructor
       · intro h
         refine Model.diaVal_congr (fun v hv => ⟨fun h₁ => (h v hv (Or.inl h₁)).2.1,

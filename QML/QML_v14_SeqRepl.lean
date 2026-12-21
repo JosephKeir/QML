@@ -33,17 +33,14 @@ theorem Tree.Ref.base {L : Tree} {r₀ : Root} (hr₀ : ∀ T, L.entry r₀ = so
       exact ⟨rfl, hr₀ T h⟩
   | .step v .fst, _, ⟨_, h⟩, e => by cases (Tree.Ref.base hr₀ h e).2
   | .step v .snd, _, ⟨_, h⟩, e => by cases (Tree.Ref.base hr₀ h e).2
-  | .step v (.app (.free _)), _, ⟨_, h, _⟩, e => by cases (Tree.Ref.base hr₀ h e).2
-  | .step _ (.app (.bnd _)), _, h, _ => h.elim
+  | .step v (.app _), _, ⟨_, h, _⟩, e => by cases (Tree.Ref.base hr₀ h e).2
   | .step v (.at _), _, h, e => by cases (Tree.Ref.base hr₀ (v := v) h e).2
-  | .step v (.dia (.free _)), _, ⟨_, h, _⟩, e => by cases (Tree.Ref.base hr₀ h e).2
-  | .step _ (.dia (.bnd _)), _, h, _ => h.elim
+  | .step v (.dia _), _, ⟨_, h, _⟩, e => by cases (Tree.Ref.base hr₀ h e).2
 
 /-- A possible content is not on a root of the base type. -/
 theorem Tree.Wit.rt_ne {L : Tree} {r₀ : Root} (hr₀ : ∀ T, L.entry r₀ = some T → T = .base) :
     ∀ {y : Addr} {X : Ty}, L.Wit y X → y.rt ≠ r₀
-  | .step v (.dia (.free _)), _, ⟨_, h, _⟩, e => by cases (Tree.Ref.base hr₀ h e).2
-  | .step _ (.dia (.bnd _)), _, h, _ => h.elim
+  | .step v (.dia _), _, ⟨_, h, _⟩, e => by cases (Tree.Ref.base hr₀ h e).2
   | .root _, _, h, _ => h.elim
   | .step _ .fst, _, h, _ => h.elim
   | .step _ .snd, _, h, _ => h.elim
@@ -70,7 +67,7 @@ mutual
     | _, _, _, _, hr₀, hq, _, .var v hv, _ => by
         have hne : v.rt ≠ r₀ := fun er => by
           obtain ⟨rfl, -⟩ := Tree.Ref.base hr₀ hv.2 er
-          exact hq (by injection hv.1)
+          exact hq hv.1
         exact SubE.toTerm_congr (Subst.at_congr v (e _ hne)) _ _
     | _, _, h, h', hr₀, hq, _, .func g, _ => by
         simp only [Term.subst]
@@ -181,7 +178,7 @@ theorem replAtom {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀.toView .base) {C 
           ((θ.set Γ₀.slot (Term.move MV w).ent).root r)
         by_cases e : r = Γ₀.slot
         · rw [e, hw, Subst.set_self]
-          exact .tm w MV (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+          exact .tm w MV (fun _ _ => rfl) (fun _ _ => rfl)
         · rw [Subst.set_ne e]
           exact SubE.Moved.refl (fun _ _ => rfl) (hθ.view.ok.rootIn Δ.good hr)) a
       rw [eq_of_heq (WFF.move_fix idΞ rfl (fun _ _ => rfl) a)] at key
@@ -190,7 +187,7 @@ theorem replAtom {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀.toView .base) {C 
     have hs : (θ₁.set Γ₀.slot (.ren (.root ⟨Δ.focus, .bnd Δ.sd⟩))).OnC Ξ
         (Δ.bind .base Tree.WfTy.base) :=
       ⟨⟨h₁.view.focus, h₁.view.bd, (h₁.view.ok.mono (Ctx.le_bind Δ .base .base)).reset hr₀
-        ⟨by change WRef.free Δ.focus = .free Γ₀.focus; rw [hq],
+        ⟨by change Δ.focus = Γ₀.focus; rw [hq],
           (Δ.ty_slot .base .base).2⟩⟩⟩
     have comp : ∀ (θ : Subst σ) (hθ : θ.OnC Ξ Δ) (w : Term σ Δ.toView .base),
         θ.root Γ₀.slot = w.ent → (∀ r, r ≠ Γ₀.slot → θ.root r = θ₁.root r) →

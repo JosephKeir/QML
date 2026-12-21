@@ -40,7 +40,7 @@ theorem Ok.addEntry {Γ Γ' : Ctx} (h : θ.Ok Γ.tree Γ'.tree) (hf : Γ'.focus 
   · rcases Ctx.entry_addEntry_cases Γ T hT hr with ⟨rfl, rfl⟩ | hr'
     · rw [Subst.set_self]
       refine ⟨?_, Γ'.entry_addEntry U hT'⟩
-      change WRef.free Γ'.focus = .free Γ.focus
+      change Γ'.focus = Γ.focus
       rw [hf]
     · rw [hroot r ⟨U, hr'⟩]
       exact (h.decl r U hr').mono hle'
@@ -91,7 +91,7 @@ theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : 
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self, ← hfr]
-    exact .tm _ h₁.view (fun _ _ => rfl) (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+    exact .tm _ h₁.view (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
   · rw [Subst.set_ne hs, Subst.set_ne hs]
     refine .ren _ ?_
     change θ.root r = (θ.set Γ.newRoot _).root r
@@ -123,10 +123,10 @@ theorem WFF.ontoBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : 
   simp only [WFF.subst, WFF.subst_eqH]
   refine WFF.all_ex_eqH_congr rfl rfl (heq_of_eq ?_) (heq_of_eq ?_)
   · refine (Term.subst_eta' _ _ _ _).trans
-      (SubE.toTermT_congr (e' := .ren ((Δ.slotO hT').step (.app (.free t)))) ?_ _ _ _ _)
-    refine (congrArg (fun e => SubE.proj e (.app (.free t))) (Subst.set_self _ _ _)).trans ?_
+      (SubE.toTermT_congr (e' := .ren ((Δ.slotO hT').step (.app t))) ?_ _ _ _ _)
+    refine (congrArg (fun e => SubE.proj e (.app t)) (Subst.set_self _ _ _)).trans ?_
     change SubE.ren (.step (.root ⟨Γ.focus, .bnd (Δ.bind (B.inst 0 t) _).sd⟩)
-      (.app (.free t))) = _
+      (.app t)) = _
     rw [ef]
   · refine (Term.subst_eta' _ _ _ _).trans
       (SubE.toTermT_congr (e' := .ren Δ.slotN) ?_ _ _ _ _)
@@ -151,16 +151,16 @@ theorem WFF.injBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : T
   simp only [WFF.subst, WFF.subst_eqH]
   refine WFF.all_all_imp_eqH_congr rfl (heq_of_eq ?_) (heq_of_eq ?_) ?_ ?_
   · refine (Term.subst_eta' _ _ _ _).trans
-      (SubE.toTermT_congr (e' := .ren ((Δ.slotO hB').step (.app (.free t)))) ?_ _ _ _ _)
-    refine (congrArg (fun e => SubE.proj e (.app (.free t))) (Subst.set_self _ _ _)).trans ?_
+      (SubE.toTermT_congr (e' := .ren ((Δ.slotO hB').step (.app t))) ?_ _ _ _ _)
+    refine (congrArg (fun e => SubE.proj e (.app t)) (Subst.set_self _ _ _)).trans ?_
     change SubE.ren (.step (.root ⟨Γ.focus, .bnd (Δ.bind (.nu B) _).sd⟩)
-      (.app (.free t))) = _
+      (.app t)) = _
     rw [ef]
   · refine (Term.subst_eta' _ _ _ _).trans
-      (SubE.toTermT_congr (e' := .ren (Δ.slotN.step (.app (.free t)))) ?_ _ _ _ _)
-    refine (congrArg (fun e => SubE.proj e (.app (.free t)))
+      (SubE.toTermT_congr (e' := .ren (Δ.slotN.step (.app t))) ?_ _ _ _ _)
+    refine (congrArg (fun e => SubE.proj e (.app t))
       ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
-    change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.app (.free t))) = _
+    change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.app t)) = _
     rw [ef]
   · refine (Term.subst_eta' _ _ _ _).trans
       (SubE.toTermT_congr (e' := .ren (Δ.slotO hB')) ?_ _ _ _ _)
@@ -228,9 +228,9 @@ theorem WFF.ontoDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : 
       (SubE.toTermT_dshape_heq (hO _ (hr _ rfl)) (eO _ (hr _ rfl)))
   · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
       (SubE.toTermT_dshape_heq (hO _ (hr _ rfl)) ?_)
-    refine (congrArg (fun e => SubE.proj e (.at (.free t)))
+    refine (congrArg (fun e => SubE.proj e (.at t))
       ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
-    change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t))) = _
+    change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at t)) = _
     rw [ef]
 
 /-- An entry renaming to an address, as a term in the dia injectivity law's premise, is the
@@ -280,13 +280,13 @@ theorem WFF.injDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : T
     rw [eO θ' e]
     rfl
   have eN : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) →
-      θ'.at (.step Γ.slotN (.dia (.free t))) = .ren (.step Δ.slotN (.dia (.free t))) :=
+      θ'.at (.step Γ.slotN (.dia t)) = .ren (.step Δ.slotN (.dia t)) :=
     fun θ' e => by
       change (θ'.root _).proj _ = _
       rw [e]
       rfl
   have hN : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) →
-      θ'.wit (.step Γ.slotN (.dia (.free t))) = .step Δ.slotN (.dia (.free t)) := fun θ' e => by
+      θ'.wit (.step Γ.slotN (.dia t)) = .step Δ.slotN (.dia t) := fun θ' e => by
     unfold Subst.wit
     rw [eN θ' e]
     rfl
@@ -355,17 +355,17 @@ theorem WFF.ontoLiftB_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k 
   simp only [WFF.subst, WFF.subst_eqH]
   refine WFF.lshape_congr rfl rfl rfl eu eX ?_ ?_
   · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_lshape_heq rfl eu eX ?_)
-    refine (congrArg (fun e => (SubE.proj e (.app (.free ((Γ.bind₂ hT hB).newAt t)))).proj
-      (.at (.free ((Γ.bind₂ hT hB).newAt t)))) (Subst.set_self _ _ _)).trans ?_
+    refine (congrArg (fun e => (SubE.proj e (.app ((Γ.bind₂ hT hB).newAt t))).proj
+      (.at ((Γ.bind₂ hT hB).newAt t))) (Subst.set_self _ _ _)).trans ?_
     change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩)
-      (.app (.free ((Γ.bind₂ hT hB).newAt t)))) (.at (.free ((Γ.bind₂ hT hB).newAt t)))) = _
+      (.app ((Γ.bind₂ hT hB).newAt t))) (.at ((Γ.bind₂ hT hB).newAt t))) = _
     rw [ef, eu]
   · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_lshape_heq rfl eu eX ?_)
-    refine (congrArg (fun e => ((SubE.proj e (.at (.free t))).proj
-      (.app (.free ((Γ.bind₂ hT hB).newAt t)))).proj (.at (.free ((Γ.bind₂ hT hB).newAt t))))
+    refine (congrArg (fun e => ((SubE.proj e (.at t)).proj
+      (.app ((Γ.bind₂ hT hB).newAt t))).proj (.at ((Γ.bind₂ hT hB).newAt t)))
       ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
-    change SubE.ren (.step (.step (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t)))
-      (.app (.free ((Γ.bind₂ hT hB).newAt t)))) (.at (.free ((Γ.bind₂ hT hB).newAt t)))) = _
+    change SubE.ren (.step (.step (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at t))
+      (.app ((Γ.bind₂ hT hB).newAt t))) (.at ((Γ.bind₂ hT hB).newAt t))) = _
     rw [ef, eu]
 
 /-- An entry renaming to an address, as a term in the forward `◇A` lift law's body, is the
@@ -415,19 +415,19 @@ theorem WFF.ontoLiftD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k 
   have eO : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
       (Δ.bind _ hT').sd).at (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)) =
       .ren (Δ.liftDO hT' ((Δ.bind₂ hT' hA').newAt t)) := by
-    refine (congrArg (fun e => SubE.proj e (.dia (.free ((Γ.bind₂ hT hA).newAt t))))
+    refine (congrArg (fun e => SubE.proj e (.dia ((Γ.bind₂ hT hA).newAt t)))
       (Subst.set_self _ _ _)).trans ?_
     change SubE.ren (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩)
-      (.dia (.free ((Γ.bind₂ hT hA).newAt t)))) = _
+      (.dia ((Γ.bind₂ hT hA).newAt t))) = _
     rw [ef, eu]
   have eN : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
       (Δ.bind _ hT').sd).at (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)) =
       .ren (Δ.liftDN t ((Δ.bind₂ hT' hA').newAt t)) := by
-    refine (congrArg (fun e => (SubE.proj e (.at (.free t))).proj
-      (.dia (.free ((Γ.bind₂ hT hA).newAt t))))
+    refine (congrArg (fun e => (SubE.proj e (.at t)).proj
+      (.dia ((Γ.bind₂ hT hA).newAt t)))
       ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
-    change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t)))
-      (.dia (.free ((Γ.bind₂ hT hA).newAt t)))) = _
+    change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at t))
+      (.dia ((Γ.bind₂ hT hA).newAt t))) = _
     rw [ef, eu]
   have wO : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
       (Δ.bind _ hT').sd).wit (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)) =
@@ -471,19 +471,19 @@ theorem WFF.ontoLiftBE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k
   simp only [WFF.subst, WFF.subst_eqH]
   refine WFF.lshape_congr rfl rfl ef eu eX ?_ ?_
   · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_lshape_heq ef eu eX ?_)
-    refine (congrArg (fun e => ((SubE.proj e (.at (.free s))).proj
-      (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))).proj
-        (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) (Subst.set_self _ _ _)).trans ?_
+    refine (congrArg (fun e => ((SubE.proj e (.at s)).proj
+      (.app ((Γ.bind₂ hT hU).newAt Γ.focus))).proj
+        (.at ((Γ.bind₂ hT hU).newAt Γ.focus))) (Subst.set_self _ _ _)).trans ?_
     change SubE.ren (.step (.step (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩)
-      (.at (.free s))) (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
-        (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) = _
+      (.at s)) (.app ((Γ.bind₂ hT hU).newAt Γ.focus)))
+        (.at ((Γ.bind₂ hT hU).newAt Γ.focus))) = _
     rw [eu, ef]
   · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_lshape_heq ef eu eX ?_)
-    refine (congrArg (fun e => (SubE.proj e (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))).proj
-      (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+    refine (congrArg (fun e => (SubE.proj e (.app ((Γ.bind₂ hT hU).newAt Γ.focus))).proj
+      (.at ((Γ.bind₂ hT hU).newAt Γ.focus)))
       ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
     change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩)
-      (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+      (.app ((Γ.bind₂ hT hU).newAt Γ.focus))) (.at ((Γ.bind₂ hT hU).newAt Γ.focus)))
       = _
     rw [eu, ef]
 
@@ -510,18 +510,18 @@ theorem WFF.ontoLiftDE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k
   have eO : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
       (Δ.bind _ hT').sd).at (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)) =
       .ren (Δ.liftDOE hT' s ((Δ.bind₂ hT' hU').newAt Δ.focus)) := by
-    refine (congrArg (fun e => (SubE.proj e (.at (.free s))).proj
-      (.dia (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) (Subst.set_self _ _ _)).trans ?_
-    change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩) (.at (.free s)))
-      (.dia (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) = _
+    refine (congrArg (fun e => (SubE.proj e (.at s)).proj
+      (.dia ((Γ.bind₂ hT hU).newAt Γ.focus))) (Subst.set_self _ _ _)).trans ?_
+    change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩) (.at s))
+      (.dia ((Γ.bind₂ hT hU).newAt Γ.focus))) = _
     rw [eu, ef]
   have eN : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
       (Δ.bind _ hT').sd).at (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)) =
       .ren (Δ.liftDNE ((Δ.bind₂ hT' hU').newAt Δ.focus)) := by
-    refine (congrArg (fun e => SubE.proj e (.dia (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+    refine (congrArg (fun e => SubE.proj e (.dia ((Γ.bind₂ hT hU).newAt Γ.focus)))
       ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
     change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩)
-      (.dia (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) = _
+      (.dia ((Γ.bind₂ hT hU).newAt Γ.focus))) = _
     rw [eu, ef]
   have wO : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
       (Δ.bind _ hT').sd).wit (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)) =

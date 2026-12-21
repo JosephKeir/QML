@@ -53,7 +53,7 @@ variable {M : Model.{u} σ}
 theorem Env.Fits.get_at {η : Env M} {V : View} (hη : η.Fits V.tree) {w : Addr} {T : Ty}
     (hw : V.Ty w T) :
     ∃ x : M.frame.Dom (η.world V.focus) (η.sem T),
-      η.get η.ρ₀ w = some ⟨_, _, x⟩ := by
+      η.get w = some ⟨_, _, x⟩ := by
   have := hη.get w T hw.2
   rw [hw.1] at this
   exact this
@@ -83,7 +83,7 @@ open Classical in
 /-- ⭐**An η-expanded address has the address's object.** -/
 theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : V.Ty w T)
     (hT : V.tree.WfTy V.focus T), η.Fits V.tree →
-    Term.interp η (Term.eta (σ := σ) T w hw hT) = η.get η.ρ₀ w
+    Term.interp η (Term.eta (σ := σ) T w hw hT) = η.get w
   | .base, V, w, hw, hT, _ => by rw [Term.eta]; rfl
   | .unit, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
@@ -91,17 +91,17 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
       rfl
   | .prod A B, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
-      have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus,
+      have hx' : η.get w = some ⟨η.world V.focus,
           .prod (η.sem A) (η.sem B), x⟩ := hx
       rw [Term.eta]
       simp only [Term.interp]
       rw [Term.interp_eta η A _ _ _ hη, Term.interp_eta η B _ _ _ hη]
-      simp only [Env.get, hx', Option.bind_some, Model.stepObj, Frame.Obj.pair,
-        Frame.Obj.as_self, Option.map_some]
+      simp only [Env.get, hx', Option.bind_some, Model.stepObj, Model.fstObj, Model.sndObj,
+        Frame.Obj.pair, Frame.Obj.as_self, Option.map_some]
       rfl
   | .nu B, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
-      have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus, .nu (η.semB η.ρ₀ B), x⟩ := hx
+      have hx' : η.get w = some ⟨η.world V.focus, .nu (η.semB η.ρ₀ B), x⟩ := hx
       have e : (B.inst 0 V.c).abst 0 V.c = B :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref hw.2).2
       have hs := (V.good.ref hw.2).1
@@ -111,38 +111,36 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
       rw [hx', e]
       refine Model.nuVal_eq M x fun v hv => ?_
       rw [Term.interp_eta (η.push V.c v) _ (V := V.child) _ _ _ (hη.push V.good V.here true hv)]
-      have hv' : (η.push V.c v).wsem (η.push V.c v).ρ₀ (.free V.c) = v := if_pos rfl
-      change ((η.push V.c v).get _ w).bind _ = _
+      have hv' : (η.push V.c v).world V.c = v := if_pos rfl
+      change ((η.push V.c v).get w).bind _ = _
       rw [← (Env.Agree.push_self η (V.not_has_bd V.focus) v).get hs, hx', Option.bind_some]
-      rw [M.stepObj_app _ x (.free V.c) (by rw [hv']; exact hv)]
-      generalize (η.push V.c v).wsem (η.push V.c v).ρ₀ (.free V.c) = W at hv' ⊢
+      rw [M.stepObj_app _ x V.c (by rw [hv']; exact hv)]
+      generalize (η.push V.c v).world V.c = W at hv' ⊢
       subst hv'
       rfl
   | .at (.free t) A, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
-      have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus,
+      have hx' : η.get w = some ⟨η.world V.focus,
           .at (η.world t) (η.sem A), x⟩ := hx
       rw [Term.eta]
       simp only [Term.interp]
       rw [Term.interp_eta η A (V := V.at t hT.at_inv.1.has.2) _ _ _ hη]
-      simp only [Env.get, hx', Option.bind_some, Model.stepObj, Option.map_some]
+      simp only [Env.get, hx', Option.bind_some, Model.stepObj, Model.atObj, Option.map_some]
   | .at (.bnd _) _, _, _, _, hT, _ => absurd hT Tree.WfTy.not_at_bnd
   | .dia A, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
-      have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus, .dia (η.semB η.ρ₀ A), x⟩ := hx
+      have hx' : η.get w = some ⟨η.world V.focus, .dia (η.semB η.ρ₀ A), x⟩ := hx
       have e : (A.inst 0 V.c).abst 0 V.c = A :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref hw.2).2
       have hs := (V.good.ref hw.2).1
-      have hc : V.c ≠ [] := List.cons_ne_nil _ _
-      have key : ∀ v, (η.push V.c v).get η.ρ₀ (V.contC w) =
+      have key : ∀ v, (η.push V.c v).get (V.contC w) =
           if h : M.ext x v then (some ⟨v, _, M.cont x v h⟩ : Option M.frame.Obj) else none :=
           fun v => by
-        have hv' : (η.push V.c v).wsem (η.push V.c v).ρ₀ (.free V.c) = v := if_pos rfl
-        conv_lhs => rw [← Env.ρ₀_push η hc v]
-        change ((η.push V.c v).get _ w).bind _ = _
+        have hv' : (η.push V.c v).world V.c = v := if_pos rfl
+        change ((η.push V.c v).get w).bind _ = _
         rw [← (Env.Agree.push_self η (V.not_has_bd V.focus) v).get hs, hx', Option.bind_some]
-        simp only [Model.stepObj]
-        generalize (η.push V.c v).wsem (η.push V.c v).ρ₀ (.free V.c) = W at hv' ⊢
+        simp only [Model.stepObj, Model.diaObj]
+        generalize (η.push V.c v).world V.c = W at hv' ⊢
         subst hv'
         rfl
       rw [Term.eta]
@@ -154,10 +152,10 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
         by_cases h : M.ext x v
         · simp [h, M.ext_R x h]
         · simp [h]
-      · have hsome : ((η.push V.c v).get (η.push V.c v).ρ₀ (V.contC w)).isSome := by
-          rw [Env.ρ₀_push η hc v, key, dif_pos hv]; rfl
+      · have hsome : ((η.push V.c v).get (V.contC w)).isSome := by
+          rw [key, dif_pos hv]; rfl
         rw [Term.interp_eta (η.push V.c v) _ (V := V.diaBody w ⟨A, hw⟩) _ _ _
-          ((hη.push V.good V.here true (M.ext_R x hv)).openW hsome), Env.ρ₀_push η hc v, key,
+          ((hη.push V.good V.here true (M.ext_R x hv)).openW hsome), key,
           dif_pos hv]
   termination_by T => T.size
   decreasing_by

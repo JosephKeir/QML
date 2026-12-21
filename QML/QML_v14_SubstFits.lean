@@ -34,9 +34,9 @@ theorem WRef.move_id : ∀ w : WRef, w.move (fun p => p) = w
   | .bnd _ => rfl
 
 theorem Step.move_id : ∀ s : Step, s.move (fun p => p) = s
-  | .app w => congrArg Step.app w.move_id
-  | .at w => congrArg Step.at w.move_id
-  | .dia w => congrArg Step.dia w.move_id
+  | .app _ => rfl
+  | .at _ => rfl
+  | .dia _ => rfl
   | .fst => rfl
   | .snd => rfl
 
@@ -62,9 +62,9 @@ theorem Layer.Moves.trans_le {ρ : Pos → Pos} {ν : Root → Name} {p : Pos} {
 
 /-- An opened content where it lives. -/
 theorem Tree.opened_openW_self {L : Tree} {y : Addr} {p : Pos} (hp : L.Has p)
-    (e : y.pos = .free p) : (L.openW y).Opened y := by
+    (e : y.pos = p) : (L.openW y).Opened y := by
   obtain ⟨ℓ, hℓ⟩ := hp
-  refine ⟨p, ℓ.openF y, e, ?_, ?_⟩
+  refine ⟨ℓ.openF y, ?_, ?_⟩
   · simp only [Tree.openW, e]
     rw [Tree.at_modify, if_pos rfl, hℓ]
     rfl
@@ -124,32 +124,28 @@ theorem graft (h : Tree.Moves ρ L L' ν) {bd : ℕ} (hg : L.Good bd) {m : Pos} 
 theorem openW_into (h : Tree.Moves ρ L L' ν) (y : Addr) (hy : L'.Opened (y.move ρ ν)) :
     Tree.Moves ρ (L.openW y) L' ν := by
   unfold Tree.openW
-  cases hp : y.pos with
-  | bnd _ => exact h
-  | free q =>
-      obtain ⟨p', ℓy, hp', hℓy, hmem⟩ := hy
-      rw [Addr.pos_move, hp] at hp'
-      cases hp'
-      refine ⟨fun q' ℓ hq' => ?_, fun q' b h₁ h₂ => ?_, h.bnd⟩
-      · rw [Tree.at_modify] at hq'
-        split_ifs at hq' with e
-        · subst e
-          cases hℓ : L.at q' with
-          | none => rw [hℓ] at hq'; cases hq'
-          | some ℓ₀ =>
-              rw [hℓ] at hq'
-              cases hq'
-              obtain ⟨ℓ', hℓ', hm⟩ := h.layer q' ℓ₀ hℓ
-              have e : ℓ' = ℓy := Option.some.inj (hℓ'.symm.trans hℓy)
-              subst e
-              refine ⟨ℓ', hℓ', hm.entries, hm.slots, fun z hz => ?_, hm.frozen⟩
-              simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
-              rcases hz with hz | rfl
-              · exact hm.opened z hz
-              · exact hmem
-        · exact h.layer q' ℓ hq'
-      · have hs := (Tree.sk_modify (Layer.openF y) (fun _ => rfl) L q).2
-        exact h.up q' b (hs.has _ h₁) (hs.has _ h₂)
+  obtain ⟨ℓy, hℓy, hmem⟩ := hy
+  rw [Addr.pos_move] at hℓy
+  refine ⟨fun q' ℓ hq' => ?_, fun q' b h₁ h₂ => ?_, h.bnd⟩
+  · rw [Tree.at_modify] at hq'
+    split_ifs at hq' with e
+    · subst e
+      cases hℓ : L.at y.pos with
+      | none => rw [hℓ] at hq'; cases hq'
+      | some ℓ₀ =>
+          rw [hℓ] at hq'
+          cases hq'
+          obtain ⟨ℓ', hℓ', hm⟩ := h.layer _ ℓ₀ hℓ
+          have e : ℓ' = ℓy := Option.some.inj (hℓ'.symm.trans hℓy)
+          subst e
+          refine ⟨ℓ', hℓ', hm.entries, hm.slots, fun z hz => ?_, hm.frozen⟩
+          simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
+          rcases hz with hz | rfl
+          · exact hm.opened z hz
+          · exact hmem
+    · exact h.layer q' ℓ hq'
+  · have hs := (Tree.sk_modify (Layer.openF y) (fun _ => rfl) L y.pos).2
+    exact h.up q' b (hs.has _ h₁) (hs.has _ h₂)
 
 end Tree.Moves
 
@@ -159,44 +155,27 @@ theorem Tree.Ref.unique {L : Tree} : ∀ {v : Addr} {T T' : Ty}, L.Ref v T → L
   | .root _, _, _, h, h' => Option.some.inj (h.symm.trans h')
   | .step _ .fst, _, _, ⟨_, h⟩, ⟨_, h'⟩ => (Ty.prod.inj (Tree.Ref.unique h h')).1
   | .step _ .snd, _, _, ⟨_, h⟩, ⟨_, h'⟩ => (Ty.prod.inj (Tree.Ref.unique h h')).2
-  | .step _ (.app (.free _)), _, _, ⟨_, h, _, e⟩, ⟨_, h', _, e'⟩ => by
+  | .step _ (.app _), _, _, ⟨_, h, _, e⟩, ⟨_, h', _, e'⟩ => by
       rw [e, e', Ty.nu.inj (Tree.Ref.unique h h')]
-  | .step _ (.app (.bnd _)), _, _, h, _ => h.elim
   | .step v (.at _), _, _, h, h' => (Ty.at.inj (Tree.Ref.unique (v := v) h h')).2
-  | .step _ (.dia (.free _)), _, _, ⟨_, h, _, e, _⟩, ⟨_, h', _, e', _⟩ => by
+  | .step _ (.dia _), _, _, ⟨_, h, _, e, _⟩, ⟨_, h', _, e', _⟩ => by
       rw [e, e', Ty.dia.inj (Tree.Ref.unique h h')]
-  | .step _ (.dia (.bnd _)), _, _, h, _ => h.elim
 
 /-! ## Fitting entries -/
 
 namespace SubE
 
-/-- Where a map into references sends positions, as positions. -/
-abbrev posOf (f : Pos → WRef) : Pos → Pos := fun q => (f q).toPos
-
-theorem posOf_updW (f : Pos → WRef) (c l : Pos) :
-    posOf (updW f c (.free l)) = upd (posOf f) c l := by
-  funext q
-  by_cases e : q = c
-  · subst e
-    change (updW f q (.free l) q).toPos = _
-    rw [updW_self, upd_self]
-    rfl
-  · change (updW f c (.free l) q).toPos = _
-    rw [updW_ne e, upd_ne e]
-
-/-- ⭐**A term entry fits**: its view's positions go to free ones, its view moves into the target
-    with the focus going to `p`, and its type moves to `T`. -/
-structure TmFits (L : Tree) (p : Pos) (V : View) (U : Ty) (f : Pos → WRef) (ν : Root → Name)
+/-- ⭐**A term entry fits**: its view moves into the target with the focus going to `p`, and its
+    type moves to `T`. -/
+structure TmFits (L : Tree) (p : Pos) (V : View) (U : Ty) (f : Pos → Pos) (ν : Root → Name)
     (T : Ty) : Prop where
-  free : ∀ q, V.tree.Has q → f q = .free (posOf f q)
-  focus : p = posOf f V.focus
-  moves : Tree.Moves (posOf f) V.tree L ν
-  ty : U.move (posOf f) ν = T
+  focus : p = f V.focus
+  moves : Tree.Moves f V.tree L ν
+  ty : U.move f ν = T
 
 /-- ⭐**An entry fits a value** of type `T` at `p`: an address there, or a term that moves there. -/
 def Fits (L : Tree) (p : Pos) : SubE σ → Ty → Prop
-  | .ren w, T => w.pos = .free p ∧ L.Ref w T
+  | .ren w, T => w.pos = p ∧ L.Ref w T
   | .tm V U _ f ν, T => TmFits L p V U f ν T
   | .body z V U _ f ν, T => TmFits L p V U f ν T ∧ (∃ Z, L.Wit z Z) ∧ L.Opened z
   | .hide, _ => False
@@ -204,13 +183,13 @@ def Fits (L : Tree) (p : Pos) : SubE σ → Ty → Prop
 /-- ⭐**An entry fits a possible content** of type `X` at `p`: a content there, possibly read
     through a term that moves there once the content is opened. -/
 def FitsW (L : Tree) (p : Pos) : SubE σ → Ty → Prop
-  | .ren z, X => z.pos = .free p ∧ L.Wit z X
-  | .body z V U _ f ν, X => z.pos = .free p ∧ (∃ Z, L.Wit z Z) ∧ TmFits (L.openW z) p V U f ν X
+  | .ren z, X => z.pos = p ∧ L.Wit z X
+  | .body z V U _ f ν, X => z.pos = p ∧ (∃ Z, L.Wit z Z) ∧ TmFits (L.openW z) p V U f ν X
   | _, _ => False
 
-theorem TmFits.mono {L L' : Tree} {p : Pos} {V : View} {U T : Ty} {f : Pos → WRef}
+theorem TmFits.mono {L L' : Tree} {p : Pos} {V : View} {U T : Ty} {f : Pos → Pos}
     {ν : Root → Name} (h : TmFits L p V U f ν T) (hR : L.Le L') : TmFits L' p V U f ν T :=
-  ⟨h.free, h.focus, h.moves.trans_le hR, h.ty⟩
+  ⟨h.focus, h.moves.trans_le hR, h.ty⟩
 
 theorem Fits.mono {e : SubE σ} {L L' : Tree} {p : Pos} {T : Ty} (h : e.Fits L p T)
     (hR : L.Le L') : e.Fits L' p T := by
@@ -243,7 +222,7 @@ theorem FitsW.opened {e : SubE σ} {L : Tree} {p : Pos} {X : Ty} (h : e.FitsW L 
   | hide => exact h.elim
 
 theorem FitsW.wit {e : SubE σ} {L : Tree} {p : Pos} {X : Ty} (h : e.FitsW L p X) :
-    e.wIdx.pos = .free p ∧ ∃ Z, L.Wit e.wIdx Z := by
+    e.wIdx.pos = p ∧ ∃ Z, L.Wit e.wIdx Z := by
   cases e with
   | ren z => exact ⟨h.1, X, h.2⟩
   | body z _ _ _ _ _ => exact ⟨h.1, h.2.1⟩
@@ -259,11 +238,11 @@ theorem Fits.fst (h : e.Fits L p (.prod A B)) : (e.proj .fst).Fits L p A := by
   | ren w => exact ⟨h.1, B, h.2⟩
   | tm V U t f ν =>
       cases t
-      case pair a b => exact ⟨h.free, h.focus, h.moves, (Ty.prod.inj h.ty).1⟩
+      case pair a b => exact ⟨h.focus, h.moves, (Ty.prod.inj h.ty).1⟩
       all_goals exact absurd h.ty (fun e => by cases e)
   | body z V U t f ν =>
       cases t
-      case pair a b => exact ⟨h.1.free, h.1.focus, h.1.moves, (Ty.prod.inj h.1.ty).1⟩
+      case pair a b => exact ⟨h.1.focus, h.1.moves, (Ty.prod.inj h.1.ty).1⟩
       all_goals exact absurd h.1.ty (fun e => by cases e)
   | hide => exact h
 
@@ -272,50 +251,41 @@ theorem Fits.snd (h : e.Fits L p (.prod A B)) : (e.proj .snd).Fits L p B := by
   | ren w => exact ⟨h.1, A, h.2⟩
   | tm V U t f ν =>
       cases t
-      case pair a b => exact ⟨h.free, h.focus, h.moves, (Ty.prod.inj h.ty).2⟩
+      case pair a b => exact ⟨h.focus, h.moves, (Ty.prod.inj h.ty).2⟩
       all_goals exact absurd h.ty (fun e => by cases e)
   | body z V U t f ν =>
       cases t
-      case pair a b => exact ⟨h.1.free, h.1.focus, h.1.moves, (Ty.prod.inj h.1.ty).2⟩
+      case pair a b => exact ⟨h.1.focus, h.1.moves, (Ty.prod.inj h.1.ty).2⟩
       all_goals exact absurd h.1.ty (fun e => by cases e)
   | hide => exact h
 
 /-- The body of a closing introduction, moved along the graft. -/
-theorem ty_graft {V : View} {B₀ : Ty} (hB : V.child.tree.SuppTy B₀) {f : Pos → WRef}
+theorem ty_graft {V : View} {B₀ : Ty} (hB : V.child.tree.SuppTy B₀) {f : Pos → Pos}
     {ν : Root → Name} (l : Pos) :
-    B₀.move (upd (posOf f) V.c l) ν = ((B₀.abst 0 V.c).move (posOf f) ν).inst 0 l := by
-  have hold : ∀ q, V.tree.Has q → upd (posOf f) V.c l q = posOf f q := fun q hq =>
+    B₀.move (upd f V.c l) ν = ((B₀.abst 0 V.c).move f ν).inst 0 l := by
+  have hold : ∀ q, V.tree.Has q → upd f V.c l q = f q := fun q hq =>
     upd_ne fun e => V.not_has_bd V.focus (by have h := hq; rw [e] at h; exact h)
   have hs := Tree.suppTy_abst_add hB
-  rw [Ty.move_congr (ρ' := upd (posOf f) V.c l) (ν' := ν) (fun q hq => (hold q hq).symm)
+  rw [Ty.move_congr (ρ' := upd f V.c l) (ν' := ν) (fun q hq => (hold q hq).symm)
     (fun r hr => ⟨(hold _ hr.has).symm, rfl⟩) hs]
-  have e := Ty.inst_move (upd (posOf f) V.c l) ν 0 V.c (B₀.abst 0 V.c)
+  have e := Ty.inst_move (upd f V.c l) ν 0 V.c (B₀.abst 0 V.c)
   rw [upd_self] at e
   rw [← e, Ty.inst_abst]
 
 /-- The term entry of a `ν`-object, one move away. -/
-theorem TmFits.app {V : View} {B₀ : Ty} (t : Term σ V.child B₀) {f : Pos → WRef}
+theorem TmFits.app {V : View} {B₀ : Ty} (t : Term σ V.child B₀) {f : Pos → Pos}
     {ν : Root → Name} {T : Ty} (h : TmFits L p V (.nu (B₀.abst 0 V.c)) f ν (.nu T)) {l : Pos}
-    (ha : L.Arrow p l) : TmFits L p V.child B₀ (updW f V.c (.free l)) ν (T.inst 0 l) := by
+    (ha : L.Arrow p l) : TmFits L p V.child B₀ (upd f V.c l) ν (T.inst 0 l) := by
   have hne : V.focus ≠ V.c := V.ne_newAt V.here V.focus
-  refine ⟨fun q hq => ?_, ?_, ?_, ?_⟩
-  · by_cases e : q = V.c
-    · subst e
-      change updW f _ (.free l) _ = .free (updW f _ (.free l) _).toPos
-      rw [updW_self]
-      rfl
-    · change updW f V.c (.free l) q = .free (updW f V.c (.free l) q).toPos
-      rw [updW_ne e]
-      exact h.free q ((Tree.has_add hq).resolve_left e)
-  · change p = (updW f V.c (.free l) V.focus).toPos
-    rw [updW_ne hne]
+  refine ⟨?_, ?_, ?_⟩
+  · change p = upd f V.c l V.focus
+    rw [upd_ne hne]
     exact h.focus
-  · rw [posOf_updW]
-    exact h.moves.graft V.good V.here (h.focus ▸ ha) (fun e => by cases e)
-  · rw [posOf_updW, ty_graft (Term.suppTy t), ← Ty.nu.inj h.ty]
+  · exact h.moves.graft V.good V.here (h.focus ▸ ha) (fun e => by cases e)
+  · rw [ty_graft (Term.suppTy t), ← Ty.nu.inj h.ty]
 
 theorem Fits.app (h : e.Fits L p (.nu B)) {l : Pos} (ha : L.Arrow p l) :
-    (e.proj (.app (.free l))).Fits L p (B.inst 0 l) := by
+    (e.proj (.app l)).Fits L p (B.inst 0 l) := by
   cases e with
   | ren w => exact ⟨h.1, B, h.2, by rw [h.1]; exact ha, rfl⟩
   | tm V U t f ν =>
@@ -329,11 +299,11 @@ theorem Fits.app (h : e.Fits L p (.nu B)) {l : Pos} (ha : L.Arrow p l) :
   | hide => exact h
 
 theorem Fits.at {t : Pos} (h : e.Fits L p (.at (.free t) A)) :
-    (e.proj (.at (.free t))).Fits L t A := by
-  have key : ∀ {V : View} {f : Pos → WRef} {ν : Root → Name} {t₀ : Pos} {A₀ : Ty},
+    (e.proj (.at t)).Fits L t A := by
+  have key : ∀ {V : View} {f : Pos → Pos} {ν : Root → Name} {t₀ : Pos} {A₀ : Ty},
       TmFits L p V (.at (.free t₀) A₀) f ν (.at (.free t) A) → (ht : V.tree.Has t₀) →
         TmFits L t (V.at t₀ ht) A₀ f ν A := fun h _ =>
-    ⟨h.free, (WRef.free.inj (Ty.at.inj h.ty).1).symm, h.moves, (Ty.at.inj h.ty).2⟩
+    ⟨(WRef.free.inj (Ty.at.inj h.ty).1).symm, h.moves, (Ty.at.inj h.ty).2⟩
   cases e with
   | ren w => exact ⟨rfl, h.2⟩
   | tm V U u f ν =>
@@ -348,55 +318,39 @@ theorem Fits.at {t : Pos} (h : e.Fits L p (.at (.free t) A)) :
 
 /-- The content entry of a possible object built on `x`, one move away. -/
 theorem TmFits.dia {V : View} {A₀ : Ty} {x : Addr} (hx : ∃ X, V.Ty x (.dia X))
-    (u : Term σ (V.diaBody x hx) A₀) {f : Pos → WRef} {ν : Root → Name} {T : Ty}
+    (u : Term σ (V.diaBody x hx) A₀) {f : Pos → Pos} {ν : Root → Name} {T : Ty}
     (h : TmFits L p V (.dia (A₀.abst 0 V.c)) f ν (.dia T)) {l : Pos} (ha : L.Arrow p l) :
-    SubE.FitsW L l (.body ((x.mapW f ν).step (.dia (.free l))) (V.diaBody x hx) A₀ u
-      (updW f V.c (.free l)) ν) (T.inst 0 l) := by
+    SubE.FitsW L l (.body ((x.move f ν).step (.dia l)) (V.diaBody x hx) A₀ u
+      (upd f V.c l) ν) (T.inst 0 l) := by
   obtain ⟨X, hxp, hxr⟩ := hx
   have hs := (V.good.ref hxr).1
-  have hxm : x.mapW f ν = x.move (posOf f) ν := by
-    rw [← Addr.mapW_free]
-    exact Addr.mapW_congr (fun q hq => h.free q hq) (fun r hr => hr.has) hs
   have hne : V.focus ≠ V.c := V.ne_newAt V.here V.focus
-  have hz : ∃ Z, L.Wit ((x.mapW f ν).step (.dia (.free l))) Z := by
-    refine ⟨_, X.move (posOf f) ν, ?_, ?_, rfl⟩
-    · rw [hxm]
-      exact h.moves.ref hxr
-    · rw [hxm, Addr.pos_move, hxp]
-      change L.Arrow (posOf f V.focus) l
+  have hz : ∃ Z, L.Wit ((x.move f ν).step (.dia l)) Z := by
+    refine ⟨_, X.move f ν, ?_, ?_, rfl⟩
+    · exact h.moves.ref hxr
+    · rw [Addr.pos_move, hxp]
       rw [← h.focus]
       exact ha
-  have hold : ∀ q, V.tree.Has q → upd (posOf f) V.c l q = posOf f q := fun q hq =>
+  have hold : ∀ q, V.tree.Has q → upd f V.c l q = f q := fun q hq =>
     upd_ne fun e => V.not_has_bd V.focus (by have h := hq; rw [e] at h; exact h)
-  refine ⟨rfl, hz, fun q hq => ?_, ?_, ?_, ?_⟩
-  · have hq' := Tree.has_openW (L := V.child.tree) (y := V.contC x) hq
-    by_cases e : q = V.c
-    · subst e
-      change updW f _ (.free l) _ = .free (updW f _ (.free l) _).toPos
-      rw [updW_self]
-      rfl
-    · change updW f V.c (.free l) q = .free (updW f V.c (.free l) q).toPos
-      rw [updW_ne e]
-      exact h.free q ((Tree.has_add hq').resolve_left e)
-  · change l = (updW f V.c (.free l) V.c).toPos
-    rw [updW_self]
-    rfl
-  · rw [posOf_updW]
-    refine ((h.moves.graft V.good V.here (h.focus ▸ ha) (fun e => by cases e)).trans_le
+  refine ⟨rfl, hz, ?_, ?_, ?_⟩
+  · change l = upd f V.c l V.c
+    rw [upd_self]
+  · refine ((h.moves.graft V.good V.here (h.focus ▸ ha) (fun e => by cases e)).trans_le
       (Tree.le_openW L _)).openW_into (V.contC x) ?_
-    have hc : (V.contC x).move (upd (posOf f) V.c l) ν =
-        (x.mapW f ν).step (.dia (.free l)) := by
-      simp only [Addr.move, Step.move, WRef.move, upd_self]
-      rw [hxm, Addr.move_congr (ρ' := posOf f) (ν' := ν) (fun q hq => hold q hq)
+    have hc : (V.contC x).move (upd f V.c l) ν =
+        (x.move f ν).step (.dia l) := by
+      simp only [Addr.move, Step.move, upd_self]
+      rw [Addr.move_congr (ρ' := f) (ν' := ν) (fun q hq => hold q hq)
         (fun r hr => ⟨hold _ hr.has, rfl⟩) hs]
     rw [hc]
     obtain ⟨-, hZ⟩ := hz
     exact Tree.opened_openW_self (h.focus ▸ ha).has.2 rfl
-  · rw [posOf_updW, ty_graft (Tree.openW_le _ (V.contC x) (Term.suppTy u)), ← Ty.dia.inj h.ty]
+  · rw [ty_graft (Tree.openW_le _ (V.contC x) (Term.suppTy u)), ← Ty.dia.inj h.ty]
 
 /-- ⭐**A possible-object entry's content, one move away.** -/
 theorem Fits.dia (h : e.Fits L p (.dia A)) {l : Pos} (ha : L.Arrow p l) :
-    (e.proj (.dia (.free l))).FitsW L l (A.inst 0 l) := by
+    (e.proj (.dia l)).FitsW L l (A.inst 0 l) := by
   cases e with
   | ren w => exact ⟨rfl, A, h.2, by rw [h.1]; exact ha, rfl⟩
   | tm V U t f ν =>
@@ -410,15 +364,12 @@ theorem Fits.dia (h : e.Fits L p (.dia A)) {l : Pos} (ha : L.Arrow p l) :
   | hide => exact h
 
 /-- A content entry that fits a value lands on an opened content. -/
-theorem Fits.opened_wIdx {w : WRef} {X : Ty} (h : (e.proj (.dia w)).Fits L p X) :
+theorem Fits.opened_wIdx {w : Pos} {X : Ty} (h : (e.proj (.dia w)).Fits L p X) :
     L.Opened (e.proj (.dia w)).wIdx := by
   cases e with
   | ren v =>
-      cases w with
-      | free u =>
-          obtain ⟨-, -, -, -, -, ho⟩ := h
-          exact ho
-      | bnd _ => exact h.2.elim
+      obtain ⟨-, -, -, -, -, ho⟩ := h
+      exact ho
   | tm V U t f ν =>
       cases t
       case diatm x hx _ u => exact h.2.2
@@ -440,52 +391,37 @@ namespace Subst
 structure Ok (θ : Subst σ) (L L' : Tree) : Prop where
   sk : L.Sk L'
   decl : ∀ r T, L.entry r = some T → (θ.root r).Fits L' r.pos T
-  opened : ∀ y, L.Opened y → ∃ X, L.Wit y X ∧ (θ.at y).Fits L' y.pos.toPos X
+  opened : ∀ y, L.Opened y → ∃ X, L.Wit y X ∧ (θ.at y).Fits L' y.pos X
 
 variable {θ : Subst σ} {L L' : Tree}
 
 /-- ⭐**Every typed address fits.** -/
 theorem Ok.fits (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd') :
-    ∀ {v : Addr} {T : Ty}, L.Ref v T → (θ.at v).Fits L' v.pos.toPos T
+    ∀ {v : Addr} {T : Ty}, L.Ref v T → (θ.at v).Fits L' v.pos T
   | .root r, T, hv => h.decl r T hv
   | .step v .fst, _, ⟨_, hv⟩ => (h.fits hg hg' hv).fst
   | .step v .snd, _, ⟨_, hv⟩ => (h.fits hg hg' hv).snd
-  | .step v (.app (.free l)), _, ⟨B, hv, ha, e⟩ => by
+  | .step v (.app l), _, ⟨B, hv, ha, e⟩ => by
       subst e
       have ih := h.fits hg hg' hv
-      change ((θ.at v).proj (.app (.free l))).Fits L' v.pos.toPos _
-      cases hp : v.pos with
-      | free q =>
-          rw [hp] at ha ih
-          exact SubE.Fits.app ih (h.sk.arrow ha)
-      | bnd _ => rw [hp] at ha; exact ha.elim
-  | .step v (.app (.bnd _)), _, hv => hv.elim
-  | .step v (.at u), _, hv => by
-      have hu := (hg.ref (v := v) hv).2.1
-      cases u with
-      | free t => exact (h.fits hg hg' (v := v) hv).at
-      | bnd i => exact absurd hu (Nat.not_lt_zero i)
-  | .step v (.dia (.free u)), T, hv => by
+      change ((θ.at v).proj (.app l)).Fits L' v.pos _
+      exact SubE.Fits.app ih (h.sk.arrow ha)
+  | .step v (.at _), _, hv => (h.fits hg hg' (v := v) hv).at
+  | .step v (.dia u), T, hv => by
       obtain ⟨A, hA, -, rfl, ho⟩ := hv
       obtain ⟨X, hX, hf⟩ := h.opened _ ho
       obtain ⟨A', hA', -, rfl⟩ := hX
       rw [Ty.dia.inj (Tree.Ref.unique hA' hA)] at hf
       exact hf
-  | .step v (.dia (.bnd _)), _, hv => hv.elim
 
 /-- ⭐**Every possible content fits one.** -/
 theorem Ok.fitsW (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd') :
-    ∀ {y : Addr} {X : Ty}, L.Wit y X → (θ.at y).FitsW L' y.pos.toPos X
-  | .step v (.dia (.free u)), _, ⟨A, hv, ha, e⟩ => by
+    ∀ {y : Addr} {X : Ty}, L.Wit y X → (θ.at y).FitsW L' y.pos X
+  | .step v (.dia u), _, ⟨A, hv, ha, e⟩ => by
       subst e
       have ih := h.fits hg hg' hv
-      change ((θ.at v).proj (.dia (.free u))).FitsW L' u _
-      cases hp : v.pos with
-      | free q =>
-          rw [hp] at ha ih
-          exact SubE.Fits.dia ih (h.sk.arrow ha)
-      | bnd _ => rw [hp] at ha; exact ha.elim
-  | .step _ (.dia (.bnd _)), _, hy => hy.elim
+      change ((θ.at v).proj (.dia u)).FitsW L' u _
+      exact SubE.Fits.dia ih (h.sk.arrow ha)
   | .root _, _, hy => hy.elim
   | .step _ .fst, _, hy => hy.elim
   | .step _ .snd, _, hy => hy.elim

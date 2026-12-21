@@ -606,7 +606,7 @@ theorem Tree.ofTO_entry {ps : List (Pos × List Ty × List Addr)} {r : Root} {T 
 theorem Tree.ofTO_good {ps : List (Pos × List Ty × List Addr)} {bd : ℕ}
     (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) (hc : PosClosed (ps.map Prod.fst))
     (hw : ∀ q ∈ ps, ∀ T ∈ q.2.1, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T)
-    (ho : ∀ q ∈ ps, ∀ y ∈ q.2.2, y.pos = .free q.1 ∧ ∃ X, (Tree.ofTO ps).Wit y X) :
+    (ho : ∀ q ∈ ps, ∀ y ∈ q.2.2, y.pos = q.1 ∧ ∃ X, (Tree.ofTO ps).Wit y X) :
     (Tree.ofTO ps).Good bd :=
   have hb' : ∀ p ∈ ps.map Prod.fst, ∀ d ∈ p, d < bd := fun p hp => by
     obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
@@ -631,7 +631,7 @@ def Ctx.ofTO (ps : List (Pos × List Ty × List Addr)) (bd : ℕ) (f : Pos)
     (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) (hf : f ∈ ps.map Prod.fst)
     (hc : PosClosed (ps.map Prod.fst))
     (hw : ∀ q ∈ ps, ∀ T ∈ q.2.1, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T)
-    (ho : ∀ q ∈ ps, ∀ y ∈ q.2.2, y.pos = .free q.1 ∧ ∃ X, (Tree.ofTO ps).Wit y X) : Ctx where
+    (ho : ∀ q ∈ ps, ∀ y ∈ q.2.2, y.pos = q.1 ∧ ∃ X, (Tree.ofTO ps).Wit y X) : Ctx where
   tree := Tree.ofTO ps
   bd := bd
   focus := f
@@ -774,11 +774,11 @@ def Term.etaF {σ : Signature} : ℕ → (T : Ty) → {V : View} → (w : Addr) 
   | n + 1, .nu B, V, w, h, hT =>
       have e : (B.inst 0 V.c).abst 0 V.c = B :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2
-      e ▸ .nutm (Term.etaF n (B.inst 0 V.c) (V := V.child) (.step w (.app (.free V.c)))
+      e ▸ .nutm (Term.etaF n (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
         (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true))
   | n + 1, .at (.free t) A, V, w, h, hT =>
       .atm t hT.at_inv.1
-        (Term.etaF n A (V := V.at t hT.at_inv.1.has.2) (.step w (.at (.free t))) ⟨rfl, h.2⟩
+        (Term.etaF n A (V := V.at t hT.at_inv.1.has.2) (.step w (.at t)) ⟨rfl, h.2⟩
           hT.at_inv.2)
   | _ + 1, .at (.bnd _) _, _, _, _, hT => absurd hT Tree.WfTy.not_at_bnd
   | n + 1, .dia A, V, w, h, hT =>

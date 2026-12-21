@@ -46,7 +46,7 @@ theorem Subst.inst_idOn (Γ : Ctx) (e : SubE σ) :
 theorem SubE.toTerm_ent {V : View} (t : Term σ V .base) (h : t.ent.Fits V.tree V.focus .base) :
     t.ent.toTerm h = t := by
   change Term.move (⟨h.focus, h.moves⟩ :
-    V.Moves (SubE.posOf fun q => .free q) V (fun r => r.name)) t = t
+    V.Moves (fun q => q) V (fun r => r.name)) t = t
   exact eq_of_heq (Term.move_fix _ rfl (fun _ _ => rfl) t)
 
 /-- A base-type entry read as a term at any type is read as a base term. -/
@@ -238,7 +238,7 @@ mutual
       Proof.Raw σ Δ H (WFF.eqH T (Term.subst h₁ u) (Term.subst h₂ u))
     | _, .var v hv, _ => by
         have F := addrFact V.good h₁.ok h₂.ok R S hE v .base hv.2
-        have ep : v.pos.toPos = Δ.focus := by rw [hv.1, h₁.focus]; rfl
+        have ep : v.pos = Δ.focus := by rw [hv.1, h₁.focus]
         rw [ep] at F
         have P := F Δ.here (h₁.fits hv) (h₂.fits hv) .base
         rw [SubE.toTermT_base, SubE.toTermT_base] at P

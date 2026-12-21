@@ -30,13 +30,6 @@ theorem mono (h : Along ρ ν P Q η η') (hP : ∀ q, P' q → P q) (hQ : ∀ r
     Along ρ ν P' Q' η η' :=
   ⟨fun q hq => h.world q (hP q hq), fun r hr => h.root r (hQ r hr)⟩
 
-/-- A moved address of depth 0 has the original's value, whatever the bound worlds. -/
-theorem get0 (h : Along ρ ν P Q η η') {b b' : ℕ → M.frame.W} {v : Addr} (hv : v.Supp P Q 0) :
-    η'.get b' (v.move ρ ν) = η.get b v := by
-  rw [Env.get_move h b' hv]
-  exact Env.get_congr (fun _ _ => rfl) (fun _ _ => rfl)
-    (fun _ h => absurd h (Nat.not_lt_zero _)) hv
-
 /-- A moved closed type has the original's meaning. -/
 theorem sem0 (h : Along ρ ν P Q η η') {T : Ty} (hT : T.Supp P Q 0) :
     η'.sem (T.move ρ ν) = η.sem T := by
@@ -118,7 +111,7 @@ mutual
       ∀ {T : Ty} (t : Term σ V T), Term.interp η' (Term.move h t) = Term.interp η t
     | _, .var v hv => by
         simp only [Term.move, Term.interp]
-        exact hη.get0 (V.good.ref hv.2).1
+        exact hη.get_move (V.good.ref hv.2).1
     | _, .func f => by simp only [Term.move, Term.interp, Func.interp_move h hη f]
     | _, .unit => by
         simp only [Term.move, Term.interp]
@@ -153,7 +146,7 @@ mutual
           exact hη.semB1
             (Tree.suppTy_abst_add (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u)))
         · funext v
-          rw [← hx.elim fun _ hX => h.contC_move hX, (hp v).get0 hy]
+          rw [← hx.elim fun _ hX => h.contC_move hX, (hp v).get_move hy]
         · funext v
           exact Term.interp_move _ ((hp v).mono
             (fun _ h => Tree.has_openW (L := V.child.tree) (y := V.contC x) h)
@@ -210,7 +203,7 @@ theorem sat_move : ∀ {Γ : Ctx} {ρ : Pos → Pos} {ν : Root → Name} {Γ' :
   | Γ, _, _, _, h, .opn y hy φ, _, _, hη => by
       have hs : Γ.tree.SuppAddr y := hy.elim fun _ hX => (Γ.good.wit' hX).1
       simp only [WFF.move, sat]
-      rw [hη.get0 hs]
+      rw [hη.get_move hs]
       exact and_congr Iff.rfl
         (sat_move _ φ (hη.mono (fun _ => Tree.has_openW) (fun _ => Tree.hasRoot_openW)))
 

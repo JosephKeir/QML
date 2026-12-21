@@ -24,17 +24,17 @@ def WRef.Supp (P : Pos → Prop) (k : ℕ) : WRef → Prop
   | .free q => P q
   | .bnd i => i < k
 
-/-- A step's world reference, if it has one, is supported. -/
-def Step.Supp (P : Pos → Prop) (k : ℕ) : Step → Prop
-  | .app w => w.Supp P k
-  | .at w => w.Supp P k
-  | .dia w => w.Supp P k
+/-- A step's position, if it has one, is supported. -/
+def Step.Supp (P : Pos → Prop) : Step → Prop
+  | .app w => P w
+  | .at w => P w
+  | .dia w => P w
   | _ => True
 
-/-- ⭐**An address's support**: its root, and its steps' references. -/
-def Addr.Supp (P : Pos → Prop) (Q : Root → Prop) (k : ℕ) : Addr → Prop
+/-- ⭐**An address's support**: its root, and its steps' positions. -/
+def Addr.Supp (P : Pos → Prop) (Q : Root → Prop) : Addr → Prop
   | .root r => Q r
-  | .step v s => v.Supp P Q k ∧ s.Supp P k
+  | .step v s => v.Supp P Q ∧ s.Supp P
 
 /-- ⭐**A type's support**: positions in `P`, roots in `Q`, bound indices below `k`. -/
 def Ty.Supp (P : Pos → Prop) (Q : Root → Prop) : ℕ → Ty → Prop
@@ -52,19 +52,19 @@ theorem WRef.Supp.mono {P P' : Pos → Prop} {k k' : ℕ} (hP : ∀ q, P q → P
   | .free _, h => hP _ h
   | .bnd _, h => Nat.lt_of_lt_of_le h hk
 
-theorem Step.Supp.mono {P P' : Pos → Prop} {k k' : ℕ} (hP : ∀ q, P q → P' q) (hk : k ≤ k') :
-    ∀ {s : Step}, s.Supp P k → s.Supp P' k'
+theorem Step.Supp.mono {P P' : Pos → Prop} (hP : ∀ q, P q → P' q) :
+    ∀ {s : Step}, s.Supp P → s.Supp P'
   | .fst, _ => trivial
   | .snd, _ => trivial
-  | .app _, h => WRef.Supp.mono hP hk h
-  | .at _, h => WRef.Supp.mono hP hk h
-  | .dia _, h => WRef.Supp.mono hP hk h
+  | .app _, h => hP _ h
+  | .at _, h => hP _ h
+  | .dia _, h => hP _ h
 
-theorem Addr.Supp.mono {P P' : Pos → Prop} {Q Q' : Root → Prop} {k k' : ℕ}
-    (hP : ∀ q, P q → P' q) (hQ : ∀ r, Q r → Q' r) (hk : k ≤ k') :
-    ∀ {v : Addr}, v.Supp P Q k → v.Supp P' Q' k'
+theorem Addr.Supp.mono {P P' : Pos → Prop} {Q Q' : Root → Prop}
+    (hP : ∀ q, P q → P' q) (hQ : ∀ r, Q r → Q' r) :
+    ∀ {v : Addr}, v.Supp P Q → v.Supp P' Q'
   | .root _, h => hQ _ h
-  | .step _ _, h => ⟨Addr.Supp.mono hP hQ hk h.1, Step.Supp.mono hP hk h.2⟩
+  | .step _ _, h => ⟨Addr.Supp.mono hP hQ h.1, Step.Supp.mono hP h.2⟩
 
 theorem Ty.Supp.mono {P P' : Pos → Prop} {Q Q' : Root → Prop} (hP : ∀ q, P q → P' q)
     (hQ : ∀ r, Q r → Q' r) : ∀ {k k' : ℕ} {A : Ty}, k ≤ k' → A.Supp P Q k → A.Supp P' Q' k'
@@ -92,18 +92,6 @@ theorem WRef.inst_abst (k : ℕ) (p : Pos) (w : WRef) : (w.abst k p).inst k p = 
       · have h₁ : i ≠ k := fun e => h (Nat.le_of_eq e.symm)
         have h₂ : ¬ k < i := fun hk => h (Nat.le_of_lt hk)
         simp only [WRef.abst, if_neg h, WRef.inst, if_neg h₁, if_neg h₂]
-
-theorem Step.inst_abst (k : ℕ) (p : Pos) : ∀ s : Step, (s.abst k p).inst k p = s
-  | .fst => rfl
-  | .snd => rfl
-  | .app w => congrArg Step.app (w.inst_abst k p)
-  | .at w => congrArg Step.at (w.inst_abst k p)
-  | .dia w => congrArg Step.dia (w.inst_abst k p)
-
-theorem Addr.inst_abst (k : ℕ) (p : Pos) : ∀ v : Addr, (v.abst k p).inst k p = v
-  | .root _ => rfl
-  | .step v s => by
-      simp only [Addr.abst, Addr.inst, Addr.inst_abst k p v, Step.inst_abst k p s]
 
 /-- ⭐**Opening undoes closing.** -/
 theorem Ty.inst_abst : ∀ (k : ℕ) (p : Pos) (A : Ty), (A.abst k p).inst k p = A
@@ -137,20 +125,6 @@ theorem WRef.abst_inst {P : Pos → Prop} {p : Pos} (hp : ¬ P p) (k : ℕ) {n :
         · rw [if_neg h₁, if_neg h₂]
           change (if k ≤ i then WRef.bnd (i + 1) else .bnd i) = .bnd i
           rw [if_neg (by omega)]
-
-theorem Step.abst_inst {P : Pos → Prop} {p : Pos} (hp : ¬ P p) (k : ℕ) {n : ℕ} :
-    ∀ {s : Step}, s.Supp P n → (s.inst k p).abst k p = s
-  | .fst, _ => rfl
-  | .snd, _ => rfl
-  | .app _, h => congrArg Step.app (WRef.abst_inst hp k h)
-  | .at _, h => congrArg Step.at (WRef.abst_inst hp k h)
-  | .dia _, h => congrArg Step.dia (WRef.abst_inst hp k h)
-
-theorem Addr.abst_inst {P : Pos → Prop} {Q : Root → Prop} {p : Pos} (hp : ¬ P p) (k : ℕ)
-    {n : ℕ} : ∀ {v : Addr}, v.Supp P Q n → (v.inst k p).abst k p = v
-  | .root _, _ => rfl
-  | .step _ _, ⟨hv, hs⟩ => by
-      simp only [Addr.inst, Addr.abst, Addr.abst_inst hp k hv, Step.abst_inst hp k hs]
 
 /-- ⭐**Closing undoes opening** at a position the type does not mention. -/
 theorem Ty.abst_inst {P : Pos → Prop} {Q : Root → Prop} {p : Pos} (hp : ¬ P p) :
@@ -191,32 +165,6 @@ theorem WRef.Supp.abst {P : Pos → Prop} {k j : ℕ} {c : Pos} (hj : j ≤ k) :
       · simp only [WRef.abst, if_pos hi, WRef.Supp]; omega
       · simp only [WRef.abst, if_neg hi, WRef.Supp]; omega
 
-theorem Step.Supp.inst {P : Pos → Prop} {k j : ℕ} {l : Pos} (hl : P l) (hj : j ≤ k) :
-    ∀ {s : Step}, s.Supp P (k + 1) → (s.inst j l).Supp P k
-  | .fst, _ => trivial
-  | .snd, _ => trivial
-  | .app _, h => WRef.Supp.inst hl hj h
-  | .at _, h => WRef.Supp.inst hl hj h
-  | .dia _, h => WRef.Supp.inst hl hj h
-
-theorem Step.Supp.abst {P : Pos → Prop} {k j : ℕ} {c : Pos} (hj : j ≤ k) :
-    ∀ {s : Step}, s.Supp P k → (s.abst j c).Supp (fun q => q ≠ c ∧ P q) (k + 1)
-  | .fst, _ => trivial
-  | .snd, _ => trivial
-  | .app _, h => WRef.Supp.abst hj h
-  | .at _, h => WRef.Supp.abst hj h
-  | .dia _, h => WRef.Supp.abst hj h
-
-theorem Addr.Supp.inst {P : Pos → Prop} {Q : Root → Prop} {k j : ℕ} {l : Pos} (hl : P l)
-    (hj : j ≤ k) : ∀ {v : Addr}, v.Supp P Q (k + 1) → (v.inst j l).Supp P Q k
-  | .root _, h => h
-  | .step _ _, h => ⟨Addr.Supp.inst hl hj h.1, Step.Supp.inst hl hj h.2⟩
-
-theorem Addr.Supp.abst {P : Pos → Prop} {Q : Root → Prop} {k j : ℕ} {c : Pos} (hj : j ≤ k) :
-    ∀ {v : Addr}, v.Supp P Q k → (v.abst j c).Supp (fun q => q ≠ c ∧ P q) Q (k + 1)
-  | .root _, h => h
-  | .step _ _, h => ⟨Addr.Supp.abst hj h.1, Step.Supp.abst hj h.2⟩
-
 /-- ⭐**Opening at a supported position lowers the depth.** -/
 theorem Ty.Supp.inst {P : Pos → Prop} {Q : Root → Prop} {l : Pos} (hl : P l) :
     ∀ {k j : ℕ} {A : Ty}, j ≤ k → A.Supp P Q (k + 1) → (A.inst j l).Supp P Q k
@@ -254,22 +202,6 @@ theorem WRef.Supp.of_inst₂ {P : Pos → Prop} {k j : ℕ} {c₁ c₂ : Pos} (h
         · simp only [WRef.inst, if_neg e, if_neg hi, WRef.Supp] at h₁
           omega
 
-theorem Step.Supp.of_inst₂ {P : Pos → Prop} {k j : ℕ} {c₁ c₂ : Pos} (hc : c₁ ≠ c₂)
-    (hj : j ≤ k) : ∀ {s : Step}, (s.inst j c₁).Supp (fun q => P q ∨ q = c₁) k →
-      (s.inst j c₂).Supp (fun q => P q ∨ q = c₂) k → s.Supp P (k + 1)
-  | .fst, _, _ => trivial
-  | .snd, _, _ => trivial
-  | .app _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
-  | .at _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
-  | .dia _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
-
-theorem Addr.Supp.of_inst₂ {P : Pos → Prop} {Q : Root → Prop} {k j : ℕ} {c₁ c₂ : Pos}
-    (hc : c₁ ≠ c₂) (hj : j ≤ k) : ∀ {v : Addr}, (v.inst j c₁).Supp (fun q => P q ∨ q = c₁) Q k →
-      (v.inst j c₂).Supp (fun q => P q ∨ q = c₂) Q k → v.Supp P Q (k + 1)
-  | .root _, h₁, _ => h₁
-  | .step _ _, h₁, h₂ =>
-      ⟨Addr.Supp.of_inst₂ hc hj h₁.1 h₂.1, Step.Supp.of_inst₂ hc hj h₁.2 h₂.2⟩
-
 /-- ⭐**A body supported when opened at two different positions** is supported without either:
     what makes a cofinite (every fresh branch) premise give support. -/
 theorem Ty.Supp.of_inst₂ {P : Pos → Prop} {Q : Root → Prop} {c₁ c₂ : Pos} (hc : c₁ ≠ c₂) :
@@ -297,7 +229,7 @@ def HasRoot (L : Tree) (r : Root) : Prop := ∃ T, L.entry r = some T
 abbrev SuppTy (L : Tree) (T : Ty) : Prop := T.Supp L.Has L.HasRoot 0
 
 /-- An address supported by the tree. -/
-abbrev SuppAddr (L : Tree) (v : Addr) : Prop := v.Supp L.Has L.HasRoot 0
+abbrev SuppAddr (L : Tree) (v : Addr) : Prop := v.Supp L.Has L.HasRoot
 
 end Tree
 

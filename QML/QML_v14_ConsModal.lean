@@ -269,15 +269,14 @@ mutual
         exact Term.interp_kripke u η hη
     | V, _, .diatm x hx _ u, η, hη => by
         have present : ∀ v, K.R (η.world V.focus) v →
-            ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome := fun v hv => by
+            ((η.push V.c v).get (V.contC x)).isSome := fun v hv => by
           obtain ⟨X, hX⟩ := hx
           obtain ⟨p, hp⟩ := hη.get x _ hX.2
-          have eg : (η.push V.c v).get η.ρ₀ x = η.get η.ρ₀ x := by
-            rw [(Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1,
-              Env.ρ₀_push η (List.cons_ne_nil _ _)]
+          have eg : (η.push V.c v).get x = η.get x := by
+            rw [(Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1]
           simp only [Env.get, eg, hp, Option.bind_some]
           refine Option.isSome_iff_exists.mpr ⟨_, Model.stepObj_dia _ p _ ?_⟩
-          change K.R (η.wsem η.ρ₀ x.pos) (if V.c = V.c then v else _)
+          change K.R (η.world x.pos) (if V.c = V.c then v else _)
           rw [if_pos rfl, hX.1]
           exact hv
         simp only [Term.interp]
@@ -288,7 +287,7 @@ mutual
         refine absurd ⟨PUnit.unit, fun v => ⟨fun h => ⟨h, present v h⟩, fun h => h.1⟩,
           fun v hv => ?_⟩ hn
         have hf := (hη.push V.good V.here true (v := v) hv).openW (y := V.contC x)
-          (by rw [Env.ρ₀_push η (List.cons_ne_nil _ _)]; exact present v hv)
+          (present v hv)
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_kripke u _ hf)
         obtain ⟨y, rfl⟩ := Term.interp_typed u hf ho
         change Term.interp _ u = _
@@ -311,7 +310,7 @@ theorem PForm.holds_of_proof {φ : PForm σ} (p : Proof σ Ctx.root [] (φ.tr Ct
   let η : Env (Model.kripke K) := ⟨fun _ => w, fun _ => none⟩
   have hfit : η.Fits Ctx.root.tree := by
     refine ⟨fun _ _ _ ⟨_, h⟩ => absurd (Tree.at_root h).1 (List.cons_ne_nil _ _),
-      fun r T h => ?_, fun y ⟨_, _, _, h, hy⟩ => ?_⟩
+      fun r T h => ?_, fun y ⟨_, h, hy⟩ => ?_⟩
     · change Tree.root.entry r = some T at h
       rw [Tree.entry_root] at h
       cases h

@@ -28,10 +28,10 @@ theorem View.arrow_addChild (V : View) (m : Pos) (hm : V.tree.Has m) (f : Bool) 
 
 /-- ⭐**A possible object held at `m` has a possible content up a new branch of `m`.** -/
 theorem View.wit_addChild (V : View) (m : Pos) (hm : V.tree.Has m) (f : Bool) {x : Addr}
-    {X : V14.Ty} (hx : V.tree.Ref x (.dia X)) (hp : x.pos = .free m) :
-    (V.addChild m hm f).tree.Wit (.step x (.dia (.free (V.newAt m)))) (X.inst 0 (V.newAt m)) := by
+    {X : V14.Ty} (hx : V.tree.Ref x (.dia X)) (hp : x.pos = m) :
+    (V.addChild m hm f).tree.Wit (.step x (.dia (V.newAt m))) (X.inst 0 (V.newAt m)) := by
   refine ⟨X, (Tree.le_add (V.not_has_bd _) f).ref hx, ?_, rfl⟩
-  change Tree.ArrowW _ x.pos _
+  change Tree.Arrow _ x.pos _
   rw [hp]
   exact V.arrow_addChild m hm f
 
@@ -42,7 +42,7 @@ theorem arrow_nu (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) : (Γ.nu m hm).tree.A
   Γ.toView.arrow_addChild m hm false
 
 /-- The possible content, up `ν`'s new branch at the focus, of a possible object held here. -/
-abbrev cont (Γ : Ctx) (x : Addr) : Addr := .step x (.dia (.free (Γ.newAt Γ.focus)))
+abbrev cont (Γ : Ctx) (x : Addr) : Addr := .step x (.dia (Γ.newAt Γ.focus))
 
 theorem wit_cont (Γ : Ctx) {x : Addr} (hx : ∃ X, Γ.toView.Ty x (.dia X)) :
     ∃ X, (Γ.nu Γ.focus Γ.here).tree.Wit (Γ.cont x) X :=

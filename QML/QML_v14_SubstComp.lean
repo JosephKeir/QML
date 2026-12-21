@@ -27,15 +27,12 @@ theorem SubE.Moved.refl {ρ : Pos → Pos} {L : Tree} (hρ : ∀ q, L.Has q → 
   | .tm V T t f ν, hi => by
       have M : V.Moves (fun p => p) V (fun r => r.name) := ⟨rfl, Tree.Moves.of_le (.refl _)⟩
       have := SubE.Moved.tm (ρ := ρ) (ν := fun r => r.name) (f' := f) (ν₁ := ν) t M
-        (fun q hq => (hi q hq).1)
-        (fun q hq => by rw [(hi q hq).1]; simp only [WRef.move]; rw [hρ _ (hi q hq).2])
-        (fun _ _ => rfl)
+        (fun q hq => (hρ _ (hi q hq)).symm) (fun _ _ => rfl)
       rwa [SubE.tm_heq (Ty.move_id T) (Term.move_fix M rfl (fun _ _ => rfl) t)] at this
   | .body z V T t f ν, hi => by
       have M : V.Moves (fun p => p) V (fun r => r.name) := ⟨rfl, Tree.Moves.of_le (.refl _)⟩
       have := SubE.Moved.body (ρ := ρ) (ν := fun r => r.name) (f' := f) (ν₁ := ν) (z := z)
-        (z' := z) t M (fun q hq => (hi.2 q hq).1)
-        (fun q hq => by rw [(hi.2 q hq).1]; simp only [WRef.move]; rw [hρ _ (hi.2 q hq).2])
+        (z' := z) t M (fun q hq => (hρ _ (hi.2 q hq)).symm)
         (fun _ _ => rfl) (Addr.move_fix hρ hi.1).symm
       rwa [SubE.body_heq (Ty.move_id T) (Term.move_fix M rfl (fun _ _ => rfl) t)] at this
 
@@ -43,7 +40,7 @@ theorem SubE.Moved.refl {ρ : Pos → Pos} {L : Tree} (hρ : ∀ q, L.Has q → 
 theorem Subst.Ok.congr {θ θ' : Subst σ} {L L' : Tree} (h : θ.Ok L L') {bd : ℕ} (hg : L.Good bd)
     (e : ∀ r, L.HasRoot r → θ.root r = θ'.root r) : θ'.Ok L L' :=
   ⟨h.sk, fun r T hr => e r ⟨T, hr⟩ ▸ h.decl r T hr, fun y hy => (h.opened y hy).imp
-    fun X (hX : L.Wit y X ∧ (θ.at y).Fits L' y.pos.toPos X) =>
+    fun X (hX : L.Wit y X ∧ (θ.at y).Fits L' y.pos X) =>
       ⟨hX.1, Subst.at_congr y (e _ (hg.wit' hX.1).1.rt) ▸ hX.2⟩⟩
 
 theorem Subst.On.congr {θ θ' : Subst σ} {V W : View} (h : θ.On V W)
@@ -73,22 +70,20 @@ theorem Term.subst_congr {θ θ' : Subst σ} {V W : View} (h : θ.On V W) (h' : 
 
 /-- ⭐**`e'` is `κ` after `e`**: an address goes to `κ`'s entry for it; a term entry that starts
     where it is used goes to the term substituted by `κ`.  `L` holds the roots of the entries'
-    terms, `L'` is the tree `κ` targets: the entry's map fixes `L'` and sends its own view to free
-    references, and its term's roots stay where they are. -/
+    terms, `L'` is the tree `κ` targets: the entry's map fixes `L'`, and its term's roots stay
+    where they are. -/
 inductive SubE.CompT (κ : Subst σ) (L L' : Tree) : SubE σ → SubE σ → Prop
   | hide : SubE.CompT κ L L' .hide .hide
   | ren (w : Addr) {e' : SubE σ} (h : e' = κ.at w) : SubE.CompT κ L L' (.ren w) e'
-  | tm {V X : View} {T : Ty} (t : Term σ V T) {f : Pos → WRef} (h : κ.On V X)
-      (hf : ∀ q, L'.Has q → f q = .free q)
-      (hfree : ∀ q, X.tree.Has q → f q = .free (SubE.posOf f q))
-      (hV : ∀ r, V.tree.HasRoot r → L.HasRoot r ∧ SubE.posOf f r.pos = r.pos)
+  | tm {V X : View} {T : Ty} (t : Term σ V T) {f : Pos → Pos} (h : κ.On V X)
+      (hf : ∀ q, L'.Has q → f q = q)
+      (hV : ∀ r, V.tree.HasRoot r → L.HasRoot r ∧ f r.pos = r.pos)
       (hX : ∀ q, L'.Has q → X.tree.Has q) :
       SubE.CompT κ L L' (.tm V T t f fun r => r.name)
         (.tm X T (Term.subst h t) f fun r => r.name)
-  | body {z z' : Addr} {V X : View} {T : Ty} (t : Term σ V T) {f : Pos → WRef} (h : κ.On V X)
-      (hf : ∀ q, L'.Has q → f q = .free q)
-      (hfree : ∀ q, X.tree.Has q → f q = .free (SubE.posOf f q))
-      (hV : ∀ r, V.tree.HasRoot r → L.HasRoot r ∧ SubE.posOf f r.pos = r.pos)
+  | body {z z' : Addr} {V X : View} {T : Ty} (t : Term σ V T) {f : Pos → Pos} (h : κ.On V X)
+      (hf : ∀ q, L'.Has q → f q = q)
+      (hV : ∀ r, V.tree.HasRoot r → L.HasRoot r ∧ f r.pos = r.pos)
       (hX : ∀ q, L'.Has q → X.tree.Has q) (hz : z' = (κ.at z).wIdx) :
       SubE.CompT κ L L' (.body z V T t f fun r => r.name)
         (.body z' X T (Term.subst h t) f fun r => r.name)
@@ -102,9 +97,9 @@ namespace SubE
 /-- A step `◇` into an entry of `◇A` lands on its possible object's content. -/
 theorem Moved.proj_dia_wIdx {ρ : Pos → Pos} {ν : Root → Name} {e e' : SubE σ}
     (h : SubE.Moved ρ ν e e') {L : Tree} {p : Pos} {A : Ty} (hf : e.Fits L p (.dia A))
-    (w : WRef) : (e'.proj (.dia w)).wIdx = e'.held.step (.dia w) := by
-  have key : ∀ {V V' : View} {U : Ty} (t : Term σ V U) {f f' : Pos → WRef} {π : Pos → Pos}
-      {ν₀ ν₁ μ : Root → Name} (M : V.Moves π V' μ), U.move (SubE.posOf f) ν₀ = .dia A →
+    (w : Pos) : (e'.proj (.dia w)).wIdx = e'.held.step (.dia w) := by
+  have key : ∀ {V V' : View} {U : Ty} (t : Term σ V U) {f f' : Pos → Pos} {π : Pos → Pos}
+      {ν₀ ν₁ μ : Root → Name} (M : V.Moves π V' μ), U.move f ν₀ = .dia A →
       (SubE.projTm V' f' ν₁ (U.move π μ) (t.move M) (.dia w)).wIdx =
         (SubE.heldTm V' f' ν₁ (U.move π μ) (t.move M)).step (.dia w) := by
     intro V V' U t f f' π ν₀ ν₁ μ M hU
@@ -121,8 +116,8 @@ theorem Moved.proj_dia_wIdx {ρ : Pos → Pos} {ν : Root → Name} {e e' : SubE
   cases h with
   | hide => exact hf.elim
   | ren w' hw => rfl
-  | tm t M _ _ _ => exact key t M hf.ty
-  | body t M _ _ _ _ => exact key t M hf.1.ty
+  | tm t M _ _ => exact key t M hf.ty
+  | body t M _ _ _ => exact key t M hf.1.ty
 
 end SubE
 
@@ -131,125 +126,88 @@ namespace SubE.CompT
 variable {κ : Subst σ} {L L' : Tree}
 
 /-- A base-type term has no steps. -/
-theorem _root_.V14.SubE.projTm_base {X : View} {f : Pos → WRef} {ν : Root → Name}
+theorem _root_.V14.SubE.projTm_base {X : View} {f : Pos → Pos} {ν : Root → Name}
     (t : Term σ X .base) (s : Step) : SubE.projTm X f ν .base t s = .hide := by
   cases t <;> cases s <;> rfl
 
 /-- A possible object of a term entry's view, under `κ` and the entry's map. -/
-theorem held_map {V X : View} {f : Pos → WRef} (h : κ.On V X)
-    (hf : ∀ q, L'.Has q → f q = .free q)
-    (hfree : ∀ q, X.tree.Has q → f q = .free (SubE.posOf f q))
-    (hV : ∀ r, V.tree.HasRoot r → L.HasRoot r ∧ SubE.posOf f r.pos = r.pos)
+theorem held_map {V X : View} {f : Pos → Pos} (h : κ.On V X)
+    (hf : ∀ q, L'.Has q → f q = q)
+    (hV : ∀ r, V.tree.HasRoot r → L.HasRoot r ∧ f r.pos = r.pos)
     (hin : ∀ r, L.HasRoot r → (κ.root r).In L') {x : Addr} {X₀ : Ty} (hx : V.Ty x (.dia X₀)) :
-    (κ.at (x.mapW f fun r => r.name)).held = (κ.at x).held.mapW f (fun r => r.name) ∧
-      ∀ w : WRef, (κ.at ((x.mapW f fun r => r.name).step (.dia w))).wIdx =
-        ((κ.at x).held.mapW f (fun r => r.name)).step (.dia w) := by
+    (κ.at (x.move f fun r => r.name)).held = (κ.at x).held.move f (fun r => r.name) ∧
+      ∀ w : Pos, (κ.at ((x.move f fun r => r.name).step (.dia w))).wIdx =
+        ((κ.at x).held.move f (fun r => r.name)).step (.dia w) := by
   have hsx := (V.good.ref hx.2).1
-  have em : x.mapW f (fun r => r.name) = x.move (SubE.posOf f) (fun r => r.name) :=
-    (Addr.mapW_congr (f' := fun q => .free (SubE.posOf f q))
-      (fun q hq => hfree q (h.ok.sk.has q hq)) (fun r hr => hr.has) hsx).trans
-      (Addr.mapW_free _ _ x)
-  have hρ : ∀ q, L'.Has q → SubE.posOf f q = q := fun q hq => by
-    change (f q).toPos = q
-    rw [hf q hq]
-    rfl
-  have hm : SubE.Moved (SubE.posOf f) (fun r => r.name) (κ.at x)
-      (κ.at (x.move (SubE.posOf f) fun r => r.name)) :=
+  have hm : SubE.Moved f (fun r => r.name) (κ.at x)
+      (κ.at (x.move f fun r => r.name)) :=
     SubE.Moved.at (L := V.tree) (fun r hr => by
       rw [(hV r hr).2]
-      exact SubE.Moved.refl hρ (hin r (hV r hr).1)) (fun _ _ => rfl) hsx
+      exact SubE.Moved.refl hf (hin r (hV r hr).1)) (fun _ _ => rfl) hsx
   have hfit := h.fits hx
-  obtain ⟨Y, hY⟩ := h.held ⟨_, hx⟩
-  have eh : (κ.at x).held.mapW f (fun r => r.name) =
-      (κ.at x).held.move (SubE.posOf f) (fun r => r.name) :=
-    (Addr.mapW_congr (f' := fun q => .free (SubE.posOf f q)) (fun q hq => hfree q hq)
-      (fun r hr => hr.has) (X.good.ref hY.2).1).trans (Addr.mapW_free _ _ _)
-  rw [em, eh]
   refine ⟨hm.held hfit, fun w => ?_⟩
-  change ((κ.at (x.move (SubE.posOf f) fun r => r.name)).proj (.dia w)).wIdx = _
+  change ((κ.at (x.move f fun r => r.name)).proj (.dia w)).wIdx = _
   rw [hm.proj_dia_wIdx hfit w, hm.held hfit]
 
 /-- ⭐**A step into a term entry, and into its image.** -/
-theorem projTm {V X : View} {T : Ty} (t : Term σ V T) {f : Pos → WRef} (h : κ.On V X)
-    (hf : ∀ q, L'.Has q → f q = .free q)
-    (hfree : ∀ q, X.tree.Has q → f q = .free (SubE.posOf f q))
-    (hV : ∀ r, V.tree.HasRoot r → L.HasRoot r ∧ SubE.posOf f r.pos = r.pos)
+theorem projTm {V X : View} {T : Ty} (t : Term σ V T) {f : Pos → Pos} (h : κ.On V X)
+    (hf : ∀ q, L'.Has q → f q = q)
+    (hV : ∀ r, V.tree.HasRoot r → L.HasRoot r ∧ f r.pos = r.pos)
     (hX : ∀ q, L'.Has q → X.tree.Has q) (hin : ∀ r, L.HasRoot r → (κ.root r).In L')
-    {P : Pos → Prop} (s : Step) (hs : s.Supp P 0) :
+    (s : Step) :
     SubE.CompT κ L L' (SubE.projTm V f (fun r => r.name) T t s)
       (SubE.projTm X f (fun r => r.name) T (Term.subst h t) s) := by
   -- up the new branch, sent to `l`
   have hc : ∀ q, L'.Has q → q ≠ V.c := fun q hq e => h.not_has_c (e ▸ hX q hq)
-  have hf' : ∀ l q, L'.Has q → updW f V.c (.free l) q = .free q := fun l q hq => by
-    rw [updW_ne (hc q hq)]
+  have hf' : ∀ l q, L'.Has q → upd f V.c l q = q := fun l q hq => by
+    rw [upd_ne (hc q hq)]
     exact hf q hq
-  have hfree' : ∀ l q, X.child.tree.Has q →
-      updW f V.c (.free l) q = .free (SubE.posOf (updW f V.c (.free l)) q) := fun l q hq => by
-    by_cases e : q = V.c
-    · rw [e]
-      change updW f V.c (.free l) V.c = .free (updW f V.c (.free l) V.c).toPos
-      rw [updW_self]
-      rfl
-    · have hq : X.tree.Has q :=
-        (Tree.has_add hq).resolve_left (fun e' => e (e'.trans h.c))
-      change updW f V.c (.free l) q = .free (updW f V.c (.free l) q).toPos
-      rw [updW_ne e]
-      exact hfree q hq
   have hV' : ∀ l r, V.child.tree.HasRoot r →
-      L.HasRoot r ∧ SubE.posOf (updW f V.c (.free l)) r.pos = r.pos := fun l r hr => by
+      L.HasRoot r ∧ (upd f V.c l) r.pos = r.pos := fun l r hr => by
     have hr' := Tree.hasRoot_add hr
     refine ⟨(hV r hr').1, ?_⟩
-    change (updW f V.c (.free l) r.pos).toPos = r.pos
-    rw [updW_ne (V.ne_newAt hr'.has V.focus)]
+    rw [upd_ne (V.ne_newAt hr'.has V.focus)]
     exact (hV r hr').2
   have hX' : ∀ q, L'.Has q → X.child.tree.Has q := fun q hq => X.tree_child.sk.has q (hX q hq)
   cases t
   case pair a b =>
     cases s
-    · exact .tm a h hf hfree hV hX
-    · exact .tm b h hf hfree hV hX
+    · exact .tm a h hf hV hX
+    · exact .tm b h hf hV hX
     all_goals exact .hide
   case nutm B u =>
     have eT : Ty.nu (B.abst 0 V.c) = .nu (B.abst 0 X.c) := by rw [h.c]
     rw [projTm_heq (V := X) (f := f) (ν₀ := fun r => r.name) (T := .nu (B.abst 0 V.c))
       (t := Term.subst h (Term.nutm u)) eT (Term.cast_heq _ _) s]
     cases s
-    case app w =>
-      cases w
-      case bnd i => exact absurd hs (Nat.not_lt_zero i)
-      case free l =>
-        change SubE.CompT κ L L' (.tm V.child B u (updW f V.c (.free l)) _)
-          (.tm X.child B (Term.subst h.child u) (updW f X.c (.free l)) _)
-        rw [h.c]
-        exact .tm u h.child (hf' l) (hfree' l) (hV' l) hX'
+    case app l =>
+      change SubE.CompT κ L L' (.tm V.child B u (upd f V.c l) _)
+        (.tm X.child B (Term.subst h.child u) (upd f X.c l) _)
+      rw [h.c]
+      exact .tm u h.child (hf' l) (hV' l) hX'
     all_goals exact .hide
   case atm t' ha u =>
     cases s
-    case «at» w => exact .tm u _ hf hfree hV hX
+    case «at» w => exact .tm u _ hf hV hX
     all_goals exact .hide
   case diatm A x hx hA u =>
     have eT : Ty.dia (A.abst 0 V.c) = .dia (A.abst 0 X.c) := by rw [h.c]
     rw [projTm_heq (V := X) (f := f) (ν₀ := fun r => r.name) (T := .dia (A.abst 0 V.c))
       (t := Term.subst h (Term.diatm x hx hA u)) eT (Term.cast_heq _ _) s]
     cases s
-    case dia w =>
-      cases w
-      case bnd i => exact absurd hs (Nat.not_lt_zero i)
-      case free l =>
-        obtain ⟨X₀, hX₀⟩ := hx
-        have k := (held_map h hf hfree hV hin hX₀).2 (.free l)
-        change SubE.CompT κ L L'
-          (.body ((x.mapW f fun r => r.name).step (.dia (.free l))) _ A u
-            (updW f V.c (.free l)) _)
-          (.body (((κ.at x).held.mapW f fun r => r.name).step (.dia (.free l))) _ A
-            (Term.subst (h.diaBody ⟨X₀, hX₀⟩ (h.held ⟨X₀, hX₀⟩)) u) (updW f X.c (.free l)) _)
-        rw [h.c]
-        exact .body u _ (hf' l)
-          (fun q hq => hfree' l q
-            (Tree.has_openW (L := X.child.tree) (y := X.contC (κ.at x).held) hq))
-          (fun r hr => hV' l r (Tree.hasRoot_openW (L := V.child.tree) (y := V.contC x) hr))
-          (fun q hq => (Tree.le_openW X.child.tree (X.contC (κ.at x).held)).sk.has q
-            (hX' q hq)) k.symm
+    case dia l =>
+      obtain ⟨X₀, hX₀⟩ := hx
+      have k := (held_map h hf hV hin hX₀).2 l
+      change SubE.CompT κ L L'
+        (.body ((x.move f fun r => r.name).step (.dia l)) _ A u
+          (upd f V.c l) _)
+        (.body (((κ.at x).held.move f fun r => r.name).step (.dia l)) _ A
+          (Term.subst (h.diaBody ⟨X₀, hX₀⟩ (h.held ⟨X₀, hX₀⟩)) u) (upd f X.c l) _)
+      rw [h.c]
+      exact .body u _ (hf' l)
+        (fun r hr => hV' l r (Tree.hasRoot_openW (L := V.child.tree) (y := V.contC x) hr))
+        (fun q hq => (Tree.le_openW X.child.tree (X.contC (κ.at x).held)).sk.has q
+          (hX' q hq)) k.symm
     all_goals exact .hide
   case var v hv =>
     exact (SubE.projTm_base _ s).symm ▸ (SubE.projTm_base _ s).symm ▸ .hide
@@ -257,22 +215,22 @@ theorem projTm {V X : View} {T : Ty} (t : Term σ V T) {f : Pos → WRef} (h : �
 
 /-- ⭐**Steps keep "`κ` after".** -/
 theorem proj {e e' : SubE σ} (hc : SubE.CompT κ L L' e e')
-    (hin : ∀ r, L.HasRoot r → (κ.root r).In L') {P : Pos → Prop} (s : Step) (hs : s.Supp P 0) :
+    (hin : ∀ r, L.HasRoot r → (κ.root r).In L') (s : Step) :
     SubE.CompT κ L L' (e.proj s) (e'.proj s) := by
   cases hc with
   | hide => exact .hide
   | ren w hw => subst hw; exact .ren _ rfl
-  | tm t h hf hfree hV hX => exact projTm t h hf hfree hV hX hin s hs
-  | body t h hf hfree hV hX _ => exact projTm t h hf hfree hV hX hin s hs
+  | tm t h hf hV hX => exact projTm t h hf hV hX hin s
+  | body t h hf hV hX _ => exact projTm t h hf hV hX hin s
 
 end SubE.CompT
 
 /-- "`κ` after", at every address. -/
 theorem Subst.CompTOn.at {κ θ θ' : Subst σ} {L L' L₀ : Tree} (hc : κ.CompTOn θ θ' L L' L₀)
     (hin : ∀ r, L.HasRoot r → (κ.root r).In L') {P : Pos → Prop} :
-    ∀ {v : Addr}, v.Supp P L₀.HasRoot 0 → SubE.CompT κ L L' (θ.at v) (θ'.at v)
+    ∀ {v : Addr}, v.Supp P L₀.HasRoot → SubE.CompT κ L L' (θ.at v) (θ'.at v)
   | .root r, hr => hc r hr
-  | .step v s, hr => (Subst.CompTOn.at hc hin (v := v) hr.1).proj hin s hr.2
+  | .step v s, hr => (Subst.CompTOn.at hc hin (v := v) hr.1).proj hin s
 
 namespace SubE.CompT
 
@@ -282,30 +240,26 @@ variable {κ : Subst σ} {L L' : Tree}
 theorem toTerm {W Y : View} (hκ : κ.On W Y) {e e' : SubE σ} (hc : SubE.CompT κ L L' e e')
     (hin : ∀ r, L.HasRoot r → (κ.root r).In L') (he : e.Fits W.tree W.focus .base)
     (he' : e'.Fits Y.tree Y.focus .base) : Term.subst hκ (e.toTerm he) = e'.toTerm he' := by
-  have key : ∀ {V X : View} {U : Ty} (t : Term σ V U) {f : Pos → WRef} (h : κ.On V X),
-      (∀ q, L'.Has q → f q = .free q) →
-      (∀ r, V.tree.HasRoot r → L.HasRoot r ∧ SubE.posOf f r.pos = r.pos) →
+  have key : ∀ {V X : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} (h : κ.On V X),
+      (∀ q, L'.Has q → f q = q) →
+      (∀ r, V.tree.HasRoot r → L.HasRoot r ∧ f r.pos = r.pos) →
       ∀ (h₁ : TmFits W.tree W.focus V U f (fun r => r.name) .base)
         (h₂ : TmFits Y.tree Y.focus X U f (fun r => r.name) .base),
       HEq (Term.subst hκ (Term.move ⟨h₁.focus, h₁.moves⟩ t))
         (Term.move ⟨h₂.focus, h₂.moves⟩ (Term.subst h t)) := by
     intro V X U t f h hf hV h₁ h₂
-    have hρ : ∀ q, L'.Has q → SubE.posOf f q = q := fun q hq => by
-      change (f q).toPos = q
-      rw [hf q hq]
-      rfl
     refine (Term.move_subst h hκ ⟨h₁.focus, h₁.moves⟩ ⟨h₂.focus, h₂.moves⟩ rfl
       (fun _ _ => rfl) (fun r hr => ?_) t).symm
     obtain ⟨hL, hp⟩ := hV r hr
     rw [hp]
-    exact SubE.Moved.refl hρ (hin r hL)
+    exact SubE.Moved.refl hf (hin r hL)
   cases hc with
   | hide => exact he.elim
   | ren w hw => exact SubE.toTerm_congr hw.symm _ _
-  | tm t h hf _ hV _ =>
+  | tm t h hf hV _ =>
       exact eq_of_heq ((Term.subst_cast_heq _ _ _).trans ((key t h hf hV he he').trans
         (Term.cast_heq _ _).symm))
-  | body t h hf _ hV _ _ =>
+  | body t h hf hV _ _ =>
       exact eq_of_heq ((Term.subst_cast_heq _ _ _).trans ((key t h hf hV he.1 he'.1).trans
         (Term.cast_heq _ _).symm))
 
@@ -313,14 +267,13 @@ theorem toTerm {W Y : View} (hκ : κ.On W Y) {e e' : SubE σ} (hc : SubE.CompT 
 theorem held {e e' : SubE σ} (hc : SubE.CompT κ L L' e e')
     (hin : ∀ r, L.HasRoot r → (κ.root r).In L') {M : Tree} {p : Pos} {A : Ty}
     (he : e.Fits M p (.dia A)) : (κ.at e.held).held = e'.held := by
-  have key : ∀ {V X : View} {U : Ty} (t : Term σ V U) {f : Pos → WRef} (h : κ.On V X),
-      (∀ q, L'.Has q → f q = .free q) →
-      (∀ q, X.tree.Has q → f q = .free (SubE.posOf f q)) →
-      (∀ r, V.tree.HasRoot r → L.HasRoot r ∧ SubE.posOf f r.pos = r.pos) →
-      U.move (SubE.posOf f) (fun r => r.name) = .dia A →
+  have key : ∀ {V X : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} (h : κ.On V X),
+      (∀ q, L'.Has q → f q = q) →
+      (∀ r, V.tree.HasRoot r → L.HasRoot r ∧ f r.pos = r.pos) →
+      U.move f (fun r => r.name) = .dia A →
       (κ.at (SubE.heldTm V f (fun r => r.name) U t)).held =
         SubE.heldTm X f (fun r => r.name) U (Term.subst h t) := by
-    intro V X U t f h hf hfree hV hU
+    intro V X U t f h hf hV hU
     cases t
     case diatm A' x hx hA u =>
       have eT : Ty.dia (A'.abst 0 V.c) = .dia (A'.abst 0 X.c) := by rw [h.c]
@@ -328,13 +281,13 @@ theorem held {e e' : SubE σ} (hc : SubE.CompT κ L L' e e')
         (T := .dia (A'.abst 0 V.c)) (t := Term.subst h (Term.diatm x hx hA u)) eT
         (Term.cast_heq _ _)]
       obtain ⟨X₀, hX₀⟩ := hx
-      exact (held_map h hf hfree hV hin hX₀).1
+      exact (held_map h hf hV hin hX₀).1
     all_goals exact absurd hU (fun e => by cases e)
   cases hc with
   | hide => exact he.elim
   | ren w hw => rw [hw]; rfl
-  | tm t h hf hfree hV _ => exact key t h hf hfree hV he.ty
-  | body t h hf hfree hV _ _ => exact key t h hf hfree hV he.1.ty
+  | tm t h hf hV _ => exact key t h hf hV he.ty
+  | body t h hf hV _ _ => exact key t h hf hV he.1.ty
 
 /-- The composed possible content. -/
 theorem wIdx {e e' : SubE σ} (h : SubE.CompT κ L L' e e') {M : Tree} {p : Pos} {X : Ty}
@@ -342,8 +295,8 @@ theorem wIdx {e e' : SubE σ} (h : SubE.CompT κ L L' e e') {M : Tree} {p : Pos}
   cases h with
   | hide => exact he.elim
   | ren w hw => rw [hw]; rfl
-  | tm _ _ _ _ _ _ => exact he.elim
-  | body _ _ _ _ _ _ hz => exact hz.symm
+  | tm _ _ _ _ _ => exact he.elim
+  | body _ _ _ _ _ hz => exact hz.symm
 
 end SubE.CompT
 
@@ -427,18 +380,18 @@ theorem SubE.CompT.set {κ : Subst σ} {L L' M : Tree} {bd : ℕ} (hg : M.Good b
   | ren w hw =>
       exact .ren w (hw.trans
         (Subst.at_set fun e => hn (by rw [← e]; exact (hg.ref hf.2).1.rt)).symm)
-  | @tm V X T t f h hf' hfree hV hX =>
+  | @tm V X T t f h hf' hV hX =>
       have eq : ∀ r, V.tree.HasRoot r → κ.root r = (κ.set r₀ e₀).root r := fun r hr =>
         (Subst.set_ne (hne r (hV r hr).1)).symm
       have h' := h.congr eq
       rw [Term.subst_congr h h' eq t]
-      exact .tm t h' hf' hfree hV hX
-  | @body z z' V X T t f h hf' hfree hV hX hz =>
+      exact .tm t h' hf' hV hX
+  | @body z z' V X T t f h hf' hV hX hz =>
       have eq : ∀ r, V.tree.HasRoot r → κ.root r = (κ.set r₀ e₀).root r := fun r hr =>
         (Subst.set_ne (hne r (hV r hr).1)).symm
       have h' := h.congr eq
       rw [Term.subst_congr h h' eq t]
-      refine .body t h' hf' hfree hV hX (hz.trans ?_)
+      refine .body t h' hf' hV hX (hz.trans ?_)
       obtain ⟨Z, hZ⟩ := hf.2.1
       rw [Subst.at_set fun e => hn (by rw [← e]; exact (hg.wit' hZ).1.rt)]
 
@@ -557,7 +510,7 @@ theorem WFF.subst_inst' {κ : Subst σ} {Γ Δ : Ctx} (h : κ.OnC Γ Δ) {T : Ty
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self]
-    exact .tm t h.view (fun _ _ => rfl) (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+    exact .tm t h.view (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
   · rw [Subst.set_ne hs, Subst.set_ne hs]
     exact .ren _ rfl
 
