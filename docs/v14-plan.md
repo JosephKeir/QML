@@ -1634,6 +1634,44 @@ carriers by the syntactic type, as V13 did (`Nec : VarType → W → Type`)?
     writable context's tree is reached from the root.  The Craig restriction (focus reaching every
     place, §7.2k) is unchanged: closure gives the root, not the focus.
 
+### 7.2o The relation to flat K (plan §8 item 10; begun 2026-12-21)
+
+*Decided (user, 2026-12-21):* the semantic route, as `ConsModal`: no flat proof rules; a flat
+formula is valid under direct Kripke clauses iff its translation is a theorem.  The flat language
+has V12's types.  Design (file `QML_v14_ConsFlat`):
+
+* **Types** `FTy`: `base`, `unit`, `prod A B`, `box A` (necessary objects), `dia A` (possible
+  objects).  Translated: `box A` as `A.boxT` (`ν.@▢0 A`), the rest alike.  Closed: no positions.
+* **Paths** `FPath`: `root n` (named variables), `fst`, `snd`, `box p` (a necessary object's
+  content inside `□`), `dia p` (a possible object's content inside `◇_x`).  A **view**
+  `FCtx := FPath → Option FTy` types its own paths (`root`, `box`, `dia`); projections are
+  computed.  `□`'s view: `box q` for each `q : box A` outside (V12's `boxIn`); `◇_x`'s view:
+  `dia x` and the `box q` (V12's `diaIn`).  Quantifiers bind `root n`, shadowing allowed, so the
+  semantics needs no substitution.
+* **Formulas** `FForm σ Γ` (intrinsic): atoms and `=` on base terms (paths and function symbols),
+  `⊥`, `→`, `∧`, `∨`, `∀n:A`, `∃n:A`, `□`, `◇_x`.
+* **Semantics** directly in the logic's models (no second model class): an assignment sends the
+  view's paths to objects; `□φ` at `w`: at every successor `v`, with `box q` sent to `q`'s value
+  applied at `v` and read there (`appObj`, `atObj`); `◇_x φ` at `w`: at some `v` where `x` is
+  present, with `dia x` sent to its content there (`diaObj`).
+* **Translation** along an embedding (each path of the view an address of the context, typed by
+  the translated type): `□φ` as `WFF.box`, `box q` as `(e q).app c .at c`; `◇_x φ` as
+  `WFF.dia (◇⁰_{(e x).dia c} φ')`; `∀` as `WFF.all` with `root n` at the new slot.
+* **Results**: the translation lemma (`sat η (tr φ) ↔ holds …`), then, by soundness and
+  completeness, `FForm.proves_iff`: a closed flat formula is a theorem at the root iff it holds at
+  every world of every model of the flags (full, the strong laws).  ⚠ The model class is the
+  logic's own (fullness included); a flat semantics on arbitrary frames would need ConsModal's
+  second direction (every flat model a full model) and is left as a possible follow-up.
+
+*Done (2026-12-21), `QML_v14_ConsFlat`, sorry-free, every flag:* the translation lemma
+`FForm.sat_tr` (any view, any embedding, an assignment matching the environment), then at the
+root (`FCtx.empty`, `FEmb.empty`, `FForm.trRoot`): `FForm.holds_of_proof` (soundness, any
+universe), `FForm.proof_of_valid` (completeness, closed models being full) and
+`FForm.proves_iff`; `FForm.proof_K` as the first example.  The ◇_x clause is `WFF.diaX`, i.e.
+`¬□¬` around `◇⁰` of `x`'s content at the new branch, so the possible object's presence is the
+`opn` conjunct.  Possible follow-ups: the flat semantics on arbitrary frames (above), and
+examples with `◇_x` (they need a weakening of flat formulas from `□`'s view into `◇_x`'s).
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term
@@ -1984,7 +2022,7 @@ In order.
      `cutElim` are defs by recursion (cut formula's size, then the sum of heights).
    * Craig (`QML_v14_Craig*`) sits on the same layer and follows.  Test: run the algorithm on an
      exported web-tool derivation.  Estimate: one to two sessions after the spike.
-10. **The relation to the simpler calculi** (user, 2026-12-20; at some point, not started).  Show
+10. **The relation to the simpler calculi** (user, 2026-12-20; flat K done 2026-12-21, §7.2o).  Show
     where the logic sits over the calculi it grew from:
     * *Basic K, contexts as one list.*  The flat calculus: a context is a single list of formulas,
       `□` and `◇_x` primitive (V12's K-only shape).  Translate it into the logic (one position, `□`
