@@ -1172,6 +1172,10 @@ spike items 3–4; then the same steps.
 * With an opened content on some line, every context is `Ctx.ofTO` (positions, typed entries,
   openings); otherwise the export is unchanged (stages 2 and 3 byte for byte).  Inclusions by
   `Ctx.inc_of_ofTO`/`in_of_ofTO` and `rfl`.
+  *Since 2026-12-22 (clean-up):* every export uses `Ctx.ofTO`, whatever the stage; `Ctx.ofEnt`
+  and `Ctx.ofTy` are gone, and `Ctx.ofPos` remains only as the positions-alone view on which
+  entries are checked well formed.  Empty entry or opening lists are discharged at once
+  (`noEntries rfl`, `noOpenings rfl`).
 * Addresses are resolved to Lean addresses (root entry or slot with its type, steps at positions)
   and proved by one function: a content step is `⟨_, ref, arrow, rfl, _, _, rfl, rfl, mem⟩`, the
   membership found in the view's opening lists; a `Wit` (`◇⁰`'s content, a context's opening) is

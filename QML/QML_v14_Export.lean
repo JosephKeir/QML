@@ -10,16 +10,14 @@ one `def` per line, each stating its context, hypotheses and conclusion, its bod
 to the lines it cites.  Lean checks each step by unfolding: the formulas a rule computes (`WFF.move`
 for `ν`-elimination, `WFF.wk` for hypotheses) reduce on concrete formulas.
 
-The contexts of a stage-1 derivation (propositional: no variables, slots or openings) are trees of
-empty layers.  ⭐`Ctx.ofPos ps bd f` is the one with layers at the positions `ps` (in that order),
-`bd` branches opened and the focus at `f`; its side conditions are decidable.  `ν`'s body and
-`goto`'s are again of this form, definitionally, so the exported contexts are built by `Ctx.ofPos`
-alone, and the conclusion's is `Ctx.root` (`Ctx.ofPos_root`).
-
-Stage 2 (first order at `base`, plan §9) adds base entries: ⭐`Ctx.ofEnt ps bd f` has `n` of them
-at each listed `(p, n)`.  Lean then computes `WFF.inst` and `WFF.instFresh` on concrete formulas
-as it does `WFF.move`, provided each term is a `def` of its own (the exporter's term lines): left
-inside a rule's arguments, its symbol is still a metavariable when the instance is unfolded.
+Every exported context is ⭐`Ctx.ofTO ps bd f` (§ "The exported contexts"): at each listed
+position, its entries' types and its opened contents; `bd` branches opened, the focus at `f`; its
+side conditions decidable or written out by the exporter.  `ν`'s body, `goto`'s, `Ctx.addEntry`'s
+and `◇⁰`'s are again of this form, definitionally, and the root context is `Ctx.root`.  Lean
+computes `WFF.inst` and `WFF.instFresh` on concrete formulas as it does `WFF.move`, provided each
+term is a `def` of its own (the exporter's term lines): left inside a rule's arguments, its symbol
+is still a metavariable when the instance is unfolded.  (One constructor since 2026-12-22; the web
+tool's stages each had their own before.)
 -/
 
 namespace V14
@@ -75,13 +73,8 @@ theorem Tree.ofPos_good {ps : List Pos} {bd : ℕ} (h : ∀ p ∈ ps, ∀ d ∈ 
   root := (hc.has (fun _ ⟨_, hp⟩ => (Tree.ofPos_at hp).1) fun _ => Tree.ofPos_has).1
   parent := (hc.has (fun _ ⟨_, hp⟩ => (Tree.ofPos_at hp).1) fun _ => Tree.ofPos_has).2
 
-theorem Tree.ofPos_nextSlot : ∀ ps : List Pos, (Tree.ofPos ps).nextSlot = 0
-  | [] => rfl
-  | _ :: ps => by
-      simp only [Tree.ofPos, List.map_cons, Tree.nextSlot]
-      exact Tree.ofPos_nextSlot ps
-
-/-- ⭐**A stage-1 context**: empty layers at `ps`, `bd` branches opened, the focus at `f`. -/
+/-- The positions alone, with empty layers: where `Ctx.ofTO`'s entries are checked well formed
+    (types mention no object, and the context's own goodness cannot be used while it is built). -/
 def Ctx.ofPos (ps : List Pos) (bd : ℕ) (f : Pos) (hb : ∀ p ∈ ps, ∀ d ∈ p, d < bd) (hf : f ∈ ps)
     (hc : PosClosed ps) : Ctx where
   tree := Tree.ofPos ps
@@ -90,182 +83,6 @@ def Ctx.ofPos (ps : List Pos) (bd : ℕ) (f : Pos) (hb : ∀ p ∈ ps, ∀ d ∈
   good := Tree.ofPos_good hb hc
   here := Tree.ofPos_has hf
   thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by rw [(Tree.ofPos_at hp).2]⟩
-
-/-- The root context is of this form. -/
-theorem Ctx.ofPos_root (hb : ∀ p ∈ [([] : Pos)], ∀ d ∈ p, d < 0) (hf : ([] : Pos) ∈ [[]])
-    (hc : PosClosed [[]]) : Ctx.ofPos [[]] 0 [] hb hf hc = Ctx.root := rfl
-
-theorem Tree.ofPos_le {ps ps' : List Pos} (h : ∀ p ∈ ps, p ∈ ps') :
-    (Tree.ofPos ps).Le (Tree.ofPos ps') := fun _ _ hp => by
-  obtain ⟨hmem, e⟩ := Tree.ofPos_at hp
-  obtain ⟨ℓ', hℓ'⟩ := Tree.ofPos_has (h _ hmem)
-  exact ⟨ℓ', hℓ', by rw [e, (Tree.ofPos_at hℓ').2]; exact .refl _⟩
-
-/-- ⭐**Inclusion** of stage-1 contexts with one focus: the positions included. -/
-theorem Ctx.ofPos_inc {ps ps' : List Pos} {bd bd' : ℕ} {f : Pos} {hb hf hc hb' hf' hc'}
-    (h : ∀ p ∈ ps, p ∈ ps') : (Ctx.ofPos ps bd f hb hf hc).Inc (Ctx.ofPos ps' bd' f hb' hf' hc') :=
-  ⟨Tree.ofPos_le h, rfl, by
-    change (Tree.ofPos ps).nextSlot = (Tree.ofPos ps').nextSlot
-    rw [Tree.ofPos_nextSlot, Tree.ofPos_nextSlot]⟩
-
-/-- The tree of one stage-1 context within another's. -/
-theorem Ctx.ofPos_in {ps ps' : List Pos} {bd bd' : ℕ} {f f' : Pos} {hb hf hc hb' hf' hc'}
-    (h : ∀ p ∈ ps, p ∈ ps') :
-    (Ctx.ofPos ps bd f hb hf hc).In (Ctx.ofPos ps' bd' f' hb' hf' hc') :=
-  ⟨Tree.ofPos_le h, by
-    change (Tree.ofPos ps).nextSlot = (Tree.ofPos ps').nextSlot
-    rw [Tree.ofPos_nextSlot, Tree.ofPos_nextSlot]⟩
-
-/-- ⭐**Inclusion**, for any contexts on stage-1 trees with one focus (the exporter's form: the
-    positions given, the trees checked by `rfl`, the inclusion by `decide`). -/
-theorem Ctx.inc_of_ofPos {Δ Γ : Ctx} {ps ps' : List Pos} (hΔ : Δ.tree = Tree.ofPos ps)
-    (hΓ : Γ.tree = Tree.ofPos ps') (hf : Γ.focus = Δ.focus) (h : ∀ p ∈ ps, p ∈ ps') : Δ.Inc Γ :=
-  ⟨hΔ ▸ hΓ ▸ Tree.ofPos_le h, hf, by
-    change Δ.tree.nextSlot = Γ.tree.nextSlot
-    rw [hΔ, hΓ, Tree.ofPos_nextSlot, Tree.ofPos_nextSlot]⟩
-
-/-- The tree of one context within another's, on stage-1 trees. -/
-theorem Ctx.in_of_ofPos {Δ Γ : Ctx} {ps ps' : List Pos} (hΔ : Δ.tree = Tree.ofPos ps)
-    (hΓ : Γ.tree = Tree.ofPos ps') (h : ∀ p ∈ ps, p ∈ ps') : Δ.In Γ :=
-  ⟨hΔ ▸ hΓ ▸ Tree.ofPos_le h, by
-    change Δ.tree.nextSlot = Γ.tree.nextSlot
-    rw [hΔ, hΓ, Tree.ofPos_nextSlot, Tree.ofPos_nextSlot]⟩
-
-/-! ## Stage 2: contexts with base entries -/
-
-/-- A layer with `n` base entries. -/
-def Layer.ofN (n : ℕ) : Layer := { entries := List.replicate n .base }
-
-/-- Layers with base entries at the given positions. -/
-def Tree.ofEnt (ps : List (Pos × ℕ)) : Tree := ps.map fun q => (q.1, Layer.ofN q.2)
-
-theorem Tree.ofEnt_at {ps : List (Pos × ℕ)} {p : Pos} {ℓ : Layer}
-    (h : (Tree.ofEnt ps).at p = some ℓ) : ∃ n, (p, n) ∈ ps ∧ ℓ = Layer.ofN n := by
-  induction ps with
-  | nil => cases h
-  | cons q ps ih =>
-      simp only [Tree.ofEnt, List.map_cons, Tree.at] at h
-      split_ifs at h with e
-      · exact ⟨q.2, e ▸ List.mem_cons_self, (Option.some.inj h).symm⟩
-      · obtain ⟨n, hn, e'⟩ := ih h
-        exact ⟨n, List.mem_cons_of_mem _ hn, e'⟩
-
-theorem Tree.ofEnt_has {ps : List (Pos × ℕ)} {p : Pos} (h : p ∈ ps.map Prod.fst) :
-    (Tree.ofEnt ps).Has p := by
-  induction ps with
-  | nil => cases h
-  | cons q ps ih =>
-      simp only [Tree.Has, Tree.ofEnt, List.map_cons, Tree.at]
-      by_cases e : p = q.1
-      · exact ⟨_, if_pos e⟩
-      · rw [if_neg e]
-        exact ih ((List.mem_cons.mp h).resolve_left e)
-
-theorem Tree.ofEnt_has_mem {ps : List (Pos × ℕ)} (p : Pos) (h : (Tree.ofEnt ps).Has p) :
-    p ∈ ps.map Prod.fst :=
-  let ⟨_, hp⟩ := h
-  let ⟨_, hn, _⟩ := Tree.ofEnt_at hp
-  List.mem_map_of_mem hn
-
-theorem Tree.ofEnt_entry {ps : List (Pos × ℕ)} {r : Root} {T : Ty}
-    (h : (Tree.ofEnt ps).entry r = some T) : T = .base := by
-  obtain ⟨p, n | d⟩ := r <;> simp only [Tree.entry] at h <;>
-    cases hp : (Tree.ofEnt ps).at p with
-    | none => rw [hp] at h; cases h
-    | some ℓ =>
-        rw [hp] at h
-        obtain ⟨k, _, rfl⟩ := Tree.ofEnt_at hp
-        first
-        | exact List.eq_of_mem_replicate (List.mem_of_getElem? h)
-        | cases h
-
-theorem Tree.ofEnt_good {ps : List (Pos × ℕ)} {bd : ℕ} (h : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
-    (hc : PosClosed (ps.map Prod.fst)) : (Tree.ofEnt ps).Good bd where
-  boxes := fun _ ⟨_, hp⟩ d hd =>
-    let ⟨_, hn, _⟩ := Tree.ofEnt_at hp
-    h _ hn d hd
-  opened := fun _ _ hp y hy => by
-    obtain ⟨_, _, rfl⟩ := Tree.ofEnt_at hp
-    cases hy
-  supp := fun r T hr => by
-    rw [Tree.ofEnt_entry hr]
-    trivial
-  wf := fun r T hr => by
-    rw [Tree.ofEnt_entry hr]
-    exact .base
-  root := (hc.has Tree.ofEnt_has_mem fun _ => Tree.ofEnt_has).1
-  parent := (hc.has Tree.ofEnt_has_mem fun _ => Tree.ofEnt_has).2
-
-theorem Tree.ofEnt_nextSlot : ∀ ps : List (Pos × ℕ), (Tree.ofEnt ps).nextSlot = 0
-  | [] => rfl
-  | _ :: ps => by
-      simp only [Tree.ofEnt, List.map_cons, Tree.nextSlot]
-      exact Tree.ofEnt_nextSlot ps
-
-/-- ⭐**A stage-2 context**: `n` base entries at each listed position `(p, n)`, `bd` branches
-    opened, the focus at `f`.  `∀`-introduction's and `∃`-elimination's premise context
-    (`Ctx.addEntry`) is again of this form, definitionally. -/
-def Ctx.ofEnt (ps : List (Pos × ℕ)) (bd : ℕ) (f : Pos) (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
-    (hf : f ∈ ps.map Prod.fst) (hc : PosClosed (ps.map Prod.fst)) : Ctx where
-  tree := Tree.ofEnt ps
-  bd := bd
-  focus := f
-  good := Tree.ofEnt_good hb hc
-  here := Tree.ofEnt_has hf
-  thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, rfl⟩ := Tree.ofEnt_at hp; rfl⟩
-
-/-- The number of entries at a position, as `Tree.at` finds it. -/
-def Tree.entAt : List (Pos × ℕ) → Pos → Option ℕ
-  | [], _ => none
-  | (q, n) :: ps, p => if p = q then some n else Tree.entAt ps p
-
-/-- Entries included: each position of `ps` is in `ps'`, with at least as many entries. -/
-def Tree.entLe (ps ps' : List (Pos × ℕ)) : Bool :=
-  ps.all fun q => match Tree.entAt ps' q.1 with
-    | some n' => decide (q.2 ≤ n')
-    | none => false
-
-theorem Tree.ofEnt_at_eq : ∀ (ps : List (Pos × ℕ)) (p : Pos),
-    (Tree.ofEnt ps).at p = (Tree.entAt ps p).map Layer.ofN
-  | [], _ => rfl
-  | (q, n) :: ps, p => by
-      change (if p = q then some (Layer.ofN n) else (Tree.ofEnt ps).at p) =
-        (if p = q then some n else Tree.entAt ps p).map Layer.ofN
-      match decEq p q with
-      | isTrue e => rw [if_pos e, if_pos e]; rfl
-      | isFalse e => rw [if_neg e, if_neg e]; exact Tree.ofEnt_at_eq ps p
-
-theorem Layer.ofN_le {n n' : ℕ} (h : n ≤ n') : (Layer.ofN n).Le (Layer.ofN n') :=
-  ⟨⟨List.replicate (n' - n) .base, by
-      simp only [Layer.ofN]
-      rw [← List.replicate_add, Nat.add_sub_cancel' h]⟩,
-    fun _ _ h => h, fun _ h => h, fun h => h⟩
-
-theorem Tree.ofEnt_le {ps ps' : List (Pos × ℕ)} (h : Tree.entLe ps ps' = true) :
-    (Tree.ofEnt ps).Le (Tree.ofEnt ps') := fun p ℓ hp => by
-  obtain ⟨n, hn, rfl⟩ := Tree.ofEnt_at hp
-  have hq := List.all_eq_true.mp h _ hn
-  simp only at hq
-  split at hq
-  · next n' e =>
-      exact ⟨_, by rw [Tree.ofEnt_at_eq, e]; rfl, Layer.ofN_le (of_decide_eq_true hq)⟩
-  · cases hq
-
-/-- ⭐**Inclusion** of stage-2 contexts with one focus: positions included, each with at least as
-    many entries (entries extend at the end, `Layer.Le`); the condition is checked by `rfl`. -/
-theorem Ctx.inc_of_ofEnt {Δ Γ : Ctx} {ps ps' : List (Pos × ℕ)} (hΔ : Δ.tree = Tree.ofEnt ps)
-    (hΓ : Γ.tree = Tree.ofEnt ps') (hf : Γ.focus = Δ.focus) (h : Tree.entLe ps ps' = true) :
-    Δ.Inc Γ :=
-  ⟨hΔ ▸ hΓ ▸ Tree.ofEnt_le h, hf, by
-    change Δ.tree.nextSlot = Γ.tree.nextSlot
-    rw [hΔ, hΓ, Tree.ofEnt_nextSlot, Tree.ofEnt_nextSlot]⟩
-
-/-- The tree of one stage-2 context within another's. -/
-theorem Ctx.in_of_ofEnt {Δ Γ : Ctx} {ps ps' : List (Pos × ℕ)} (hΔ : Δ.tree = Tree.ofEnt ps)
-    (hΓ : Γ.tree = Tree.ofEnt ps') (h : Tree.entLe ps ps' = true) : Δ.In Γ :=
-  ⟨hΔ ▸ hΓ ▸ Tree.ofEnt_le h, by
-    change Δ.tree.nextSlot = Γ.tree.nextSlot
-    rw [hΔ, hΓ, Tree.ofEnt_nextSlot, Tree.ofEnt_nextSlot]⟩
 
 theorem HypsIn.nil (Γ : Ctx) : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by cases h
 
@@ -301,17 +118,15 @@ def Proof.Raw.rehome {Γ Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ �
     (p : Proof.Raw σ Γ H' χ) : Proof.Raw σ Γ (⟨Γ, φ⟩ :: H) χ :=
   p.reseat hΔ (Ctx.In.refl Γ) e hin hs
 
-/-! ## Stage 3: typed entries (plan `docs/web-tool-plan.md` §10.6)
+/-! ## Types (plan `docs/web-tool-plan.md` §10.6)
 
-Variables of any type: a layer's entries are types.  ⭐`Ctx.ofTy ps bd f` has the entries listed
-at each `(p, Ts)`; their types are checked well formed on the positions alone
-(`Tree.ofPos`), since types mention no object and the context's own goodness cannot be used
-while it is being built.  `Tree.WfTy`'s `ν` case quantifies over every fresh branch, so
+Variables of any type: a layer's entries are types, checked well formed on the positions alone
+(`Ctx.ofPos`).  `Tree.WfTy`'s `ν` case quantifies over every fresh branch, so
 ⭐`Tree.WfTy.nu_of_bd` takes the body at the next branch `bd` alone (moved to any other, as
-`Tree.WfTy.move` does), with the body supported in the tree.  Inclusion is checked by `rfl`
-(`Tree.tyLe`, a prefix test by `decEq`).  Addresses through slots and steps, `nutm`/`atm`/`pair`
-terms and instantiation through them all unfold on concrete formulas (the spike: converse Barcan
-for necessary objects, `∀E` at `□c`, at an η-long variable and at a pair). -/
+`Tree.WfTy.move` does), with the body supported in the tree.  Addresses through slots and steps,
+`nutm`/`atm`/`pair` terms and instantiation through them all unfold on concrete formulas (the
+spike: converse Barcan for necessary objects, `∀E` at `□c`, at an η-long variable and at a
+pair). -/
 
 /-- `ν.B` well formed from its body at the next branch `bd` alone, the body supported in `L`. -/
 theorem Tree.WfTy.nu_of_bd {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp : L.Has p) {B : Ty}
@@ -328,98 +143,6 @@ theorem Tree.WfTy.nu_of_bd {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp 
     (ν' := fun r => r.name) hold (fun r hr => ⟨hold _ hr.has, rfl⟩) hs, Ty.move_id] at ih'
   exact ih'
 
-/-- A layer with the given entries. -/
-def Layer.ofTys (Ts : List Ty) : Layer := { entries := Ts }
-
-/-- Layers with typed entries at the given positions. -/
-def Tree.ofTy (ps : List (Pos × List Ty)) : Tree := ps.map fun q => (q.1, Layer.ofTys q.2)
-
-theorem Tree.ofTy_at {ps : List (Pos × List Ty)} {p : Pos} {ℓ : Layer}
-    (h : (Tree.ofTy ps).at p = some ℓ) : ∃ Ts, (p, Ts) ∈ ps ∧ ℓ = Layer.ofTys Ts := by
-  induction ps with
-  | nil => cases h
-  | cons q ps ih =>
-      simp only [Tree.ofTy, List.map_cons, Tree.at] at h
-      split_ifs at h with e
-      · exact ⟨q.2, e ▸ List.mem_cons_self, (Option.some.inj h).symm⟩
-      · obtain ⟨Ts, hT, e'⟩ := ih h
-        exact ⟨Ts, List.mem_cons_of_mem _ hT, e'⟩
-
-theorem Tree.ofTy_has {ps : List (Pos × List Ty)} {p : Pos} (h : p ∈ ps.map Prod.fst) :
-    (Tree.ofTy ps).Has p := by
-  induction ps with
-  | nil => cases h
-  | cons q ps ih =>
-      simp only [Tree.Has, Tree.ofTy, List.map_cons, Tree.at]
-      by_cases e : p = q.1
-      · exact ⟨_, if_pos e⟩
-      · rw [if_neg e]
-        exact ih ((List.mem_cons.mp h).resolve_left e)
-
-/-- The positions alone, with empty layers, are within the typed tree. -/
-theorem Tree.ofPos_le_ofTy : ∀ ps : List (Pos × List Ty),
-    (Tree.ofPos (ps.map Prod.fst)).Le (Tree.ofTy ps)
-  | [], _, _, h => by cases h
-  | q :: ps, p, ℓ, h => by
-      simp only [Tree.ofPos, Tree.ofTy, List.map_cons, Tree.at] at h ⊢
-      split_ifs at h ⊢ with e
-      · cases h
-        exact ⟨_, rfl, Layer.new_le false fun _ => rfl⟩
-      · exact Tree.ofPos_le_ofTy ps p ℓ h
-
-theorem Tree.ofTy_has_mem {ps : List (Pos × List Ty)} (p : Pos) (h : (Tree.ofTy ps).Has p) :
-    p ∈ ps.map Prod.fst :=
-  let ⟨_, hp⟩ := h
-  let ⟨_, hn, _⟩ := Tree.ofTy_at hp
-  List.mem_map_of_mem hn
-
-theorem Tree.ofTy_entry {ps : List (Pos × List Ty)} {r : Root} {T : Ty}
-    (h : (Tree.ofTy ps).entry r = some T) : ∃ Ts, (r.pos, Ts) ∈ ps ∧ T ∈ Ts := by
-  obtain ⟨p, n | d⟩ := r <;> simp only [Tree.entry] at h <;>
-    cases hp : (Tree.ofTy ps).at p with
-    | none => rw [hp] at h; cases h
-    | some ℓ =>
-        rw [hp] at h
-        obtain ⟨Ts, hT, rfl⟩ := Tree.ofTy_at hp
-        first
-        | exact ⟨Ts, hT, List.mem_of_getElem? h⟩
-        | cases h
-
-/-- ⭐A typed tree is good when its entries' types are well formed on its positions alone. -/
-theorem Tree.ofTy_good {ps : List (Pos × List Ty)} {bd : ℕ} (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
-    (hc : PosClosed (ps.map Prod.fst))
-    (hw : ∀ q ∈ ps, ∀ T ∈ q.2, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T) :
-    (Tree.ofTy ps).Good bd :=
-  have hb' : ∀ p ∈ ps.map Prod.fst, ∀ d ∈ p, d < bd := fun p hp => by
-    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
-    exact hb q hq
-  { boxes := fun _ ⟨_, hp⟩ d hd =>
-      let ⟨_, hn, _⟩ := Tree.ofTy_at hp
-      hb _ hn d hd
-    opened := fun _ _ hp y hy => by
-      obtain ⟨_, _, rfl⟩ := Tree.ofTy_at hp
-      cases hy
-    supp := fun r T hr => by
-      obtain ⟨Ts, hq, hT⟩ := Tree.ofTy_entry hr
-      exact (Tree.ofPos_le_ofTy ps).suppTy ((hw _ hq T hT).supp (Tree.ofPos_good hb' hc)
-        (Tree.ofPos_has (List.mem_map_of_mem hq)))
-    wf := fun r T hr => by
-      obtain ⟨Ts, hq, hT⟩ := Tree.ofTy_entry hr
-      exact (hw _ hq T hT).mono (Tree.ofPos_le_ofTy ps)
-    root := (hc.has Tree.ofTy_has_mem fun _ => Tree.ofTy_has).1
-    parent := (hc.has Tree.ofTy_has_mem fun _ => Tree.ofTy_has).2 }
-
-/-- ⭐**A stage-3 context**: typed entries at each listed position. -/
-def Ctx.ofTy (ps : List (Pos × List Ty)) (bd : ℕ) (f : Pos) (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
-    (hf : f ∈ ps.map Prod.fst) (hc : PosClosed (ps.map Prod.fst))
-    (hw : ∀ q ∈ ps, ∀ T ∈ q.2, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T) : Ctx where
-  tree := Tree.ofTy ps
-  bd := bd
-  focus := f
-  good := Tree.ofTy_good hb hc hw
-  here := Tree.ofTy_has hf
-  thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, rfl⟩ := Tree.ofTy_at hp; rfl⟩
-
 /-- A prefix test on type lists, by `decEq`. -/
 def Ty.preB : List Ty → List Ty → Bool
   | [], _ => true
@@ -433,58 +156,6 @@ theorem Ty.preB_prefix : ∀ {l l' : List Ty}, Ty.preB l l' = true → l <+: l'
       simp only [Ty.preB, Bool.and_eq_true, decide_eq_true_eq] at h
       obtain ⟨rfl, h⟩ := h
       exact List.cons_prefix_cons.mpr ⟨rfl, Ty.preB_prefix h⟩
-
-/-- The entries at a position, as `Tree.at` finds them. -/
-def Tree.tyAt : List (Pos × List Ty) → Pos → Option (List Ty)
-  | [], _ => none
-  | (q, Ts) :: ps, p => if p = q then some Ts else Tree.tyAt ps p
-
-/-- Typed entries included: each position of `ps` in `ps'`, its entries a prefix there. -/
-def Tree.tyLe (ps ps' : List (Pos × List Ty)) : Bool :=
-  ps.all fun q => match Tree.tyAt ps' q.1 with
-    | some Ts' => Ty.preB q.2 Ts'
-    | none => false
-
-theorem Tree.ofTy_at_eq : ∀ (ps : List (Pos × List Ty)) (p : Pos),
-    (Tree.ofTy ps).at p = (Tree.tyAt ps p).map Layer.ofTys
-  | [], _ => rfl
-  | (q, Ts) :: ps, p => by
-      change (if p = q then some (Layer.ofTys Ts) else (Tree.ofTy ps).at p) =
-        (if p = q then some Ts else Tree.tyAt ps p).map Layer.ofTys
-      match decEq p q with
-      | isTrue e => rw [if_pos e, if_pos e]; rfl
-      | isFalse e => rw [if_neg e, if_neg e]; exact Tree.ofTy_at_eq ps p
-
-theorem Tree.ofTy_le {ps ps' : List (Pos × List Ty)} (h : Tree.tyLe ps ps' = true) :
-    (Tree.ofTy ps).Le (Tree.ofTy ps') := fun p ℓ hp => by
-  obtain ⟨Ts, hn, rfl⟩ := Tree.ofTy_at hp
-  have hq := List.all_eq_true.mp h _ hn
-  simp only at hq
-  split at hq
-  · next Ts' e =>
-      exact ⟨Layer.ofTys Ts', by rw [Tree.ofTy_at_eq, e]; rfl,
-        ⟨Ty.preB_prefix hq, fun _ _ h => h, fun _ h => h, fun h => h⟩⟩
-  · cases hq
-
-theorem Tree.ofTy_nextSlot : ∀ ps : List (Pos × List Ty), (Tree.ofTy ps).nextSlot = 0
-  | [] => rfl
-  | _ :: ps => by
-      simp only [Tree.ofTy, List.map_cons, Tree.nextSlot]
-      exact Tree.ofTy_nextSlot ps
-
-/-- ⭐**Inclusion** of stage-3 contexts with one focus, checked by `rfl`. -/
-theorem Ctx.inc_of_ofTy {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty)} (hΔ : Δ.tree = Tree.ofTy ps)
-    (hΓ : Γ.tree = Tree.ofTy ps') (hf : Γ.focus = Δ.focus) (h : Tree.tyLe ps ps' = true) :
-    Δ.Inc Γ :=
-  ⟨hΔ ▸ hΓ ▸ Tree.ofTy_le h, hf, by
-    change Δ.tree.nextSlot = Γ.tree.nextSlot
-    rw [hΔ, hΓ, Tree.ofTy_nextSlot, Tree.ofTy_nextSlot]⟩
-
-theorem Ctx.in_of_ofTy {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty)} (hΔ : Δ.tree = Tree.ofTy ps)
-    (hΓ : Γ.tree = Tree.ofTy ps') (h : Tree.tyLe ps ps' = true) : Δ.In Γ :=
-  ⟨hΔ ▸ hΓ ▸ Tree.ofTy_le h, by
-    change Δ.tree.nextSlot = Γ.tree.nextSlot
-    rw [hΔ, hΓ, Tree.ofTy_nextSlot, Tree.ofTy_nextSlot]⟩
 
 /-! ### Well-formed types at a view, for the exporter
 
@@ -510,10 +181,7 @@ theorem View.wfTy_nu {V : View} {B : V14.Ty} (hs : B.Supp V.tree.Has V.tree.HasR
 /-! ## Stage 4a: possible objects (plan `docs/web-tool-plan.md` §11.4)
 
 `◇A` is well formed from its body at the next branch alone, read there (⭐`Tree.WfTy.dia_of_bd`,
-`View.wfTy_dia`), as `ν.B` is.  ⭐`Ctx.ofTO ps bd f` adds the contents opened at each position (a
-layer's `opened`); each must live there and be a possible content of the tree (`Tree.Wit`, which
-does not need the tree's goodness).  Inclusion is checked by `rfl` (`Tree.toLe`: entries a prefix,
-openings a subset, by `decEq`).  The spike: `◇⁰E` with `∃I` at an opened content, `◇⁰I`, and `∀E`
+`View.wfTy_dia`), as `ν.B` is.  The spike: `◇⁰E` with `∃I` at an opened content, `◇⁰I`, and `∀E`
 at a possible object written η-long (`Term.diatm`), all by unfolding (`propext`, `Quot.sound`). -/
 
 /-- `◇A` well formed from its body at the next branch `bd` alone (the body read at the branch). -/
@@ -538,7 +206,13 @@ theorem View.wfTy_dia {V : View} {A : V14.Ty} (hs : A.Supp V.tree.Has V.tree.Has
     V.WfTy (.dia A) :=
   Tree.WfTy.dia_of_bd V.good V.here hs h
 
-/-! ### Layers with openings -/
+/-! ## The exported contexts
+
+⭐`Ctx.ofTO ps bd f` lists, at each position, its entries' types and its opened contents (a layer's
+`opened`).  The positions must be closed under parents and below `bd`; each type well formed on
+the positions alone; each opened content must live at its position and be a possible content of the
+tree (`Tree.Wit`, which does not need the tree's goodness).  Inclusion is checked by `rfl`
+(`Tree.toLe`: entries a prefix, openings a subset, by `decEq`). -/
 
 def Layer.ofTO (Ts : List Ty) (Os : List Addr) : Layer := { entries := Ts, opened := Os }
 def Tree.ofTO (ps : List (Pos × List Ty × List Addr)) : Tree :=
@@ -621,6 +295,30 @@ theorem Tree.ofTO_good {ps : List (Pos × List Ty × List Addr)} {bd : ℕ}
     root := (hc.has Tree.ofTO_has_mem fun _ => Tree.ofTO_has).1
     parent := (hc.has Tree.ofTO_has_mem fun _ => Tree.ofTO_has).2 }
 
+/-- A side condition on every entry (or opening) holds when there is none (checked by `rfl`). -/
+theorem forall_mem_empty {α β : Type} (f : α → List β) {P : α → β → Prop} :
+    ∀ {l : List α}, l.all (fun q => (f q).isEmpty) = true → ∀ q ∈ l, ∀ x ∈ f q, P q x
+  | [], _, _, hq, _, _ => by cases hq
+  | q :: l, h, q', hq, x, hx => by
+      simp only [List.all_cons, Bool.and_eq_true] at h
+      rcases List.mem_cons.mp hq with rfl | hq
+      · rw [List.isEmpty_iff.mp h.1] at hx; cases hx
+      · exact forall_mem_empty f h.2 q' hq x hx
+
+/-- No entries at any position: their side condition holds (the exporter's form, by `rfl`). -/
+theorem noEntries {ps : List (Pos × List Ty × List Addr)}
+    {P : Pos × List Ty × List Addr → Ty → Prop}
+    (h : ps.all (fun q => q.2.1.isEmpty) = true) : ∀ q ∈ ps, ∀ T ∈ q.2.1, P q T :=
+  forall_mem_empty (fun q : Pos × List Ty × List Addr => q.2.1) h
+
+/-- No openings at any position: their side condition holds (by `rfl`). -/
+theorem noOpenings {ps : List (Pos × List Ty × List Addr)}
+    {P : Pos × List Ty × List Addr → Addr → Prop}
+    (h : ps.all (fun q => q.2.2.isEmpty) = true) : ∀ q ∈ ps, ∀ y ∈ q.2.2, P q y :=
+  forall_mem_empty (fun q : Pos × List Ty × List Addr => q.2.2) h
+
+/-- ⭐**An exported context**: entries and openings at each listed position, `bd` branches
+    opened, the focus at `f`. -/
 def Ctx.ofTO (ps : List (Pos × List Ty × List Addr)) (bd : ℕ) (f : Pos)
     (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) (hf : f ∈ ps.map Prod.fst)
     (hc : PosClosed (ps.map Prod.fst))
@@ -632,6 +330,10 @@ def Ctx.ofTO (ps : List (Pos × List Ty × List Addr)) (bd : ℕ) (f : Pos)
   good := Tree.ofTO_good hb hc hw ho
   here := Tree.ofTO_has hf
   thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, _, rfl⟩ := Tree.ofTO_at hp; rfl⟩
+
+/-- The root context is of this form. -/
+theorem Ctx.ofTO_root {hb hf hc hw ho} :
+    Ctx.ofTO [([], [], [])] 0 [] hb hf hc hw ho = Ctx.root := rfl
 
 /-- Membership in a list of addresses, by `decEq`. -/
 def Addr.memB (y : Addr) : List Addr → Bool

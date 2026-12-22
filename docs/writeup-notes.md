@@ -593,3 +593,32 @@ structure.  Slogan to quote: "ML : FOL = bisimulation : partial isomorphism".
 * *Still to find:* Fine's own statement (above: the form of the permutations, the scope, the
   number), read from the paper itself.  Hughes and Cresswell, *A New Introduction to Modal Logic*,
   is the place to look for a textbook statement of the same point.
+
+## 14. Why contexts start as trees (2026-12-22)
+
+*(User, 2026-12-22.)*  Question: why can a starting context not carry an extra edge, e.g. three
+places all accessible to one another in K?  A model may well have more arrows than the tree shows.
+* *A context is what formulas grow.*  Formulas reach their parts through the bodies of their
+  operators: `ν`'s body adds a node, `goto`'s moves the focus, `◇⁰`'s opens a possible content,
+  the binders add slots.  Only `ν` adds a node, always a fresh child of a node already there
+  (`Ctx.nu`, `View.addChild`), and the edge to it comes with it.  No operation adds an edge between
+  nodes already there.
+* *The other edges are the frame's.*  Loops (T), back arrows (B), composites (4) and Euclidean
+  edges (5) are not added: they are what an arrow is once the flag is on (`Tree.Arrow`), and they
+  hold in every model of the class (`Env.Fits.arrow`).  A context with them says no more than the
+  bare tree.
+* *Arrows are presupposed, never asserted.*  `@t A` and `goto t` are well-formed only along an
+  arrow (`WfTy.at`, `Ctx.goto`), and no formula states one.  So an extra edge could only be
+  structure that no formula grows and no frame condition forces.  The semantics would take it
+  (`Fits` would ask for one more arrow), but the sequent would then carry a hypothesis no formula
+  expresses (in K, "three mutually accessible worlds" is not modally definable).
+* *Theorems lose nothing*: a theorem's context is the bare root, and no rule needs an extra edge.
+* *Admitting edges is a different logic.*  Either an edge formula `p ⇝ q` asserting what `@q`
+  presupposes (well-formedness would then depend on hypotheses; with ν's binding, irreflexivity
+  becomes definable, cf. §9.1), or bare relational structure as in labelled calculi (Negri).
+* *A scoped edge operator* (user, 2026-12-22).  The principled form of an edge former is a modal
+  operator `E_{p,q}` on two nodes whose body sees the tree with the edge added (dual pair
+  `E⁺`/`E⁻`, like `ν`/`¬ν¬`); well-formedness then stays a matter of the tree alone.  Recorded
+  as an interesting avenue, not taken: `E⁺_{p,q}⊤` is the edge formula, so the logic would talk
+  directly about accessibility (irreflexivity, cycles), a significantly stronger logic that
+  changes even the propositional case (close to `↓`-hybrid logic, cf. §9).

@@ -6,8 +6,8 @@
  *   root; `νI` and `D` put their new branch at the context's next branch number `bd` (Lean's
  *   `Ctx.nu`); `W` keeps the premise's positions in the same order.  So each web node gets its
  *   Lean position where it is first needed, and a line cited from places with different contexts is
- *   written once per context.  Every context is a `Ctx.ofPos` (empty layers at listed positions),
- *   or, when the derivation has variables, a `Ctx.ofEnt` (base entries at each position).
+ *   written once per context.  Every context is a `Ctx.ofTO`: at each listed position, its
+ *   entries' types and its opened contents.
  * * **Variables get their entry numbers the same way** (§9.6): `∀I` and `∃E` make the next entry at
  *   the focus (Lean's `Ctx.addEntry`); `W`'s premise keeps the shortest prefix of each position's
  *   entries that holds its variables.  Bound variables are slots, numbered by depth (`Ctx.sd`).
@@ -20,16 +20,15 @@
  *   symbol is not yet known when Lean unfolds the instance.
  * * Arrows are given as proof terms built from the closure (`Tree.Arrow` constructors), membership
  *   and inclusion as explicit chains or `decide`.
- * * **Stage 3** (plan §10.6): with a variable of a type other than ι, contexts are `Ctx.ofTy`, each
- *   entry's type proved well formed on the positions alone.  A quantifier's type is written with
+ * * **Stage 3** (plan §10.6): each entry's type is proved well formed on the positions alone.  A quantifier's type is written with
  *   its `hT` (`View.wfTy_*`, the view found from the expected type; `ν.B`'s body at the view's next
  *   branch, `Tree.WfTy.nu_of_bd`).  Addresses are typed step by step (`Tree.Ref`), terms written by
  *   their introductions (`Term.nutm (V := …)` naming its view), a variable of another type η-long
  *   (`Term.eta`).  A term line of stage 3 is written from its term: the line cited by a formula line
  *   has no frozen node.  Frozen positions (a term's own branch, a type's new one) start no B or 5
  *   arrow.
- * * **Stage 4a** (plan §11.4): with an opened content on some line, contexts are `Ctx.ofTO`, each
- *   position's openings listed and proved possible contents (`Tree.Wit`).  The lists are kept exactly
+ * * **Stage 4a** (plan §11.4): each position's openings are listed and proved possible contents
+ *   (`Tree.Wit`).  The lists are kept exactly
  *   as Lean's rules make them: `◇⁰I`'s and `◇⁰E`'s premises have the content appended (Lean's
  *   `Γ.openW y`, a repeat if it is there already), as has a `◇⁰`'s body and a `diatm` body (its
  *   own branch's list is the held object's content).  A content's `Ref` proof finds it in the list;
@@ -295,32 +294,18 @@ class Exporter {
   private counts = new Map<number, number>();
   /** Helper `def`s and `theorem`s (a law's step, its pair). */
   private aux = 0;
-  /** Contexts: `Ctx.ofPos` (no variables), `Ctx.ofEnt` (variables, all of type ι), `Ctx.ofTy`
-   *  (some variable of another type), `Ctx.ofTO` (some line has an opened content). */
-  private mode: 'pos' | 'ent' | 'ty' | 'to';
-  private get ent() { return this.mode !== 'pos'; }
-  private get typed() { return this.mode === 'ty' || this.mode === 'to'; }
+  constructor(private d: Derivation) {}
 
-  constructor(private d: Derivation) {
-    const used = new Set(d.lines.flatMap((L) => L.vars));
-    this.mode = d.lines.some((L) => L.opened?.length) ? 'to' : !used.size ? 'pos'
-      : [...used].some((x) => d.variables[x]?.ty.k !== 'base') ? 'ty' : 'ent';
-  }
-
-  /** The context's list as a term: in `Ctx.ofTO` mode a list of triples that the layout can break,
-   *  otherwise as `pairs`. */
+  /** The context's list as a term (`Ctx.ofTO`'s triples), which the layout can break. */
   private pairsT(c: LCtx): T {
-    if (this.mode !== 'to') return this.pairs(c);
     return list(...c.ps.map((p) => tuple(plit(p), list(...entList(c, p).map(ltyLean)),
       list(...(c.op?.[pkey(p)] ?? []).map(laddrLean)))));
   }
 
-  /** A context's entries as `Ctx.ofEnt`'s counts or `Ctx.ofTy`'s type lists, with `Ctx.ofTO`'s
-   *  openings. */
+  /** A context's list on one line: its key. */
   private pairs(c: LCtx): string {
-    return `[${c.ps.map((p) => `(${plit(p)}, ${this.typed
-      ? `[${entList(c, p).map((t) => flat(ltyLean(t))).join(', ')}]` : entsOf(c, p)}${this.mode === 'to'
-      ? `, [${(c.op?.[pkey(p)] ?? []).map(lkey).join(', ')}]` : ''})`).join(', ')}]`;
+    return `[${c.ps.map((p) => `(${plit(p)}, [${entList(c, p).map((t) => flat(ltyLean(t))).join(', ')}], [${
+      (c.op?.[pkey(p)] ?? []).map(lkey).join(', ')}])`).join(', ')}]`;
   }
 
   run(target: number, o: ExportOptions): string {
@@ -461,26 +446,22 @@ class Exporter {
   /* -------------------------------------------------------------- names */
 
   private ctx(c: LCtx): string {
-    const k = this.ent ? `${this.pairs(c)}|${c.bd}|${plit(c.focus)}` : `${pslit(c.ps)}|${c.bd}|${plit(c.focus)}`;
+    const k = `${this.pairs(c)}|${c.bd}|${plit(c.focus)}`;
     let n = this.ctxNames.get(k);
     if (!n) {
       n = `c${this.ctxNames.size}`;
       this.ctxNames.set(k, n);
-      const t = this.mode === 'to'
-        ? app('Ctx.ofTO', this.pairsT(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)', this.entsWf(c),
-          this.openWf(c))
-        : this.mode === 'ty'
-        ? app('Ctx.ofTy', this.pairs(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)', this.entsWf(c))
-        : this.ent ? app('Ctx.ofEnt', this.pairs(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)')
-          : app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)');
+      const t = app('Ctx.ofTO', this.pairsT(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)',
+        this.entsWf(c), this.openWf(c));
       this.out.push(`def ${n} : Ctx :=\n  ${render(t, 2, true)}`);
     }
     return n;
   }
 
-  /** `Ctx.ofTy`'s side condition: every entry's type well formed at its position, on the positions
+  /** `Ctx.ofTO`'s side condition: every entry's type well formed at its position, on the positions
    *  alone (`Tree.ofPos`), each proof stated at that view. */
   private entsWf(c: LCtx): T {
+    if (c.ps.every((p) => !entList(c, p).length)) return '(noEntries rfl)';
     const none = '(fun _ h => by cases h)';
     let outer: T = none;
     for (let i = c.ps.length - 1; i >= 0; i--) {
@@ -501,6 +482,7 @@ class Exporter {
   /** `Ctx.ofTO`'s openings: each lives at its position, a possible content of the tree (`Tree.Wit`:
    *  the holder's `Ref` and an arrow to where the content lives). */
   private openWf(c: LCtx): T {
+    if (c.ps.every((p) => !(c.op?.[pkey(p)] ?? []).length)) return '(noOpenings rfl)';
     const none = '(fun _ h => by cases h)';
     const v: TV = { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: null, op: c.op ?? {} };
     let outer: T = none;
@@ -554,31 +536,13 @@ class Exporter {
 
   /** `Δ.Inc Γ` for contexts (named) of these shapes (same focus). */
   private incT(dn: string, from: LCtx, gn: string, to: LCtx): T {
-    if (this.mode === 'to')
-      return app('Ctx.inc_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, named('ps', this.pairsT(from)),
-        named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl', 'rfl');
-    if (this.mode === 'ty')
-      return app('Ctx.inc_of_ofTy', `(Δ := ${dn})`, `(Γ := ${gn})`, `(ps := ${this.pairs(from)})`,
-        `(ps' := ${this.pairs(to)})`, 'rfl', 'rfl', 'rfl', 'rfl');
-    return this.ent
-      ? app('Ctx.inc_of_ofEnt', `(Δ := ${dn})`, `(Γ := ${gn})`, `(ps := ${this.pairs(from)})`, `(ps' := ${this.pairs(to)})`,
-        'rfl', 'rfl', 'rfl', 'rfl')
-      : app('Ctx.inc_of_ofPos', `(Δ := ${dn})`, `(Γ := ${gn})`, `(ps := ${pslit(from.ps)})`, `(ps' := ${pslit(to.ps)})`,
-        'rfl', 'rfl', 'rfl', '(by decide)');
+    return app('Ctx.inc_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, named('ps', this.pairsT(from)),
+      named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl', 'rfl');
   }
   /** `Δ.In Γ`. */
   private inT(dn: string, from: LCtx, gn: string, to: LCtx): T {
-    if (this.mode === 'to')
-      return app('Ctx.in_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, named('ps', this.pairsT(from)),
-        named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl');
-    if (this.mode === 'ty')
-      return app('Ctx.in_of_ofTy', `(Δ := ${dn})`, `(Γ := ${gn})`, `(ps := ${this.pairs(from)})`,
-        `(ps' := ${this.pairs(to)})`, 'rfl', 'rfl', 'rfl');
-    return this.ent
-      ? app('Ctx.in_of_ofEnt', `(Δ := ${dn})`, `(Γ := ${gn})`, `(ps := ${this.pairs(from)})`, `(ps' := ${this.pairs(to)})`,
-        'rfl', 'rfl', 'rfl')
-      : app('Ctx.in_of_ofPos', `(Δ := ${dn})`, `(Γ := ${gn})`, `(ps := ${pslit(from.ps)})`, `(ps' := ${pslit(to.ps)})`,
-        'rfl', 'rfl', '(by decide)');
+    return app('Ctx.in_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, named('ps', this.pairsT(from)),
+      named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl');
   }
 
   private arrows(ps: Pos[], frozen: ReadonlySet<string> = new Set()): Map<string, T> {
@@ -878,14 +842,12 @@ class Exporter {
     ps.sort((a, b) => b.length - a.length || pkey(a).localeCompare(pkey(b)));
     const bd = Math.max(-1, ...ps.flat()) + 1;
     const c: LCtx = { ps, ents, bd, focus: map.get(h.node)! };
-    if (this.mode === 'to') {
-      // The openings the formula needs: the contents it reads as values, not opened by a ◇⁰ of its own.
-      const miss = new Map<string, LAddr>();
-      this.fml(h.f, { ...c, op: {} }, map, vmap, [], miss);
-      let op: LOpened = {};
-      for (const k of [...miss.keys()].sort()) op = withOpening(op, miss.get(k)!);
-      c.op = op;
-    }
+    // The openings the formula needs: the contents it reads as values, not opened by a ◇⁰ of its own.
+    const miss = new Map<string, LAddr>();
+    this.fml(h.f, { ...c, op: {} }, map, vmap, [], miss);
+    let op: LOpened = {};
+    for (const k of [...miss.keys()].sort()) op = withOpening(op, miss.get(k)!);
+    c.op = op;
     const cn = this.ctx(c);
     const body = this.fml(h.f, c, map, vmap);
     const fk = `${cn}|${flat(body)}`;

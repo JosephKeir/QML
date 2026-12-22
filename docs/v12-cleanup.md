@@ -537,7 +537,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * ~~**Web tool:** `web/mockup/index.html`~~ *Done (2026-12-22, user): deleted.*  It was the first single-file mock-up. The real tool in
   `web/src` supersedes it (`docs/web-tool-plan.md` §8, step 1). It is kept for reference; delete
   it once the user no longer needs it for comparison.
-* **Web export contexts (V14):** `QML_v14_Export` has four context constructors, each added by a
+* ~~**Web export contexts (V14):**~~ *Done (2026-12-22):* every export goes through `Ctx.ofTO`
+  (`web/src/export/lean.ts` has no modes left); `Ctx.ofEnt`, `Ctx.ofTy`, their trees and inclusion
+  lemmas, and `Ctx.ofPos`'s inclusion lemmas are deleted, `Ctx.ofPos` kept as the positions-alone
+  view for `ofTO`'s well-formedness condition; `QML_v14_WebExamples` regenerated.  The entry was: `QML_v14_Export` has four context constructors, each added by a
   stage of the web tool: `Ctx.ofPos` (empty layers), `Ctx.ofEnt` (base entries), `Ctx.ofTy` (typed
   entries) and `Ctx.ofTO` (typed entries and opened contents), each with its own inclusion lemmas.
   `ofTO` covers the others; once the web tool is stable, export everything through it (or one
