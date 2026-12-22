@@ -563,8 +563,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   imports only for it (Iso's own copy clashed once `QML_v14_IsoLaws` imported both).  Move it to
   `QML_v14_Model` (beside `Frame.Obj.eq_of_eq`) at the next full rebuild and drop Iso's
   `SemEqH` import.
-* **Constructive spike (V14, 2026-12-22):** `QML_v14_SeqIdC`'s `Der.Raw.idSameD` duplicates
-  `QML_v14_SeqId`'s `idSame` (as a `def`), and `QML_v14_DecEq`'s codes duplicate
-  `QML_v14_Countable`'s (with data leaves; `Countable` could encode `DCode` instead of keeping
-  `natCode`).  When the constructive pass (plan §8 item 9) converts SeqId in place, `idSame`
-  becomes `⟨idSameD …⟩` and SeqIdC goes.
+* **Constructive pass (V14, 2026-12-22):** SeqIdC is gone (SeqId converted in place).  Left:
+  `QML_v14_DecEq`'s codes duplicate `QML_v14_Countable`'s (with data leaves; `Countable` could
+  encode `DCode` instead of keeping `natCode`).  `WFF.decIsAtom` lives in `QML_v14_SeqCut`
+  (beside `WFF.kind`) to spare a rebuild; its home is `QML_v14_Seq`, beside `WFF.IsAtom`.
+  `Hyps.ImgD.sub` lives in `QML_v14_Craig`; its home is `QML_v14_DecEq` with the other `ImgD`
+  combinators.  `List.memMapD` (CraigMain) and `Hyps.index` (NDSeq) are general list helpers.

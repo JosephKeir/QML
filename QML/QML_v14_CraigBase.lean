@@ -169,6 +169,33 @@ theorem Tree.Reach.trans {L : Tree} {p q s : Pos} (h₁ : L.Reach p q) (h₂ : L
 theorem Tree.Reach.arrow {L : Tree} {p q s : Pos} (h : L.Reach p q) (ha : L.Arrow q s) :
     L.Reach p s := h.trans ⟨[s], ⟨ha, trivial⟩, rfl⟩
 
+/-- ⭐**A chain of moves from `p` to `q`, given**: the data that `Tree.Reach` asserts. -/
+def Tree.ReachD (L : Tree) (p q : Pos) : Type :=
+  {ts : List Pos // L.Path p ts ∧ Tree.Path.last p ts = q}
+
+namespace Tree.ReachD
+
+variable {L L' : Tree} {p q s : Pos}
+
+theorem reach (h : L.ReachD p q) : L.Reach p q := ⟨h.1, h.2⟩
+
+def refl (L : Tree) (p : Pos) : L.ReachD p p := ⟨[], trivial, rfl⟩
+
+def mono (h : L.Sk L') (hr : L.ReachD p q) : L'.ReachD p q := ⟨hr.1, hr.2.1.mono h, hr.2.2⟩
+
+def trans (h₁ : L.ReachD p q) (h₂ : L.ReachD q s) : L.ReachD p s :=
+  ⟨h₁.1 ++ h₂.1, h₁.2.1.append (by rw [h₁.2.2]; exact h₂.2.1),
+    (Tree.Path.last_append _ _ _).trans (by rw [h₁.2.2]; exact h₂.2.2)⟩
+
+def arrow (h : L.ReachD p q) (ha : L.Arrow q s) : L.ReachD p s :=
+  h.trans ⟨[s], ⟨ha, trivial⟩, rfl⟩
+
+/-- A path known to exist, chosen: in proofs only. -/
+theorem nonempty (h : L.Reach p q) : Nonempty (L.ReachD p q) :=
+  let ⟨ts, hp, e⟩ := h; ⟨⟨ts, hp, e⟩⟩
+
+end Tree.ReachD
+
 /-- ⭐**The context at the end of a chain**: the same tree, the focus moved along it. -/
 def Ctx.gotos : (Γ : Ctx) → (ts : List Pos) → Γ.tree.Path Γ.focus ts → Ctx
   | Γ, [], _ => Γ
@@ -213,40 +240,38 @@ theorem Ctx.gotos_eq_on {R C X : Ctx} (hR : R.tree = C.tree) (hb : R.bd = C.bd) 
 namespace Der.Raw
 
 /-- ⭐**A chain of `goto`s on the left**: the formula at its end, used in its place. -/
-theorem gotosL {k : Bool} {C : Ctx} {Θ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : List Pos)
+def gotosL {k : Bool} {C : Ctx} {Θ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : List Pos)
     (h : Γ.tree.Path Γ.focus ts) (φ : WFF σ (Γ.gotos ts h)) {Δ : List (Hyp σ)},
     ⟨Γ, WFF.gotos ts h φ⟩ ∈ Δ → HypsIn Δ C → HypsIn Θ C → (Γ.gotos ts h).In C →
-    Nonempty (Der.Raw σ k C (⟨Γ.gotos ts h, φ⟩ :: Δ) Θ) → Nonempty (Der.Raw σ k C Δ Θ)
-  | _, [], _, _, _, hm, hΔ, hΘ, _, ⟨d⟩ =>
-      wkn d (List.cons_subset.mpr ⟨hm, List.Subset.refl _⟩) (List.Subset.refl _) hΔ hΘ
-  | Γ, t :: ts, h, φ, Δ, hm, hΔ, hΘ, hE, ⟨d⟩ => by
+    Der.Raw σ k C (⟨Γ.gotos ts h, φ⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
+  | _, [], _, _, _, hm, hΔ, hΘ, _, d =>
+      wknD d (List.cons_subset.mpr ⟨hm, List.Subset.refl _⟩) (List.Subset.refl _) hΔ hΘ
+  | Γ, t :: ts, h, φ, Δ, hm, hΔ, hΘ, hE, d => by
       have hG : (Γ.goto t h.1).In C := by
         have := hΔ _ hm
         exact ⟨this.tree, this.sd⟩
       have ih := gotosL (Γ := Γ.goto t h.1) ts h.2 φ (Δ := ⟨Γ.goto t h.1, WFF.gotos ts h.2 φ⟩ :: Δ)
         List.mem_cons_self (hΔ.cons hG) hΘ hE
-        (wkn d (List.cons_subset_cons _ (List.subset_cons_self _ _)) (List.Subset.refl _)
+        (wknD d (List.cons_subset_cons _ (List.subset_cons_self _ _)) (List.Subset.refl _)
           ((hΔ.cons hG).cons hE) hΘ)
-      obtain ⟨d'⟩ := ih
-      exact ⟨.gotoL hm d'⟩
+      exact .gotoL hm ih
 
 /-- ⭐**A chain of `goto`s on the right.** -/
-theorem gotosR {k : Bool} {C : Ctx} {Δ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : List Pos)
+def gotosR {k : Bool} {C : Ctx} {Δ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : List Pos)
     (h : Γ.tree.Path Γ.focus ts) (φ : WFF σ (Γ.gotos ts h)) {Θ : List (Hyp σ)},
     ⟨Γ, WFF.gotos ts h φ⟩ ∈ Θ → HypsIn Δ C → HypsIn Θ C → (Γ.gotos ts h).In C →
-    Nonempty (Der.Raw σ k C Δ (⟨Γ.gotos ts h, φ⟩ :: Θ)) → Nonempty (Der.Raw σ k C Δ Θ)
-  | _, [], _, _, _, hm, hΔ, hΘ, _, ⟨d⟩ =>
-      wkn d (List.Subset.refl _) (List.cons_subset.mpr ⟨hm, List.Subset.refl _⟩) hΔ hΘ
-  | Γ, t :: ts, h, φ, Θ, hm, hΔ, hΘ, hE, ⟨d⟩ => by
+    Der.Raw σ k C Δ (⟨Γ.gotos ts h, φ⟩ :: Θ) → Der.Raw σ k C Δ Θ
+  | _, [], _, _, _, hm, hΔ, hΘ, _, d =>
+      wknD d (List.Subset.refl _) (List.cons_subset.mpr ⟨hm, List.Subset.refl _⟩) hΔ hΘ
+  | Γ, t :: ts, h, φ, Θ, hm, hΔ, hΘ, hE, d => by
       have hG : (Γ.goto t h.1).In C := by
         have := hΘ _ hm
         exact ⟨this.tree, this.sd⟩
       have ih := gotosR (Γ := Γ.goto t h.1) ts h.2 φ (Θ := ⟨Γ.goto t h.1, WFF.gotos ts h.2 φ⟩ :: Θ)
         List.mem_cons_self hΔ (hΘ.cons hG) hE
-        (wkn d (List.Subset.refl _) (List.cons_subset_cons _ (List.subset_cons_self _ _)) hΔ
+        (wknD d (List.Subset.refl _) (List.cons_subset_cons _ (List.subset_cons_self _ _)) hΔ
           ((hΘ.cons hG).cons hE))
-      obtain ⟨d'⟩ := ih
-      exact ⟨.gotoR hm d'⟩
+      exact .gotoR hm ih
 
 end Der.Raw
 

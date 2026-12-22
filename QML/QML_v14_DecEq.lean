@@ -295,4 +295,52 @@ instance : DecidableEq (Hyp σ) := inferInstanceAs (DecidableEq (Σ Γ : Ctx, WF
 
 end Formulas
 
+/-! ## Images given -/
+
+section Images
+
+variable {σ : Signature}
+
+/-- ⭐**Images given**: every hypothesis of `H` with an image in `H'` under `R`, as data.  The
+    tools on derivations (maps of trees, substitutions) are algorithms over these; their
+    relational forms, `∀ x ∈ H, ∃ x' ∈ H', R x x'`, give them inside proofs
+    (`Hyps.ImgD.nonempty`). -/
+def Hyps.ImgD (R : Hyp σ → Hyp σ → Prop) (H H' : List (Hyp σ)) : Type :=
+  ∀ x, x ∈ H → {x' : Hyp σ // x' ∈ H' ∧ R x x'}
+
+namespace Hyps.ImgD
+
+variable {R R' : Hyp σ → Hyp σ → Prop} {H H' : List (Hyp σ)}
+
+/-- A new hypothesis and its image, deciding equality of hypotheses. -/
+def cons {x x' : Hyp σ} (hx : R x x') (h : Hyps.ImgD R H H') :
+    Hyps.ImgD R (x :: H) (x' :: H') := fun y hy =>
+  if e : y = x then ⟨x', List.mem_cons_self, by rw [e]; exact hx⟩ else
+    let z := h y ((List.mem_cons.mp hy).resolve_left e)
+    ⟨z.1, List.mem_cons_of_mem _ z.2.1, z.2.2⟩
+
+def cons₂ {x x' z z' : Hyp σ} (hx : R x x') (hz : R z z') (h : Hyps.ImgD R H H') :
+    Hyps.ImgD R (x :: z :: H) (x' :: z' :: H') :=
+  cons hx (cons hz h)
+
+/-- Images along a weaker relation. -/
+def mono (h : Hyps.ImgD R H H') (f : ∀ x x', x ∈ H → R x x' → R' x x') : Hyps.ImgD R' H H' :=
+  fun x hx =>
+    let z := h x hx
+    ⟨z.1, z.2.1, f x z.1 hx z.2.2⟩
+
+/-- ⭐**Images that exist can be given**, inside a proof: by induction on the list. -/
+theorem nonempty : ∀ {H : List (Hyp σ)}, (∀ x ∈ H, ∃ x' ∈ H', R x x') →
+    Nonempty (Hyps.ImgD R H H')
+  | [], _ => ⟨fun _ h => nomatch h⟩
+  | x :: H, h => by
+      obtain ⟨x', hx', hm⟩ := h x List.mem_cons_self
+      obtain ⟨r⟩ := nonempty (H := H) fun y hy => h y (List.mem_cons_of_mem _ hy)
+      exact ⟨fun y hy => if e : y = x then ⟨x', hx', by rw [e]; exact hm⟩ else
+        r y ((List.mem_cons.mp hy).resolve_left e)⟩
+
+end Hyps.ImgD
+
+end Images
+
 end V14

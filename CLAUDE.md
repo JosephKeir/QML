@@ -19,6 +19,8 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
   - Proved for **every flag combination**: soundness, completeness, strong completeness and
     compactness (`QML_v14_Completeness`: `completeness`, `strong_completeness`, `compactness`),
     cut elimination (`QML_v14_SeqCut`), the subformula property (`QML_v14_Subformula`).
+    Cut elimination and Craig are also computable, choice-free algorithms (`Der.cutElimD`,
+    `Proof.cutFreeD`, `Proof.craigD`; plan §8 item 9).
   - Conservative over propositional modal logic (`QML_v14_ConsModal`, `PForm.proves_iff`), over
     first-order logic with empty domains (`QML_v14_ConsFO`, `WFF.foProves_iff`), and over flat K
     (one list of variables, `□`/`◇_x` primitive, V12's types; `QML_v14_ConsFlat`,

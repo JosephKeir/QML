@@ -914,6 +914,33 @@ theorem self {C : Ctx} (hH : HypsIn H C)
 
 end Hyps.Subst
 
+/-- ⭐**Images given**: the data form of `Hyps.Subst`, for the substitution as an algorithm. -/
+abbrev Hyps.SubstD (θ : V14.Subst σ) (H H' : List (Hyp σ)) : Type :=
+  Hyps.ImgD (Hyp.Subst θ) H H'
+
+namespace Hyps.SubstD
+
+variable {θ : V14.Subst σ} {H H' : List (Hyp σ)}
+
+/-- ⭐**A hypothesis's image**, in substituted form. -/
+def get (r : Hyps.SubstD θ H H') {Γ : Ctx} {φ : WFF σ Γ} (h : ⟨Γ, φ⟩ ∈ H) :
+    Σ' (Γ₁ : Ctx) (h₁ : θ.OnC Γ Γ₁), (⟨Γ₁, WFF.subst h₁ φ⟩ : Hyp σ) ∈ H' :=
+  match r _ h with
+  | ⟨⟨Γ₁, _⟩, hm, hS⟩ => ⟨Γ₁, Exists.fst hS, by rw [← Exists.snd hS]; exact hm⟩
+
+/-- Only the roots of the tree matter. -/
+def congr {θ' : V14.Subst σ} {C : Ctx} (r : Hyps.SubstD θ H H') (hH : HypsIn H C)
+    (e : ∀ r, C.tree.HasRoot r → θ.root r = θ'.root r) : Hyps.SubstD θ' H H' :=
+  Hyps.ImgD.mono r fun x _ hx hm =>
+    hm.congr fun r hr => e r ((Tree.Moves.of_le (hH x hx).tree).hasRoot hr)
+
+end Hyps.SubstD
+
+/-- ⭐**Images that exist can be given**, inside a proof. -/
+theorem Hyps.Subst.nonempty {θ : V14.Subst σ} {H H' : List (Hyp σ)} (h : Hyps.Subst θ H H') :
+    Nonempty (Hyps.SubstD θ H H') :=
+  Hyps.ImgD.nonempty h
+
 /-! ## Readings under the substitution -/
 
 namespace Hyp
@@ -960,14 +987,15 @@ theorem WFF.IsAtom.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {φ : 
 
 namespace Der.Raw
 
-/-- ⭐⭐**Derivations carry along substitutions**: a substitution from the sequent's tree to one with
-    the same positions, and images of the hypotheses, give a derivation of the image sequent, no
-    higher.  The substitution grows with the derivation: each new root goes to the target's new
-    root. -/
-theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ),
+/-- ⭐⭐**Derivations carry along substitutions**, as an algorithm: a substitution from the
+    sequent's tree to one with the same positions, and images of the hypotheses, give a derivation
+    of the image sequent, no higher.  The substitution grows with the derivation: each new root
+    goes to the target's new root. -/
+def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ),
     ∀ {C' : Ctx} {θ : V14.Subst σ}, θ.Ok C.tree C'.tree → C'.bd = C.bd → C.sd = C'.sd →
     ∀ {Δ' Θ' : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C → HypsIn Δ' C' → HypsIn Θ' C' →
-    Hyps.Subst θ Δ Δ' → Hyps.Subst θ Θ Θ' → ∃ d' : Der.Raw σ k C' Δ' Θ', d'.height ≤ d.height
+    Hyps.SubstD θ Δ Δ' → Hyps.SubstD θ Θ Θ' →
+    {d' : Der.Raw σ k C' Δ' Θ' // d'.height ≤ d.height}
   | C, Δ, Θ, .ax hat hl hr e, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨x', hm₁, r₁⟩ := rΔ _ hl
       obtain ⟨y', hm₂, r₂⟩ := rΘ _ hr
@@ -985,7 +1013,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       obtain ⟨Γ₁, h₁, hm⟩ := rΔ.get h
       have hx : Γ.In C := hΔ _ h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd ((hΔ.cons hx).cons hx) hΘ ((hΔ'.cons hx₁).cons hx₁)
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd ((hΔ.cons hx).cons hx) hΘ ((hΔ'.cons hx₁).cons hx₁)
         hΘ' (rΔ.cons₂ (.mk h₁ φ) (.mk h₁ ψ)) rΘ
       exact ⟨.andL hm d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .andR (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
@@ -993,9 +1021,9 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       obtain ⟨Γ₁, h₁, hm⟩ := rΘ.get h
       have hx : Γ.In C := hΘ _ h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
-      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
+      obtain ⟨d₁', hd₁'⟩ := substHD d₁ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
         (rΘ.cons (.mk h₁ φ))
-      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
+      obtain ⟨d₂', hd₂'⟩ := substHD d₂ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
         (rΘ.cons (.mk h₁ ψ))
       exact ⟨.andR hm d₁' d₂', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .orL (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
@@ -1003,9 +1031,9 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       obtain ⟨Γ₁, h₁, hm⟩ := rΔ.get h
       have hx : Γ.In C := hΔ _ h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
-      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
+      obtain ⟨d₁', hd₁'⟩ := substHD d₁ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
         (rΔ.cons (.mk h₁ φ)) rΘ
-      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
+      obtain ⟨d₂', hd₂'⟩ := substHD d₂ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
         (rΔ.cons (.mk h₁ ψ)) rΘ
       exact ⟨.orL hm d₁' d₂', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .orR (Γ := Γ) (φ := φ) (ψ := ψ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
@@ -1013,7 +1041,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       obtain ⟨Γ₁, h₁, hm⟩ := rΘ.get h
       have hx : Γ.In C := hΘ _ h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ ((hΘ.cons hx).cons hx) hΔ'
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd hΔ ((hΘ.cons hx).cons hx) hΔ'
         ((hΘ'.cons hx₁).cons hx₁) rΔ (rΘ.cons₂ (.mk h₁ φ) (.mk h₁ ψ))
       exact ⟨.orR hm d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .impL (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
@@ -1021,9 +1049,9 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       obtain ⟨Γ₁, h₁, hm⟩ := rΔ.get h
       have hx : Γ.In C := hΔ _ h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
-      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
+      obtain ⟨d₁', hd₁'⟩ := substHD d₁ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
         (rΘ.cons (.mk h₁ φ))
-      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
+      obtain ⟨d₂', hd₂'⟩ := substHD d₂ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
         (rΔ.cons (.mk h₁ ψ)) rΘ
       exact ⟨.impL hm d₁' d₂', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .impR (Γ := Γ) (φ := φ) (ψ := ψ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
@@ -1031,7 +1059,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       obtain ⟨Γ₁, h₁, hm⟩ := rΘ.get h
       have hx : Γ.In C := hΘ _ h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons hx) (hΘ.cons hx) (hΔ'.cons hx₁)
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons hx) (hΘ.cons hx) (hΔ'.cons hx₁)
         (hΘ'.cons hx₁) (rΔ.cons (.mk h₁ φ)) (rΘ.cons (.mk h₁ ψ))
       exact ⟨.impR hm d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .allL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r t d, C', θ, OC, hbd, hsd, Δ', Θ',
@@ -1042,7 +1070,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       have hT' := H.view.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .all T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
         r.subst OC hbd (hΔ' _ hm) rx hp
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
         hΘ' (rΔ.cons (.of H (WFF.subst_inst' H φ t).symm)) rΘ
       exact ⟨.allL hm r' (Term.subst H.view t) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .exR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r t d, C', θ, OC, hbd, hsd, Δ', Θ',
@@ -1053,7 +1081,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       have hT' := H.view.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .ex T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
         r.subst OC hbd (hΘ' _ hm) rx hp
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ (hΘ.cons r.in) hΔ'
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd hΔ (hΘ.cons r.in) hΔ'
         (hΘ'.cons (Ctx.place_in _ _ hp)) rΔ (rΘ.cons (.of H (WFF.subst_inst' H φ t).symm))
       exact ⟨.exR hm r' (Term.subst H.view t) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .allR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ',
@@ -1073,7 +1101,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       have en : ∀ r, C.tree.HasRoot r →
           θ.root r = (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).root r :=
         fun r hr => (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e, hL]; exact hr)).symm
-      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+      obtain ⟨d', hd'⟩ := substHD d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
         (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _)) (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _))
         (rΔ.congr hΔ en) ((rΘ.congr hΘ en).cons (.of H₁ (WFF.subst_instEta H φ H₁).symm))
       exact ⟨.allR hm r' d', by simp only [Der.Raw.height]; omega⟩
@@ -1094,7 +1122,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       have en : ∀ r, C.tree.HasRoot r →
           θ.root r = (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).root r :=
         fun r hr => (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e, hL]; exact hr)).symm
-      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+      obtain ⟨d', hd'⟩ := substHD d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
         ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC) ((hΔ'.mono hC').cons (.refl _)) (hΘ'.mono hC')
         ((rΔ.congr hΔ en).cons (.of H₁ (WFF.subst_instEta H φ H₁).symm)) (rΘ.congr hΘ en)
       exact ⟨.exL hm r' d', by simp only [Der.Raw.height]; omega⟩
@@ -1103,7 +1131,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       have hx₁ := Ctx.place_in C' _ hp
       have H : θ.OnC (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
         Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
         (hΔ'.cons (Ctx.on_in _ C' hx₁)) hΘ' (rΔ.cons (.mk H (.eq t t))) rΘ
       exact ⟨.refl hx₁ (Term.subst H.view t) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .repl (Γ := Γ) (φ := φ) hφ s t he ha re ra d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
@@ -1117,7 +1145,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       have re' := re.subst OC hbd (hΔ' _ he') rex hp
       have ra' := ra.subst OC hbd (hΔ' _ ha') rax hp
       rw [WFF.subst_inst' (hT' := Tree.WfTy.base) H φ s] at ra'
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons re.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons re.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
         hΘ' (rΔ.cons (.of H (WFF.subst_inst' (hT' := Tree.WfTy.base) H φ t).symm)) rΘ
       exact ⟨.repl (hφ.subst H₁) (Term.subst H.view s) (Term.subst H.view t) he' ha' re' ra' d',
         by simp only [Der.Raw.height]; omega⟩
@@ -1133,7 +1161,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
         r.subst OC hbd (hΘ' _ hmx) rx hp
       have hC := Ctx.in_nu hL m hm
       have hC' := Ctx.in_nu (Γ := C'.place _ hp) (C := C') rfl m hm'
-      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+      obtain ⟨d', hd'⟩ := substHD d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
         (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _)) (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _))
         rΔ (rΘ.cons (.mk H₁ φ))
       exact ⟨.nuR hmx r' d', by simp only [Der.Raw.height]; omega⟩
@@ -1162,7 +1190,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
             exact SubE.Moved.refl (L := (C'.place _ hp).tree)
               (fun q hq => upd_ne ((C'.place _ hp).toView.ne_newAt hq m))
               (H.view.ok.rootIn (View.good _) hr')) φ)
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
         hΘ' (rΔ.cons (.of H ex)) rΘ
       exact ⟨.nuL hmx r' ha' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .gotoL (Γ := Γ) (t := t) (ha := ha) (φ := φ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ,
@@ -1171,7 +1199,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       have hx₁ : Γ₁.In C' := hΔ' _ hm
       have ha' : Γ₁.tree.Arrow Γ₁.focus t := h₁.view.arrow ha
       have hm' : (⟨Γ₁, .goto t ha' (WFF.subst (h₁.goto t ha ha') φ)⟩ : Hyp σ) ∈ Δ' := hm
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons (Ctx.goto_in (hΔ _ h) t ha)) hΘ
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons (Ctx.goto_in (hΔ _ h) t ha)) hΘ
         (hΔ'.cons (Ctx.goto_in hx₁ _ ha')) hΘ' (rΔ.cons (.mk (h₁.goto t ha ha') φ)) rΘ
       exact ⟨.gotoL hm' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .gotoR (Γ := Γ) (t := t) (ha := ha) (φ := φ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ,
@@ -1180,7 +1208,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
       have hx₁ : Γ₁.In C' := hΘ' _ hm
       have ha' : Γ₁.tree.Arrow Γ₁.focus t := h₁.view.arrow ha
       have hm' : (⟨Γ₁, .goto t ha' (WFF.subst (h₁.goto t ha ha') φ)⟩ : Hyp σ) ∈ Θ' := hm
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ (hΘ.cons (Ctx.goto_in (hΘ _ h) t ha)) hΔ'
+      obtain ⟨d', hd'⟩ := substHD d OC hbd hsd hΔ (hΘ.cons (Ctx.goto_in (hΘ _ h) t ha)) hΔ'
         (hΘ'.cons (Ctx.goto_in hx₁ _ ha')) rΔ (rΘ.cons (.mk (h₁.goto t ha ha') φ))
       exact ⟨.gotoR hm' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .opnL (Γ := Γ) (y := y) (hy := hy) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ,
@@ -1195,7 +1223,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
         r.subst OC hbd (hΔ' _ hmx) rx hp
       have hC := Ctx.in_openW hL y hy
       have hC' := Ctx.in_openW (Γ := C'.place _ hp) (C := C') rfl _ hy'
-      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+      obtain ⟨d', hd'⟩ := substHD d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
         ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC) ((hΔ'.mono hC').cons (.refl _)) (hΘ'.mono hC')
         (rΔ.cons (.mk H₁ φ)) rΘ
       exact ⟨.opnL hmx r' d', by simp only [Der.Raw.height]; omega⟩
@@ -1211,7 +1239,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
         r.subst OC hbd (hΘ' _ hmx) rx hp
       have hC := Ctx.in_openW hL y hy
       have hC' := Ctx.in_openW (Γ := C'.place _ hp) (C := C') rfl _ hy'
-      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+      obtain ⟨d', hd'⟩ := substHD d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
         (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _)) (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _))
         rΔ (rΘ.cons (.mk H₁ φ))
       exact ⟨.opnR hmx r' (H.view.ok.opened_wit (View.good _) (View.good _) ho) d',
@@ -1224,7 +1252,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
         exact OC.add (C.toView.not_has_bd p) (by rw [← hbd]; exact C'.toView.not_has_bd p) false
       have hC : C.In (C.nu p hp) := (C.inc_nu p hp).in
       have hC' : C'.In (C'.nu p hp') := (C'.inc_nu p hp').in
-      obtain ⟨d', hd'⟩ := substH (C' := C'.nu p hp') d OG (congrArg (· + 1) hbd)
+      obtain ⟨d', hd'⟩ := substHD (C' := C'.nu p hp') d OG (congrArg (· + 1) hbd)
         (hC.sd.symm.trans (hsd.trans hC'.sd)) (hΔ.mono hC) (hΘ.mono hC) (hΔ'.mono hC')
         (hΘ'.mono hC') rΔ rΘ
       exact ⟨.serial hD hp' d', by simp only [Der.Raw.height]; omega⟩
@@ -1236,9 +1264,9 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
         Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
       have ho := Ctx.on_in Γ C hx
       have ho₁ := Ctx.on_in _ C' hx₁
-      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd hΔ (hΘ.cons ho) hΔ' (hΘ'.cons ho₁) rΔ
+      obtain ⟨d₁', hd₁'⟩ := substHD d₁ OC hbd hsd hΔ (hΘ.cons ho) hΔ' (hΘ'.cons ho₁) rΔ
         (rΘ.cons (.mk H pre))
-      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons ho) hΘ (hΔ'.cons ho₁) hΘ'
+      obtain ⟨d₂', hd₂'⟩ := substHD d₂ OC hbd hsd (hΔ.cons ho) hΘ (hΔ'.cons ho₁) hΘ'
         (rΔ.cons (.mk H post)) rΘ
       exact ⟨.law hx₁ (hL.subst H) d₁' d₂', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, @Der.Raw.cut _ _ _ _ Γ _ _ hk hx φ d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
@@ -1250,11 +1278,19 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw �
         Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
       have ho := Ctx.on_in Γ C hx
       have ho₁ := Ctx.on_in _ C' hx₁
-      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd hΔ (hΘ.cons ho) hΔ' (hΘ'.cons ho₁) rΔ
+      obtain ⟨d₁', hd₁'⟩ := substHD d₁ OC hbd hsd hΔ (hΘ.cons ho) hΔ' (hΘ'.cons ho₁) rΔ
         (rΘ.cons (.mk H φ))
-      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons ho) hΘ (hΔ'.cons ho₁) hΘ'
+      obtain ⟨d₂', hd₂'⟩ := substHD d₂ OC hbd hsd (hΔ.cons ho) hΘ (hΔ'.cons ho₁) hΘ'
         (rΔ.cons (.mk H φ)) rΘ
       exact ⟨.cut hk hx₁ d₁' d₂', by simp only [Der.Raw.height]; omega⟩
+
+/-- ⭐⭐**Derivations carry along substitutions**, as an algorithm. -/
+def substD {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ) {C' : Ctx}
+    {θ : V14.Subst σ} (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd) (hsd : C.sd = C'.sd)
+    {Δ' Θ' : List (Hyp σ)} (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (hΔ' : HypsIn Δ' C')
+    (hΘ' : HypsIn Θ' C') (rΔ : Hyps.SubstD θ Δ Δ') (rΘ : Hyps.SubstD θ Θ Θ') :
+    Der.Raw σ k C' Δ' Θ' :=
+  (substHD d OC hbd hsd hΔ hΘ hΔ' hΘ' rΔ rΘ).1
 
 /-- ⭐⭐**Derivations carry along substitutions.** -/
 theorem subst {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ) {C' : Ctx}
@@ -1262,8 +1298,8 @@ theorem subst {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C �
     {Δ' Θ' : List (Hyp σ)} (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (hΔ' : HypsIn Δ' C')
     (hΘ' : HypsIn Θ' C') (rΔ : Hyps.Subst θ Δ Δ') (rΘ : Hyps.Subst θ Θ Θ') :
     Nonempty (Der.Raw σ k C' Δ' Θ') :=
-  let ⟨d', _⟩ := substH d OC hbd hsd hΔ hΘ hΔ' hΘ' rΔ rΘ
-  ⟨d'⟩
+  rΔ.nonempty.elim fun rΔ => rΘ.nonempty.elim fun rΘ =>
+    ⟨substD d OC hbd hsd hΔ hΘ hΔ' hΘ' rΔ rΘ⟩
 
 end Der.Raw
 

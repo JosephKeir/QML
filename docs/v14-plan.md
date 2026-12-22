@@ -2308,8 +2308,9 @@ In order.
    * A raw term with hypotheses outside the tree still exists, as raw syntax does; no public
      statement mentions one.
 9. **Constructive cut elimination, then Craig** (user, 2026-12-14, low priority; added to the list
-   2026-12-19, after the clean-up; not started).  An algorithm that can be extracted: computable,
-   returning `Der` rather than `Nonempty (Der …)`, not merely free of `Classical.choice` (§7.2f).
+   2026-12-19, after the clean-up; **done 2026-12-22**, below).  An algorithm that can be
+   extracted: computable, returning `Der` rather than `Nonempty (Der …)`, not merely free of
+   `Classical.choice` (§7.2f).
    The user's order since V13 (2026-12-04): the constructive pass, cut elimination and Craig, last.
    * *What is classical now:* `QML_v14_SeqCut` (`cutAdm`'s three `by_cases`, lines 976–979: is
      the last rule's principal hypothesis the cut hypothesis; is it an atom).  Comparing
@@ -2347,6 +2348,42 @@ In order.
      (`⟨_⟩`), so no duplicates remain.  About 7000 lines to touch, mostly mechanical; revised
      estimate three to five sessions.  Bonus: the proof-library choice check (cc14) can then
      cover cut elimination and Craig.
+   * *Done (2026-12-22), in one session.*  Every tool is a `def` returning its derivation, the
+     theorem forms kept as one-line corollaries (`⟨…D …⟩`) where other files use them:
+     - `QML_v14_DecEq`: `Hyps.ImgD R H H'` (images given), with `cons` (deciding `x = y`),
+       `cons₂`, `mono` and `nonempty` (the relational `∃` form gives `Nonempty (ImgD …)` inside
+       proofs).  `Hyps.MovedD`, `Hyps.SubstD` are `ImgD` of the old relations; `Hyps.Reread` is
+       now `ImgD (Hyp.Reread C)` itself (only SeqCut used it).
+     - SeqMap `mapHD`/`mapD`, SeqSubst `substHD`/`substD`, SeqId `idSameD`/`axSameD` (SeqIdC
+       gone), SeqRepl `replGenD` (`ReplPair` a `PSum`), NDSeq `retreeD`, `wknD`, `relabelRD`,
+       `cutAllD`, `etaRD`/`etaLD`, `Proof.Raw.toDerD` (`Hyps.index` finds a hypothesis's place:
+       Mathlib's `List.getElem?_idxOf` uses choice), SeqReread `rereadH` etc.
+     - SeqCut: `CutStmt` is `Type`-valued; `permR`, `permL`, the principal cases, `atomCase`,
+       `prinCase` are `def`s; `cutAdm` is well-founded recursion on (size bound, height sum)
+       (`Nat.strongRecOn` is noncomputable); `WFF.decIsAtom` decides atoms (without it
+       `by_cases` fell back to `Classical.propDecidable`).  `Der.Raw.cutElimD`, `Der.cutElimD`,
+       `Proof.cutFreeD`; axioms `propext`, `Quot.sound`.
+     - Craig: `Itp` is `Type`-valued (the two derivations as data, `occ` a `Prop`), `CraigStmt`
+       returns `Σ χ, Itp …`; the splits are decided (`memApp`, `PSum` in `one`/`two`); chains are
+       data (`Tree.ReachD`, a path with its proof), so `Craig.Inv` is `Type`-valued (`left` a
+       `PSum` of a chain and `Triv`).  Public algorithms `Der.Raw.craigD`, `Der.craigD`,
+       `Proof.craigD` take the chains as data (none needed for `Proof.craigD` unless a strong law
+       is on); axioms `propext`, `Quot.sound`.  The `Prop` theorems (`Der.craig`, `Proof.craig`)
+       choose the chains from `Reach` with `Classical.choice`, inside their proofs.  Deciding
+       `Arrow` instead (a closure under T/B/4/5 with side conditions, completeness of the search
+       needed) would let the algorithms take `Reach`; not done.
+     - The seven `tauto`s in Craig (list inclusions) are explicit case splits now.
+     - The proof-library check `scripts/choice_check14.lean` now imports `QML_v14_SeqCut`
+       (`CHOICE-OK`): cut elimination, theorem forms included, is part of the constructive
+       library.  Craig stays outside: run over it, the check flags only `Der.Raw.craig`,
+       `Der.craig` and `Proof.craig` (the chains chosen).  Bringing it in would need the chains
+       from `Reach` constructively: finitely many for the hypotheses (an `ImgD.nonempty`-style
+       induction), but `hall` ranges over every place of the tree (an enumeration of a tree's
+       places, or deciding `Arrow`).
+   * *Run:* `Proof.cutFreeD` on the exported web examples (heights with cut → cut-free: Ex0
+     18 → 9, Ex8 37 → 7, Ex32 84 → 24, Ex1 15 → 24); `Proof.craigD` on Ex0 (K's
+     `□(p → q) → (□p → □q)`) gives `¬¬¬ν[].¬¬¬¬((@[0] p → ⊥) ∨ @[0] q)`, i.e. `□(p → q)` up to
+     double negations (the swaps negate); Ex2 (T), Ex3 (D), Ex4 (B) run too.
 10. **The relation to the simpler calculi** (user, 2026-12-20; flat K done 2026-12-21, §7.2o).
     *Wanted later (user, 2026-12-21):* the whole flat proof system for weak K, for a flat mode of
     the web tool (`docs/web-tool-plan.md` §13); the write-up introduces modal types through it.

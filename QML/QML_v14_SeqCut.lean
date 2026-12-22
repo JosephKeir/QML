@@ -4,13 +4,12 @@ import QML.QML_v14_SeqReread
 # QML v14 — cut admissibility for tree sequents
 
 As V13's `QML_v13_SeqCut`.  A cut on a hypothesis `x` between cut-free derivations is admissible
-(`Der.Raw.cutAdm`): by induction on `x`'s size, then on the sum of the heights.  The cut is stated
-with
-inclusions of lists (`x` may stand anywhere in the premises, and the conclusion's lists may be
-larger), so weakening and exchange are built in.  When the left derivation's last rule does not
-act on `x` on the right, the cut goes up into its premises (`permR`); when it does and the right
-derivation's last rule does not act on `x` on the left, it goes up there (`permL`); when both act
-on `x`, it is replaced by cuts on smaller formulas.
+(`Der.Raw.cutAdm`): by recursion on `x`'s size, then on the sum of the heights.  The cut is
+stated with inclusions of lists (`x` may stand anywhere in the premises, and the conclusion's
+lists may be larger), so weakening and exchange are built in.  When the left derivation's last
+rule does not act on `x` on the right, the cut goes up into its premises (`permR`); when it does
+and the right derivation's last rule does not act on `x` on the left, it goes up there (`permL`);
+when both act on `x`, it is replaced by cuts on smaller formulas.
 
 The rules that act on a reading (`∀`/`∃`, `ν`, `◇⁰`) act on `x` itself, so both last rules read
 `x`, and readings are unique (`Hyp.Reads.unique`).  The principal cases:
@@ -19,8 +18,10 @@ The rules that act on a reading (`∀`/`∃`, `ν`, `◇⁰`) act on `x` itself,
 * `◇⁰`: both premises at the tree with the content opened again; the cut there, then carried back
   to the tree, where the content is opened already (`Tree.Moves.openW_into`).
 
-Classical (`by_cases` on which hypothesis a rule acts on), as V13's: cut elimination is metatheory,
-outside the proof library.
+⭐**An algorithm** (plan §8 item 9): `cutAdm` and `cutElimD` are computable `def`s returning the
+cut-free derivation (axioms `propext`, `Quot.sound`); which hypothesis a rule acts on, and whether
+it is an atom, are decided (`QML_v14_DecEq`, `WFF.decIsAtom`).  `Der.cutElimD`, `Proof.cutFreeD`;
+the theorem forms (`Der.cutElim`, `Proof.cutFree`) are their corollaries.
 -/
 
 namespace V14
@@ -76,6 +77,13 @@ def WFF.kind {Γ : Ctx} : WFF σ Γ → ℕ
   | .nu _ _ _ => 8
   | .goto _ _ _ => 9
   | .opn _ _ _ => 10
+
+/-- Being an atom is decided by the formula's head. -/
+instance WFF.decIsAtom {Γ : Ctx} : (φ : WFF σ Γ) → Decidable φ.IsAtom
+  | .atom _ => isTrue trivial
+  | .eq _ _ => isTrue trivial
+  | .top | .bot | .and _ _ | .or _ _ | .imp _ _ | .all _ _ _ | .ex _ _ _ | .nu _ _ _
+  | .goto _ _ _ | .opn _ _ _ => isFalse fun h => h
 
 theorem WFF.kind_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (h : Γ.Moves ρ Γ' ν)
     (φ : WFF σ Γ) : (φ.move h).kind = φ.kind := by
@@ -219,9 +227,9 @@ theorem lastL_kind {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ) 
   | _ => simp only [Der.Raw.lastL, Option.some.injEq, reduceCtorEq] at h <;> (subst h; rfl)
 
 /-- A derivation carried to a larger tree, no higher. -/
-theorem liftH {C C₁ : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ) (hC : C.In C₁)
-    (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) : ∃ d' : Der.Raw σ k C₁ Δ Θ, d'.height ≤ d.height :=
-  mapH d (.of_le hC.tree) hC.sd hΔ hΘ (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC)
+def liftH {C C₁ : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ) (hC : C.In C₁)
+    (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) : {d' : Der.Raw σ k C₁ Δ Θ // d'.height ≤ d.height} :=
+  mapHD d (.of_le hC.tree) hC.sd hΔ hΘ (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC)
     (fun y hy => ⟨y, hy, .refl y⟩) (fun y hy => ⟨y, hy, .refl y⟩)
 
 end Der.Raw
@@ -255,338 +263,338 @@ namespace Der.Raw
 /-! ## The statement -/
 
 /-- ⭐**Cut on `x`**, for derivations whose heights add up to at most `m`. -/
-def CutStmt (x : Hyp σ) (m : ℕ) : Prop :=
+def CutStmt (x : Hyp σ) (m : ℕ) : Type :=
   ∀ {C : Ctx} {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d₁ : Der.Raw σ false C Δ₁ Θ₁)
     (d₂ : Der.Raw σ false C Δ₂ Θ₂), d₁.height + d₂.height ≤ m → x.1.In C → HypsIn Δ C →
-    HypsIn Θ C → Δ₁ ⊆ Δ → SubX x Θ₁ Θ → SubX x Δ₂ Δ → Θ₂ ⊆ Θ → Nonempty (Der.Raw σ false C Δ Θ)
+    HypsIn Θ C → Δ₁ ⊆ Δ → SubX x Θ₁ Θ → SubX x Δ₂ Δ → Θ₂ ⊆ Θ → Der.Raw σ false C Δ Θ
 
 /-! ## Up the left derivation -/
 
 /-- The cut goes up into the left derivation, when its last rule does not act on `x` on the
     right. -/
-theorem permR {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m') {C : Ctx}
+def permR {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m') {C : Ctx}
     {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d₁ : Der.Raw σ false C Δ₁ Θ₁) (d₂ : Der.Raw σ false C Δ₂ Θ₂)
     (hm : d₁.height + d₂.height ≤ m) (h₁ : d₁.lastR ≠ some x) (hx : x.1.In C)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX x Θ₁ Θ) (s₂ : SubX x Δ₂ Δ)
-    (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
+    (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
   have hΔ₂ : HypsIn Δ₂ C := s₂.hypsIn hx hΔ
   have hΘ₂ : HypsIn Θ₂ C := fun y hy => hΘ y (t₂ hy)
   have ne : ∀ {y : Hyp σ}, d₁.lastR = some y → y ≠ x := fun e e' => h₁ (by rw [e, e'])
   cases d₁ with
-  | ax hat hl hr e => exact ⟨.ax hat (s₁ hl) (t₁.mem hr (ne rfl)) e⟩
-  | botL hl => exact ⟨.botL (s₁ hl)⟩
-  | topR hr => exact ⟨.topR (t₁.mem hr (ne rfl))⟩
+  | ax hat hl hr e => exact .ax hat (s₁ hl) (t₁.mem hr (ne rfl)) e
+  | botL hl => exact .botL (s₁ hl)
+  | topR hr => exact .topR (t₁.mem hr (ne rfl))
   | @andL _ Γ _ _ φ ψ h d =>
       have hy := hΔ _ (s₁ h)
-      obtain ⟨d'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
+      have d' := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
         (Δ := ⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := by exact hy)
           (HypsIn.cons (hx := by exact hy) hΔ)) hΘ
         (List.cons_subset_cons _ (List.cons_subset_cons _ s₁)) t₁
         ((s₂.mono (List.subset_cons_self _ _)).mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.andL (s₁ h) d'⟩
+      exact .andL (s₁ h) d'
   | @andR _ Γ _ _ φ ψ h d d' =>
       have h' := t₁.mem h (ne rfl)
       have hy := hΘ _ h'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
         (Θ := ⟨Γ, φ⟩ :: Θ) (HypsIn.cons (hx := hy) hΘ) s₁ (t₁.cons _) s₂
         (t₂.trans (List.subset_cons_self _ _))
-      obtain ⟨e'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d' d₂ le_rfl hx hΔ
+      have e' := ih _ (by simp only [Der.Raw.height] at hm; omega) d' d₂ le_rfl hx hΔ
         (Θ := ⟨Γ, ψ⟩ :: Θ) (HypsIn.cons (hx := hy) hΘ) s₁ (t₁.cons _) s₂
         (t₂.trans (List.subset_cons_self _ _))
-      exact ⟨.andR h' e e'⟩
+      exact .andR h' e e'
   | @orL _ Γ _ _ φ ψ h d d' =>
       have hy := hΔ _ (s₁ h)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
         (Δ := ⟨Γ, φ⟩ :: Δ) (HypsIn.cons (hx := hy) hΔ) hΘ (List.cons_subset_cons _ s₁) t₁
         (s₂.mono (List.subset_cons_self _ _)) t₂
-      obtain ⟨e'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d' d₂ le_rfl hx
+      have e' := ih _ (by simp only [Der.Raw.height] at hm; omega) d' d₂ le_rfl hx
         (Δ := ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := hy) hΔ) hΘ (List.cons_subset_cons _ s₁) t₁
         (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.orL (s₁ h) e e'⟩
+      exact .orL (s₁ h) e e'
   | @orR _ Γ _ _ φ ψ h d =>
       have h' := t₁.mem h (ne rfl)
       have hy := hΘ _ h'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
         (Θ := ⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Θ) (HypsIn.cons (hx := by exact hy)
           (HypsIn.cons (hx := by exact hy) hΘ)) s₁
         ((t₁.cons _).cons _) s₂
         ((t₂.trans (List.subset_cons_self _ _)).trans (List.subset_cons_self _ _))
-      exact ⟨.orR h' e⟩
+      exact .orR h' e
   | @impL _ Γ _ _ φ ψ h d d' =>
       have hy := hΔ _ (s₁ h)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
         (Θ := ⟨Γ, φ⟩ :: Θ) (HypsIn.cons (hx := hy) hΘ) s₁ (t₁.cons _) s₂
         (t₂.trans (List.subset_cons_self _ _))
-      obtain ⟨e'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d' d₂ le_rfl hx
+      have e' := ih _ (by simp only [Der.Raw.height] at hm; omega) d' d₂ le_rfl hx
         (Δ := ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := hy) hΔ) hΘ (List.cons_subset_cons _ s₁) t₁
         (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.impL (s₁ h) e e'⟩
+      exact .impL (s₁ h) e e'
   | @impR _ Γ _ _ φ ψ h d =>
       have h' := t₁.mem h (ne rfl)
       have hy := hΘ _ h'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
         (Δ := ⟨Γ, φ⟩ :: Δ) (Θ := ⟨Γ, ψ⟩ :: Θ)
         (HypsIn.cons (hx := hy) hΔ) (HypsIn.cons (hx := hy) hΘ) (List.cons_subset_cons _ s₁)
         (t₁.cons _) (s₂.mono (List.subset_cons_self _ _)) (t₂.trans (List.subset_cons_self _ _))
-      exact ⟨.impR h' e⟩
+      exact .impR h' e
   | @allL _ Γ _ _ _ T hT φ h r t d =>
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
         (Δ := ⟨Γ, φ.inst t⟩ :: Δ) (HypsIn.cons (hx := r.in) hΔ) hΘ (List.cons_subset_cons _ s₁)
         t₁ (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.allL (s₁ h) r t e⟩
+      exact .allL (s₁ h) r t e
   | @allR _ Γ _ _ _ T hT φ h r d =>
       have h' := t₁.mem h (ne rfl)
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       obtain ⟨d₂', hd₂⟩ := liftH d₂ hC hΔ₂ hΘ₂
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.cons _)
         s₂ (t₂.trans (List.subset_cons_self _ _))
-      exact ⟨.allR h' r e⟩
+      exact .allR h' r e
   | @exL _ Γ _ _ _ T hT φ h r d =>
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       obtain ⟨d₂', hd₂⟩ := liftH d₂ hC hΔ₂ hΘ₂
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
         (List.cons_subset_cons _ s₁) t₁ (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.exL (s₁ h) r e⟩
+      exact .exL (s₁ h) r e
   | @exR _ Γ _ _ _ T hT φ h r t d =>
       have h' := t₁.mem h (ne rfl)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
         (Θ := ⟨Γ, φ.inst t⟩ :: Θ) (HypsIn.cons (hx := r.in) hΘ) s₁ (t₁.cons _) s₂
         (t₂.trans (List.subset_cons_self _ _))
-      exact ⟨.exR h' r t e⟩
+      exact .exR h' r t e
   | @refl _ Γ _ _ hx' t d =>
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
         (Δ := ⟨Γ.on C hx', .eq t t⟩ :: Δ)
         (HypsIn.cons (hx := Ctx.on_in _ _ hx') hΔ) hΘ (List.cons_subset_cons _ s₁) t₁
         (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.refl hx' t e⟩
+      exact .refl hx' t e
   | @repl _ Γ _ _ φ hφ s t _ _ he ha re ra d =>
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
         (Δ := ⟨Γ, φ.inst t⟩ :: Δ)
         (HypsIn.cons (hx := re.in) hΔ) hΘ (List.cons_subset_cons _ s₁) t₁
         (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.repl hφ s t (s₁ he) (s₁ ha) re ra e⟩
+      exact .repl hφ s t (s₁ he) (s₁ ha) re ra e
   | @nuR _ Γ _ _ _ m' hm' φ h r d =>
       have h' := t₁.mem h (ne rfl)
       have hC : C.In (Γ.nu m' hm') := Ctx.in_nu r.tree m' hm'
       obtain ⟨d₂', hd₂⟩ := liftH d₂ hC hΔ₂ hΘ₂
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.cons _)
         s₂ (t₂.trans (List.subset_cons_self _ _))
-      exact ⟨.nuR h' r e⟩
+      exact .nuR h' r e
   | @nuL _ Γ _ _ _ m' hm' φ h r l ha d =>
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
         (Δ := ⟨Γ, φ.move (Γ.nuE m' hm' ha)⟩ :: Δ) (HypsIn.cons (hx := r.in) hΔ) hΘ
         (List.cons_subset_cons _ s₁) t₁ (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.nuL (s₁ h) r ha e⟩
+      exact .nuL (s₁ h) r ha e
   | @gotoL _ Γ _ _ t ha φ h d =>
       have hy := hΔ _ (s₁ h)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx
         (Δ := ⟨Γ.goto t ha, φ⟩ :: Δ) (HypsIn.cons (hx := Ctx.goto_in hy t ha) hΔ) hΘ
         (List.cons_subset_cons _ s₁) t₁ (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.gotoL (s₁ h) e⟩
+      exact .gotoL (s₁ h) e
   | @gotoR _ Γ _ _ t ha φ h d =>
       have h' := t₁.mem h (ne rfl)
       have hy := hΘ _ h'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
         (Θ := ⟨Γ.goto t ha, φ⟩ :: Θ) (HypsIn.cons (hx := Ctx.goto_in hy t ha) hΘ) s₁ (t₁.cons _)
         s₂ (t₂.trans (List.subset_cons_self _ _))
-      exact ⟨.gotoR h' e⟩
+      exact .gotoR h' e
   | @opnL _ Γ _ _ _ y hy φ h r d =>
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
       obtain ⟨d₂', hd₂⟩ := liftH d₂ hC hΔ₂ hΘ₂
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
         (List.cons_subset_cons _ s₁) t₁ (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.opnL (s₁ h) r e⟩
+      exact .opnL (s₁ h) r e
   | @opnR _ Γ _ _ _ y hy φ h r ho d =>
       have h' := t₁.mem h (ne rfl)
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
       obtain ⟨d₂', hd₂⟩ := liftH d₂ hC hΔ₂ hΘ₂
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.cons _)
         s₂ (t₂.trans (List.subset_cons_self _ _))
-      exact ⟨.opnR h' r ho e⟩
+      exact .opnR h' r ho e
   | @serial _ _ _ hD p hp d =>
       have hC : C.In (C.nu _ hp) := (C.inc_nu _ hp).in
       obtain ⟨d₂', hd₂⟩ := liftH d₂ hC hΔ₂ hΘ₂
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC) s₁ t₁ s₂ t₂
-      exact ⟨.serial hD hp e⟩
+      exact .serial hD hp e
   | @law _ Γ _ _ hx' pre post hL d d' =>
       have ho := Ctx.on_in Γ C hx'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d d₂ le_rfl hx hΔ
         (Θ := ⟨Γ.on C hx', pre⟩ :: Θ) (HypsIn.cons (hx := ho) hΘ) s₁ (t₁.cons _) s₂
         (t₂.trans (List.subset_cons_self _ _))
-      obtain ⟨e'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d' d₂ le_rfl hx
+      have e' := ih _ (by simp only [Der.Raw.height] at hm; omega) d' d₂ le_rfl hx
         (Δ := ⟨Γ.on C hx', post⟩ :: Δ) (HypsIn.cons (hx := ho) hΔ) hΘ
         (List.cons_subset_cons _ s₁) t₁ (s₂.mono (List.subset_cons_self _ _)) t₂
-      exact ⟨.law hx' hL e e'⟩
+      exact .law hx' hL e e'
   | cut hk => exact absurd hk (by decide)
 
 /-! ## Up the right derivation -/
 
 /-- The cut goes up into the right derivation, when its last rule does not act on `x` on the
     left and `x` is not an atom. -/
-theorem permL {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m') {C : Ctx}
+def permL {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m') {C : Ctx}
     {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d₁ : Der.Raw σ false C Δ₁ Θ₁) (d₂ : Der.Raw σ false C Δ₂ Θ₂)
     (hm : d₁.height + d₂.height ≤ m) (h₂ : d₂.lastL ≠ some x) (hna : ¬ x.2.IsAtom)
     (hx : x.1.In C) (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX x Θ₁ Θ)
-    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
+    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
   have hΔ₁ : HypsIn Δ₁ C := fun y hy => hΔ y (s₁ hy)
   have hΘ₁ : HypsIn Θ₁ C := t₁.hypsIn hx hΘ
   have ne : ∀ {y : Hyp σ}, d₂.lastL = some y → y ≠ x := fun e e' => h₂ (by rw [e, e'])
   have ss : ∀ a : Hyp σ, Θ ⊆ a :: Θ := fun _ => List.subset_cons_self _ _
   have sd : ∀ a : Hyp σ, Δ ⊆ a :: Δ := fun _ => List.subset_cons_self _ _
   cases d₂ with
-  | ax hat hl hr e => exact ⟨.ax hat (s₂.mem hl (ne rfl)) (t₂ hr) e⟩
-  | botL hl => exact ⟨.botL (s₂.mem hl (ne rfl))⟩
-  | topR hr => exact ⟨.topR (t₂ hr)⟩
+  | ax hat hl hr e => exact .ax hat (s₂.mem hl (ne rfl)) (t₂ hr) e
+  | botL hl => exact .botL (s₂.mem hl (ne rfl))
+  | topR hr => exact .topR (t₂ hr)
   | @andL _ Γ _ _ φ ψ h d =>
       have h' := s₂.mem h (ne rfl)
       have hy := hΔ _ h'
-      obtain ⟨d'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
+      have d' := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
         (Δ := ⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := by exact hy)
           (HypsIn.cons (hx := by exact hy) hΔ)) hΘ
         (s₁.trans (fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)))
         t₁ ((s₂.cons _).cons _) t₂
-      exact ⟨.andL h' d'⟩
+      exact .andL h' d'
   | @andR _ Γ _ _ φ ψ h d d' =>
       have hy := hΘ _ (t₂ h)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
         (Θ := ⟨Γ, φ⟩ :: Θ) (HypsIn.cons (hx := hy) hΘ) s₁ (t₁.mono (ss _)) s₂
         (List.cons_subset_cons _ t₂)
-      obtain ⟨e'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d' le_rfl hx hΔ
+      have e' := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d' le_rfl hx hΔ
         (Θ := ⟨Γ, ψ⟩ :: Θ) (HypsIn.cons (hx := hy) hΘ) s₁ (t₁.mono (ss _)) s₂
         (List.cons_subset_cons _ t₂)
-      exact ⟨.andR (t₂ h) e e'⟩
+      exact .andR (t₂ h) e e'
   | @orL _ Γ _ _ φ ψ h d d' =>
       have h' := s₂.mem h (ne rfl)
       have hy := hΔ _ h'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
         (Δ := ⟨Γ, φ⟩ :: Δ) (HypsIn.cons (hx := hy) hΔ) hΘ (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      obtain ⟨e'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d' le_rfl hx
+      have e' := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d' le_rfl hx
         (Δ := ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := hy) hΔ) hΘ (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      exact ⟨.orL h' e e'⟩
+      exact .orL h' e e'
   | @orR _ Γ _ _ φ ψ h d =>
       have hy := hΘ _ (t₂ h)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
         (Θ := ⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Θ) (HypsIn.cons (hx := by exact hy)
           (HypsIn.cons (hx := by exact hy) hΘ)) s₁
         (t₁.mono (fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)))
         s₂ (List.cons_subset_cons _ (List.cons_subset_cons _ t₂))
-      exact ⟨.orR (t₂ h) e⟩
+      exact .orR (t₂ h) e
   | @impL _ Γ _ _ φ ψ h d d' =>
       have h' := s₂.mem h (ne rfl)
       have hy := hΔ _ h'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
         (Θ := ⟨Γ, φ⟩ :: Θ) (HypsIn.cons (hx := hy) hΘ) s₁ (t₁.mono (ss _)) s₂
         (List.cons_subset_cons _ t₂)
-      obtain ⟨e'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d' le_rfl hx
+      have e' := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d' le_rfl hx
         (Δ := ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := hy) hΔ) hΘ (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      exact ⟨.impL h' e e'⟩
+      exact .impL h' e e'
   | @impR _ Γ _ _ φ ψ h d =>
       have hy := hΘ _ (t₂ h)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
         (Δ := ⟨Γ, φ⟩ :: Δ) (Θ := ⟨Γ, ψ⟩ :: Θ)
         (HypsIn.cons (hx := hy) hΔ) (HypsIn.cons (hx := hy) hΘ) (s₁.trans (sd _))
         (t₁.mono (ss _)) (s₂.cons _) (List.cons_subset_cons _ t₂)
-      exact ⟨.impR (t₂ h) e⟩
+      exact .impR (t₂ h) e
   | @allL _ Γ _ _ _ T hT φ h r t d =>
       have h' := s₂.mem h (ne rfl)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
         (Δ := ⟨Γ, φ.inst t⟩ :: Δ) (HypsIn.cons (hx := r.in) hΔ) hΘ (s₁.trans (sd _)) t₁
         (s₂.cons _) t₂
-      exact ⟨.allL h' r t e⟩
+      exact .allL h' r t e
   | @allR _ Γ _ _ _ T hT φ h r d =>
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       obtain ⟨d₁', hd₁⟩ := liftH d₁ hC hΔ₁ hΘ₁
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁
         (t₁.mono (ss _)) s₂ (List.cons_subset_cons _ t₂)
-      exact ⟨.allR (t₂ h) r e⟩
+      exact .allR (t₂ h) r e
   | @exL _ Γ _ _ _ T hT φ h r d =>
       have h' := s₂.mem h (ne rfl)
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       obtain ⟨d₁', hd₁⟩ := liftH d₁ hC hΔ₁ hΘ₁
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
         (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      exact ⟨.exL h' r e⟩
+      exact .exL h' r e
   | @exR _ Γ _ _ _ T hT φ h r t d =>
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
         (Θ := ⟨Γ, φ.inst t⟩ :: Θ) (HypsIn.cons (hx := r.in) hΘ) s₁ (t₁.mono (ss _)) s₂
         (List.cons_subset_cons _ t₂)
-      exact ⟨.exR (t₂ h) r t e⟩
+      exact .exR (t₂ h) r t e
   | @refl _ Γ _ _ hx' t d =>
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
         (Δ := ⟨Γ.on C hx', .eq t t⟩ :: Δ)
         (HypsIn.cons (hx := Ctx.on_in _ _ hx') hΔ) hΘ (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      exact ⟨.refl hx' t e⟩
+      exact .refl hx' t e
   | @repl _ Γ _ _ φ hφ s t _ _ he ha re ra d =>
       have he' := s₂.mem he fun e => hna (e ▸ re.isAtom.mpr trivial)
       have ha' := s₂.mem ha fun e => hna (e ▸ ra.isAtom.mpr (WFF.IsAtom.subst _ hφ))
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
         (Δ := ⟨Γ, φ.inst t⟩ :: Δ)
         (HypsIn.cons (hx := re.in) hΔ) hΘ (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      exact ⟨.repl hφ s t he' ha' re ra e⟩
+      exact .repl hφ s t he' ha' re ra e
   | @nuR _ Γ _ _ _ m' hm' φ h r d =>
       have hC : C.In (Γ.nu m' hm') := Ctx.in_nu r.tree m' hm'
       obtain ⟨d₁', hd₁⟩ := liftH d₁ hC hΔ₁ hΘ₁
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁
         (t₁.mono (ss _)) s₂ (List.cons_subset_cons _ t₂)
-      exact ⟨.nuR (t₂ h) r e⟩
+      exact .nuR (t₂ h) r e
   | @nuL _ Γ _ _ _ m' hm' φ h r l ha d =>
       have h' := s₂.mem h (ne rfl)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
         (Δ := ⟨Γ, φ.move (Γ.nuE m' hm' ha)⟩ :: Δ) (HypsIn.cons (hx := r.in) hΔ) hΘ
         (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      exact ⟨.nuL h' r ha e⟩
+      exact .nuL h' r ha e
   | @gotoL _ Γ _ _ t ha φ h d =>
       have h' := s₂.mem h (ne rfl)
       have hy := hΔ _ h'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx
         (Δ := ⟨Γ.goto t ha, φ⟩ :: Δ) (HypsIn.cons (hx := Ctx.goto_in hy t ha) hΔ) hΘ
         (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      exact ⟨.gotoL h' e⟩
+      exact .gotoL h' e
   | @gotoR _ Γ _ _ t ha φ h d =>
       have hy := hΘ _ (t₂ h)
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
         (Θ := ⟨Γ.goto t ha, φ⟩ :: Θ) (HypsIn.cons (hx := Ctx.goto_in hy t ha) hΘ) s₁
         (t₁.mono (ss _)) s₂ (List.cons_subset_cons _ t₂)
-      exact ⟨.gotoR (t₂ h) e⟩
+      exact .gotoR (t₂ h) e
   | @opnL _ Γ _ _ _ y hy φ h r d =>
       have h' := s₂.mem h (ne rfl)
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
       obtain ⟨d₁', hd₁⟩ := liftH d₁ hC hΔ₁ hΘ₁
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
         (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
-      exact ⟨.opnL h' r e⟩
+      exact .opnL h' r e
   | @opnR _ Γ _ _ _ y hy φ h r ho d =>
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
       obtain ⟨d₁', hd₁⟩ := liftH d₁ hC hΔ₁ hΘ₁
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁
         (t₁.mono (ss _)) s₂ (List.cons_subset_cons _ t₂)
-      exact ⟨.opnR (t₂ h) r ho e⟩
+      exact .opnR (t₂ h) r ho e
   | @serial _ _ _ hD p hp d =>
       have hC : C.In (C.nu _ hp) := (C.inc_nu _ hp).in
       obtain ⟨d₁', hd₁⟩ := liftH d₁ hC hΔ₁ hΘ₁
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC) s₁ t₁ s₂ t₂
-      exact ⟨.serial hD hp e⟩
+      exact .serial hD hp e
   | @law _ Γ _ _ hx' pre post hL d d' =>
       have ho := Ctx.on_in Γ C hx'
-      obtain ⟨e⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
+      have e := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d le_rfl hx hΔ
         (Θ := ⟨Γ.on C hx', pre⟩ :: Θ) (HypsIn.cons (hx := ho) hΘ) s₁ (t₁.mono (ss _)) s₂
         (List.cons_subset_cons _ t₂)
-      obtain ⟨e'⟩ := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d' le_rfl hx
+      have e' := ih _ (by simp only [Der.Raw.height] at hm; omega) d₁ d' le_rfl hx
         (Δ := ⟨Γ.on C hx', post⟩ :: Δ) (HypsIn.cons (hx := ho) hΔ) hΘ (s₁.trans (sd _)) t₁
         (s₂.cons _) t₂
-      exact ⟨.law hx' hL e e'⟩
+      exact .law hx' hL e e'
   | cut hk => exact absurd hk (by decide)
 
 /-! ## Both rules act on the cut hypothesis -/
@@ -599,102 +607,102 @@ variable {m : ℕ} {C : Ctx} {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
 theorem sub_two {a b : Hyp σ} {L : List (Hyp σ)} : L ⊆ a :: b :: L :=
   fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
 
-theorem prinAnd {Γ : Ctx} {φ ψ : WFF σ Γ} (ihx : ∀ m' < m, CutStmt ⟨Γ, φ.and ψ⟩ m')
+def prinAnd {Γ : Ctx} {φ ψ : WFF σ Γ} (ihx : ∀ m' < m, CutStmt ⟨Γ, φ.and ψ⟩ m')
     (ihs : ∀ y : Hyp σ, y.2.sz < (φ.and ψ).sz → ∀ m, CutStmt y m)
     (h : ⟨Γ, φ.and ψ⟩ ∈ Θ₁) (a : Der.Raw σ false C Δ₁ (⟨Γ, φ⟩ :: Θ₁))
     (b : Der.Raw σ false C Δ₁ (⟨Γ, ψ⟩ :: Θ₁)) (h' : ⟨Γ, φ.and ψ⟩ ∈ Δ₂)
     (c : Der.Raw σ false C (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.andR h a b).height + (Der.Raw.andL h' c).height ≤ m) (hx : Γ.In C)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX ⟨Γ, φ.and ψ⟩ Θ₁ Θ)
-    (s₂ : SubX ⟨Γ, φ.and ψ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
-  obtain ⟨e₁⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.andL h' c) le_rfl
+    (s₂ : SubX ⟨Γ, φ.and ψ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
+  have e₁ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.andL h' c) le_rfl
       hx hΔ
     (Θ := ⟨Γ, φ⟩ :: Θ) (HypsIn.cons (hx := hx) hΘ) s₁ (t₁.cons _) s₂
     (t₂.trans (List.subset_cons_self _ _))
-  obtain ⟨e₂⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) b (Der.Raw.andL h' c) le_rfl
+  have e₂ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) b (Der.Raw.andL h' c) le_rfl
       hx hΔ
     (Θ := ⟨Γ, ψ⟩ :: Θ) (HypsIn.cons (hx := hx) hΘ) s₁ (t₁.cons _) s₂
     (t₂.trans (List.subset_cons_self _ _))
-  obtain ⟨f⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.andR h a b) c le_rfl
+  have f := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.andR h a b) c le_rfl
       hx
     (Δ := ⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := hx) (HypsIn.cons (hx := hx) hΔ)) hΘ
     (s₁.trans sub_two) t₁ ((s₂.cons _).cons _) t₂
-  obtain ⟨g⟩ := ihs ⟨Γ, φ⟩ (by simp only [WFF.sz]; omega) _ e₁ f le_rfl hx
+  have g := ihs ⟨Γ, φ⟩ (by simp only [WFF.sz]; omega) _ e₁ f le_rfl hx
     (HypsIn.cons (hx := hx) hΔ) hΘ (List.subset_cons_self _ _) SubX.head SubX.head
     (List.Subset.refl _)
   exact ihs ⟨Γ, ψ⟩ (by simp only [WFF.sz]; omega) _ e₂ g le_rfl hx hΔ hΘ (List.Subset.refl _)
     SubX.head SubX.head (List.Subset.refl _)
 
-theorem prinOr {Γ : Ctx} {φ ψ : WFF σ Γ} (ihx : ∀ m' < m, CutStmt ⟨Γ, φ.or ψ⟩ m')
+def prinOr {Γ : Ctx} {φ ψ : WFF σ Γ} (ihx : ∀ m' < m, CutStmt ⟨Γ, φ.or ψ⟩ m')
     (ihs : ∀ y : Hyp σ, y.2.sz < (φ.or ψ).sz → ∀ m, CutStmt y m)
     (h : ⟨Γ, φ.or ψ⟩ ∈ Θ₁) (a : Der.Raw σ false C Δ₁ (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Θ₁))
     (h' : ⟨Γ, φ.or ψ⟩ ∈ Δ₂) (c₁ : Der.Raw σ false C (⟨Γ, φ⟩ :: Δ₂) Θ₂)
     (c₂ : Der.Raw σ false C (⟨Γ, ψ⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.orR h a).height + (Der.Raw.orL h' c₁ c₂).height ≤ m) (hx : Γ.In C)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX ⟨Γ, φ.or ψ⟩ Θ₁ Θ)
-    (s₂ : SubX ⟨Γ, φ.or ψ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
-  obtain ⟨e⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.orL h' c₁ c₂) le_rfl
+    (s₂ : SubX ⟨Γ, φ.or ψ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
+  have e := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.orL h' c₁ c₂) le_rfl
       hx hΔ
     (Θ := ⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Θ) (HypsIn.cons (hx := hx) (HypsIn.cons (hx := hx) hΘ)) s₁
     ((t₁.cons _).cons _) s₂ (t₂.trans sub_two)
-  obtain ⟨f₁⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.orR h a) c₁ le_rfl hx
+  have f₁ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.orR h a) c₁ le_rfl hx
     (Δ := ⟨Γ, φ⟩ :: Δ) (HypsIn.cons (hx := hx) hΔ) hΘ (s₁.trans (List.subset_cons_self _ _)) t₁
     (s₂.cons _) t₂
-  obtain ⟨f₂⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.orR h a) c₂ le_rfl hx
+  have f₂ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.orR h a) c₂ le_rfl hx
     (Δ := ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := hx) hΔ) hΘ (s₁.trans (List.subset_cons_self _ _)) t₁
     (s₂.cons _) t₂
-  obtain ⟨g⟩ := ihs ⟨Γ, φ⟩ (by simp only [WFF.sz]; omega) _ e f₁ le_rfl hx hΔ
+  have g := ihs ⟨Γ, φ⟩ (by simp only [WFF.sz]; omega) _ e f₁ le_rfl hx hΔ
     (HypsIn.cons (hx := hx) hΘ) (List.Subset.refl _) SubX.head SubX.head
     (List.subset_cons_self _ _)
   exact ihs ⟨Γ, ψ⟩ (by simp only [WFF.sz]; omega) _ g f₂ le_rfl hx hΔ hΘ (List.Subset.refl _)
     SubX.head SubX.head (List.Subset.refl _)
 
-theorem prinImp {Γ : Ctx} {φ ψ : WFF σ Γ} (ihx : ∀ m' < m, CutStmt ⟨Γ, φ.imp ψ⟩ m')
+def prinImp {Γ : Ctx} {φ ψ : WFF σ Γ} (ihx : ∀ m' < m, CutStmt ⟨Γ, φ.imp ψ⟩ m')
     (ihs : ∀ y : Hyp σ, y.2.sz < (φ.imp ψ).sz → ∀ m, CutStmt y m)
     (h : ⟨Γ, φ.imp ψ⟩ ∈ Θ₁) (a : Der.Raw σ false C (⟨Γ, φ⟩ :: Δ₁) (⟨Γ, ψ⟩ :: Θ₁))
     (h' : ⟨Γ, φ.imp ψ⟩ ∈ Δ₂) (c₁ : Der.Raw σ false C Δ₂ (⟨Γ, φ⟩ :: Θ₂))
     (c₂ : Der.Raw σ false C (⟨Γ, ψ⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.impR h a).height + (Der.Raw.impL h' c₁ c₂).height ≤ m) (hx : Γ.In C)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX ⟨Γ, φ.imp ψ⟩ Θ₁ Θ)
-    (s₂ : SubX ⟨Γ, φ.imp ψ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
-  obtain ⟨e⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.impL h' c₁ c₂)
+    (s₂ : SubX ⟨Γ, φ.imp ψ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
+  have e := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.impL h' c₁ c₂)
       le_rfl hx
     (Δ := ⟨Γ, φ⟩ :: Δ) (Θ := ⟨Γ, ψ⟩ :: Θ) (HypsIn.cons (hx := hx) hΔ) (HypsIn.cons (hx := hx) hΘ)
     (List.cons_subset_cons _ s₁) (t₁.cons _) (s₂.mono (List.subset_cons_self _ _))
     (t₂.trans (List.subset_cons_self _ _))
-  obtain ⟨f₁⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.impR h a) c₁ le_rfl
+  have f₁ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.impR h a) c₁ le_rfl
       hx hΔ
     (Θ := ⟨Γ, φ⟩ :: Θ) (HypsIn.cons (hx := hx) hΘ) s₁ (t₁.mono (List.subset_cons_self _ _)) s₂
     (List.cons_subset_cons _ t₂)
-  obtain ⟨f₂⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.impR h a) c₂ le_rfl
+  have f₂ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.impR h a) c₂ le_rfl
       hx
     (Δ := ⟨Γ, ψ⟩ :: Δ) (HypsIn.cons (hx := hx) hΔ) hΘ (s₁.trans (List.subset_cons_self _ _)) t₁
     (s₂.cons _) t₂
-  obtain ⟨g⟩ := ihs ⟨Γ, φ⟩ (by simp only [WFF.sz]; omega) _ f₁ e le_rfl hx hΔ
+  have g := ihs ⟨Γ, φ⟩ (by simp only [WFF.sz]; omega) _ f₁ e le_rfl hx hΔ
     (HypsIn.cons (hx := hx) hΘ) (List.Subset.refl _) SubX.head' SubX.head (List.Subset.refl _)
   exact ihs ⟨Γ, ψ⟩ (by simp only [WFF.sz]; omega) _ g f₂ le_rfl hx hΔ hΘ (List.Subset.refl _)
     SubX.head SubX.head (List.Subset.refl _)
 
-theorem prinGoto {Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t} {φ : WFF σ (Γ.goto t ha)}
+def prinGoto {Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t} {φ : WFF σ (Γ.goto t ha)}
     (ihx : ∀ m' < m, CutStmt ⟨Γ, .goto t ha φ⟩ m')
     (ihs : ∀ y : Hyp σ, y.2.sz < (WFF.goto t ha φ).sz → ∀ m, CutStmt y m)
     (h : ⟨Γ, .goto t ha φ⟩ ∈ Θ₁) (a : Der.Raw σ false C Δ₁ (⟨Γ.goto t ha, φ⟩ :: Θ₁))
     (h' : ⟨Γ, .goto t ha φ⟩ ∈ Δ₂) (c : Der.Raw σ false C (⟨Γ.goto t ha, φ⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.gotoR h a).height + (Der.Raw.gotoL h' c).height ≤ m) (hx : Γ.In C)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX ⟨Γ, .goto t ha φ⟩ Θ₁ Θ)
-    (s₂ : SubX ⟨Γ, .goto t ha φ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
+    (s₂ : SubX ⟨Γ, .goto t ha φ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
   have hd : (Γ.goto t ha).In C := Ctx.goto_in hx t ha
-  obtain ⟨e⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.gotoL h' c) le_rfl
+  have e := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.gotoL h' c) le_rfl
       hx hΔ
     (Θ := ⟨Γ.goto t ha, φ⟩ :: Θ) (HypsIn.cons (hx := hd) hΘ) s₁ (t₁.cons _) s₂
     (t₂.trans (List.subset_cons_self _ _))
-  obtain ⟨f⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.gotoR h a) c le_rfl hx
+  have f := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.gotoR h a) c le_rfl hx
     (Δ := ⟨Γ.goto t ha, φ⟩ :: Δ) (HypsIn.cons (hx := hd) hΔ) hΘ
     (s₁.trans (List.subset_cons_self _ _)) t₁ (s₂.cons _) t₂
   exact ihs ⟨Γ.goto t ha, φ⟩ (by simp only [WFF.sz]; omega) _ e f le_rfl hd hΔ hΘ
     (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
 
-theorem prinAll {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+def prinAll {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
     {φ : WFF σ (Γ.bind T hT)} (ihx : ∀ m' < m, CutStmt x m')
     (ihs : ∀ y : Hyp σ, y.2.sz < x.2.sz → ∀ m, CutStmt y m)
     (h : x ∈ Θ₁) (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩)
@@ -703,31 +711,31 @@ theorem prinAll {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
     (c : Der.Raw σ false C (⟨Γ, φ.inst t⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.allR h r a).height + (Der.Raw.allL h' r' t c).height ≤ m)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX x Θ₁ Θ)
-    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
+    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
   have hx : x.1.In C := r.hx
   have hΓ : Γ.In C := r.in
   have hΔ₂ : HypsIn Δ₂ C := s₂.hypsIn hx hΔ
   have hΘ₂ : HypsIn Θ₂ C := fun y hy => hΘ y (t₂ hy)
   have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
   obtain ⟨d₂', hd⟩ := liftH (Der.Raw.allL h' r' t c) hC hΔ₂ hΘ₂
-  obtain ⟨e⟩ := ihx _ (by simp only [Der.Raw.height] at hm hd ⊢; omega) a d₂' le_rfl (hx.trans hC)
+  have e := ihx _ (by simp only [Der.Raw.height] at hm hd ⊢; omega) a d₂' le_rfl (hx.trans hC)
     (HypsIn.mono hΔ hC) (Θ := ⟨_, φ.instEta⟩ :: Θ)
     (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.cons _) s₂
     (t₂.trans (List.subset_cons_self _ _))
-  obtain ⟨f⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.allR h r a) c le_rfl
+  have f := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.allR h r a) c le_rfl
       hx
     (Δ := ⟨Γ, φ.inst t⟩ :: Δ) (HypsIn.cons (hx := hΓ) hΔ) hΘ
     (s₁.trans (List.subset_cons_self _ _)) t₁ (s₂.cons _) t₂
   have hκ := Subst.OnC.fresh (σ := σ) (Δ := Γ) hT (Tree.Le.refl _) rfl rfl (t.ent_fits (.refl _))
-  obtain ⟨e'⟩ := Der.Raw.subst (C' := C) e (by rw [← r.tree]; exact hκ.view.ok) r.bd.symm
+  have e' := Der.Raw.substD (C' := C) e (by rw [← r.tree]; exact hκ.view.ok) r.bd.symm
     ((Γ.inc_addEntry T hT).sd.symm.trans (Ctx.sd_of_tree r.tree)) (HypsIn.mono hΔ hC)
     (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) hΔ (HypsIn.cons (hx := hΓ) hΘ)
-    (Hyps.Subst.fresh (hΔ.base r.tree))
-    (Hyps.Subst.cons (.of hκ (WFF.instEta_subst φ t hκ).symm) (Hyps.Subst.fresh (hΘ.base r.tree)))
+    (Hyps.SubstD.fresh (hΔ.base r.tree))
+    (Hyps.ImgD.cons (.of hκ (WFF.instEta_subst φ t hκ).symm) (Hyps.SubstD.fresh (hΘ.base r.tree)))
   exact ihs _ (by rw [r.sz]; simp only [WFF.sz_inst, WFF.sz]; omega) _ e' f le_rfl hΓ hΔ hΘ
     (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
 
-theorem prinEx {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+def prinEx {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
     {φ : WFF σ (Γ.bind T hT)} (ihx : ∀ m' < m, CutStmt x m')
     (ihs : ∀ y : Hyp σ, y.2.sz < x.2.sz → ∀ m, CutStmt y m)
     (h : x ∈ Θ₁) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (t : Term σ Γ.toView T)
@@ -736,32 +744,32 @@ theorem prinEx {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
     (c : Der.Raw σ false (Γ.addEntry T hT) (⟨_, φ.instEta⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.exR h r t a).height + (Der.Raw.exL h' r' c).height ≤ m)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX x Θ₁ Θ)
-    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
+    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
   have hx : x.1.In C := r.hx
   have hΓ : Γ.In C := r.in
   have hΔ₁ : HypsIn Δ₁ C := fun y hy => hΔ y (s₁ hy)
   have hΘ₁ : HypsIn Θ₁ C := t₁.hypsIn hx hΘ
   have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
   obtain ⟨d₁', hd⟩ := liftH (Der.Raw.exR h r t a) hC hΔ₁ hΘ₁
-  obtain ⟨e⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.exL h' r' c) le_rfl
+  have e := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) a (Der.Raw.exL h' r' c) le_rfl
       hx
     hΔ (Θ := ⟨Γ, φ.inst t⟩ :: Θ) (HypsIn.cons (hx := hΓ) hΘ) s₁ (t₁.cons _) s₂
     (t₂.trans (List.subset_cons_self _ _))
-  obtain ⟨f⟩ := ihx _ (by simp only [Der.Raw.height] at hm hd ⊢; omega) d₁' c le_rfl (hx.trans hC)
+  have f := ihx _ (by simp only [Der.Raw.height] at hm hd ⊢; omega) d₁' c le_rfl (hx.trans hC)
     (Δ := ⟨_, φ.instEta⟩ :: Δ) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC))
     (HypsIn.mono hΘ hC) (s₁.trans (List.subset_cons_self _ _)) t₁ (s₂.cons _) t₂
   have hκ := Subst.OnC.fresh (σ := σ) (Δ := Γ) hT (Tree.Le.refl _) rfl rfl (t.ent_fits (.refl _))
-  obtain ⟨f'⟩ := Der.Raw.subst (C' := C) f (by rw [← r.tree]; exact hκ.view.ok) r.bd.symm
+  have f' := Der.Raw.substD (C' := C) f (by rw [← r.tree]; exact hκ.view.ok) r.bd.symm
     ((Γ.inc_addEntry T hT).sd.symm.trans (Ctx.sd_of_tree r.tree))
     (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
     (HypsIn.cons (hx := hΓ) hΔ) hΘ
-    (Hyps.Subst.cons (.of hκ (WFF.instEta_subst φ t hκ).symm) (Hyps.Subst.fresh (hΔ.base r.tree)))
-    (Hyps.Subst.fresh (hΘ.base r.tree))
+    (Hyps.ImgD.cons (.of hκ (WFF.instEta_subst φ t hκ).symm) (Hyps.SubstD.fresh (hΔ.base r.tree)))
+    (Hyps.SubstD.fresh (hΘ.base r.tree))
   exact ihs _ (by rw [r.sz]; simp only [WFF.sz_inst, WFF.sz]; omega) _ e f' le_rfl hΓ hΔ hΘ
     (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
 
 /-- ⭐**`ν`'s principal case**: the new branch sent along `νL`'s graft. -/
-theorem prinNu {x : Hyp σ} {Γ : Ctx} {m₀ : Pos} {hm₀ : Γ.tree.Has m₀} {φ : WFF σ (Γ.nu m₀ hm₀)}
+def prinNu {x : Hyp σ} {Γ : Ctx} {m₀ : Pos} {hm₀ : Γ.tree.Has m₀} {φ : WFF σ (Γ.nu m₀ hm₀)}
     (ihx : ∀ m' < m, CutStmt x m')
     (ihs : ∀ y : Hyp σ, y.2.sz < x.2.sz → ∀ m, CutStmt y m)
     (h : x ∈ Θ₁) (r : Hyp.Reads C x ⟨Γ, .nu m₀ hm₀ φ⟩)
@@ -770,35 +778,35 @@ theorem prinNu {x : Hyp σ} {Γ : Ctx} {m₀ : Pos} {hm₀ : Γ.tree.Has m₀} {
     (c : Der.Raw σ false C (⟨Γ, φ.move (Γ.nuE m₀ hm₀ ha)⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.nuR h r a).height + (Der.Raw.nuL h' r' ha c).height ≤ m)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX x Θ₁ Θ)
-    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
+    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
   have hx : x.1.In C := r.hx
   have hΓ : Γ.In C := r.in
   have hΔ₂ : HypsIn Δ₂ C := s₂.hypsIn hx hΔ
   have hΘ₂ : HypsIn Θ₂ C := fun y hy => hΘ y (t₂ hy)
   have hC : C.In (Γ.nu m₀ hm₀) := Ctx.in_nu r.tree m₀ hm₀
   obtain ⟨d₂', hd⟩ := liftH (Der.Raw.nuL h' r' ha c) hC hΔ₂ hΘ₂
-  obtain ⟨e⟩ := ihx _ (by simp only [Der.Raw.height] at hm hd ⊢; omega) a d₂' le_rfl (hx.trans hC)
+  have e := ihx _ (by simp only [Der.Raw.height] at hm hd ⊢; omega) a d₂' le_rfl (hx.trans hC)
     (HypsIn.mono hΔ hC) (Θ := ⟨_, φ⟩ :: Θ)
     (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.cons _) s₂
     (t₂.trans (List.subset_cons_self _ _))
-  obtain ⟨f⟩ := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.nuR h r a) c le_rfl hx
+  have f := ihx _ (by simp only [Der.Raw.height] at hm ⊢; omega) (Der.Raw.nuR h r a) c le_rfl hx
     (Δ := ⟨Γ, φ.move (Γ.nuE m₀ hm₀ ha)⟩ :: Δ) (HypsIn.cons (hx := hΓ) hΔ) hΘ
     (s₁.trans (List.subset_cons_self _ _)) t₁ (s₂.cons _) t₂
   -- the new branch sent along the graft
   have N := Γ.nuE m₀ hm₀ ha
   have fix : ∀ p, C.tree.Has p → p = upd (fun p => p) (Γ.newAt m₀) l p := fun p hp =>
     (upd_ne (ρ := fun p => p) (Γ.toView.ne_newAt (by rw [r.tree]; exact hp) m₀)).symm
-  obtain ⟨e'⟩ := Der.Raw.map (C' := C) e (by rw [← r.tree]; exact N.view.tree)
+  have e' := Der.Raw.mapD (C' := C) e (by rw [← r.tree]; exact N.view.tree)
     (N.sd.trans (Ctx.sd_of_tree r.tree)) (HypsIn.mono hΔ hC)
     (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) hΔ (HypsIn.cons (hx := hΓ) hΘ)
-    ((Hyps.Moved.self Δ).congr_pos hΔ fix)
-    (Hyps.Moved.cons (.mk (Γ.nuE m₀ hm₀ ha) φ) ((Hyps.Moved.self Θ).congr_pos hΘ fix))
+    ((Hyps.MovedD.self Δ).congr_pos hΔ fix)
+    (Hyps.ImgD.cons (.mk (Γ.nuE m₀ hm₀ ha) φ) ((Hyps.MovedD.self Θ).congr_pos hΘ fix))
   exact ihs _ (by rw [r.sz]; simp only [WFF.sz_move, WFF.sz]; omega) _ e' f le_rfl hΓ hΔ hΘ
     (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
 
 /-- `◇⁰`'s principal case: the cut at the tree with the content opened again, carried back to
     the tree, where it is opened already. -/
-theorem prinOpn {x : Hyp σ} {Γ : Ctx} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
+def prinOpn {x : Hyp σ} {Γ : Ctx} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
     {φ : WFF σ (Γ.openW y hy)} (ihx : ∀ m' < m, CutStmt x m')
     (ihs : ∀ z : Hyp σ, z.2.sz < x.2.sz → ∀ m, CutStmt z m)
     (h : x ∈ Θ₁) (r : Hyp.Reads C x ⟨Γ, .opn y hy φ⟩) (ho : Γ.tree.Opened y)
@@ -807,7 +815,7 @@ theorem prinOpn {x : Hyp σ} {Γ : Ctx} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
     (c : Der.Raw σ false (Γ.openW y hy) (⟨_, φ⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.opnR h r ho a).height + (Der.Raw.opnL h' r' c).height ≤ m)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX x Θ₁ Θ)
-    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
+    (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
   have hx : x.1.In C := r.hx
   have hΔ₁ : HypsIn Δ₁ C := fun z hz => hΔ z (s₁ hz)
   have hΘ₁ : HypsIn Θ₁ C := t₁.hypsIn hx hΘ
@@ -816,43 +824,42 @@ theorem prinOpn {x : Hyp σ} {Γ : Ctx} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
   have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
   obtain ⟨d₁', hd₁⟩ := liftH (Der.Raw.opnR h r ho a) hC hΔ₁ hΘ₁
   obtain ⟨d₂', hd₂⟩ := liftH (Der.Raw.opnL h' r' c) hC hΔ₂ hΘ₂
-  obtain ⟨e⟩ := ihx _ (by simp only [Der.Raw.height] at hm hd₂ ⊢; omega) a d₂' le_rfl (hx.trans hC)
+  have e := ihx _ (by simp only [Der.Raw.height] at hm hd₂ ⊢; omega) a d₂' le_rfl (hx.trans hC)
     (HypsIn.mono hΔ hC) (Θ := ⟨_, φ⟩ :: Θ)
     (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.cons _) s₂
     (t₂.trans (List.subset_cons_self _ _))
-  obtain ⟨f⟩ := ihx _ (by simp only [Der.Raw.height] at hm hd₁ ⊢; omega) d₁' c le_rfl (hx.trans hC)
+  have f := ihx _ (by simp only [Der.Raw.height] at hm hd₁ ⊢; omega) d₁' c le_rfl (hx.trans hC)
     (Δ := ⟨_, φ⟩ :: Δ) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC))
     (HypsIn.mono hΘ hC) (s₁.trans (List.subset_cons_self _ _)) t₁ (s₂.cons _) t₂
-  obtain ⟨g⟩ := ihs ⟨Γ.openW y hy, φ⟩ (by rw [r.sz]; simp only [WFF.sz]; omega) _ e f le_rfl
+  have g := ihs ⟨Γ.openW y hy, φ⟩ (by rw [r.sz]; simp only [WFF.sz]; omega) _ e f le_rfl
     (Ctx.In.refl _) (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC) (List.Subset.refl _) SubX.head
     SubX.head (List.Subset.refl _)
   -- back to the tree, where the content is opened already
   have hle : Γ.tree.Le C.tree := by rw [r.tree]; exact Tree.Le.refl _
   have ho' : C.tree.Opened (y.move (fun p => p) (fun r => r.name)) := by
     rw [Addr.move_id, ← r.tree]; exact ho
-  exact Der.Raw.map g ((Tree.Moves.of_le hle).openW_into y ho')
+  exact Der.Raw.mapD g ((Tree.Moves.of_le hle).openW_into y ho')
     ((Γ.inc_openW y hy).sd.symm.trans (Ctx.sd_of_tree r.tree)) (HypsIn.mono hΔ hC)
-    (HypsIn.mono hΘ hC) hΔ hΘ (Hyps.Moved.self Δ) (Hyps.Moved.self Θ)
+    (HypsIn.mono hΘ hC) hΔ hΘ (Hyps.MovedD.self Δ) (Hyps.MovedD.self Θ)
 
 end prin
 
 /-! ## The cases put together -/
 
 /-- An atomic cut hypothesis closed by `ax` on the left: the right derivation, reread. -/
-theorem atomCase {x : Hyp σ} {C : Ctx} {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
+def atomCase {x : Hyp σ} {C : Ctx} {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
     (d₁ : Der.Raw σ false C Δ₁ Θ₁) (d₂ : Der.Raw σ false C Δ₂ Θ₂) (h₁ : d₁.lastR = some x)
     (hat : x.2.IsAtom) (s₁ : Δ₁ ⊆ Δ) (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) :
-    Nonempty (Der.Raw σ false C Δ Θ) := by
+    Der.Raw σ false C Δ Θ := by
   cases d₁ with
   | ax hat' hl _ e =>
       simp only [Der.Raw.lastR, Option.some.injEq] at h₁
       subst h₁
-      obtain ⟨d, -⟩ := rereadH d₂ (Δ' := Δ) (Θ' := Θ)
-        (fun z hz => by
+      exact (rereadH d₂ (Δ' := Δ) (Θ' := Θ)
+        (fun z hz => if ez : z ∈ Δ then ⟨z, ez, .inl rfl⟩ else ⟨_, s₁ hl, by
           rcases s₂ z hz with rfl | hz
-          · exact ⟨_, s₁ hl, .inr ⟨hat, hat', e.symm⟩⟩
-          · exact ⟨z, hz, .inl rfl⟩) fun z hz => ⟨z, t₂ hz, .inl rfl⟩
-      exact ⟨d⟩
+          · exact .inr ⟨hat, hat', e.symm⟩
+          · exact absurd hz ez⟩) fun z hz => ⟨z, t₂ hz, .inl rfl⟩).1
   | allR _ r _ =>
       simp only [Der.Raw.lastR, Option.some.injEq] at h₁
       subst h₁
@@ -874,12 +881,12 @@ theorem atomCase {x : Hyp σ} {C : Ctx} {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (H
         (subst h₁; exact absurd hat fun h => h)
 
 /-- Both last rules act on the cut hypothesis. -/
-theorem prinCase {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m')
+def prinCase {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m')
     (ihs : ∀ y : Hyp σ, y.2.sz < x.2.sz → ∀ m, CutStmt y m) {C : Ctx}
     {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d₁ : Der.Raw σ false C Δ₁ Θ₁) (d₂ : Der.Raw σ false C Δ₂ Θ₂)
     (hm : d₁.height + d₂.height ≤ m) (h₁ : d₁.lastR = some x) (h₂ : d₂.lastL = some x)
     (hna : ¬ x.2.IsAtom) (hx : x.1.In C) (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ)
-    (t₁ : SubX x Θ₁ Θ) (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der.Raw σ false C Δ Θ) := by
+    (t₁ : SubX x Θ₁ Θ) (s₂ : SubX x Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Der.Raw σ false C Δ Θ := by
   have hk : d₁.lastRK = d₂.lastLK := (lastR_kind d₁ h₁ hna).symm.trans (lastL_kind d₂ h₂ hna)
   cases d₁ with
   | ax hat' _ _ e =>
@@ -967,10 +974,11 @@ theorem prinCase {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m')
 
 /-- ⭐⭐**Cut is admissible** between cut-free derivations: by induction on the cut hypothesis's
     size, then on the sum of the heights. -/
-theorem cutAdm : ∀ (n : ℕ) (x : Hyp σ), x.2.sz < n → ∀ m, CutStmt x m
+def cutAdm : ∀ (n : ℕ) (x : Hyp σ), x.2.sz < n → ∀ m, CutStmt x m
   | 0, _, hn, _ => absurd hn (Nat.not_lt_zero _)
-  | n + 1, x, hn, m => Nat.strong_induction_on (p := fun m => CutStmt x m) m fun m ih => by
-      intro _ _ _ _ _ _ _ d₁ d₂ hm hx hΔ hΘ s₁ t₁ s₂ t₂
+  | n + 1, x, hn, m => by
+      intro d₁ d₂ hm hx hΔ hΘ s₁ t₁ s₂ t₂
+      have ih : ∀ m' < m, CutStmt x m' := fun m' _ => cutAdm (n + 1) x hn m'
       have ihs : ∀ y : Hyp σ, y.2.sz < x.2.sz → ∀ m, CutStmt y m := fun y hy =>
         cutAdm n y (by omega)
       by_cases h₁ : d₁.lastR = some x
@@ -980,97 +988,112 @@ theorem cutAdm : ∀ (n : ℕ) (x : Hyp σ), x.2.sz < n → ∀ m, CutStmt x m
           · exact prinCase ih ihs d₁ d₂ hm h₁ h₂ hat hx hΔ hΘ s₁ t₁ s₂ t₂
           · exact permL ih d₁ d₂ hm h₂ hat hx hΔ hΘ s₁ t₁ s₂ t₂
       · exact permR ih d₁ d₂ hm h₁ hx hΔ hΘ s₁ t₁ s₂ t₂
+termination_by n _ _ m => (n, m)
 
 /-- Cut elimination for raw derivations whose formulas lie within the sequent's tree. -/
-theorem cutElim : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der.Raw σ true C Δ Θ → HypsIn Δ C →
-    HypsIn Θ C → Nonempty (Der.Raw σ false C Δ Θ)
-  | _, _, _, .ax hat hl hr e, _, _ => ⟨.ax hat hl hr e⟩
-  | _, _, _, .botL hl, _, _ => ⟨.botL hl⟩
-  | _, _, _, .topR hr, _, _ => ⟨.topR hr⟩
+def cutElimD : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der.Raw σ true C Δ Θ → HypsIn Δ C →
+    HypsIn Θ C → Der.Raw σ false C Δ Θ
+  | _, _, _, .ax hat hl hr e, _, _ => .ax hat hl hr e
+  | _, _, _, .botL hl, _, _ => .botL hl
+  | _, _, _, .topR hr, _, _ => .topR hr
   | _, _, _, .andL h d, hΔ, hΘ =>
       have hy := hΔ _ h
-      (cutElim d (HypsIn.cons (hx := by exact hy)
-          (HypsIn.cons (hx := by exact hy) hΔ)) hΘ).map (.andL h)
+      .andL h (cutElimD d (HypsIn.cons (hx := by exact hy)
+          (HypsIn.cons (hx := by exact hy) hΔ)) hΘ)
   | _, _, _, .andR h d₁ d₂, hΔ, hΘ =>
       have hy := hΘ _ h
-      (cutElim d₁ hΔ (HypsIn.cons (hx := hy) hΘ)).elim fun e₁ =>
-        (cutElim d₂ hΔ (HypsIn.cons (hx := hy) hΘ)).map (.andR h e₁)
+      let e₁ := cutElimD d₁ hΔ (HypsIn.cons (hx := hy) hΘ);
+        .andR h e₁ (cutElimD d₂ hΔ (HypsIn.cons (hx := hy) hΘ))
   | _, _, _, .orL h d₁ d₂, hΔ, hΘ =>
       have hy := hΔ _ h
-      (cutElim d₁ (HypsIn.cons (hx := hy) hΔ) hΘ).elim fun e₁ =>
-        (cutElim d₂ (HypsIn.cons (hx := hy) hΔ) hΘ).map (.orL h e₁)
+      let e₁ := cutElimD d₁ (HypsIn.cons (hx := hy) hΔ) hΘ;
+        .orL h e₁ (cutElimD d₂ (HypsIn.cons (hx := hy) hΔ) hΘ)
   | _, _, _, .orR h d, hΔ, hΘ =>
       have hy := hΘ _ h
-      (cutElim d hΔ (HypsIn.cons (hx := by exact hy)
-          (HypsIn.cons (hx := by exact hy) hΘ))).map (.orR h)
+      .orR h (cutElimD d hΔ (HypsIn.cons (hx := by exact hy)
+          (HypsIn.cons (hx := by exact hy) hΘ)))
   | _, _, _, .impL h d₁ d₂, hΔ, hΘ =>
       have hy := hΔ _ h
-      (cutElim d₁ hΔ (HypsIn.cons (hx := hy) hΘ)).elim fun e₁ =>
-        (cutElim d₂ (HypsIn.cons (hx := hy) hΔ) hΘ).map (.impL h e₁)
+      let e₁ := cutElimD d₁ hΔ (HypsIn.cons (hx := hy) hΘ);
+        .impL h e₁ (cutElimD d₂ (HypsIn.cons (hx := hy) hΔ) hΘ)
   | _, _, _, .impR h d, hΔ, hΘ =>
       have hy := hΘ _ h
-      (cutElim d (HypsIn.cons (hx := hy) hΔ) (HypsIn.cons (hx := hy) hΘ)).map (.impR h)
+      .impR h (cutElimD d (HypsIn.cons (hx := hy) hΔ) (HypsIn.cons (hx := hy) hΘ))
   | _, _, _, .allL h r t d, hΔ, hΘ =>
-      (cutElim d (HypsIn.cons (hx := r.in) hΔ) hΘ).map (.allL h r t)
+      .allL h r t (cutElimD d (HypsIn.cons (hx := r.in) hΔ) hΘ)
   | C, _, _, Der.Raw.allR (Γ := Γ) (T := T) (hT := hT) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
-      (cutElim d (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC))).map
-        (.allR h r)
+      .allR h r (cutElimD d (HypsIn.mono hΔ hC)
+        (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)))
   | C, _, _, Der.Raw.exL (Γ := Γ) (T := T) (hT := hT) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
-      (cutElim d (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)).map
-        (.exL h r)
+      .exL h r (cutElimD d (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC))
+        (HypsIn.mono hΘ hC))
   | _, _, _, .exR h r t d, hΔ, hΘ =>
-      (cutElim d hΔ (HypsIn.cons (hx := r.in) hΘ)).map (.exR h r t)
+      .exR h r t (cutElimD d hΔ (HypsIn.cons (hx := r.in) hΘ))
   | C, _, _, .refl hx t d, hΔ, hΘ =>
-      (cutElim d (HypsIn.cons (hx := Ctx.on_in _ C hx) hΔ) hΘ).map (.refl hx t)
+      .refl hx t (cutElimD d (HypsIn.cons (hx := Ctx.on_in _ C hx) hΔ) hΘ)
   | _, _, _, .repl hφ s t he ha re ra d, hΔ, hΘ =>
-      (cutElim d (HypsIn.cons (hx := re.in) hΔ) hΘ).map (.repl hφ s t he ha re ra)
+      .repl hφ s t he ha re ra (cutElimD d (HypsIn.cons (hx := re.in) hΔ) hΘ)
   | C, _, _, Der.Raw.nuR (Γ := Γ) (m := m) (hm := hm) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.nu m hm) := Ctx.in_nu r.tree m hm
-      (cutElim d (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC))).map
-        (.nuR h r)
+      .nuR h r (cutElimD d (HypsIn.mono hΔ hC)
+        (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)))
   | _, _, _, .nuL h r ha d, hΔ, hΘ =>
-      (cutElim d (HypsIn.cons (hx := r.in) hΔ) hΘ).map (.nuL h r ha)
+      .nuL h r ha (cutElimD d (HypsIn.cons (hx := r.in) hΔ) hΘ)
   | _, _, _, Der.Raw.gotoL (t := t) (ha := ha) h d, hΔ, hΘ =>
       have hy := hΔ _ h
-      (cutElim d (HypsIn.cons (hx := Ctx.goto_in hy t ha) hΔ) hΘ).map (.gotoL h)
+      .gotoL h (cutElimD d (HypsIn.cons (hx := Ctx.goto_in hy t ha) hΔ) hΘ)
   | _, _, _, Der.Raw.gotoR (t := t) (ha := ha) h d, hΔ, hΘ =>
       have hy := hΘ _ h
-      (cutElim d hΔ (HypsIn.cons (hx := Ctx.goto_in hy t ha) hΘ)).map (.gotoR h)
+      .gotoR h (cutElimD d hΔ (HypsIn.cons (hx := Ctx.goto_in hy t ha) hΘ))
   | C, _, _, Der.Raw.opnL (Γ := Γ) (y := y) (hy := hy) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
-      (cutElim d (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)).map
-        (.opnL h r)
+      .opnL h r (cutElimD d (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΔ hC))
+        (HypsIn.mono hΘ hC))
   | C, _, _, Der.Raw.opnR (Γ := Γ) (y := y) (hy := hy) h r ho d, hΔ, hΘ =>
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
-      (cutElim d (HypsIn.mono hΔ hC) (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC))).map
-        (.opnR h r ho)
+      .opnR h r ho (cutElimD d (HypsIn.mono hΔ hC)
+        (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)))
   | C, _, _, .serial hD hp d, hΔ, hΘ =>
       have hC : C.In (C.nu _ hp) := (C.inc_nu _ hp).in
-      (cutElim d (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC)).map (.serial hD hp)
+      .serial hD hp (cutElimD d (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC))
   | C, _, _, @Der.Raw.law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, hΔ, hΘ =>
       have ho := Ctx.on_in Γ C hx
-      (cutElim d₁ hΔ (HypsIn.cons (hx := ho) hΘ)).elim fun e₁ =>
-        (cutElim d₂ (HypsIn.cons (hx := ho) hΔ) hΘ).map (.law hx hL e₁)
+      let e₁ := cutElimD d₁ hΔ (HypsIn.cons (hx := ho) hΘ);
+        .law hx hL e₁ (cutElimD d₂ (HypsIn.cons (hx := ho) hΔ) hΘ)
   | C, _, _, Der.Raw.cut (Γ := Γ) (φ := φ) _ hx d₁ d₂, hΔ, hΘ =>
       have ho := Ctx.on_in Γ C hx
-      (cutElim d₁ hΔ (HypsIn.cons (hx := ho) hΘ)).elim fun e₁ =>
-        (cutElim d₂ (HypsIn.cons (hx := ho) hΔ) hΘ).elim fun e₂ =>
+      let e₁ := cutElimD d₁ hΔ (HypsIn.cons (hx := ho) hΘ);
+        let e₂ := cutElimD d₂ (HypsIn.cons (hx := ho) hΔ) hΘ;
           cutAdm (φ.sz + 1) ⟨Γ.on C hx, φ⟩ (Nat.lt_succ_self _) _ e₁ e₂ le_rfl ho hΔ hΘ
             (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
+
+/-- Cut elimination for raw derivations, inside a proof. -/
+theorem cutElim {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ true C Δ Θ) (hΔ : HypsIn Δ C)
+    (hΘ : HypsIn Θ C) : Nonempty (Der.Raw σ false C Δ Θ) :=
+  ⟨cutElimD d hΔ hΘ⟩
 
 end Der.Raw
 
 /-- ⭐⭐⭐**Natural deduction proofs have cut-free tree-sequent derivations.** -/
+def Proof.cutFreeD {Γ : Ctx} {φ : WFF σ Γ} (p : Proof σ Γ [] φ) : Der σ false Γ [] [.here φ] :=
+  Der.Raw.cutElimD (p.toDerD fun _ h => by cases h) (fun _ h => by cases h)
+    (Proof.Raw.in_one (Ctx.In.refl Γ))
+
+/-- Natural deduction proofs have cut-free tree-sequent derivations, inside a proof. -/
 theorem Proof.cutFree {Γ : Ctx} {φ : WFF σ Γ} (p : Proof σ Γ [] φ) :
     Nonempty (Der σ false Γ [] [.here φ]) :=
-  (Der.nd_iff.mp ⟨p⟩).elim fun d =>
-    Der.Raw.cutElim d (fun _ h => by cases h) (Proof.Raw.in_one (Ctx.In.refl Γ))
+  ⟨p.cutFreeD⟩
 
 /-- ⭐⭐⭐**Cut elimination**: every derivation with cut has a cut-free one. -/
+def Der.cutElimD {C : Ctx} {Δ Θ : List (HypAt σ C)} (d : Der σ true C Δ Θ) :
+    Der σ false C Δ Θ :=
+  Der.Raw.cutElimD d (HypsIn.toHyp Δ) (HypsIn.toHyp Θ)
+
+/-- Cut elimination, inside a proof. -/
 theorem Der.cutElim {C : Ctx} {Δ Θ : List (HypAt σ C)} (d : Der σ true C Δ Θ) :
     Nonempty (Der σ false C Δ Θ) :=
-  Der.Raw.cutElim d (HypsIn.toHyp Δ) (HypsIn.toHyp Θ)
+  ⟨d.cutElimD⟩
 
 end V14

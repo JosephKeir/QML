@@ -22,26 +22,21 @@ variable [ModalSys] {σ : Signature}
 def Hyp.Reread (C : Ctx) (x x' : Hyp σ) : Prop :=
   x' = x ∨ (x.2.IsAtom ∧ x'.2.IsAtom ∧ Hyp.Same C x x')
 
-/-- Every hypothesis of a list has a rereading in another. -/
-def Hyps.Reread (C : Ctx) (H H' : List (Hyp σ)) : Prop :=
-  ∀ x ∈ H, ∃ x' ∈ H', Hyp.Reread C x x'
+/-- Every hypothesis of a list with a rereading in another, given. -/
+abbrev Hyps.Reread (C : Ctx) (H H' : List (Hyp σ)) : Type :=
+  Hyps.ImgD (Hyp.Reread C) H H'
 
 namespace Hyps.Reread
 
 variable {C : Ctx} {H H' : List (Hyp σ)}
 
-theorem refl (H : List (Hyp σ)) : Hyps.Reread C H H := fun x hx => ⟨x, hx, .inl rfl⟩
+def refl (H : List (Hyp σ)) : Hyps.Reread C H H := fun x hx => ⟨x, hx, .inl rfl⟩
 
-theorem cons (r : Hyps.Reread C H H') (x : Hyp σ) : Hyps.Reread C (x :: H) (x :: H') :=
-  fun y hy => by
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact ⟨y, List.mem_cons_self, .inl rfl⟩
-    · obtain ⟨y', hm, hr⟩ := r y hy
-      exact ⟨y', List.mem_cons_of_mem _ hm, hr⟩
+def cons (r : Hyps.Reread C H H') (x : Hyp σ) : Hyps.Reread C (x :: H) (x :: H') :=
+  Hyps.ImgD.cons (.inl rfl) r
 
-theorem mono {C₁ : Ctx} (r : Hyps.Reread C H H') (hC : C.In C₁) : Hyps.Reread C₁ H H' :=
-  fun x hx => (r x hx).imp fun _ ⟨hm, hr⟩ =>
-    ⟨hm, hr.imp id fun ⟨a, b, e⟩ => ⟨a, b, e.mono hC⟩⟩
+def mono {C₁ : Ctx} (r : Hyps.Reread C H H') (hC : C.In C₁) : Hyps.Reread C₁ H H' :=
+  Hyps.ImgD.mono r fun _ _ _ hr => hr.imp id fun ⟨a, b, e⟩ => ⟨a, b, e.mono hC⟩
 
 /-- A compound hypothesis is its own rereading. -/
 theorem get (r : Hyps.Reread C H H') {x : Hyp σ} (hx : x ∈ H) (hn : ¬ x.2.IsAtom) : x ∈ H' := by
@@ -50,17 +45,19 @@ theorem get (r : Hyps.Reread C H H') {x : Hyp σ} (hx : x ∈ H) (hn : ¬ x.2.Is
   · exact absurd ha hn
 
 /-- A hypothesis's rereading, as one that reads the same. -/
-theorem getE (r : Hyps.Reread C H H') {x : Hyp σ} (hx : x ∈ H) (hxC : x.1.In C) :
-    ∃ x' ∈ H', Hyp.Same C x x' ∧ (x.2.IsAtom → x'.2.IsAtom) := by
-  obtain ⟨x', hm, rfl | ⟨-, ha', q⟩⟩ := r x hx
-  · exact ⟨_, hm, Hyp.Same.refl hxC, id⟩
-  · exact ⟨x', hm, q, fun _ => ha'⟩
+def getE (r : Hyps.Reread C H H') {x : Hyp σ} (hx : x ∈ H) (hxC : x.1.In C) :
+    {x' : Hyp σ // x' ∈ H' ∧ Hyp.Same C x x' ∧ (x.2.IsAtom → x'.2.IsAtom)} :=
+  let z := r x hx
+  ⟨z.1, z.2.1, by
+    rcases z.2.2 with e | ⟨-, ha', q⟩
+    · rw [e]; exact ⟨Hyp.Same.refl hxC, id⟩
+    · exact ⟨q, fun _ => ha'⟩⟩
 
 /-- ⭐**A hypothesis's rereading reads as it does.** -/
-theorem getR (r : Hyps.Reread C H H') {x z : Hyp σ} (hx : x ∈ H) (rd : Hyp.Reads C x z) :
-    ∃ x' ∈ H', Hyp.Reads C x' z := by
-  obtain ⟨x', hm, q, -⟩ := r.getE hx rd.hx
-  exact ⟨x', hm, ⟨q.hy, q.eq.symm.trans rd.eq⟩⟩
+def getR (r : Hyps.Reread C H H') {x z : Hyp σ} (hx : x ∈ H) (rd : Hyp.Reads C x z) :
+    {x' : Hyp σ // x' ∈ H' ∧ Hyp.Reads C x' z} :=
+  let y := r.getE hx rd.hx
+  ⟨y.1, y.2.1, ⟨y.2.2.1.hy, y.2.2.1.eq.symm.trans rd.eq⟩⟩
 
 end Hyps.Reread
 
@@ -68,9 +65,9 @@ namespace Der.Raw
 
 /-- ⭐⭐**Rereading atoms**: a derivation, with atomic hypotheses exchanged for ones that read the
     same on either side, is a derivation no higher. -/
-theorem rereadH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ)
+def rereadH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ)
     {Δ' Θ' : List (Hyp σ)}, Hyps.Reread C Δ Δ' → Hyps.Reread C Θ Θ' →
-    ∃ d' : Der.Raw σ k C Δ' Θ', d'.height ≤ d.height
+    {d' : Der.Raw σ k C Δ' Θ' // d'.height ≤ d.height}
   | C, Δ, Θ, .ax hat hl hr e, Δ', Θ', rΔ, rΘ => by
       obtain ⟨x', hx', qx, ix⟩ := rΔ.getE hl e.hx
       obtain ⟨y', hy', qy, -⟩ := rΘ.getE hr e.hy
@@ -166,22 +163,19 @@ theorem rereadH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw 
       exact ⟨.cut hk hx d₁' d₂', by simp only [Der.Raw.height]; omega⟩
 
 /-- ⭐**An atomic hypothesis exchanged for one that reads the same**, on the left. -/
-theorem rereadL {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} {x x' : Hyp σ}
+def rereadL {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} {x x' : Hyp σ}
     (d : Der.Raw σ k C (x :: Δ) Θ) (ha : x.2.IsAtom) (ha' : x'.2.IsAtom) (q : Hyp.Same C x x')
-    (hx' : x' ∈ Δ) : ∃ d' : Der.Raw σ k C Δ Θ, d'.height ≤ d.height :=
-  rereadH d (fun y hy => by
-      rcases List.mem_cons.mp hy with rfl | hy
-      · exact ⟨x', hx', .inr ⟨ha, ha', q⟩⟩
-      · exact ⟨y, hy, .inl rfl⟩) (Hyps.Reread.refl Θ)
+    (hx' : x' ∈ Δ) : {d' : Der.Raw σ k C Δ Θ // d'.height ≤ d.height} :=
+  rereadH d (fun y hy => if e : y = x then ⟨x', hx', by subst e; exact .inr ⟨ha, ha', q⟩⟩
+    else ⟨y, (List.mem_cons.mp hy).resolve_left e, .inl rfl⟩) (Hyps.Reread.refl Θ)
 
 /-- An atomic hypothesis exchanged for one that reads the same, on the right. -/
-theorem rereadR {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} {x x' : Hyp σ}
+def rereadR {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} {x x' : Hyp σ}
     (d : Der.Raw σ k C Δ (x :: Θ)) (ha : x.2.IsAtom) (ha' : x'.2.IsAtom) (q : Hyp.Same C x x')
-    (hx' : x' ∈ Θ) : ∃ d' : Der.Raw σ k C Δ Θ, d'.height ≤ d.height :=
-  rereadH d (Hyps.Reread.refl Δ) fun y hy => by
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact ⟨x', hx', .inr ⟨ha, ha', q⟩⟩
-    · exact ⟨y, hy, .inl rfl⟩
+    (hx' : x' ∈ Θ) : {d' : Der.Raw σ k C Δ Θ // d'.height ≤ d.height} :=
+  rereadH d (Hyps.Reread.refl Δ) fun y hy => if e : y = x then
+    ⟨x', hx', by subst e; exact .inr ⟨ha, ha', q⟩⟩
+    else ⟨y, (List.mem_cons.mp hy).resolve_left e, .inl rfl⟩
 
 end Der.Raw
 

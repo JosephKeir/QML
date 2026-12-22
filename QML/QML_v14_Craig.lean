@@ -44,36 +44,40 @@ theorem HypsIn.app_right {A B : List (Hyp σ)} {C : Ctx} (h : HypsIn (A ++ B) C)
     context, derivable on the right of the first part and on the left of the second, using only
     relation symbols of both. -/
 structure Itp (C : Ctx) (f : Pos) (hf : C.tree.Has f) (Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ))
-    (χ : WFF σ (C.atF f hf)) : Prop where
-  right : Nonempty (Der.Raw σ true C Δ₁ (⟨_, χ⟩ :: Θ₁))
-  left : Nonempty (Der.Raw σ true C (⟨_, χ⟩ :: Δ₂) Θ₂)
+    (χ : WFF σ (C.atF f hf)) : Type where
+  right : Der.Raw σ true C Δ₁ (⟨_, χ⟩ :: Θ₁)
+  left : Der.Raw σ true C (⟨_, χ⟩ :: Δ₂) Θ₂
   occ : ∀ r, χ.Occ r → Hyps.Occ r (Δ₁ ++ Θ₁) ∧ Hyps.Occ r (Δ₂ ++ Θ₂)
 
 /-- ⭐**Craig's statement for a sequent**: every split of it, on the tree, has an interpolant. -/
-def CraigStmt (C : Ctx) (f : Pos) (hf : C.tree.Has f) (Δ Θ : List (Hyp σ)) : Prop :=
+def CraigStmt (C : Ctx) (f : Pos) (hf : C.tree.Has f) (Δ Θ : List (Hyp σ)) : Type :=
   ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ → HypsIn (Δ₁ ++ Θ₁) C →
-    HypsIn (Δ₂ ++ Θ₂) C → ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ
+    HypsIn (Δ₂ ++ Θ₂) C → Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ
 
 variable {C : Ctx} {f : Pos} {hf : C.tree.Has f}
+
+/-- Which part a hypothesis of a joined list lies in, decided. -/
+def memApp {x : Hyp σ} {L₁ L₂ : List (Hyp σ)} (h : x ∈ L₁ ++ L₂) : PSum (x ∈ L₁) (x ∈ L₂) :=
+  if h₁ : x ∈ L₁ then .inl h₁ else .inr ((List.mem_append.mp h).resolve_left h₁)
 
 /-! ## Moving across by negation -/
 
 /-- ⭐**The swap**: an interpolant of the swapped split, negated. -/
-theorem Itp.swap {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {χ : WFF σ (C.atF f hf)}
+def Itp.swap {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {χ : WFF σ (C.atF f hf)}
     (I : Itp C f hf Δ₂ Θ₂ Δ₁ Θ₁ χ) (h₁ : HypsIn (Δ₁ ++ Θ₁) C) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) :
     Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ.neg := by
   have hR := Ctx.atF_in C f hf
   refine ⟨?_, ?_, fun r ho => ?_⟩
-  · obtain ⟨d⟩ := I.left
-    obtain ⟨d'⟩ := Der.Raw.wkn (Θ' := ⟨_, (.bot : WFF σ (C.atF f hf))⟩ :: ⟨_, χ.neg⟩ :: Θ₁) d
+  · have d := I.left
+    have d' := Der.Raw.wknD (Θ' := ⟨_, (.bot : WFF σ (C.atF f hf))⟩ :: ⟨_, χ.neg⟩ :: Θ₁) d
       (List.Subset.refl _) (fun y hy => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy))
       (h₁.app_left.cons hR) ((h₁.app_right.cons hR).cons hR)
-    exact ⟨.impR List.mem_cons_self d'⟩
-  · obtain ⟨d⟩ := I.right
+    exact .impR List.mem_cons_self d'
+  · have d := I.right
     have hΔ : HypsIn (⟨_, χ.neg⟩ :: Δ₂) C := h₂.app_left.cons hR
-    obtain ⟨d₁⟩ := Der.Raw.wkn (Δ' := ⟨_, χ.neg⟩ :: Δ₂) (Θ' := ⟨_, χ⟩ :: Θ₂) d
+    have d₁ := Der.Raw.wknD (Δ' := ⟨_, χ.neg⟩ :: Δ₂) (Θ' := ⟨_, χ⟩ :: Θ₂) d
       (List.subset_cons_self _ _) (List.Subset.refl _) hΔ (h₂.app_right.cons hR)
-    exact ⟨.impL List.mem_cons_self d₁ (.botL List.mem_cons_self)⟩
+    exact .impL List.mem_cons_self d₁ (.botL List.mem_cons_self)
   · rcases ho with ho | ho
     · exact (I.occ r ho).symm
     · exact ho.elim
@@ -99,16 +103,23 @@ theorem sub_left {A Δ Δ₁ Δ₂ : List (Hyp σ)} (s : Δ ⊆ Δ₁ ++ Δ₂) 
   fun y hy => by
     have := @s y
     simp only [List.mem_append] at hy this ⊢
-    tauto
+    rcases hy with hy | hy
+    · exact .inl (.inl hy)
+    · rcases this hy with h | h
+      · exact .inl (.inr h)
+      · exact .inr h
 
 /-- The interpolant's formula moves past the new right hypotheses. -/
-theorem wkn_mid {Δ B Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (hΔ : HypsIn Δ C)
+def wkn_mid {Δ B Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (hΔ : HypsIn Δ C)
     (hBΘ : HypsIn (B ++ Θ) C) (d : Der.Raw σ true C Δ (x :: (B ++ Θ))) :
-    Nonempty (Der.Raw σ true C Δ (B ++ x :: Θ)) :=
-  Der.Raw.wkn d (List.Subset.refl _)
+    Der.Raw σ true C Δ (B ++ x :: Θ) :=
+  Der.Raw.wknD d (List.Subset.refl _)
     (fun y hy => by
       simp only [List.mem_cons, List.mem_append] at hy ⊢
-      tauto)
+      rcases hy with rfl | hy | hy
+      · exact .inr (.inl rfl)
+      · exact .inl hy
+      · exact .inr (.inr hy))
     hΔ (fun y hy => by
       simp only [List.mem_cons, List.mem_append] at hy
       rcases hy with hy | rfl | hy
@@ -117,34 +128,34 @@ theorem wkn_mid {Δ B Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (hΔ : Hy
       · exact hBΘ y (List.mem_append_right _ hy))
 
 /-- ⭐**A one-premise rule, its principal formulas in the first part.** -/
-theorem CraigStmt.one₁ {Δ Θ A B Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
+def CraigStmt.one₁ {Δ Θ A B Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
     (ih : CraigStmt C f hf (A ++ Δ) (B ++ Θ))
     (sΔ : Δ ⊆ Δ₁ ++ Δ₂) (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
     (h₂ : HypsIn (Δ₂ ++ Θ₂) C) (on : HypsIn (A ++ B) C)
     (occ : ∀ r, Hyps.Occ r (A ++ B) → Hyps.Occ r (Δ₁ ++ Θ₁))
     (R : ∀ {Θ'}, Θ₁ ⊆ Θ' → HypsIn Θ' C → Der.Raw σ true C (A ++ Δ₁) (B ++ Θ') →
-      Nonempty (Der.Raw σ true C Δ₁ Θ')) :
-    ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
+      Der.Raw σ true C Δ₁ Θ') :
+    Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hA : HypsIn (A ++ Δ₁) C := on.app_left.append h₁.app_left
   have hB : HypsIn (B ++ Θ₁) C := on.app_right.append h₁.app_right
   have hR := Ctx.atF_in C f hf
   obtain ⟨χ, I⟩ := ih (A ++ Δ₁) (B ++ Θ₁) Δ₂ Θ₂ (sub_left sΔ) (sub_left sΘ) (hA.append hB) h₂
-  obtain ⟨d⟩ := I.right
-  obtain ⟨d'⟩ := wkn_mid hR hA hB d
+  have d := I.right
+  have d' := wkn_mid hR hA hB d
   exact ⟨χ, R (List.subset_cons_self _ _) (h₁.app_right.cons hR) d', I.left,
     fun r ho => ⟨occ_app occ r (I.occ r ho).1, (I.occ r ho).2⟩⟩
 
 /-- ⭐**A two-premise rule, its principal formula in the first part**: the interpolants'
     disjunction. -/
-theorem CraigStmt.two₁ {Δ Θ A₁ B₁ A₂ B₂ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
+def CraigStmt.two₁ {Δ Θ A₁ B₁ A₂ B₂ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
     (ih₁ : CraigStmt C f hf (A₁ ++ Δ) (B₁ ++ Θ)) (ih₂ : CraigStmt C f hf (A₂ ++ Δ) (B₂ ++ Θ))
     (sΔ : Δ ⊆ Δ₁ ++ Δ₂) (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
     (h₂ : HypsIn (Δ₂ ++ Θ₂) C) (on₁ : HypsIn (A₁ ++ B₁) C) (on₂ : HypsIn (A₂ ++ B₂) C)
     (occ₁ : ∀ r, Hyps.Occ r (A₁ ++ B₁) → Hyps.Occ r (Δ₁ ++ Θ₁))
     (occ₂ : ∀ r, Hyps.Occ r (A₂ ++ B₂) → Hyps.Occ r (Δ₁ ++ Θ₁))
     (R : ∀ {Θ'}, Θ₁ ⊆ Θ' → HypsIn Θ' C → Der.Raw σ true C (A₁ ++ Δ₁) (B₁ ++ Θ') →
-      Der.Raw σ true C (A₂ ++ Δ₁) (B₂ ++ Θ') → Nonempty (Der.Raw σ true C Δ₁ Θ')) :
-    ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
+      Der.Raw σ true C (A₂ ++ Δ₁) (B₂ ++ Θ') → Der.Raw σ true C Δ₁ Θ') :
+    Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hA₁ : HypsIn (A₁ ++ Δ₁) C := on₁.app_left.append h₁.app_left
   have hB₁ : HypsIn (B₁ ++ Θ₁) C := on₁.app_right.append h₁.app_right
   have hA₂ : HypsIn (A₂ ++ Δ₁) C := on₂.app_left.append h₁.app_left
@@ -159,43 +170,50 @@ theorem CraigStmt.two₁ {Δ Θ A₁ B₁ A₂ B₂ Δ₁ Θ₁ Δ₂ Θ₂ : Li
   have hΘ' : HypsIn Θ' C := ((h₁.app_right.cons hR).cons hR).cons hR
   have s₁ : ∀ {B}, B ++ ⟨_, χ₁⟩ :: Θ₁ ⊆ B ++ Θ' := fun {B} y hy => by
     simp only [Θ', List.mem_cons, List.mem_append] at hy ⊢
-    tauto
+    rcases hy with hy | rfl | hy
+    · exact .inl hy
+    · exact .inr (.inl rfl)
+    · exact .inr (.inr (.inr (.inr hy)))
   have s₂ : ∀ {B}, B ++ ⟨_, χ₂⟩ :: Θ₁ ⊆ B ++ Θ' := fun {B} y hy => by
     simp only [Θ', List.mem_cons, List.mem_append] at hy ⊢
-    tauto
-  obtain ⟨d₁⟩ := I₁.right
-  obtain ⟨d₁⟩ := wkn_mid hR hA₁ hB₁ d₁
-  obtain ⟨d₁⟩ := Der.Raw.wkn d₁ (List.Subset.refl _) s₁ hA₁ (on₁.app_right.append hΘ')
-  obtain ⟨d₂⟩ := I₂.right
-  obtain ⟨d₂⟩ := wkn_mid hR hA₂ hB₂ d₂
-  obtain ⟨d₂⟩ := Der.Raw.wkn d₂ (List.Subset.refl _) s₂ hA₂ (on₂.app_right.append hΘ')
-  obtain ⟨d⟩ := R (fun y hy => by simp only [Θ', List.mem_cons]; tauto) hΘ' d₁ d₂
-  obtain ⟨l₁⟩ := I₁.left
-  obtain ⟨l₂⟩ := I₂.left
+    rcases hy with hy | rfl | hy
+    · exact .inl hy
+    · exact .inr (.inr (.inl rfl))
+    · exact .inr (.inr (.inr (.inr hy)))
+  have d₁ := I₁.right
+  have d₁ := wkn_mid hR hA₁ hB₁ d₁
+  have d₁ := Der.Raw.wknD d₁ (List.Subset.refl _) s₁ hA₁ (on₁.app_right.append hΘ')
+  have d₂ := I₂.right
+  have d₂ := wkn_mid hR hA₂ hB₂ d₂
+  have d₂ := Der.Raw.wknD d₂ (List.Subset.refl _) s₂ hA₂ (on₂.app_right.append hΘ')
+  have d := R (fun y hy => by simp only [Θ', List.mem_cons]; exact .inr (.inr (.inr hy))) hΘ' d₁ d₂
+  have l₁ := I₁.left
+  have l₂ := I₂.left
   have hl : HypsIn (⟨_, χ₁.or χ₂⟩ :: Δ₂) C := h₂.app_left.cons hR
-  obtain ⟨l₁⟩ := Der.Raw.wkn (Δ' := ⟨_, χ₁⟩ :: ⟨_, χ₁.or χ₂⟩ :: Δ₂) l₁
+  have l₁ := Der.Raw.wknD (Δ' := ⟨_, χ₁⟩ :: ⟨_, χ₁.or χ₂⟩ :: Δ₂) l₁
     (List.cons_subset_cons _ (List.subset_cons_self _ _)) (List.Subset.refl _)
     (hl.cons hR) h₂.app_right
-  obtain ⟨l₂⟩ := Der.Raw.wkn (Δ' := ⟨_, χ₂⟩ :: ⟨_, χ₁.or χ₂⟩ :: Δ₂) l₂
+  have l₂ := Der.Raw.wknD (Δ' := ⟨_, χ₂⟩ :: ⟨_, χ₁.or χ₂⟩ :: Δ₂) l₂
     (List.cons_subset_cons _ (List.subset_cons_self _ _)) (List.Subset.refl _)
     (hl.cons hR) h₂.app_right
-  refine ⟨χ₁.or χ₂, ⟨.orR List.mem_cons_self d⟩, ⟨.orL List.mem_cons_self l₁ l₂⟩,
+  refine ⟨χ₁.or χ₂, .orR List.mem_cons_self d, .orL List.mem_cons_self l₁ l₂,
     fun r ho => ?_⟩
   rcases ho with ho | ho
   · exact ⟨occ_app occ₁ r (I₁.occ r ho).1, (I₁.occ r ho).2⟩
   · exact ⟨occ_app occ₂ r (I₂.occ r ho).1, (I₂.occ r ho).2⟩
 
 /-- ⭐**A one-premise rule**: its principal formulas where `P` says, in one part or the other. -/
-theorem CraigStmt.one {Δ Θ A B : List (Hyp σ)} (P : List (Hyp σ) → List (Hyp σ) → Prop)
-    (hP : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ → P Δ₁ Θ₁ ∨ P Δ₂ Θ₂)
+def CraigStmt.one {Δ Θ A B : List (Hyp σ)} (P : List (Hyp σ) → List (Hyp σ) → Prop)
+    (hP : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ →
+      PSum (P Δ₁ Θ₁) (P Δ₂ Θ₂))
     (ih : CraigStmt C f hf (A ++ Δ) (B ++ Θ))
     (on : ∀ {Δ' Θ'}, P Δ' Θ' → HypsIn (Δ' ++ Θ') C → HypsIn (A ++ B) C)
     (occ : ∀ {Δ' Θ'}, P Δ' Θ' → ∀ r, Hyps.Occ r (A ++ B) → Hyps.Occ r (Δ' ++ Θ'))
     (R : ∀ {Δ' Θ' Θ''}, P Δ' Θ' → HypsIn Δ' C → Θ' ⊆ Θ'' → HypsIn Θ'' C →
-      Der.Raw σ true C (A ++ Δ') (B ++ Θ'') → Nonempty (Der.Raw σ true C Δ' Θ'')) :
+      Der.Raw σ true C (A ++ Δ') (B ++ Θ'') → Der.Raw σ true C Δ' Θ'') :
     CraigStmt C f hf Δ Θ := by
   have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), P Δ₁ Θ₁ → Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ →
-      HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C → ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ :=
+      HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C → Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ :=
     fun _ _ _ _ hp sΔ sΘ h₁ h₂ =>
       one₁ ih sΔ sΘ h₁ h₂ (on hp h₁) (occ hp) fun hs hΘ d => R hp h₁.app_left hs hΘ d
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
@@ -205,18 +223,19 @@ theorem CraigStmt.one {Δ Θ A B : List (Hyp σ)} (P : List (Hyp σ) → List (H
     exact ⟨_, I.swap h₁ h₂⟩
 
 /-- ⭐**A two-premise rule**: its principal formula where `P` says, in one part or the other. -/
-theorem CraigStmt.two {Δ Θ A₁ B₁ A₂ B₂ : List (Hyp σ)} (P : List (Hyp σ) → List (Hyp σ) → Prop)
-    (hP : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ → P Δ₁ Θ₁ ∨ P Δ₂ Θ₂)
+def CraigStmt.two {Δ Θ A₁ B₁ A₂ B₂ : List (Hyp σ)} (P : List (Hyp σ) → List (Hyp σ) → Prop)
+    (hP : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ →
+      PSum (P Δ₁ Θ₁) (P Δ₂ Θ₂))
     (ih₁ : CraigStmt C f hf (A₁ ++ Δ) (B₁ ++ Θ)) (ih₂ : CraigStmt C f hf (A₂ ++ Δ) (B₂ ++ Θ))
     (on : ∀ {Δ' Θ'}, P Δ' Θ' → HypsIn (Δ' ++ Θ') C → HypsIn (A₁ ++ B₁ ++ (A₂ ++ B₂)) C)
     (occ : ∀ {Δ' Θ'}, P Δ' Θ' → ∀ r, Hyps.Occ r (A₁ ++ B₁ ++ (A₂ ++ B₂)) →
       Hyps.Occ r (Δ' ++ Θ'))
     (R : ∀ {Δ' Θ' Θ''}, P Δ' Θ' → HypsIn Δ' C → Θ' ⊆ Θ'' → HypsIn Θ'' C →
       Der.Raw σ true C (A₁ ++ Δ') (B₁ ++ Θ'') → Der.Raw σ true C (A₂ ++ Δ') (B₂ ++ Θ'') →
-      Nonempty (Der.Raw σ true C Δ' Θ'')) :
+      Der.Raw σ true C Δ' Θ'') :
     CraigStmt C f hf Δ Θ := by
   have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), P Δ₁ Θ₁ → Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ →
-      HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C → ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ :=
+      HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C → Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ :=
     fun _ _ _ _ hp sΔ sΘ h₁ h₂ =>
       two₁ ih₁ ih₂ sΔ sΘ h₁ h₂ (on hp h₁).app_left (on hp h₁).app_right
         (fun r ⟨y, hy, ho⟩ => occ hp r ⟨y, List.mem_append_left _ hy, ho⟩)
@@ -264,56 +283,56 @@ theorem Hyp.occ_readAt (r : σ.RelSyms) (x : Hyp σ) (hx : x.1.In C) (ts : List 
 namespace Der.Raw
 
 /-- ⭐**A reading on the right**, from the hypothesis it reads. -/
-theorem readR {k : Bool} {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (ts : List Pos)
+def readR {k : Bool} {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (ts : List Pos)
     (h : C.tree.Path f ts) (e : Tree.Path.last f ts = x.1.focus) (hΔ : HypsIn Δ C)
     (hΘ : HypsIn Θ C)
-    (d : Nonempty (Der.Raw σ k C Δ (x.on C hx :: ⟨_, x.readAt (hf := hf) hx ts h e⟩ :: Θ))) :
-    Nonempty (Der.Raw σ k C Δ (⟨C.atF f hf, x.readAt (hf := hf) hx ts h e⟩ :: Θ)) := by
+    (d : Der.Raw σ k C Δ (x.on C hx :: ⟨_, x.readAt (hf := hf) hx ts h e⟩ :: Θ)) :
+    Der.Raw σ k C Δ (⟨C.atF f hf, x.readAt (hf := hf) hx ts h e⟩ :: Θ) := by
   have hR := Ctx.atF_in C f hf
   refine gotosR (Γ := C.atF f hf) ts h _ List.mem_cons_self hΔ (hΘ.cons hR) ?_ ?_
   · rw [Ctx.gotos_eq_on (R := C.atF f hf) (C := C) rfl rfl hx ts h e]; exact Ctx.on_in _ _ hx
   · rw [Hyp.readAt_hyp x hx ts h e]; exact d
 
 /-- ⭐**A reading on the left**, used as the hypothesis it reads. -/
-theorem readL {k : Bool} {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (ts : List Pos)
+def readL {k : Bool} {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (ts : List Pos)
     (h : C.tree.Path f ts) (e : Tree.Path.last f ts = x.1.focus) (hΔ : HypsIn Δ C)
     (hΘ : HypsIn Θ C)
-    (d : Nonempty (Der.Raw σ k C (x.on C hx :: ⟨_, x.readAt (hf := hf) hx ts h e⟩ :: Δ) Θ)) :
-    Nonempty (Der.Raw σ k C (⟨C.atF f hf, x.readAt (hf := hf) hx ts h e⟩ :: Δ) Θ) := by
+    (d : Der.Raw σ k C (x.on C hx :: ⟨_, x.readAt (hf := hf) hx ts h e⟩ :: Δ) Θ) :
+    Der.Raw σ k C (⟨C.atF f hf, x.readAt (hf := hf) hx ts h e⟩ :: Δ) Θ := by
   have hR := Ctx.atF_in C f hf
   refine gotosL (Γ := C.atF f hf) ts h _ List.mem_cons_self (hΔ.cons hR) hΘ ?_ ?_
   · rw [Ctx.gotos_eq_on (R := C.atF f hf) (C := C) rfl rfl hx ts h e]; exact Ctx.on_in _ _ hx
   · rw [Hyp.readAt_hyp x hx ts h e]; exact d
 
 /-- ⭐**A hypothesis's reading, used in its place**, by a cut. -/
-theorem useOn {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (hm : x ∈ Δ)
-    (d : Der.Raw σ true C (x.on C hx :: Δ) Θ) : Nonempty (Der.Raw σ true C Δ Θ) := by
-  obtain ⟨d₁⟩ := idSame (k := true) _ (Nat.lt_succ_self _) (Hyp.same_on x hx).symm hm
+def useOn {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (hm : x ∈ Δ)
+    (d : Der.Raw σ true C (x.on C hx :: Δ) Θ) : Der.Raw σ true C Δ Θ := by
+  have d₁ := idSameD (k := true) _ (Nat.lt_succ_self _) (Hyp.same_on x hx).symm hm
     (List.mem_cons_self (a := x.on C hx) (l := Θ))
-  exact ⟨.cut rfl hx d₁ d⟩
+  exact .cut rfl hx d₁ d
 
 end Der.Raw
 
 /-! ## Axioms -/
 
 /-- The empty interpolant on the right: the first part derives itself. -/
-theorem Itp.bot {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der.Raw σ true C Δ₁ Θ₁) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
+def Itp.bot {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der.Raw σ true C Δ₁ Θ₁) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
     :
     Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ .bot :=
-  ⟨Der.Raw.wkn d (List.Subset.refl _) (List.subset_cons_self _ _) h₁.app_left
-    (h₁.app_right.cons (Ctx.atF_in C f hf)), ⟨.botL List.mem_cons_self⟩, fun _ h => h.elim⟩
+  ⟨Der.Raw.wknD d (List.Subset.refl _) (List.subset_cons_self _ _) h₁.app_left
+    (h₁.app_right.cons (Ctx.atF_in C f hf)), .botL List.mem_cons_self, fun _ h => h.elim⟩
 
 /-- The empty interpolant on the left: the second part derives itself. -/
-theorem Itp.top {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der.Raw σ true C Δ₂ Θ₂) (h₂ : HypsIn (Δ₂ ++ Θ₂) C)
+def Itp.top {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der.Raw σ true C Δ₂ Θ₂) (h₂ : HypsIn (Δ₂ ++ Θ₂) C)
     :
     Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ .top :=
-  ⟨⟨.topR List.mem_cons_self⟩, Der.Raw.wkn d (List.subset_cons_self _ _) (List.Subset.refl _)
+  ⟨.topR List.mem_cons_self, Der.Raw.wknD d (List.subset_cons_self _ _) (List.Subset.refl _)
     (h₂.app_left.cons (Ctx.atF_in C f hf)) h₂.app_right, fun _ h => h.elim⟩
 
 /-- ⭐**The axiom across the parts**: the left atom, read at `f`, is the interpolant. -/
-theorem Itp.axCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x y : Hyp σ} (hx : x ∈ Δ₁) (hy : y ∈ Θ₂)
-    (e : Hyp.Same C x y) (hr : C.tree.Reach f y.1.focus) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
-    (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
+def Itp.axCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x y : Hyp σ} (hx : x ∈ Δ₁) (hy : y ∈ Θ₂)
+    (e : Hyp.Same C x y) (hr : C.tree.ReachD f y.1.focus) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
+    (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hR := Ctx.atF_in C f hf
   have hfx : x.1.focus = y.1.focus := by
     have := congrArg (fun z : Hyp σ => z.1.focus) e.eq
@@ -323,9 +342,9 @@ theorem Itp.axCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x y : Hyp σ} (hx
   have hxo := Ctx.on_in _ _ e.hx
   refine ⟨x.readAt (hf := hf) e.hx ts h el', ?_, ?_, fun r ho => ?_⟩
   · refine Der.Raw.readR e.hx ts h el' h₁.app_left (h₁.app_right) ?_
-    exact Der.Raw.idSame _ (Nat.lt_succ_self _) (Hyp.same_on x e.hx).symm hx List.mem_cons_self
+    exact Der.Raw.idSameD _ (Nat.lt_succ_self _) (Hyp.same_on x e.hx).symm hx List.mem_cons_self
   · refine Der.Raw.readL e.hx ts h el' h₂.app_left h₂.app_right ?_
-    exact Der.Raw.idSame _ (Nat.lt_succ_self _) ((Hyp.same_on x e.hx).trans e) List.mem_cons_self
+    exact Der.Raw.idSameD _ (Nat.lt_succ_self _) ((Hyp.same_on x e.hx).trans e) List.mem_cons_self
       hy
   · have ho' := (Hyp.occ_readAt r x e.hx ts h el').mp ho
     refine ⟨⟨x, List.mem_append_left _ hx, ho'⟩, ⟨y, List.mem_append_right _ hy, ?_⟩⟩
@@ -335,43 +354,43 @@ theorem Itp.axCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x y : Hyp σ} (hx
     exact ho'
 
 /-- ⭐**Axioms.** -/
-theorem CraigStmt.ax {Δ Θ : List (Hyp σ)} {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ)
-    (hr : y ∈ Θ) (e : Hyp.Same C x y) (hre : C.tree.Reach f y.1.focus) :
+def CraigStmt.ax {Δ Θ : List (Hyp σ)} {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ)
+    (hr : y ∈ Θ) (e : Hyp.Same C x y) (hre : C.tree.ReachD f y.1.focus) :
     CraigStmt C f hf Δ Θ := by
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
-  rcases List.mem_append.mp (sΔ hl) with hx | hx <;>
-    rcases List.mem_append.mp (sΘ hr) with hy | hy
+  rcases memApp (sΔ hl) with hx | hx <;>
+    rcases memApp (sΘ hr) with hy | hy
   · exact ⟨_, Itp.bot (.ax hat hx hy e) h₁⟩
   · exact Itp.axCross hx hy e hre h₁ h₂
   · obtain ⟨χ, I⟩ := Itp.axCross (Δ₁ := Δ₂) (Θ₁ := Θ₂) (Δ₂ := Δ₁) (Θ₂ := Θ₁) hx hy e hre h₂ h₁
     exact ⟨_, I.swap h₁ h₂⟩
   · exact ⟨_, Itp.top (.ax hat hx hy e) h₂⟩
 
-theorem CraigStmt.botL {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ) :
+def CraigStmt.botL {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ) :
     CraigStmt C f hf Δ Θ := by
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ _ h₁ h₂
-  rcases List.mem_append.mp (sΔ hl) with hx | hx
+  rcases memApp (sΔ hl) with hx | hx
   · exact ⟨_, Itp.bot (.botL hx) h₁⟩
   · exact ⟨_, Itp.top (.botL hx) h₂⟩
 
-theorem CraigStmt.topR {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hr : ⟨Γ, (.top : WFF σ Γ)⟩ ∈ Θ) :
+def CraigStmt.topR {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hr : ⟨Γ, (.top : WFF σ Γ)⟩ ∈ Θ) :
     CraigStmt C f hf Δ Θ := by
   intro Δ₁ Θ₁ Δ₂ Θ₂ _ sΘ h₁ h₂
-  rcases List.mem_append.mp (sΘ hr) with hx | hx
+  rcases memApp (sΘ hr) with hx | hx
   · exact ⟨_, Itp.bot (.topR hx) h₁⟩
   · exact ⟨_, Itp.top (.topR hx) h₂⟩
 
 /-! ## Rules that keep the tree -/
 
 /-- A principal formula on the left lies in one part or the other. -/
-theorem splitL {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x ∈ Δ) :
-    ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ → x ∈ Δ₁ ∨ x ∈ Δ₂ :=
-  fun _ _ _ _ sΔ _ => List.mem_append.mp (sΔ hx)
+def splitL {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x ∈ Δ) :
+    ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ → PSum (x ∈ Δ₁) (x ∈ Δ₂) :=
+  fun _ _ _ _ sΔ _ => memApp (sΔ hx)
 
 /-- A principal formula on the right lies in one part or the other. -/
-theorem splitR {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x ∈ Θ) :
-    ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ → x ∈ Θ₁ ∨ x ∈ Θ₂ :=
-  fun _ _ _ _ _ sΘ => List.mem_append.mp (sΘ hx)
+def splitR {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x ∈ Θ) :
+    ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ → PSum (x ∈ Θ₁) (x ∈ Θ₂) :=
+  fun _ _ _ _ _ sΘ => memApp (sΘ hx)
 
 theorem occL {Δ' Θ' : List (Hyp σ)} {x : Hyp σ} {r : σ.RelSyms} (hx : x ∈ Δ') (h : x.2.Occ r) :
     Hyps.Occ r (Δ' ++ Θ') := ⟨x, List.mem_append_left _ hx, h⟩
@@ -399,7 +418,7 @@ theorem Hyp.Reads.occ {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ} (r : Hyp.Reads C 
 theorem Hyp.Reads.focus {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ} (r : Hyp.Reads C x ⟨Γ, φ⟩) :
     Γ.focus = x.1.focus := (congrArg (fun z : Hyp σ => z.1.focus) r.eq).symm
 
-theorem CraigStmt.andL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Δ)
+def CraigStmt.andL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Δ)
     (ih : CraigStmt C f hf (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ :=
   one (A := [⟨Γ, φ⟩, ⟨Γ, ψ⟩]) (B := []) _ (splitL h) ih
     (fun hp hh => in_all (inL hp hh) (by simp))
@@ -408,9 +427,9 @@ theorem CraigStmt.andL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h
       rcases hy with rfl | rfl
       · exact occL hp (Or.inl ho)
       · exact occL hp (Or.inr ho))
-    fun hp _ _ _ d => ⟨.andL hp d⟩
+    fun hp _ _ _ d => .andL hp d
 
-theorem CraigStmt.andR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Θ)
+def CraigStmt.andR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Θ)
     (ih₁ : CraigStmt C f hf Δ (⟨Γ, φ⟩ :: Θ)) (ih₂ : CraigStmt C f hf Δ (⟨Γ, ψ⟩ :: Θ)) :
     CraigStmt C f hf Δ Θ :=
   two (A₁ := []) (B₁ := [⟨Γ, φ⟩]) (A₂ := []) (B₂ := [⟨Γ, ψ⟩]) _ (splitR h) ih₁ ih₂
@@ -421,9 +440,9 @@ theorem CraigStmt.andR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h
       rcases hy with rfl | rfl
       · exact occR hp (Or.inl ho)
       · exact occR hp (Or.inr ho))
-    fun hp _ hs _ d₁ d₂ => ⟨.andR (hs hp) d₁ d₂⟩
+    fun hp _ hs _ d₁ d₂ => .andR (hs hp) d₁ d₂
 
-theorem CraigStmt.orL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.or ψ⟩ ∈ Δ)
+def CraigStmt.orL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.or ψ⟩ ∈ Δ)
     (ih₁ : CraigStmt C f hf (⟨Γ, φ⟩ :: Δ) Θ) (ih₂ : CraigStmt C f hf (⟨Γ, ψ⟩ :: Δ) Θ) :
     CraigStmt C f hf Δ Θ :=
   two (A₁ := [⟨Γ, φ⟩]) (B₁ := []) (A₂ := [⟨Γ, ψ⟩]) (B₂ := []) _ (splitL h) ih₁ ih₂
@@ -434,9 +453,9 @@ theorem CraigStmt.orL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h 
       rcases hy with rfl | rfl
       · exact occL hp (Or.inl ho)
       · exact occL hp (Or.inr ho))
-    fun hp _ _ _ d₁ d₂ => ⟨.orL hp d₁ d₂⟩
+    fun hp _ _ _ d₁ d₂ => .orL hp d₁ d₂
 
-theorem CraigStmt.orR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.or ψ⟩ ∈ Θ)
+def CraigStmt.orR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.or ψ⟩ ∈ Θ)
     (ih : CraigStmt C f hf Δ (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Θ)) : CraigStmt C f hf Δ Θ :=
   one (A := []) (B := [⟨Γ, φ⟩, ⟨Γ, ψ⟩]) _ (splitR h) ih
     (fun hp hh => in_all (inR hp hh) (by simp))
@@ -445,9 +464,9 @@ theorem CraigStmt.orR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h 
       rcases hy with rfl | rfl
       · exact occR hp (Or.inl ho)
       · exact occR hp (Or.inr ho))
-    fun hp _ hs _ d => ⟨.orR (hs hp) d⟩
+    fun hp _ hs _ d => .orR (hs hp) d
 
-theorem CraigStmt.impL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Δ)
+def CraigStmt.impL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Δ)
     (ih₁ : CraigStmt C f hf Δ (⟨Γ, φ⟩ :: Θ)) (ih₂ : CraigStmt C f hf (⟨Γ, ψ⟩ :: Δ) Θ) :
     CraigStmt C f hf Δ Θ :=
   two (A₁ := []) (B₁ := [⟨Γ, φ⟩]) (A₂ := [⟨Γ, ψ⟩]) (B₂ := []) _ (splitL h) ih₁ ih₂
@@ -458,9 +477,9 @@ theorem CraigStmt.impL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h
       rcases hy with rfl | rfl
       · exact occL hp (Or.inl ho)
       · exact occL hp (Or.inr ho))
-    fun hp _ _ _ d₁ d₂ => ⟨.impL hp d₁ d₂⟩
+    fun hp _ _ _ d₁ d₂ => .impL hp d₁ d₂
 
-theorem CraigStmt.impR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Θ)
+def CraigStmt.impR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Θ)
     (ih : CraigStmt C f hf (⟨Γ, φ⟩ :: Δ) (⟨Γ, ψ⟩ :: Θ)) : CraigStmt C f hf Δ Θ :=
   one (A := [⟨Γ, φ⟩]) (B := [⟨Γ, ψ⟩]) _ (splitR h) ih
     (fun hp hh => in_all (inR hp hh) (by simp))
@@ -470,9 +489,9 @@ theorem CraigStmt.impR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h
       rcases hy with rfl | rfl
       · exact occR hp (Or.inl ho)
       · exact occR hp (Or.inr ho))
-    fun hp _ hs _ d => ⟨.impR (hs hp) d⟩
+    fun hp _ hs _ d => .impR (hs hp) d
 
-theorem CraigStmt.gotoL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
+def CraigStmt.gotoL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
     {φ : WFF σ (Γ.goto t ha)} (h : ⟨Γ, .goto t ha φ⟩ ∈ Δ)
     (ih : CraigStmt C f hf (⟨Γ.goto t ha, φ⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ :=
   one (A := [⟨Γ.goto t ha, φ⟩]) (B := []) _ (splitL h) ih
@@ -482,9 +501,9 @@ theorem CraigStmt.gotoL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {t : Pos} {ha : Γ.tr
       simp only [List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at hy
       subst hy
       exact occL hp ho)
-    fun hp _ _ _ d => ⟨.gotoL hp d⟩
+    fun hp _ _ _ d => .gotoL hp d
 
-theorem CraigStmt.gotoR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
+def CraigStmt.gotoR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
     {φ : WFF σ (Γ.goto t ha)} (h : ⟨Γ, .goto t ha φ⟩ ∈ Θ)
     (ih : CraigStmt C f hf Δ (⟨Γ.goto t ha, φ⟩ :: Θ)) : CraigStmt C f hf Δ Θ :=
   one (A := []) (B := [⟨Γ.goto t ha, φ⟩]) _ (splitR h) ih
@@ -494,9 +513,9 @@ theorem CraigStmt.gotoR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {t : Pos} {ha : Γ.tr
       simp only [List.nil_append, List.mem_cons, List.mem_nil_iff, or_false] at hy
       subst hy
       exact occR hp ho)
-    fun hp _ hs _ d => ⟨.gotoR (hs hp) d⟩
+    fun hp _ hs _ d => .gotoR (hs hp) d
 
-theorem CraigStmt.allL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
+def CraigStmt.allL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
     {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
     (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (t : Term σ Γ.toView T)
     (ih : CraigStmt C f hf (⟨Γ, φ.inst t⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ :=
@@ -506,9 +525,9 @@ theorem CraigStmt.allL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
       simp only [List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at hy
       subst hy
       exact occL hp ((r.occ s).mp ((WFF.occ_inst s φ t).mp ho)))
-    fun hp _ _ _ d => ⟨.allL hp r t d⟩
+    fun hp _ _ _ d => .allL hp r t d
 
-theorem CraigStmt.exR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
+def CraigStmt.exR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
     {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
     (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (t : Term σ Γ.toView T)
     (ih : CraigStmt C f hf Δ (⟨Γ, φ.inst t⟩ :: Θ)) : CraigStmt C f hf Δ Θ :=
@@ -518,9 +537,9 @@ theorem CraigStmt.exR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
       simp only [List.nil_append, List.mem_cons, List.mem_nil_iff, or_false] at hy
       subst hy
       exact occR hp ((r.occ s).mp ((WFF.occ_inst s φ t).mp ho)))
-    fun hp _ hs _ d => ⟨.exR (hs hp) r t d⟩
+    fun hp _ hs _ d => .exR (hs hp) r t d
 
-theorem CraigStmt.nuL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {m : Pos}
+def CraigStmt.nuL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {m : Pos}
     {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} (h : x ∈ Δ)
     (r : Hyp.Reads C x ⟨Γ, .nu m hm φ⟩) {l : Pos} (ha : Γ.tree.Arrow m l)
     (ih : CraigStmt C f hf (⟨Γ, φ.move (Γ.nuE m hm ha)⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ :=
@@ -530,10 +549,10 @@ theorem CraigStmt.nuL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {m : Pos}
       simp only [List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at hy
       subst hy
       exact occL hp ((r.occ s).mp ((WFF.occ_move s _ φ).mp ho)))
-    fun hp _ _ _ d => ⟨.nuL hp r ha d⟩
+    fun hp _ _ _ d => .nuL hp r ha d
 
 /-- Reflexivity: its equation joins the first part (it has no relation symbol). -/
-theorem CraigStmt.refl {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
+def CraigStmt.refl {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
     (t : Term σ (Γ.on C hx).toView .base)
     (ih : CraigStmt C f hf (⟨Γ.on C hx, .eq t t⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ :=
   one (A := [⟨Γ.on C hx, .eq t t⟩]) (B := []) (fun _ _ => True) (fun _ _ _ _ _ _ => .inl trivial)
@@ -542,7 +561,7 @@ theorem CraigStmt.refl {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
       simp only [List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at hy
       subst hy
       exact ho.elim)
-    fun _ _ _ _ d => ⟨.refl hx t d⟩
+    fun _ _ _ _ d => .refl hx t d
 
 /-! ## Replacement -/
 
@@ -570,12 +589,12 @@ theorem Hyp.Reads.on' {e y : Hyp σ} (re : Hyp.Reads C e y) : Hyp.Reads C (e.on 
 
 /-- ⭐**Replacement across the parts**: the equation in the first part, read at `f`, joins the
     second part's interpolant. -/
-theorem Itp.replCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ : Ctx}
+def Itp.replCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ : Ctx}
     {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (hφ : φ.IsAtom) (s t : Term σ Γ.toView .base)
     {e a : Hyp σ} (he : e ∈ Δ₁) (ha : a ∈ Δ₂) (re : Hyp.Reads C e ⟨Γ, .eq s t⟩)
-    (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) (hre : C.tree.Reach f e.1.focus)
+    (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) (hre : C.tree.ReachD f e.1.focus)
     (h₁ : HypsIn (Δ₁ ++ Θ₁) C) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) {χ : WFF σ (C.atF f hf)}
-    (I : Itp C f hf Δ₁ Θ₁ (⟨Γ, φ.inst t⟩ :: Δ₂) Θ₂ χ) : ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
+    (I : Itp C f hf Δ₁ Θ₁ (⟨Γ, φ.inst t⟩ :: Δ₂) Θ₂ χ) : Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hR := Ctx.atF_in C f hf
   have hΓ : Γ.In C := re.in
   obtain ⟨ts, h, el⟩ := hre
@@ -583,27 +602,33 @@ theorem Itp.replCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ : Ctx}
   have heo := Ctx.on_in _ _ re.hx
   refine ⟨ε.and χ, ?_, ?_, fun r ho => ?_⟩
   · have hΘ : HypsIn (⟨_, ε.and χ⟩ :: Θ₁) C := h₁.app_right.cons hR
-    obtain ⟨d₁⟩ := Der.Raw.readR (Θ := ⟨_, ε.and χ⟩ :: Θ₁) re.hx ts h el h₁.app_left hΘ
-      (Der.Raw.idSame _ (Nat.lt_succ_self _) (Hyp.same_on e re.hx).symm he List.mem_cons_self)
-    obtain ⟨d₂⟩ := I.right
-    obtain ⟨d₂⟩ := Der.Raw.wkn (Θ' := ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Θ₁) d₂ (List.Subset.refl _)
+    have d₁ := Der.Raw.readR (k := true) (hf := hf) (Θ := ⟨_, ε.and χ⟩ :: Θ₁) re.hx ts h el
+      h₁.app_left hΘ
+      (Der.Raw.idSameD _ (Nat.lt_succ_self _) (Hyp.same_on e re.hx).symm he List.mem_cons_self)
+    have d₂ := I.right
+    have d₂ := Der.Raw.wknD (Θ' := ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Θ₁) d₂ (List.Subset.refl _)
       (List.cons_subset_cons _ (List.subset_cons_self _ _)) h₁.app_left (hΘ.cons hR)
-    exact ⟨.andR List.mem_cons_self d₁ d₂⟩
-  · obtain ⟨l⟩ := I.left
+    exact .andR List.mem_cons_self d₁ d₂
+  · have l := I.left
     have hΔ : HypsIn (⟨_, ε.and χ⟩ :: Δ₂) C := h₂.app_left.cons hR
     have hΔ' : HypsIn (⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) C := (hΔ.cons hR).cons hR
     have hL : HypsIn (⟨Γ, φ.inst t⟩ :: e.on C re.hx :: ⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ ::
         Δ₂) C := (hΔ'.cons heo).cons hΓ
-    obtain ⟨l'⟩ := Der.Raw.wkn l (fun y hy => by simp only [List.mem_cons] at hy ⊢; tauto)
+    have l' := Der.Raw.wknD l (fun y hy => by
+      simp only [List.mem_cons] at hy ⊢
+      rcases hy with rfl | rfl | hy
+      · exact .inr (.inr (.inr (.inl rfl)))
+      · exact .inl rfl
+      · exact .inr (.inr (.inr (.inr (.inr hy)))))
       (List.Subset.refl _) hL h₂.app_right
     have ha' : a ∈ e.on C re.hx :: ⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂ :=
       List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ ha)))
     have d₀ : Der.Raw σ true C (e.on C re.hx :: ⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) Θ₂ :=
       .repl hφ s t List.mem_cons_self ha' re.on' ra l'
-    obtain ⟨d⟩ := Der.Raw.readL (Δ := ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) re.hx ts h el (hΔ.cons hR)
-      h₂.app_right ⟨d₀⟩
-    exact ⟨.andL List.mem_cons_self d⟩
+    have d := Der.Raw.readL (Δ := ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) re.hx ts h el (hΔ.cons hR)
+      h₂.app_right d₀
+    exact .andL List.mem_cons_self d
   · rcases ho with ho | ho
     · exact ((re.occ r).mpr ((Hyp.occ_readAt r e re.hx ts h el).mp ho)).elim
     · obtain ⟨o₁, o₂⟩ := I.occ r ho
@@ -616,10 +641,10 @@ theorem Itp.replCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ : Ctx}
 
 /-- ⭐**Replacement.**  The equation reached from `f`, or trivial (its reading is then the
     atom's). -/
-theorem CraigStmt.repl {Δ Θ : List (Hyp σ)} {Γ : Ctx}
+def CraigStmt.repl {Δ Θ : List (Hyp σ)} {Γ : Ctx}
     {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (hφ : φ.IsAtom) (s t : Term σ Γ.toView .base)
     {e a : Hyp σ} (he : e ∈ Δ) (ha : a ∈ Δ) (re : Hyp.Reads C e ⟨Γ, .eq s t⟩)
-    (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) (hg : C.tree.Reach f e.1.focus ∨ e.Triv)
+    (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) (hg : PSum (C.tree.ReachD f e.1.focus) e.Triv)
     (ih : CraigStmt C f hf (⟨Γ, φ.inst t⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ := by
   have hΓ : Γ.In C := re.in
   rcases hg with hre | ht
@@ -627,26 +652,30 @@ theorem CraigStmt.repl {Δ Θ : List (Hyp σ)} {Γ : Ctx}
     -- both in one part: the rule in that part
     have same : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), e ∈ Δ₁ → a ∈ Δ₁ → Δ ⊆ Δ₁ ++ Δ₂ →
         Θ ⊆ Θ₁ ++ Θ₂ → HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C →
-        ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := fun Δ₁ Θ₁ Δ₂ Θ₂ he₁ ha₁ sΔ sΘ h₁ h₂ =>
+        Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := fun Δ₁ Θ₁ Δ₂ Θ₂ he₁ ha₁ sΔ sΘ h₁ h₂ =>
       one₁ (A := [⟨Γ, φ.inst t⟩]) (B := []) ih sΔ sΘ h₁ h₂ (in_all hΓ (by simp))
         (fun r ⟨y, hy, ho⟩ => by
           simp only [List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at hy
           subst hy
           exact occL ha₁ ((ra.occ r).mp ((WFF.occ_inst r φ s).mpr ((WFF.occ_inst r φ t).mp ho))))
-        fun _ _ d => ⟨.repl hφ s t he₁ ha₁ re ra d⟩
+        fun _ _ d => .repl hφ s t he₁ ha₁ re ra d
     -- across: the new hypothesis joins the atom's part
     have cross : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), e ∈ Δ₁ → a ∈ Δ₂ → Δ ⊆ Δ₁ ++ Δ₂ →
         Θ ⊆ Θ₁ ++ Θ₂ → HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C →
-        ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := fun Δ₁ Θ₁ Δ₂ Θ₂ he₁ ha₂ sΔ sΘ h₁ h₂ => by
+        Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := fun Δ₁ Θ₁ Δ₂ Θ₂ he₁ ha₂ sΔ sΘ h₁ h₂ => by
       obtain ⟨χ, I⟩ := ih Δ₁ Θ₁ (⟨Γ, φ.inst t⟩ :: Δ₂) Θ₂
         (fun y hy => by
           have := @sΔ y
           simp only [List.mem_cons, List.mem_append] at hy this ⊢
-          tauto)
+          rcases hy with rfl | hy
+          · exact .inr (.inl rfl)
+          · rcases this hy with h | h
+            · exact .inl h
+            · exact .inr (.inr h))
         sΘ h₁ (HypsIn.append (h₂.app_left.cons hΓ) h₂.app_right)
       exact Itp.replCross hφ s t he₁ ha₂ re ra hre h₁ h₂ I
-    rcases List.mem_append.mp (sΔ he) with he' | he' <;>
-      rcases List.mem_append.mp (sΔ ha) with ha' | ha'
+    rcases memApp (sΔ he) with he' | he' <;>
+      rcases memApp (sΔ ha) with ha' | ha'
     · exact same _ _ _ _ he' ha' sΔ sΘ h₁ h₂
     · exact cross _ _ _ _ he' ha' sΔ sΘ h₁ h₂
     · obtain ⟨χ, I⟩ := cross _ _ _ _ he' ha' (sub_comm sΔ) (sub_comm sΘ) h₂ h₁
@@ -707,13 +736,13 @@ def Der.Raw.nuSelf {k : Bool} {R D : Ctx} {m : Pos} {hm : R.tree.Has m} {Δ Θ :
 
 /-- ⭐**`νR`, its principal formula in the first part**: the interpolant `◇_m χ'`, its new branch
     the rule's. -/
-theorem Itp.nuR₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) {m : Pos}
+def Itp.nuR₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) {m : Pos}
     {hm : (x.1.on C hx).tree.Has m} {φ : WFF σ ((x.1.on C hx).nu m hm)}
     (h : x ∈ Θ₁) (e : x.on C hx = ⟨x.1.on C hx, .nu m hm φ⟩)
     {hf' : ((x.1.on C hx).nu m hm).tree.Has f}
     (ih : CraigStmt ((x.1.on C hx).nu m hm) f hf' Δ (⟨_, φ⟩ :: Θ))
     (sΔ : Δ ⊆ Δ₁ ++ Δ₂) (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
-    (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
+    (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hC : C.In ((x.1.on C hx).nu m hm) := Ctx.in_nu (Γ := x.1.on C hx) (C := C) rfl m hm
   have hR := Ctx.atF_in C f hf
   have hR' : (C.atF f hf).In ((x.1.on C hx).nu m hm) := hR.trans hC
@@ -734,8 +763,8 @@ theorem Itp.nuR₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} 
   let ψ : WFF σ ((C.atF f hf).nu m hm) := χ'
   have hmR : (C.atF f hf).tree.Has m := hm
   refine ⟨(WFF.nu m hmR ψ.neg).neg, ?_, ?_, fun s ho => ?_⟩
-  · obtain ⟨d⟩ := I.right
-    obtain ⟨d'⟩ := Der.Raw.wkn
+  · have d := I.right
+    have d' := Der.Raw.wknD
       (Δ' := ⟨(C.atF f hf).nu m hm, ψ.neg⟩ :: ⟨C.atF f hf, .nu m hmR ψ.neg⟩ :: Δ₁)
       (Θ' := ⟨(C.atF f hf).nu m hm, ψ⟩ :: ⟨_, φ⟩ :: ⟨C.atF f hf, .bot⟩ ::
         ⟨C.atF f hf, (WFF.nu m hmR ψ.neg).neg⟩ :: Θ₁) d
@@ -748,12 +777,12 @@ theorem Itp.nuR₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} 
         · exact Or.inr (Or.inr (Or.inr (Or.inr hy))))
       (((h₁.app_left.mono hC).cons hR').cons hN)
       (((((h₁.app_right.mono hC).cons hR').cons hR').cons hP).cons hN)
-    exact ⟨.impR List.mem_cons_self (.nuR (x := x)
+    exact .impR List.mem_cons_self (.nuR (x := x)
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)) ⟨hx, e⟩
       (Der.Raw.nuSelf hR' rfl rfl List.mem_cons_self
-        (.impL List.mem_cons_self d' (.botL List.mem_cons_self))))⟩
-  · obtain ⟨d⟩ := I.left
-    obtain ⟨d'⟩ := Der.Raw.retree
+        (.impL List.mem_cons_self d' (.botL List.mem_cons_self))))
+  · have d := I.left
+    have d' := Der.Raw.retreeD
       (C' := (C.atF f hf).nu m hm)
       (Δ' := ⟨(C.atF f hf).nu m hm, ψ⟩ :: ⟨C.atF f hf, (WFF.nu m hmR ψ.neg).neg⟩ :: Δ₂)
       (Θ' := ⟨(C.atF f hf).nu m hm, .bot⟩ :: ⟨(C.atF f hf).nu m hm, ψ.neg⟩ ::
@@ -768,9 +797,9 @@ theorem Itp.nuR₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} 
       (((h₂.app_left.mono hCN).cons hRN).cons hN')
       ((((h₂.app_right.mono hCN).cons hRN).cons hN').cons hN')
     have hr := Hyp.reads_here hR rfl rfl (WFF.nu m hmR ψ.neg)
-    exact ⟨.impL List.mem_cons_self
+    exact .impL List.mem_cons_self
       (.nuR List.mem_cons_self hr (.impR (List.mem_cons_self) d'))
-      (.botL List.mem_cons_self)⟩
+      (.botL List.mem_cons_self)
   · simp only [WFF.Occ, or_false] at ho
     obtain ⟨o₁, o₂⟩ := I.occ s ho
     refine ⟨?_, o₂⟩
@@ -782,7 +811,7 @@ theorem Itp.nuR₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} 
     · exact occR hy hyo
 
 /-- ⭐**`νR`**: the new branch is the same in both parts. -/
-theorem CraigStmt.nuR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {m : Pos}
+def CraigStmt.nuR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {m : Pos}
     {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .nu m hm φ⟩)
     {hf' : (Γ.nu m hm).tree.Has f} (ih : CraigStmt (Γ.nu m hm) f hf' Δ (⟨_, φ⟩ :: Θ)) :
     CraigStmt C f hf Δ Θ := by
@@ -790,13 +819,13 @@ theorem CraigStmt.nuR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {m : Pos}
   have eΓ : Γ = x.1.on C hx := (congrArg Sigma.fst e).symm
   subst eΓ
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
-  rcases List.mem_append.mp (sΘ h) with h' | h'
+  rcases memApp (sΘ h) with h' | h'
   · exact Itp.nuR₁ hx h' e ih sΔ sΘ h₁ h₂
   · obtain ⟨χ, I⟩ := Itp.nuR₁ hx h' e ih (sub_comm sΔ) (sub_comm sΘ) h₂ h₁
     exact ⟨_, I.swap h₁ h₂⟩
 
 /-- ⭐**Seriality**: the interpolant `ν_p χ'`, the new branch made in the second part. -/
-theorem CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos}
+def CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos}
     (hp : C.tree.Has p) {hf' : (C.nu p hp).tree.Has f} (ih : CraigStmt (C.nu p hp) f hf' Δ Θ) :
     CraigStmt C f hf Δ Θ := by
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
@@ -810,8 +839,8 @@ theorem CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : P
   obtain ⟨χ', I⟩ := ih Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ (h₁.mono hC) (h₂.mono hC)
   let ψ : WFF σ ((C.atF f hf).nu p hp) := χ'
   refine ⟨.nu p hp ψ, ?_, ?_, fun s ho => I.occ s ho⟩
-  · obtain ⟨d⟩ := I.right
-    obtain ⟨d'⟩ := Der.Raw.retree (C' := (C.atF f hf).nu p hp) (Δ' := Δ₁)
+  · have d := I.right
+    have d' := Der.Raw.retreeD (C' := (C.atF f hf).nu p hp) (Δ' := Δ₁)
       (Θ' := ⟨(C.atF f hf).nu p hp, ψ⟩ :: ⟨C.atF f hf, .nu p hp ψ⟩ :: Θ₁) d
       (Tree.Le.refl _) rfl (h₁.app_left.mono hC) ((h₁.app_right.mono hC).cons hN)
       (List.Subset.refl _)
@@ -821,9 +850,9 @@ theorem CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : P
         · exact Or.inl rfl
         · exact Or.inr (Or.inr hy))
       (h₁.app_left.mono hCN) (((h₁.app_right.mono hCN).cons hRN).cons hN')
-    exact ⟨.nuR List.mem_cons_self (Hyp.reads_here hR rfl rfl (WFF.nu p hp ψ)) d'⟩
-  · obtain ⟨d⟩ := I.left
-    obtain ⟨d'⟩ := Der.Raw.wkn
+    exact .nuR List.mem_cons_self (Hyp.reads_here hR rfl rfl (WFF.nu p hp ψ)) d'
+  · have d := I.left
+    have d' := Der.Raw.wknD
       (Δ' := ⟨(C.atF f hf).nu p hp, ψ⟩ :: ⟨C.atF f hf, .nu p hp ψ⟩ :: Δ₂) (Θ' := Θ₂) d
       (fun y hy => by
         simp only [List.mem_cons] at hy ⊢
@@ -831,18 +860,18 @@ theorem CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : P
         · exact Or.inl rfl
         · exact Or.inr (Or.inr hy))
       (List.Subset.refl _) (((h₂.app_left.mono hC).cons hR').cons hN) (h₂.app_right.mono hC)
-    exact ⟨.serial hD hp (Der.Raw.nuSelf hR' rfl rfl (List.mem_cons_self) d')⟩
+    exact .serial hD hp (Der.Raw.nuSelf hR' rfl rfl (List.mem_cons_self) d')
 
 /-! ## Opening: `◇⁰` -/
 
 /-- Images into a larger list. -/
-theorem Hyps.Moved.sub {ρ : Pos → Pos} {ν : Root → Name} {H H' H'' : List (Hyp σ)}
-    (h : Hyps.Moved ρ ν H H') (s : H' ⊆ H'') : Hyps.Moved ρ ν H H'' :=
-  fun x hx => (h x hx).imp fun _ ⟨hm, hr⟩ => ⟨s hm, hr⟩
+def Hyps.ImgD.sub {R : Hyp σ → Hyp σ → Prop} {H H' H'' : List (Hyp σ)}
+    (h : Hyps.ImgD R H H') (s : H' ⊆ H'') : Hyps.ImgD R H H'' :=
+  fun x hx => let z := h x hx; ⟨z.1, s z.2.1, z.2.2⟩
 
 /-- ⭐**Transport** to an ambient with a tree within and around the other's: the interpolant
     weakened (`◇⁰R`'s premise opens again what is opened). -/
-theorem CraigStmt.transport {C' : Ctx} {hf' : C'.tree.Has f} {Δ Θ : List (Hyp σ)}
+def CraigStmt.transport {C' : Ctx} {hf' : C'.tree.Has f} {Δ Θ : List (Hyp σ)}
     (hle : C'.tree.Le C.tree) (hC : C.In C') (ih : CraigStmt C' f hf' Δ Θ) :
     CraigStmt C f hf Δ Θ := by
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
@@ -852,17 +881,17 @@ theorem CraigStmt.transport {C' : Ctx} {hf' : C'.tree.Has f} {Δ Θ : List (Hyp 
   have hR' := Ctx.atF_in C' f hf'
   have M : Tree.Moves (fun p => p) C'.tree C.tree (fun r => r.name) := Tree.Moves.of_le hle
   refine ⟨χ'.wk N, ?_, ?_, fun s ho => I.occ s ((WFF.occ_wk s N χ').mp ho)⟩
-  · obtain ⟨d⟩ := I.right
-    exact Der.Raw.map d M hC.sd.symm (h₁.app_left.mono hC) ((h₁.app_right.mono hC).cons hR')
-      h₁.app_left (h₁.app_right.cons hR) (Hyps.Moved.self _)
-      (Hyps.Moved.cons (Hyp.Moved.mk N.moves χ') (Hyps.Moved.self _))
-  · obtain ⟨d⟩ := I.left
-    exact Der.Raw.map d M hC.sd.symm ((h₂.app_left.mono hC).cons hR') (h₂.app_right.mono hC)
+  · have d := I.right
+    exact Der.Raw.mapD d M hC.sd.symm (h₁.app_left.mono hC) ((h₁.app_right.mono hC).cons hR')
+      h₁.app_left (h₁.app_right.cons hR) (Hyps.MovedD.self _)
+      (Hyps.ImgD.cons (Hyp.Moved.mk N.moves χ') (Hyps.MovedD.self _))
+  · have d := I.left
+    exact Der.Raw.mapD d M hC.sd.symm ((h₂.app_left.mono hC).cons hR') (h₂.app_right.mono hC)
       (h₂.app_left.cons hR) h₂.app_right
-      (Hyps.Moved.cons (Hyp.Moved.mk N.moves χ') (Hyps.Moved.self _)) (Hyps.Moved.self _)
+      (Hyps.ImgD.cons (Hyp.Moved.mk N.moves χ') (Hyps.MovedD.self _)) (Hyps.MovedD.self _)
 
 /-- ⭐**`◇⁰R`**: the content opened already, so the premise's tree is the sequent's again. -/
-theorem CraigStmt.opnR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr}
+def CraigStmt.opnR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr}
     {hy : ∃ X, Γ.tree.Wit y X} {φ : WFF σ (Γ.openW y hy)} (h : x ∈ Θ)
     (r : Hyp.Reads C x ⟨Γ, .opn y hy φ⟩) (ho : Γ.tree.Opened y)
     {hf' : (Γ.openW y hy).tree.Has f} (ih : CraigStmt (Γ.openW y hy) f hf' Δ (⟨_, φ⟩ :: Θ)) :
@@ -878,19 +907,19 @@ theorem CraigStmt.opnR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr
       subst hz
       exact occR hp ((r.occ s).mp ho))
     fun hp hΔ' hs hΘ'' d => by
-      obtain ⟨d'⟩ := Der.Raw.retree d hC.tree hC.sd hΔ' (hΘ''.cons hW) (List.Subset.refl _)
+      have d' := Der.Raw.retreeD d hC.tree hC.sd hΔ' (hΘ''.cons hW) (List.Subset.refl _)
         (List.Subset.refl _) (hΔ'.mono hC) ((hΘ''.mono hC).cons (Ctx.In.refl _))
-      exact ⟨.opnR (hs hp) r ho d'⟩
+      exact .opnR (hs hp) r ho d'
 
 /-- ⭐**`◇⁰L`, its principal formula in the first part**: the interpolant `◇⁰_y χ'`, the content
     opened in both parts. -/
-theorem Itp.opnL₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) {y : Addr}
+def Itp.opnL₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) {y : Addr}
     {hy : ∃ X, (x.1.on C hx).tree.Wit y X} {φ : WFF σ ((x.1.on C hx).openW y hy)}
     (h : x ∈ Δ₁) (e : x.on C hx = ⟨x.1.on C hx, .opn y hy φ⟩)
     {hf' : ((x.1.on C hx).openW y hy).tree.Has f}
     (ih : CraigStmt ((x.1.on C hx).openW y hy) f hf' (⟨_, φ⟩ :: Δ) Θ)
     (sΔ : Δ ⊆ Δ₁ ++ Δ₂) (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
-    (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
+    (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : Σ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hC : C.In ((x.1.on C hx).openW y hy) :=
     Ctx.in_openW (Γ := x.1.on C hx) (C := C) rfl y hy
   have hR := Ctx.atF_in C f hf
@@ -908,7 +937,7 @@ theorem Itp.opnL₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ}
   have hyR : ∃ X, (C.atF f hf).tree.Wit y X := hy
   let ψ : WFF σ ((C.atF f hf).openW y hyR) := χ'
   refine ⟨.opn y hyR ψ, ?_, ?_, fun s ho => ?_⟩
-  · obtain ⟨d⟩ := I.right
+  · have d := I.right
     have hy' : ∃ X, ((C.atF f hf).on _ hR').tree.Wit (y.move (fun p => p) (fun r => r.name)) X :=
       hyR.elim fun _ hX => ⟨_, (Tree.Moves.of_le hR'.tree).wit hX⟩
     have ho' : ((C.atF f hf).on _ hR').tree.Opened (y.move (fun p => p) (fun r => r.name)) := by
@@ -919,22 +948,22 @@ theorem Itp.opnL₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ}
     have hCD : ((x.1.on C hx).openW y hy).In (((C.atF f hf).on _ hR').openW _ hy') :=
       ⟨Tree.le_openW _ _, (Tree.nextSlot_openW _ _).symm⟩
     have hD := Ctx.In.refl (((C.atF f hf).on _ hR').openW _ hy')
-    obtain ⟨d'⟩ := Der.Raw.map (C' := ((C.atF f hf).on _ hR').openW _ hy') d
+    have d' := Der.Raw.mapD (C' := ((C.atF f hf).on _ hR').openW _ hy') d
       (Tree.Moves.of_le hCD.tree) hCD.sd
       (Θ' := ⟨_, ψ.move M₁⟩ :: ⟨C.atF f hf, .opn y hyR ψ⟩ :: Θ₁)
       ((h₁.app_left.mono hC).cons hP) ((h₁.app_right.mono hC).cons (Ctx.atF_in _ f hf'))
       (((h₁.app_left.mono hC).mono hCD).cons (hP.trans hCD))
       ((((h₁.app_right.mono hC).mono hCD).cons (hR'.trans hCD)).cons hD)
-      (Hyps.Moved.self _)
-      (Hyps.Moved.cons (Hyp.Moved.mk M₁ ψ)
-        ((Hyps.Moved.self Θ₁).sub (List.subset_cons_self _ _)))
-    exact ⟨.opnL (x := x) h ⟨hx, e⟩
+      (Hyps.MovedD.self _)
+      (Hyps.ImgD.cons (Hyp.Moved.mk M₁ ψ)
+        ((Hyps.MovedD.self Θ₁).sub (List.subset_cons_self _ _)))
+    exact .opnL (x := x) h ⟨hx, e⟩
       (.opnR (Γ := (C.atF f hf).on _ hR') (y := y.move (fun p => p) (fun r => r.name))
-        (hy := hy') (φ := ψ.move M₁) List.mem_cons_self ⟨hR', rfl⟩ ho' d')⟩
-  · obtain ⟨d⟩ := I.left
+        (hy := hy') (φ := ψ.move M₁) List.mem_cons_self ⟨hR', rfl⟩ ho' d')
+  · have d := I.left
     have hCW : C.In ((C.atF f hf).openW y hyR) := Ctx.in_openW (Γ := C.atF f hf) (C := C) rfl y hyR
     have hRW : (C.atF f hf).In ((C.atF f hf).openW y hyR) := ((C.atF f hf).inc_openW y hyR).in
-    obtain ⟨d'⟩ := Der.Raw.retree (C' := (C.atF f hf).openW y hyR)
+    have d' := Der.Raw.retreeD (C' := (C.atF f hf).openW y hyR)
       (Δ' := ⟨(C.atF f hf).openW y hyR, ψ⟩ :: ⟨C.atF f hf, .opn y hyR ψ⟩ :: Δ₂) (Θ' := Θ₂) d
       (Tree.Le.refl _) rfl ((h₂.app_left.mono hC).cons (Ctx.atF_in _ f hf'))
       (h₂.app_right.mono hC)
@@ -945,7 +974,7 @@ theorem Itp.opnL₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ}
         · exact Or.inr (Or.inr hz))
       (List.Subset.refl _) (((h₂.app_left.mono hCW).cons hRW).cons (Ctx.In.refl _))
       (h₂.app_right.mono hCW)
-    exact ⟨.opnL List.mem_cons_self (Hyp.reads_here hR rfl rfl (WFF.opn y hyR ψ)) d'⟩
+    exact .opnL List.mem_cons_self (Hyp.reads_here hR rfl rfl (WFF.opn y hyR ψ)) d'
   · obtain ⟨o₁, o₂⟩ := I.occ s ho
     refine ⟨?_, o₂⟩
     obtain ⟨z, hz, hzo⟩ := o₁
@@ -956,7 +985,7 @@ theorem Itp.opnL₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ}
     · exact occR hz hzo
 
 /-- ⭐**`◇⁰L`**: the content opened in both parts. -/
-theorem CraigStmt.opnL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr}
+def CraigStmt.opnL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr}
     {hy : ∃ X, Γ.tree.Wit y X} {φ : WFF σ (Γ.openW y hy)} (h : x ∈ Δ)
     (r : Hyp.Reads C x ⟨Γ, .opn y hy φ⟩) {hf' : (Γ.openW y hy).tree.Has f}
     (ih : CraigStmt (Γ.openW y hy) f hf' (⟨_, φ⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ := by
@@ -964,7 +993,7 @@ theorem CraigStmt.opnL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr
   have eΓ : Γ = x.1.on C hx := (congrArg Sigma.fst e).symm
   subst eΓ
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
-  rcases List.mem_append.mp (sΔ h) with h' | h'
+  rcases memApp (sΔ h) with h' | h'
   · exact Itp.opnL₁ hx h' e ih sΔ sΘ h₁ h₂
   · obtain ⟨χ, I⟩ := Itp.opnL₁ hx h' e ih (sub_comm sΔ) (sub_comm sΘ) h₂ h₁
     exact ⟨_, I.swap h₁ h₂⟩
@@ -972,7 +1001,7 @@ theorem CraigStmt.opnL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr
 /-! ## Injectivity -/
 
 /-- ⭐**Injectivity**: its formulas have no relation symbol, so both join the first part. -/
-theorem CraigStmt.law {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
+def CraigStmt.law {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
     {pre post : WFF σ (Γ.on C hx)} (hL : LawInst _ pre post)
     (ih₁ : CraigStmt C f hf Δ (⟨_, pre⟩ :: Θ)) (ih₂ : CraigStmt C f hf (⟨_, post⟩ :: Δ) Θ) :
     CraigStmt C f hf Δ Θ :=
@@ -985,6 +1014,6 @@ theorem CraigStmt.law {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
       rcases hy with rfl | rfl
       · exact ((hL.not_occ r).1 ho).elim
       · exact ((hL.not_occ r).2 ho).elim)
-    fun _ _ _ _ d₁ d₂ => ⟨.law hx hL d₁ d₂⟩
+    fun _ _ _ _ d₁ d₂ => .law hx hL d₁ d₂
 
 end V14
