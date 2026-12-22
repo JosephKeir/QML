@@ -272,4 +272,10 @@ theorem WFF.move_move :
         ((WFF.move_move _ _ _ (Ctx.openW_congr ey _ _)
           (fun p hp => e p (Tree.has_openW hp)) (fun r hr => en r (Tree.hasRoot_openW hr)) φ)))
 
+/-- Weakening twice is weakening once. -/
+theorem WFF.wk_wk {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') (φ : WFF σ Γ) :
+    (φ.wk h).wk h' = φ.wk (h.trans h') :=
+  eq_of_heq (WFF.move_move h.moves h'.moves (h.trans h').moves rfl (fun _ _ => rfl)
+    (fun _ _ => rfl) φ)
+
 end V14

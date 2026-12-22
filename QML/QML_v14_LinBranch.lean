@@ -43,11 +43,11 @@ theorem WFF.wk_box {Γ Γ' : Ctx} (h : Γ.Inc Γ') (hbd : Γ.bd = Γ'.bd)
   have ef : Γ.focus = Γ'.focus := h.focus.symm
   refine WFF.nu_congr ef _ _ (WFF.goto_heq ?_ ?_ _ _
     (WFF.move_heq_of _ _ ?_ ?_ (fun _ _ => rfl) ψ))
-  · refine Ctx.eq_of_parts ?_ rfl rfl
+  · refine Ctx.ext_of ?_ rfl rfl
     change Γ'.tree.add (Γ'.bd :: Γ.focus) false = Γ'.tree.add (Γ'.bd :: Γ'.focus) false
     rw [ef]
   · rw [upd_self, ef]
-  · refine Ctx.eq_of_parts ?_ rfl ?_
+  · refine Ctx.ext_of ?_ rfl ?_
     · change Γ'.tree.add (Γ'.bd :: Γ.focus) false = Γ'.tree.add (Γ'.bd :: Γ'.focus) false
       rw [ef]
     · change upd (fun p => p) (Γ.bd :: Γ.focus) (Γ'.bd :: Γ.focus) (Γ.bd :: Γ.focus) =
@@ -66,7 +66,7 @@ theorem Ctx.pbox_wk {P Γ' : Ctx} {b : ℕ} {hb : P.tree.Good b}
     (ψ : WFF σ (WFF.boxCtx (P.withBd b hb))) (h : P.Inc Γ') (hbd : b = Γ'.bd) :
     (P.pbox b hb ψ).wk h =
       WFF.box (ψ.wk (((P.inc_withBd b hb).trans h).boxCtx hbd)) := by
-  rw [WFF.wk_trans]
+  rw [WFF.wk_wk]
   exact WFF.wk_box _ hbd ψ
 
 /-! ## New places -/

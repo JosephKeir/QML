@@ -45,6 +45,13 @@ def WFF.IsAtom {Γ : Ctx} : WFF σ Γ → Prop
   | .eq _ _ => True
   | _ => False
 
+/-- Being an atom is decided by the formula's head. -/
+instance WFF.decIsAtom {Γ : Ctx} : (φ : WFF σ Γ) → Decidable φ.IsAtom
+  | .atom _ => isTrue trivial
+  | .eq _ _ => isTrue trivial
+  | .top | .bot | .and _ _ | .or _ _ | .imp _ _ | .all _ _ _ | .ex _ _ _ | .nu _ _ _
+  | .goto _ _ _ | .opn _ _ _ => isFalse fun h => h
+
 /-- ⭐**A hypothesis read on the tree**: its formula, weakened to its focus in the tree of `C`. -/
 abbrev Hyp.on (x : Hyp σ) (C : Ctx) (hx : x.1.In C) : Hyp σ :=
   ⟨x.1.on C hx, x.2.wk (Ctx.inc_on hx)⟩
@@ -53,6 +60,10 @@ abbrev Hyp.on (x : Hyp σ) (C : Ctx) (hx : x.1.In C) : Hyp σ :=
 structure Hyp.Reads (C : Ctx) (x y : Hyp σ) : Prop where
   hx : x.1.In C
   eq : x.on C hx = y
+
+/-- A reading is at the place of what it reads. -/
+theorem Hyp.Reads.focus {C Γ : Ctx} {x : Hyp σ} {φ : WFF σ Γ} (r : Hyp.Reads C x ⟨Γ, φ⟩) :
+    Γ.focus = x.1.focus := (congrArg (fun z : Hyp σ => z.1.focus) r.eq).symm
 
 /-- ⭐⭐**Two hypotheses read the same on the tree.**  A formula looks only at its own place, so
     hypotheses that read the same hold together. -/

@@ -269,12 +269,6 @@ theorem Ctx.in_of_ofEnt {Δ Γ : Ctx} {ps ps' : List (Pos × ℕ)} (hΔ : Δ.tre
 
 theorem HypsIn.nil (Γ : Ctx) : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by cases h
 
-/-- Weakening twice is weakening once (as `QML_v14_Limit`'s, which this module does not import). -/
-theorem WFF.wk_wk' {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') (φ : WFF σ Γ) :
-    (φ.wk h).wk h' = φ.wk (h.trans h') :=
-  eq_of_heq (WFF.move_move h.moves h'.moves (h.trans h').moves rfl (fun _ _ => rfl)
-    (fun _ _ => rfl) φ)
-
 /-- ⭐**A hypothesis re-seated**: `⟨Δ, ψ⟩` becomes `⟨Γ', φ⟩`, `φ` its weakening into `Γ'`, a
     context on `Γ`'s tree (at `Δ`'s focus), put first.  The other hypotheses must be in `H`.  (The
     exporter keeps each hypothesis at the smallest context it needs, so the same hypothesis is the
@@ -295,7 +289,7 @@ def Proof.Raw.reseat {Γ Γ' Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {
         subst e
         have hI : Γ'.Inc (Δ.on Γ hx) := ⟨hΓ.tree, hΔ.focus.symm, hΓ.sd⟩
         have q := Proof.Raw.ax (H := ⟨Γ', ψ.wk hΔ⟩ :: H) List.mem_cons_self hI
-        rw [WFF.wk_wk'] at q
+        rw [WFF.wk_wk] at q
         exact q
     | k + 1, hi => .ax (List.mem_cons_of_mem _ (List.mem_of_getElem? (l := H) (i := k) hi))
         (Ctx.inc_on hx)) p')

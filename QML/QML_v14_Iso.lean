@@ -1,6 +1,5 @@
 import QML.QML_v14_Model
 import QML.QML_v14_Proof
-import QML.QML_v14_SemEqH
 
 /-!
 # QML v14 — invariance under isomorphism

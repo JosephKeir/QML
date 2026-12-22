@@ -78,13 +78,6 @@ def WFF.kind {Γ : Ctx} : WFF σ Γ → ℕ
   | .goto _ _ _ => 9
   | .opn _ _ _ => 10
 
-/-- Being an atom is decided by the formula's head. -/
-instance WFF.decIsAtom {Γ : Ctx} : (φ : WFF σ Γ) → Decidable φ.IsAtom
-  | .atom _ => isTrue trivial
-  | .eq _ _ => isTrue trivial
-  | .top | .bot | .and _ _ | .or _ _ | .imp _ _ | .all _ _ _ | .ex _ _ _ | .nu _ _ _
-  | .goto _ _ _ | .opn _ _ _ => isFalse fun h => h
-
 theorem WFF.kind_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (h : Γ.Moves ρ Γ' ν)
     (φ : WFF σ Γ) : (φ.move h).kind = φ.kind := by
   cases φ <;> rfl

@@ -563,6 +563,17 @@ structure Ctx extends View where
 
 namespace Ctx
 
+/-- ⭐**Two contexts with the same tree, branch number and focus are equal.** -/
+theorem ext_of {Γ Δ : Ctx} (ht : Γ.tree = Δ.tree) (hb : Γ.bd = Δ.bd)
+    (hf : Γ.focus = Δ.focus) : Γ = Δ := by
+  obtain ⟨⟨L, b, f, g, h⟩, th⟩ := Γ
+  obtain ⟨⟨L', b', f', g', h'⟩, th'⟩ := Δ
+  change L = L' at ht
+  change b = b' at hb
+  change f = f' at hf
+  subst ht hb hf
+  rfl
+
 /-- ⭐**The next bound name**: the tree's. -/
 def sd (Γ : Ctx) : ℕ := Γ.tree.nextSlot
 

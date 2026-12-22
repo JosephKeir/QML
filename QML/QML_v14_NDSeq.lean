@@ -206,13 +206,6 @@ macro "subs" : tactic => `(tactic| ((try simp only [List.cons_subset, List.nil_s
   List.mem_cons, true_or, or_true, and_true, true_and]) <;>
   repeat (first | exact List.Subset.refl _ | apply List.subset_cons_of_subset)))
 
-/-- A place of a hypothesis in a list, found (deciding equality of hypotheses). -/
-def Hyps.index : ∀ (L : List (Hyp σ)) (x : Hyp σ), x ∈ L → {i : ℕ // L[i]? = some x}
-  | y :: L, x, h =>
-    if e : x = y then ⟨0, by rw [e]; rfl⟩ else
-      let i := Hyps.index L x ((List.mem_cons.mp h).resolve_left e)
-      ⟨i.1 + 1, i.2⟩
-
 namespace Proof.Raw
 
 open Der.Raw
@@ -233,7 +226,7 @@ def toDerD : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof.Raw σ �
         (in_one (Ctx.In.refl Γ)) (List.subset_append_left _ _) (List.Subset.refl _) hHH
         (in_one h.in)
       have hS : ∀ x ∈ H', Der.Raw σ true Γ' H (x :: [⟨Γ, φ⟩]) := fun x hx => by
-        have hi := (Hyps.index H' x hx).2
+        have hi := (List.indexD H' x hx).2
         have hx' : x.1.In Γ' := hin' x hx
         have hHo : HypsIn H (x.1.on Γ' hx') := fun y hy => ⟨(hH y hy).tree, (hH y hy).sd⟩
         have d := toDerD (S _ x hi hx') hHo

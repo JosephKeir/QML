@@ -218,6 +218,11 @@ theorem Obj.eq_of_eq {w w' : F.W} {S S' : SemTy F.W} (hw : w = w') (hS : S = S')
   subst hw hS
   exact ⟨x, rfl⟩
 
+/-- Objects of one world and type are equal only if their values are. -/
+theorem Obj.mk_inj {w : F.W} {S : SemTy F.W} {x y : F.Dom w S}
+    (h : (⟨w, S, x⟩ : F.Obj) = ⟨w, S, y⟩) : x = y :=
+  eq_of_heq (Sigma.mk.inj_iff.mp (eq_of_heq (Sigma.mk.inj_iff.mp h).2)).2
+
 end Frame
 
 /-- ⭐**The value pairs of an axiom in a frame**: the tree's (`Tree.ArrowK`), read on `R`. -/

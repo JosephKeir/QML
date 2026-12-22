@@ -187,12 +187,6 @@ end
 
 /-! ## Larger sequents -/
 
-/-- Weakening twice is weakening once. -/
-theorem WFF.wk_trans {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') (φ : WFF σ Γ) :
-    (φ.wk h).wk h' = φ.wk (h.trans h') :=
-  eq_of_heq (WFF.move_move h.moves h'.moves (h.trans h').moves rfl (fun _ _ => rfl)
-    (fun _ _ => rfl) φ)
-
 /-- A place of a tree, on a larger tree. -/
 theorem Ctx.on_mono {Δ C C' : Ctx} (hx : Δ.In C) (h : C.In C') :
     (Δ.on C hx).Inc (Δ.on C' (hx.trans h)) := ⟨h.tree, rfl, h.sd⟩
@@ -202,7 +196,7 @@ theorem Emb.mono {C C' P : Ctx} {y : WFF σ P} {x : Hyp σ} (h : Emb C P y x) (h
     Emb C' P y x := by
   obtain ⟨hx, hi, e⟩ := h
   refine ⟨hx.trans hC, hi.trans (Ctx.on_mono hx hC), ?_⟩
-  rw [← WFF.wk_trans hi (Ctx.on_mono hx hC), e, WFF.wk_trans]
+  rw [← WFF.wk_wk hi (Ctx.on_mono hx hC), e, WFF.wk_wk]
 
 /-- ⭐**Two sequents agree from a place on**: the second's tree contains the first's, with the
     same layers, children and hypotheses at the place and above it. -/

@@ -101,25 +101,22 @@ theorem Ctx.Inc.addEntry {Γ Γ' : Ctx} (h : Γ.Inc Γ')
 
 /-! ## Weakening through the stages -/
 
-/-- ⭐**Weakening through `∀`**, the layers at the focus the same: a binder with the body
-    weakened, whose fresh instance is the fresh instance weakened. -/
-theorem WFF.wk_all {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus)
+/-- ⭐**Weakening through a quantifier**, the layers at the focus the same: a binder with the body
+    weakened, whose fresh instance is the fresh instance weakened (`∀` and `∃` alike). -/
+theorem WFF.wk_quant {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus)
     {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
     ∃ (hT' : Γ'.toView.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
-      (WFF.all T hT φ).wk h = .all T hT' χ ∧
+      (WFF.all T hT φ).wk h = .all T hT' χ ∧ (WFF.ex T hT φ).wk h = .ex T hT' χ ∧
       ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT'), φ.instFresh.wk h₂ = χ.instFresh := by
-  have hT₀ : Γ'.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
-    have := hT.move h.moves.view.tree Γ.good Γ'.good Γ.here
-    rw [← h.moves.view.focus] at this
-    exact this
   have key : ∀ (T' : Ty) (eT : T.move (fun p => p) (fun r => r.name) = T')
       (hT' : Γ'.toView.WfTy T'), ∃ χ : WFF σ (Γ'.bind T' hT'),
         HEq ((WFF.all T hT φ).wk h) (WFF.all T' hT' χ) ∧
+        HEq ((WFF.ex T hT φ).wk h) (WFF.ex T' hT' χ) ∧
         ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T' hT'),
           HEq (φ.instFresh.wk h₂) χ.instFresh := by
     intro T' eT hT'
     subst eT
-    refine ⟨φ.move (h.moves.bind T hT hT'), HEq.rfl, fun h₂ => ?_⟩
+    refine ⟨φ.move (h.moves.bind T hT hT'), HEq.rfl, HEq.rfl, fun h₂ => ?_⟩
     rw [← WFF.move_instFresh h.moves hT' φ]
     refine WFF.move_heq_of _ _ rfl (fun _ _ => rfl) (fun r _ => ?_) _
     unfold Ctx.freshNames
@@ -128,9 +125,16 @@ theorem WFF.wk_all {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus = 
       change Name.free Γ.nextEntry = Name.free Γ'.nextEntry
       rw [Ctx.nextEntry_eq e]
     · rfl
-  have hT' : Γ'.toView.WfTy T := Ty.move_id T ▸ hT₀
-  obtain ⟨χ, h₁, h₂⟩ := key T (Ty.move_id T) hT'
-  exact ⟨hT', χ, eq_of_heq h₁, fun h' => eq_of_heq (h₂ h')⟩
+  obtain ⟨χ, h₁, h₁', h₂⟩ := key T (Ty.move_id T) (h.wfTy hT)
+  exact ⟨h.wfTy hT, χ, eq_of_heq h₁, eq_of_heq h₁', fun h' => eq_of_heq (h₂ h')⟩
+
+/-- ⭐**Weakening through `∀`** (`WFF.wk_quant`). -/
+theorem WFF.wk_all {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus)
+    {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+    ∃ (hT' : Γ'.toView.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
+      (WFF.all T hT φ).wk h = .all T hT' χ ∧
+      ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT'), φ.instFresh.wk h₂ = χ.instFresh :=
+  let ⟨hT', χ, h₁, _, h₂⟩ := WFF.wk_quant h e φ; ⟨hT', χ, h₁, h₂⟩
 
 /-- ⭐**A leaf, weakened** to a larger packed context of a larger sequent. -/
 theorem Emb.grow {C C' Q Q' : Ctx} {y : WFF σ Q} {x : Hyp σ} (h : Emb C Q y x) (hi : Q.Inc Q')
@@ -140,9 +144,9 @@ theorem Emb.grow {C C' Q Q' : Ctx} {y : WFF σ Q} {x : Hyp σ} (h : Emb C Q y x)
     ⟨hle, hq.focus.trans hi.focus.symm,
       hi.sd.symm.trans (hq.sd.trans (Ctx.on_mono hx hC).sd)⟩
   refine ⟨hx.trans hC, hq', ?_⟩
-  calc (y.wk hi).wk hq' = y.wk (hq.trans (Ctx.on_mono hx hC)) := WFF.wk_trans hi hq' y
-    _ = (y.wk hq).wk (Ctx.on_mono hx hC) := (WFF.wk_trans _ _ _).symm
-    _ = _ := by rw [e, WFF.wk_trans]
+  calc (y.wk hi).wk hq' = y.wk (hq.trans (Ctx.on_mono hx hC)) := WFF.wk_wk hi hq' y
+    _ = (y.wk hq).wk (Ctx.on_mono hx hC) := (WFF.wk_wk _ _ _).symm
+    _ = _ := by rw [e, WFF.wk_wk]
 
 /-! ## Packings, grown -/
 
@@ -261,7 +265,7 @@ mutual
         have g := Grow.box hi hP hl hhas (hA b List.mem_cons_self) hb hb'
         have e : (Q.pbox b hb ψ).wk hi = Q'.pbox b hb' (ψ.wk g.inc) := by
           change ((WFF.box ψ).wk _).wk hi = (WFF.box (ψ.wk g.inc)).wk _
-          rw [← WFF.wk_box hi₀ rfl, WFF.wk_trans, WFF.wk_trans]
+          rw [← WFF.wk_box hi₀ rfl, WFF.wk_wk, WFF.wk_wk]
         rw [List.map_cons, e]
         exact .cons hb' (Packs.grow h g)
           (Boxes.grow hbs hi hP hl hhas fun c hc => hA c (List.mem_cons_of_mem _ hc))

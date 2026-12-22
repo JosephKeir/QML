@@ -162,7 +162,7 @@ theorem boxW_at {P G : Ctx} (h : P.Inc G) {y : Addr} {hy : ∃ X, P.tree.Wit y X
   have hG : (G.openW y hy').Inc G :=
     ⟨Tree.le_openW_of hyo, rfl, Tree.nextSlot_openW _ _⟩
   have k' := LinPr.weakTo hz.lin hG (hin.mono (G.inc_openW y hy').in) k
-  rwa [WFF.wk_trans] at k'
+  rwa [WFF.wk_wk] at k'
 
 theorem _root_.V14.Tree.Le.add_of {L L' : Tree} (h : L.Le L') {c : Pos} {ℓ : Layer}
     (hc : L'.at c = some ℓ) (hf : ℓ.frozen = false) : (L.add c false).Le L' := fun q ℓ' hq => by
@@ -179,7 +179,7 @@ theorem pbox_at {P G : Ctx} (h : P.Inc G) {b : ℕ} {hb : P.tree.Good b}
     (hc : (WFF.boxCtx (P.withBd b hb)).Inc (G.goto _ ha))
     (hz : LinPr G B ((P.pbox b hb ψ).wk h)) : LinPr (G.goto _ ha) B (ψ.wk hc) := by
   have h₁ : (P.withBd b hb).Inc G := (P.inc_withBd b hb).trans h
-  have hz' : LinPr G B ((WFF.box ψ).wk h₁) := by rw [← WFF.wk_trans]; exact hz
+  have hz' : LinPr G B ((WFF.box ψ).wk h₁) := by rw [← WFF.wk_wk]; exact hz
   have hf : P.focus = G.focus := h.focus.symm
   have ha' : G.tree.Arrow (P.withBd b hb).focus (b :: P.focus) := by
     have := ha; rw [← hf] at this; exact this
@@ -299,7 +299,7 @@ theorem Packs.unpack (hL : Γ.tree.Linear) (hΔ : HypsIn Δ Γ) (hφ : φ.Stk) :
           (LinPr.ax (Γ := Γz.on Γ (hΔ _ hz)) hL (hsub _ hz) (Ctx.inc_on (hΔ _ hz)))
         rw [← e] at k
         have eC : (Hyp.strip (⟨Γz, χ⟩ : Hyp σ)).1.on Γ hxin = Γ.atP P.focus hq :=
-          Ctx.eq_of_parts rfl rfl hzf
+          Ctx.ext_of rfl rfl hzf
         exact LinPr.ctxCast eC (WFF.wk_heq eC _ _ y) k
       have hd := LinPr.imp_elim h hc
       refine LinPr.disj_elim hinG hd fun δ hδ => ?_
@@ -312,7 +312,7 @@ theorem Packs.unpack (hL : Γ.tree.Linear) (hΔ : HypsIn Δ Γ) (hφ : φ.Stk) :
         obtain ⟨hf, h', e⟩ := Emb.goal hφ hx he
         have hΓG : Γ.Inc (Γ.atP P.focus hq) := ⟨Tree.Le.refl _, hf.symm, rfl⟩
         have hn := LinPr.ax hLG (List.mem_cons_of_mem ⟨Γ.atP P.focus hq, a.wk ι⟩ hneg) hΓG
-        have eG : Γ.on Γ (Ctx.In.refl Γ) = Γ.atP P.focus hq := Ctx.eq_of_parts rfl rfl hf
+        have eG : Γ.on Γ (Ctx.In.refl Γ) = Γ.atP P.focus hq := Ctx.ext_of rfl rfl hf
         have ea : a.wk ι = φ.wk hΓG := eq_of_heq (((WFF.wk_heq eG.symm ι h' a).trans
           (heq_of_eq e)).trans (WFF.wk_heq eG _ hΓG φ))
         exact LinPr.imp_elim hn (hδ'.cast ea)

@@ -126,17 +126,6 @@ theorem WFF.wk_nuE {Γ Γ' : Ctx} (h : Γ.Inc Γ') {m : Pos} (hm : Γ.tree.Has m
 
 /-! ## Contexts and leaves -/
 
-/-- Two contexts with the same tree, branch number and focus are equal (as `Ctx.ext_of`). -/
-theorem Ctx.eq_of_parts {Γ Δ : Ctx} (ht : Γ.tree = Δ.tree) (hb : Γ.bd = Δ.bd)
-    (hf : Γ.focus = Δ.focus) : Γ = Δ := by
-  obtain ⟨⟨L, b, f, g, h⟩, th⟩ := Γ
-  obtain ⟨⟨L', b', f', g', h'⟩, th'⟩ := Δ
-  change L = L' at ht
-  change b = b' at hb
-  change f = f' at hf
-  subst ht hb hf
-  rfl
-
 /-- At the body stage a packed context's tree is in `C`'s. -/
 theorem PathOK.le {C P : Ctx} (h : PathOK C P) (hl : P.tree.at P.focus = C.tree.at P.focus) :
     P.tree.Le C.tree := fun q ℓ hq =>
@@ -150,7 +139,7 @@ theorem PathOK.inc {C P Γ : Ctx} (h : PathOK C P) (hl : P.tree.at P.focus = C.t
 /-- A leaf of a weakened hypothesis. -/
 theorem Emb.of_wk {C P Γ' : Ctx} {y : WFF σ P} {v : WFF σ Γ'} (hΓ : Γ'.In C) (h : P.Inc Γ')
     (e : y.wk h = v) : Emb C P y ⟨Γ', v⟩ :=
-  ⟨hΓ, h.trans (Ctx.inc_on hΓ), by rw [← WFF.wk_trans h (Ctx.inc_on hΓ), e]⟩
+  ⟨hΓ, h.trans (Ctx.inc_on hΓ), by rw [← WFF.wk_wk h (Ctx.inc_on hΓ), e]⟩
 
 theorem Emb.ctx_cast {C P P' : Ctx} {x : Hyp σ} (e : P = P') {y : WFF σ P} {y' : WFF σ P'}
     (he : HEq y y') (h : Emb C P y x) : Emb C P' y' x := by
@@ -193,7 +182,7 @@ theorem WFF.toPath {C P Γ : Ctx} (hP : PathOK C P) (hl : P.tree.at P.focus = C.
   have sh := hP.shrink hl hsd hΓ hbd h.focus
   have hQΓ : (hP.wide hl).Inc Γ := (hP.wide_inc hl).trans h
   refine ⟨(WFF.shrink hB h5 sh v hw).wk (hP.wide_inc hl), ?_⟩
-  rw [WFF.wk_trans]
+  rw [WFF.wk_wk]
   exact eq_of_heq (WFF.move_shrink hB h5 sh v hw (fun _ => rfl) hQΓ.moves rfl)
 
 /-- ⭐**A stacked hypothesis at the focus has a leaf** at a packed context of the body stage. -/
@@ -232,7 +221,7 @@ theorem LinPr.nu_leaf {C P Q Γ : Ctx} (hP : PathOK C P)
     ∃ w, LinPr P B w ∧ Emb C P w (Hyp.strip ⟨Γ, (WFF.goto t ht ψ).move (Γ.nuE m hm ha)⟩) := by
   have hPΓ : (P.atP m hmP).Inc Γ :=
     ⟨by rw [hΓ]; exact hP.le hl, hmf.symm, hP.sd.trans (Ctx.sd_of_tree hΓ).symm⟩
-  have e1 : (y.wk hQP).wk hPΓ = .nu m hm (.goto t ht ψ) := by rw [WFF.wk_trans]; exact ey
+  have e1 : (y.wk hQP).wk hPΓ = .nu m hm (.goto t ht ψ) := by rw [WFF.wk_wk]; exact ey
   obtain ⟨hm₁, φ₁, e2, e3⟩ := WFF.wk_eq_nu e1
   have ha' : (P.atP m hmP).tree.Arrow m l :=
     Tree.Arrow.restrict hB h5 P.good ha (hf ▸ P.here : P.tree.Has l)
@@ -244,7 +233,7 @@ theorem LinPr.nu_leaf {C P Q Γ : Ctx} (hP : PathOK C P)
     exact WFF.move_nuE_heq rfl ha ha e3
   obtain ⟨ht₂, ψw, e5, e6⟩ := WFF.wk_eq_goto e4
   have hg := LinPr.goto_elim (e5 ▸ hw)
-  have eP : (P.atP m hmP).goto _ ht₂ = P := Ctx.eq_of_parts rfl rfl (by
+  have eP : (P.atP m hmP).goto _ ht₂ = P := Ctx.ext_of rfl rfl (by
     change upd (fun p => p) (Γ.newAt m) l t = P.focus
     rw [htn, upd_self, hf])
   have hemb : Emb C ((P.atP m hmP).goto _ ht₂) ψw

@@ -105,19 +105,6 @@ theorem Hyps.occ_cons {r : σ.RelSyms} {x : Hyp σ} {H : List (Hyp σ)} :
 theorem Hyps.Occ.mono {r : σ.RelSyms} {H H' : List (Hyp σ)} (h : Hyps.Occ r H) (hs : H ⊆ H') :
     Hyps.Occ r H' := let ⟨x, hx, ho⟩ := h; ⟨x, hs hx, ho⟩
 
-/-! ## Contexts are their tree, branch number and focus -/
-
-/-- ⭐**Two contexts with the same tree, branch number and focus are equal.** -/
-theorem Ctx.ext_of {Γ Δ : Ctx} (ht : Γ.tree = Δ.tree) (hb : Γ.bd = Δ.bd)
-    (hf : Γ.focus = Δ.focus) : Γ = Δ := by
-  obtain ⟨⟨L, b, f, g, h⟩, th⟩ := Γ
-  obtain ⟨⟨L', b', f', g', h'⟩, th'⟩ := Δ
-  change L = L' at ht
-  change b = b' at hb
-  change f = f' at hf
-  subst ht hb hf
-  rfl
-
 /-! ## Chains of moves, and formulas read along them -/
 
 /-- ⭐**A chain of moves of the tree from `p`**, through the positions `ts` in order. -/

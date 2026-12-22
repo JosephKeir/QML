@@ -791,13 +791,16 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    over its non-modal fragment (first-order logic with the V13 types), and between systems where expected.
    *V14: over propositional modal logic and over first-order logic (with explicit contexts, empty domains)
    done semantically for every flag combination (2026-12-18), `QML_v14_ConsModal` (`PForm.proves_iff`) and
-   `QML_v14_ConsFO` (`WFF.foProves_iff`); classical completeness of those logics cited.  Between systems:
-   open.  See `docs/v14-plan.md` §8 item 4.*
+   `QML_v14_ConsFO` (`WFF.foProves_iff`); classical completeness of those logics cited.  Between systems,
+   on the propositional fragment: done (2026-12-22), `QML_v14_ConsSys` (`PForm.thmIn_mono`: more weak
+   axioms, more theorems; `PForm.thmIn_weak`: the strong laws are conservative).  See `docs/v14-plan.md` §8
+   item 4.*
 6. **Map of the frame relations**: which weak/strong combinations of T, D, B, 4, 5 entail which others (on
    frames and as derivable rules), including the status of the **Barcan formula** in both versions, for
    necessary objects (`□`-BF) and for possible objects (`◇`-BF); see the memory note on B's domains (weak B
    frame only; strong B gives `□`-BF; `BStrongW` gives `◇`-BF) and the cube-versus-Barcan decision.
-7. **Craig, the tree interpolant on larger trees**: recorded as a clean-up gap (`docs/v12-cleanup.md` §5).
+7. ~~**Craig, the tree interpolant on larger trees**~~ *Closed (user, 2026-12-22): not needed; V14's Craig
+   (`QML_v14_CraigMain`) is the form kept.*
 8. **Root theorems package** *(user, 2026-12-07; not a priority: after the system's final shape and its main
    results)*.  Everything stated at the root (a one-node context, empty walk) in the base language, the larger
    trees, walks, `⇑`, `∀ⁱ`/`∃ⁱ`, `□ₖ` and openings appearing only inside proofs:

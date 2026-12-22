@@ -292,14 +292,6 @@ theorem Der.Raw.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp
     fun hi q hq => Classical.choice (Tree.ReachD.nonempty (hall hi q hq))
   ⟨c.1, ⟨c.2⟩⟩
 
-/-- A member of a mapped list, its preimage found (deciding equality of the images). -/
-def List.memMapD {α β : Type} [DecidableEq β] (g : α → β) :
-    ∀ (L : List α) {x : β}, x ∈ L.map g → {y : α // y ∈ L ∧ g y = x}
-  | a :: L, x, h =>
-    if e : g a = x then ⟨a, List.mem_cons_self, e⟩ else
-      let z := List.memMapD g L ((List.mem_cons.mp h).resolve_left fun e' => e e'.symm)
-      ⟨z.1, List.mem_cons_of_mem _ z.2.1, z.2.2⟩
-
 /-- ⭐⭐**Craig interpolation for tree sequents**, as an algorithm (`Der.craig`), the chains from
     the focus given. -/
 def Der.craigD {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (HypAt σ Γ)}

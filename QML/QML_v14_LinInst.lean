@@ -22,11 +22,10 @@ theorem WFF.inst_congr' {Γ : Ctx} {T T' : Ty} (e : T = T') {hT : Γ.toView.WfTy
     φ.inst t = φ'.inst t' := by
   subst e; cases hφ; cases ht; rfl
 
+/-- `Ctx.Inc.wfTy`, at the type as `WFF.move` along the inclusion writes it. -/
 theorem Ctx.Inc.wfTyMv {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} (hT : P.toView.WfTy T) :
     Γ'.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
-  have := hT.move hi.moves.view.tree P.good Γ'.good P.here
-  rw [← hi.moves.view.focus] at this
-  exact this
+  rw [Ty.move_id]; exact hi.wfTy hT
 
 /-- ⭐**An instance, weakened**: the body weakened, at the term weakened. -/
 theorem WFF.wk_inst_heq {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.toView.WfTy T}
@@ -72,10 +71,6 @@ theorem Emb.of_reads {C P Γ' : Ctx} {y : WFF σ P} {v : WFF σ Γ'} {x : Hyp σ
   obtain ⟨rfl, ex⟩ := ex
   obtain rfl := eq_of_heq ex
   exact ⟨hx, h, e⟩
-
-theorem Hyp.Reads.focus {C Γ' : Ctx} {v : WFF σ Γ'} {x : Hyp σ} (r : Hyp.Reads C x ⟨Γ', v⟩) :
-    x.1.focus = Γ'.focus :=
-  congrArg (fun z : Hyp σ => z.1.focus) r.eq
 
 section Inst
 
@@ -208,7 +203,7 @@ theorem Claim.repl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ (Γ.bind .b
     WFF.strip_of_stk hst'
   have hes : Hyp.strip (⟨Γe, χe⟩ : Hyp σ) = ⟨Γe, χe⟩ := WFF.strip_of_stk hste
   have has : a.strip = a := WFF.strip_of_stk hsta
-  have haf : a.1.focus = Γe.focus := ra.focus
+  have haf : a.1.focus = Γe.focus := ra.focus.symm
   refine Claim.same (p := Γe.focus) hxe.has_focus [(⟨Γe.on C hxe, φ.inst t⟩ :: Δ, Θ)]
     (fun D hD r hr => by
       obtain rfl := List.mem_singleton.mp hD

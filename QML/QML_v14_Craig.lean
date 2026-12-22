@@ -414,10 +414,6 @@ theorem Hyp.Reads.occ {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ} (r : Hyp.Reads C 
   rw [← show (x.on C r.hx).2.Occ s = φ.Occ s from congrArg (fun z : Hyp σ => z.2.Occ s) r.eq]
   exact WFF.occ_wk s (Ctx.inc_on r.hx) x.2
 
-/-- A reading is at the place of what it reads. -/
-theorem Hyp.Reads.focus {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ} (r : Hyp.Reads C x ⟨Γ, φ⟩) :
-    Γ.focus = x.1.focus := (congrArg (fun z : Hyp σ => z.1.focus) r.eq).symm
-
 def CraigStmt.andL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Δ)
     (ih : CraigStmt C f hf (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ :=
   one (A := [⟨Γ, φ⟩, ⟨Γ, ψ⟩]) (B := []) _ (splitL h) ih
@@ -863,11 +859,6 @@ def CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos}
     exact .serial hD hp (Der.Raw.nuSelf hR' rfl rfl (List.mem_cons_self) d')
 
 /-! ## Opening: `◇⁰` -/
-
-/-- Images into a larger list. -/
-def Hyps.ImgD.sub {R : Hyp σ → Hyp σ → Prop} {H H' H'' : List (Hyp σ)}
-    (h : Hyps.ImgD R H H') (s : H' ⊆ H'') : Hyps.ImgD R H H'' :=
-  fun x hx => let z := h x hx; ⟨z.1, s z.2.1, z.2.2⟩
 
 /-- ⭐**Transport** to an ambient with a tree within and around the other's: the interpolant
     weakened (`◇⁰R`'s premise opens again what is opened). -/

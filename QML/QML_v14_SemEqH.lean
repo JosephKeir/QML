@@ -19,10 +19,6 @@ variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
 /-! ## Values read through introductions -/
 
-theorem Frame.Obj.mk_inj {F : Frame.{u} σ} {w : F.W} {S : SemTy F.W} {x y : F.Dom w S}
-    (h : (⟨w, S, x⟩ : F.Obj) = ⟨w, S, y⟩) : x = y :=
-  eq_of_heq (Sigma.mk.inj_iff.mp (eq_of_heq (Sigma.mk.inj_iff.mp h).2)).2
-
 /-- `ν`'s new branch is not the root position. -/
 theorem Env.ρ₀_push (η : Env M) {c : Pos} (hc : c ≠ []) (v : M.frame.W) :
     (η.push c v).ρ₀ = η.ρ₀ :=

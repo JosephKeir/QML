@@ -56,35 +56,13 @@ theorem WFF.wk_eq_opn {Γ Γ' : Ctx} {h : Γ.Inc Γ'} {w : WFF σ Γ} {y : Addr}
     rw [WFF.wk_opn h hy' hy] at e'
     injection e'
 
-/-- ⭐**Weakening through `∃`**, the layers at the focus the same (as `WFF.wk_all`). -/
+/-- ⭐**Weakening through `∃`** (`WFF.wk_quant`). -/
 theorem WFF.wk_ex {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus)
     {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
     ∃ (hT' : Γ'.toView.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
       (WFF.ex T hT φ).wk h = .ex T hT' χ ∧
-      ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT'), φ.instFresh.wk h₂ = χ.instFresh := by
-  have hT₀ : Γ'.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
-    have := hT.move h.moves.view.tree Γ.good Γ'.good Γ.here
-    rw [← h.moves.view.focus] at this
-    exact this
-  have key : ∀ (T' : Ty) (eT : T.move (fun p => p) (fun r => r.name) = T')
-      (hT' : Γ'.toView.WfTy T'), ∃ χ : WFF σ (Γ'.bind T' hT'),
-        HEq ((WFF.ex T hT φ).wk h) (WFF.ex T' hT' χ) ∧
-        ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T' hT'),
-          HEq (φ.instFresh.wk h₂) χ.instFresh := by
-    intro T' eT hT'
-    subst eT
-    refine ⟨φ.move (h.moves.bind T hT hT'), HEq.rfl, fun h₂ => ?_⟩
-    rw [← WFF.move_instFresh h.moves hT' φ]
-    refine WFF.move_heq_of _ _ rfl (fun _ _ => rfl) (fun r _ => ?_) _
-    unfold Ctx.freshNames
-    split_ifs with hr
-    · subst hr
-      change Name.free Γ.nextEntry = Name.free Γ'.nextEntry
-      rw [Ctx.nextEntry_eq e]
-    · rfl
-  have hT' : Γ'.toView.WfTy T := Ty.move_id T ▸ hT₀
-  obtain ⟨χ, h₁, h₂⟩ := key T (Ty.move_id T) hT'
-  exact ⟨hT', χ, eq_of_heq h₁, fun h' => eq_of_heq (h₂ h')⟩
+      ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT'), φ.instFresh.wk h₂ = χ.instFresh :=
+  let ⟨hT', χ, _, h₁, h₂⟩ := WFF.wk_quant h e φ; ⟨hT', χ, h₁, h₂⟩
 
 /-! ## The step -/
 

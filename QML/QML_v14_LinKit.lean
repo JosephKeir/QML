@@ -288,7 +288,7 @@ theorem pbox_mono {P : Ctx} {b : ℕ} {hb : P.tree.Good b} (ht : P.tree.Top P.fo
   have hm : (⟨P, P.pbox b hb a⟩ : Hyp σ) ∈ here P (A.map (P.pbox b hb)) ++ H :=
     List.mem_append_left _ (List.mem_map.mpr ⟨_, List.mem_map.mpr ⟨a, ha, rfl⟩, rfl⟩)
   have q : LinPr (P.withBd b hb) (here P (A.map (P.pbox b hb)) ++ H) (WFF.box a) :=
-    (ax hW hm hPW).cast (by rw [Ctx.pbox, WFF.wk_trans]; exact WFF.wk_refl _)
+    (ax hW hm hPW).cast (by rw [Ctx.pbox, WFF.wk_wk]; exact WFF.wk_refl _)
   exact goto_elim (nu_up ht hBW q)
 
 end LinPr

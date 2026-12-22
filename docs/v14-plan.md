@@ -2051,6 +2051,9 @@ In order.
      `Proof.bfBox_of_comp`, `bfBox_of_eucl` (the same for necessary objects).  The
      S4/S5 ones take the both-ends caveat as a hypothesis (at `□`'s branch), the S5 ones also the
      arrow back.  Not done: the converse (the form gives the row back) and the dual forms.*
+     *Closed (user, 2026-12-22): the Barcan work is done; the remaining forms are not needed.  The
+     converse Barcan form is an easy theorem of K (`Proof.cbfBox` below; it can be proved in the
+     web tool).*
    * **Syntactic proofs of the Barcan forms** in the systems where they hold, as object-language
      derivations (the proof library, constructive), not only via completeness.
    * *Progress (2026-12-16; committed `7869b67`, `e0f836a`):* new module `QML_v14_Barcan` (proof library, constructive,
@@ -2217,8 +2220,19 @@ In order.
        not a theorem at the root without constants).  FOL's completeness for that logic is cited,
        not formalised.  `Ctx.IsFO` is the fragment's notion of context, a restriction only of the
        soundness direction.
-     * Not done: conservativity *between systems*; the syntactic route (cut-free proofs of fragment
-       formulas stay in the fragment), which the strong laws' seeds would complicate.
+     * *Between systems, on the propositional fragment: done (2026-12-22), new module
+       `QML_v14_ConsSys` (in `TOP14`, in place of `ConsModal`, which it imports).*  `PForm.ThmIn S φ`:
+       `φ`'s translation is a theorem at the root of the system `S` (an explicit `ModalSys`).
+       `ModalSys.WeakLe S S'`: `S'` has every weak axiom of `S`.  ⭐`PForm.thmIn_mono`: then `S'`
+       proves every propositional theorem of `S` (an `S'`-Kripke model is an `S`-one,
+       `KModel.weaken`).  ⭐`PForm.thmIn_iff`: the same weak axioms, the same propositional
+       theorems, whatever the strong laws; ⭐`PForm.thmIn_weak`: every system is conservative over
+       its weak part (`ModalSys.weak`).  Not stated across systems: the first-order fragment (each
+       system's is first-order logic already, `ConsFO`; a cross-system statement would need a
+       formula type outside `WFF`, whose contexts depend on the flags) and the flat fragment, where
+       the strong laws are not conservative (the Barcan forms, `BarcanSem`).
+     * Not done: the syntactic route (cut-free proofs of fragment formulas stay in the fragment),
+       which the strong laws' seeds would complicate.
    * *Generalisation on constants: done semantically (2026-12-18), `QML_v14_GenConst` (in `TOP14`).*
      ⭐`Proof.genConst`: a nullary `f` read at the root of the context's tree (`Γ.focus = []`, any
      tree), in neither the hypotheses nor `ψ` (`WFF.Avoids`); from `ψ(f)`, `∀x:base. ψ(x)`; for
@@ -2356,7 +2370,7 @@ In order.
        now `ImgD (Hyp.Reread C)` itself (only SeqCut used it).
      - SeqMap `mapHD`/`mapD`, SeqSubst `substHD`/`substD`, SeqId `idSameD`/`axSameD` (SeqIdC
        gone), SeqRepl `replGenD` (`ReplPair` a `PSum`), NDSeq `retreeD`, `wknD`, `relabelRD`,
-       `cutAllD`, `etaRD`/`etaLD`, `Proof.Raw.toDerD` (`Hyps.index` finds a hypothesis's place:
+       `cutAllD`, `etaRD`/`etaLD`, `Proof.Raw.toDerD` (`List.indexD` finds a hypothesis's place:
        Mathlib's `List.getElem?_idxOf` uses choice), SeqReread `rereadH` etc.
      - SeqCut: `CutStmt` is `Type`-valued; `permR`, `permL`, the principal cases, `atomCase`,
        `prinCase` are `def`s; `cutAdm` is well-founded recursion on (size bound, height sum)

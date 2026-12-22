@@ -58,12 +58,6 @@ theorem Ctx.Lim.of_in {Δ Δ' : Ctx} {g : Grow} (h : Δ'.Lim g) (hi : Δ.In Δ')
 theorem Ctx.on_inc {Δ C C' : Ctx} (hx : Δ.In C) (h : C.In C') :
     (Δ.on C hx).Inc (Δ.on C' (hx.trans h)) := ⟨h.tree, rfl, h.sd⟩
 
-/-- Weakening twice is weakening once. -/
-theorem WFF.wk_wk {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') (φ : WFF σ Γ) :
-    (φ.wk h).wk h' = φ.wk (h.trans h') :=
-  eq_of_heq (WFF.move_move h.moves h'.moves (h.trans h').moves rfl (fun _ _ => rfl)
-    (fun _ _ => rfl) φ)
-
 /-- A proof of a weakening, at an equal context. -/
 def Proof.Raw.retarget {Δ Γ₁ Γ₂ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Δ} (e : Γ₁ = Γ₂)
     (h₁ : Δ.Inc Γ₁) (h₂ : Δ.Inc Γ₂) (p : Proof.Raw σ Γ₁ H (φ.wk h₁)) : Proof.Raw σ Γ₂ H (φ.wk h₂) :=

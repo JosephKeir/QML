@@ -297,6 +297,24 @@ end Formulas
 
 /-! ## Images given -/
 
+/-! ## Lists, deciding equality -/
+
+/-- A place of a member of a list, found (deciding equality). -/
+def List.indexD {α : Type*} [DecidableEq α] :
+    ∀ (L : List α) (x : α), x ∈ L → {i : ℕ // L[i]? = some x}
+  | y :: L, x, h =>
+    if e : x = y then ⟨0, by rw [e]; rfl⟩ else
+      let i := List.indexD L x ((List.mem_cons.mp h).resolve_left e)
+      ⟨i.1 + 1, i.2⟩
+
+/-- A member of a mapped list, its preimage found (deciding equality of the images). -/
+def List.memMapD {α β : Type*} [DecidableEq β] (g : α → β) :
+    ∀ (L : List α) {x : β}, x ∈ L.map g → {y : α // y ∈ L ∧ g y = x}
+  | a :: L, x, h =>
+    if e : g a = x then ⟨a, List.mem_cons_self, e⟩ else
+      let z := List.memMapD g L ((List.mem_cons.mp h).resolve_left fun e' => e e'.symm)
+      ⟨z.1, List.mem_cons_of_mem _ z.2.1, z.2.2⟩
+
 section Images
 
 variable {σ : Signature}
@@ -328,6 +346,10 @@ def mono (h : Hyps.ImgD R H H') (f : ∀ x x', x ∈ H → R x x' → R' x x') :
   fun x hx =>
     let z := h x hx
     ⟨z.1, z.2.1, f x z.1 hx z.2.2⟩
+
+/-- Images into a larger list. -/
+def sub {H'' : List (Hyp σ)} (h : Hyps.ImgD R H H') (s : H' ⊆ H'') : Hyps.ImgD R H H'' :=
+  fun x hx => let z := h x hx; ⟨z.1, s z.2.1, z.2.2⟩
 
 /-- ⭐**Images that exist can be given**, inside a proof: by induction on the list. -/
 theorem nonempty : ∀ {H : List (Hyp σ)}, (∀ x ∈ H, ∃ x' ∈ H', R x x') →

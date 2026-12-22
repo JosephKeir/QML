@@ -111,11 +111,11 @@ theorem WFF.wk_inj_path {C P Γ : Ctx} (hP : PathOK C P)
   have sh := hP.shrink hl hsd hΓ hbd h₁.focus
   have hQΓ : (hP.wide hl).Inc Γ := (hP.wide_inc hl).trans h₁
   have e' : (y₁.wk (hP.inc_wide hl)).wk hQΓ = (y₂.wk (hP.inc_wide hl)).wk hQΓ := by
-    rw [WFF.wk_trans, WFF.wk_trans]
+    rw [WFF.wk_wk, WFF.wk_wk]
     exact e
-  have k := WFF.wk_inj_of_shrink hB h5 hQΓ sh e' (by rw [WFF.wk_trans]; exact hw)
+  have k := WFF.wk_inj_of_shrink hB h5 hQΓ sh e' (by rw [WFF.wk_wk]; exact hw)
   have k' := congrArg (fun y => y.wk (hP.wide_inc hl)) k
-  simp only [WFF.wk_trans] at k'
+  simp only [WFF.wk_wk] at k'
   rwa [WFF.wk_refl, WFF.wk_refl] at k'
 
 /-- ⭐⭐**Terms strengthen to the path**: a term of stacked type over stacked roots at a place of

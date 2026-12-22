@@ -472,7 +472,8 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `Term.diaAt_move_of`, `Term.graft_eta`, `Term.diaAt_eta` are about `Term.diaAt`/`Term.graft`,
   which the canonical files define (`QML_v14_CanonPos`, `QML_v14_CanonNec`).
 
-* **V13 tree Craig: the tree interpolant on larger trees** (stacked-core spec §5.20, step 4 (f)).  Milestone 1
+* ~~**V13 tree Craig: the tree interpolant on larger trees**~~ *Closed (user, 2026-12-22): not needed;
+  V14's Craig (`QML_v14_CraigMain`) is the form kept.*  (stacked-core spec §5.20, step 4 (f).)  Milestone 1
   proves (O) only at one-node contexts without slots (`craigOne`, `craigOneND`).  Still to state and prove: (T),
   every cut-free tree sequent has a **branch-free tree interpolant on the same tree** (binders located at its
   nodes, pieces placed on it), K, D, T, 4 with strong T and D.  The user (2026-12-06) regards (T) as the most
@@ -539,7 +540,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `ofTO` covers the others; once the web tool is stable, export everything through it (or one
   constructor over `List (Pos × Layer)` with decidable side conditions) and drop the rest,
   regenerating `QML_v14_WebExamples`. Kept apart so far so that earlier stages' output stays byte
-  for byte the same (`docs/web-tool-plan.md` §11).
+  for byte the same (`docs/web-tool-plan.md` §11).  *Assessed (2026-12-22):* about 190 references
+  in `QML_v14_Export`, 24 in the exporter (`web/src`) and 600 in the generated examples; a pass of
+  its own, with the TypeScript side, once the tool is stable.
 * **`≡` and `Term.eta` with fuel (V14):** `QML_v14_Export` copies `WFF.eqH` and `Term.eta` as
   `WFF.eqHF` and `Term.etaF`, recursing on a number (falling back on the originals at `0`), so
   that the exporter's lines check by unfolding; `WFF.eqH_eqHF`/`Term.eta_etaF` equate them for any
@@ -550,22 +553,21 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   two instances literally equal, so `Proof.Raw.instEta_iff` (by Leibniz, `QML_v14_Leibniz`) can be
   a cast, and `WFF.instEta` could be dropped for `instFresh` in the sequent calculus.  Its
   `Tree.Moves.restrict` is `Tree.Moves.comp` with `of_le` plus `QML_v14_SeqMap`'s `congr_pos`
-  (not imported there); merge when the imports allow.
-* **Linear trees (V14, `QML_v14_Lin*`, 2026-12-22): duplicates.**  `WFF.wk_trans` (`LinPack`) is
-  `WFF.wk_wk` (`QML_v14_Limit`) and `WFF.wk_wk'` (`QML_v14_Export`); `Ctx.eq_of_parts` (`LinNu`)
-  is `Ctx.ext_of` (`QML_v14_CraigBase`); `Hyp.Reads.focus` (`LinInst`) is the symmetric form of
-  `Craig`'s (the two files are not imported together); `Ctx.Inc.wfTyMv` (`LinInst`) is close to
-  `Ctx.Inc.wfTy` (`QML_v14_WffEq`); `WFF.wk_ex` (`LinQuant`) copies `WFF.wk_all`'s proof; the
-  linear `LinPr.nu_up` and `LinPr.inst_fresh` (`LinKit`) repeat Leibniz's `nu_up` and ND's
-  fresh instance for linear proofs (keep, or derive from a `Lin` closure of the originals).
-  Merge when the linear files settle (they are not in `TOP14` yet).
-* **`Frame.Obj.mk_inj` (V14, 2026-12-22):** lives in `QML_v14_SemEqH`, which `QML_v14_Iso`
-  imports only for it (Iso's own copy clashed once `QML_v14_IsoLaws` imported both).  Move it to
-  `QML_v14_Model` (beside `Frame.Obj.eq_of_eq`) at the next full rebuild and drop Iso's
-  `SemEqH` import.
-* **Constructive pass (V14, 2026-12-22):** SeqIdC is gone (SeqId converted in place).  Left:
-  `QML_v14_DecEq`'s codes duplicate `QML_v14_Countable`'s (with data leaves; `Countable` could
-  encode `DCode` instead of keeping `natCode`).  `WFF.decIsAtom` lives in `QML_v14_SeqCut`
-  (beside `WFF.kind`) to spare a rebuild; its home is `QML_v14_Seq`, beside `WFF.IsAtom`.
-  `Hyps.ImgD.sub` lives in `QML_v14_Craig`; its home is `QML_v14_DecEq` with the other `ImgD`
-  combinators.  `List.memMapD` (CraigMain) and `Hyps.index` (NDSeq) are general list helpers.
+  (not imported there); merge when the imports allow.  *Assessed (2026-12-22):* `instEta` has about
+  150 uses in 21 files (the sequent calculus, Craig, the linear files), so dropping it is a pass
+  of its own, not a small item.
+* ~~**Linear trees (V14, `QML_v14_Lin*`, 2026-12-22): duplicates.**~~  *Done (2026-12-22):*
+  `WFF.wk_wk` now lives in `QML_v14_MoveComp` (`LinPack`'s `wk_trans`, `Limit`'s and `Export`'s
+  `wk_wk'` gone); `Ctx.ext_of` in `QML_v14_Ctx` (`CraigBase`'s and `LinNu`'s `eq_of_parts` gone);
+  `Hyp.Reads.focus` in `QML_v14_Seq` (Craig's orientation; `LinInst`'s gone); `WFF.wk_all` and
+  `WFF.wk_ex` are corollaries of one `WFF.wk_quant` (`LinGrow`); `Ctx.Inc.wfTyMv` kept (the type as
+  `WFF.move` writes it), proved from `Ctx.Inc.wfTy`.  *Kept:* the linear `LinPr.nu_up` and
+  `LinPr.inst_fresh` (`LinKit`), the originals' forms for linear proofs.
+* ~~**`Frame.Obj.mk_inj` (V14, 2026-12-22)**~~  *Done (2026-12-22):* in `QML_v14_Model` beside
+  `Frame.Obj.eq_of_eq`; `QML_v14_Iso` no longer imports `SemEqH`.
+* ~~**Constructive pass (V14, 2026-12-22)**~~  *Done (2026-12-22):* SeqIdC is gone (SeqId converted
+  in place).  `QML_v14_Countable` now encodes terms and formulas by `QML_v14_DecEq`'s codes
+  (`DCode` countable through `DCode.toCode`, its leaves by `natCode`; its own `Code` encoding, about
+  170 lines, gone).  `WFF.decIsAtom` moved to `QML_v14_Seq` (beside `WFF.IsAtom`), `Hyps.ImgD.sub`
+  to `QML_v14_DecEq`, and the list helpers there as `List.indexD` (was `Hyps.index`) and
+  `List.memMapD`.
