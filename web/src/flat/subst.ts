@@ -108,3 +108,55 @@ export function bindPair(g: FWFF, u1: string, u2: string, z: string): FWFF {
 export const renameFree = (g: FWFF, from: string, to: string): FWFF =>
   subst(g, (p) => ('free' in p.root && p.root.free === from
     ? { k: 'var', v: { root: { free: to }, steps: [] } } : null));
+
+/**
+ * `=E`'s motive from its premise `φ(s)` and the target `φ(t)`: the two walked together, the
+ * places where the premise has `s` and the target `t` becoming the hole (the slot of a quantifier
+ * outside the formula); elsewhere they agree.  `null` if they differ otherwise.
+ */
+export function motiveOf(pre: FWFF, tgt: FWFF, s: FTerm, t: FTerm): FWFF | null {
+  const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const term = (a: FTerm, b: FTerm, qd: number): FTerm | null => {
+    if (eq(a, s) && eq(b, t) && !eq(s, t)) return { k: 'var', v: { root: { bnd: qd }, steps: [] } };
+    if (a.k === 'func' && b.k === 'func' && a.f === b.f && a.args.length === b.args.length) {
+      const args = a.args.map((x, i) => term(x, b.args[i], qd));
+      return args.every((x) => x) ? { k: 'func', f: a.f, args: args as FTerm[] } : null;
+    }
+    // a line's formulas have no bound variable beyond their own quantifiers: nothing shifts
+    return eq(a, b) ? a : null;
+  };
+  const go = (a: FWFF, b: FWFF, qd: number): FWFF | null => {
+    if (a.k !== b.k) return null;
+    switch (a.k) {
+      case 'atom': {
+        const bb = b as typeof a;
+        if (a.r !== bb.r || a.args.length !== bb.args.length) return null;
+        const args = a.args.map((x, i) => term(x, bb.args[i], qd));
+        return args.every((x) => x) ? { k: 'atom', r: a.r, args: args as FTerm[] } : null;
+      }
+      case 'eq': {
+        const bb = b as typeof a, x = term(a.a, bb.a, qd), y = term(a.b, bb.b, qd);
+        return x && y ? { k: 'eq', a: x, b: y } : null;
+      }
+      case 'top': case 'bot': return a;
+      case 'and': case 'or': case 'imp': {
+        const bb = b as typeof a, x = go(a.a, bb.a, qd), y = go(a.b, bb.b, qd);
+        return x && y ? { k: a.k, a: x, b: y } : null;
+      }
+      case 'all': case 'ex': {
+        const bb = b as typeof a;
+        if (!eq(a.ty, bb.ty)) return null;
+        const x = go(a.b, bb.b, qd + 1);
+        return x && { k: a.k, ty: a.ty, b: x };
+      }
+      case 'box': { const x = go(a.b, (b as typeof a).b, qd); return x && { k: 'box', b: x }; }
+      case 'dia': {
+        const bb = b as typeof a;
+        if (!eq(a.x, bb.x)) return null;
+        const x = go(a.b, bb.b, qd);
+        return x && { k: 'dia', x: a.x, b: x };
+      }
+    }
+  };
+  return go(pre, tgt, 0);
+}

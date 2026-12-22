@@ -401,9 +401,9 @@ export { printFTy };
 /**
  * A context as typed: entries separated by commas, read left to right: `u : A` declares `u`,
  * `[]` (`□`) enters `□`'s view, `<>_x` (`◇_x`) enters `◇_x`'s (`x` resolved where it stands,
- * marks read off as in formulas).  Empty text: the empty context.
+ * marks read off as in formulas).  The entries follow `base` (empty text: `base` itself).
  */
-export function parseCtx(text: string, sig: Signature): FCtx {
+export function parseCtx(text: string, sig: Signature, base: FCtx = []): FCtx {
   const parts: string[] = [];
   let depth = 0, cur = '';
   for (const ch of text) {
@@ -412,7 +412,7 @@ export function parseCtx(text: string, sig: Signature): FCtx {
     if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch;
   }
   if (cur.trim()) parts.push(cur);
-  const C: FCtx = [];
+  const C: FCtx = [...base];
   for (const raw of parts) {
     const s = raw.trim();
     if (s === '[]' || s === '□') { C.push({ k: 'box' }); continue; }

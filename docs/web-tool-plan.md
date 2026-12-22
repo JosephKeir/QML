@@ -1407,7 +1407,13 @@ week's usage at the earliest (user, 2026-12-21).
 
 ### 13.3a Status (2026-12-22)
 
-Steps 1, 2, 3, 5 and 6 done, uncommitted; step 4 (the page) next.
+Steps 1, 2, 3, 5 and 6 done, committed 143f3e3; step 4 (the page) done, uncommitted.
+* The page: a `Flat K` switch in the system panel (the tree derivation is kept); `web/src/ui/flat.ts`
+  (lines with their scope, `in □ · ◇_u`; the composer: context from a line or typed, the rule's
+  fields, a preview; `eqE` takes the target and computes the motive, `subst.motiveOf`),
+  `flatExplain.ts` (the drawer's entries, `flat-{id}`), `flat/edit.ts` (delete with dependants,
+  the save format `qml-flat-derivation`).  A `show content marks` toggle; URL `?flat=N&marks=0`.
+  Saved in the browser beside the tree derivation; files of either kind open.
 * `web/src/flat/`: `syntax.ts`, `ctx.ts` (contexts as entry lists; maps, `boxIn`, `diaIn`,
   `rootFresh`), `wf.ts`, `subst.ts` (`instantiate`, `abstract`, `bindPair`), `print.ts` and
   `parse.ts` (marks optional; contexts as text, `u:[]base, [], v:base, <>_u`), `line.ts`,

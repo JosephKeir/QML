@@ -17,6 +17,13 @@ import { treeSvg } from './treeSvg';
 import { explainHtml } from './explain';
 import { exportLean } from '../export/lean';
 import { lineHtml, lineText } from './lineView';
+import {
+  F, FLAT_EXAMPLE_LIST, flatClick, flatDerivationText, flatExample, flatField, flatLean, flatRecheck, flatReset,
+  freshFlat, renderFlatComposer, renderFlatLines,
+} from './flat';
+import { flatExplainHtml } from './flatExplain';
+import { deleteLinesF, fromFlatJSON, isFlatFile, toDeleteF, toFlatJSON } from '../flat/edit';
+import type { Signature } from '../core/signature';
 
 interface State {
   d: Derivation;
@@ -30,12 +37,18 @@ interface State {
   pending: { lines: Line[]; regAdd: Registry; varAdd: VarRegistry } | null;
   /** The example menu's value: an example's index, 'fresh' or 'own'. */
   which: string;
+  /** Flat K mode (plan §13): the derivation panel shows the flat derivation (`./flat.ts`). */
+  flat: boolean;
+  /** The flat example menu's value. */
+  flatWhich: string;
 }
 
 const S: State = {
   d: emptyDerivation(), report: [], sel: [], rule: null, ch: {}, order: 'lr', abbrev: true, showSteps: false,
-  pending: null, which: 'own',
+  pending: null, which: 'own', flat: false, flatWhich: 'own',
 };
+/** The signature of the mode shown. */
+const sig = (): Signature => (S.flat ? F.d.signature : S.d.signature);
 
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector(q) as T;
 const env = () => envOf(S.d);
@@ -49,9 +62,10 @@ const STORE = 'qml-v14-tool';
 /** After every change: recheck, and keep the work in the browser. */
 function changed() {
   S.report = checkDerivation(S.d);
+  flatRecheck();
   try {
-    localStorage.setItem(STORE, JSON.stringify({ d: toJSON(S.d),
-      prefs: { abbrev: S.abbrev, order: S.order, showSteps: S.showSteps } }));
+    localStorage.setItem(STORE, JSON.stringify({ d: toJSON(S.d), flat: toFlatJSON(F.d),
+      prefs: { abbrev: S.abbrev, order: S.order, showSteps: S.showSteps, flatMode: S.flat, marks: F.marks } }));
     $('#saved').textContent = 'kept in this browser';
   } catch {
     $('#saved').textContent = 'not kept: browser storage unavailable';
@@ -68,12 +82,27 @@ function load(d: Derivation, which: number | 'fresh' | 'own') {
   renderAll();
 }
 
+/** Flat mode's `load`. */
+function loadFlat(d: typeof F.d, which: number | 'fresh' | 'own') {
+  F.d = d;
+  flatReset();
+  S.flat = true;
+  S.flatWhich = String(which);
+  changed();
+  renderAll();
+}
+
 function restore(): boolean {
   try {
     const raw = localStorage.getItem(STORE);
     if (!raw) return false;
     const o = JSON.parse(raw);
     Object.assign(S, { abbrev: o.prefs?.abbrev ?? true, order: o.prefs?.order ?? 'lr', showSteps: !!o.prefs?.showSteps });
+    F.marks = o.prefs?.marks ?? true;
+    if (o.flat) {
+      try { F.d = fromFlatJSON(o.flat); } catch { /* the flat work is lost, the rest kept */ }
+    }
+    S.flat = !!o.prefs?.flatMode;
     load(fromJSON(o.d), 'own');
     return true;
   } catch {
@@ -93,7 +122,7 @@ function download(text: string, file: string, type: string) {
 /** The last line as a Lean file: a `Proof` term, checked against `QML/QML_v14_Export.lean`. */
 function exportToLean() {
   try {
-    download(exportLean(S.d, { name: 'Derivation' }), 'Derivation.lean', 'text/plain');
+    download(S.flat ? flatLean() : exportLean(S.d, { name: 'Derivation' }), 'Derivation.lean', 'text/plain');
     $('#saved').textContent = 'Derivation.lean: put it in the repo\'s QML/ folder and run  lake env lean QML/Derivation.lean';
   } catch (e) {
     alert(`Cannot export to Lean: ${(e as Error).message}`);
@@ -106,9 +135,11 @@ function renderSig() {
   const chip = (kind: string, name: string, shown: string, ar: number) =>
     `<span class="chip"><span class="math">${shown}</span><span class="ar">/${ar}</span>` +
     `<button data-${kind}="${esc(name)}" title="remove">×</button></span>`;
-  $('#relChips').innerHTML = S.d.signature.rels.map((r) => chip('rel', r.name, `<i>${esc(r.name)}</i>`, r.arity))
+  const vs = document.querySelector<HTMLElement>('.vars');
+  if (vs) vs.hidden = S.flat;
+  $('#relChips').innerHTML = sig().rels.map((r) => chip('rel', r.name, `<i>${esc(r.name)}</i>`, r.arity))
     .join('') || '<span class="note">none</span>';
-  $('#funcChips').innerHTML = S.d.signature.funcs.map((f) => chip('func', f.name, esc(f.name), f.arity))
+  $('#funcChips').innerHTML = sig().funcs.map((f) => chip('func', f.name, esc(f.name), f.arity))
     .join('') || '<span class="note">none</span>';
   $('#varChips').innerHTML = Object.entries(S.d.variables).map(([x, v]) =>
     `<span class="chip"><span class="fv">${esc(x)}</span>${v.ty.k === 'base' ? '' : `<span class="tyann">:` +
@@ -118,7 +149,14 @@ function renderSig() {
 }
 
 function renderSys() {
-  $('#sys').innerHTML = AXIOM_INFO.map((a) => {
+  const sw = '<div class="flatsw"><label><input type="checkbox" id="flatMode" ' + (S.flat ? 'checked' : '') +
+    '> <b>Flat K</b>: the original language, □ and ◇<sub>x</sub> primitive, a context a list of typed ' +
+    'variables (no tree, nodes or @), weak K only; proofs export to V12’s calculus.</label>' +
+    (S.flat ? '<span class="note"> The tree sequents’ derivation is kept; untick to go back to it.</span>' : '') +
+    '</div>';
+  $('#strongNote').hidden = S.flat;
+  if (S.flat) { $('#sys').innerHTML = sw; return; }
+  $('#sys').innerHTML = sw + AXIOM_INFO.map((a) => {
     const on = a.id === 'K' || S.d.system[a.id];
     const head = a.id === 'K'
       ? '<div class="head">K <span class="always">always on</span></div>'
@@ -134,6 +172,7 @@ function renderSys() {
 }
 
 function renderLines() {
+  if (S.flat) { renderFlatLines($('#lines'), S.showSteps); return; }
   const lines = S.d.lines, members = macroMembers(lines);
   if (!lines.length) {
     $('#lines').innerHTML = '<p class="note" style="padding:8px 4px">No lines yet: choose <b>hyp</b>, ' +
@@ -176,7 +215,7 @@ function derivationText(): string {
 }
 
 async function copyText() {
-  const text = derivationText();
+  const text = S.flat ? flatDerivationText(S.showSteps) : derivationText();
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -194,6 +233,7 @@ async function copyText() {
 /* ---------------------------------------------------------------- composer */
 
 function renderComposer() {
+  if (S.flat) { renderFlatComposer($('#composer'), S.order); return; }
   const sel = S.sel.map((i) => S.d.lines[i]);
   let h = '<h3>New line</h3>';
   h += `<div class="help">Order: <label><input type="radio" name="ord" value="lr" ${S.order === 'lr' ? 'checked' : ''}>` +
@@ -371,14 +411,36 @@ function renderPreview() {
 function renderAll() {
   $<HTMLInputElement>('#abbrev').checked = S.abbrev;
   $<HTMLInputElement>('#steps').checked = S.showSteps;
+  $<HTMLInputElement>('#marks').checked = F.marks;
+  $('#abbrevL').hidden = S.flat;
+  $('#marksL').hidden = !S.flat;
+  examples();
   renderSig(); renderSys(); renderLines(); renderComposer();
 }
+
+/** The example menu, for the mode shown. */
+function examples() {
+  const el = $<HTMLSelectElement>('#example'), list = S.flat ? FLAT_EXAMPLE_LIST : EXAMPLES;
+  el.innerHTML = '<option value="own" hidden>(your derivation)</option>' +
+    '<option value="fresh">(fresh derivation)</option>' +
+    list.map((e, k) => `<option value="${k}">${esc(e.name)}</option>`).join('');
+  el.value = S.flat ? S.flatWhich : S.which;
+}
+
+const flatHost = {
+  refresh: () => { renderLines(); renderComposer(); },
+  changed: () => { S.flatWhich = 'own'; changed(); $<HTMLSelectElement>('#example').value = 'own'; },
+  order: () => S.order,
+};
 
 /* ---------------------------------------------------------------- the drawer */
 
 function openDrawer(id?: string) {
-  const body = $('#drawerBody');
-  if (!body.innerHTML) body.innerHTML = explainHtml();
+  const body = $('#drawerBody'), mode = S.flat ? 'flat' : 'trees';
+  if (!body.innerHTML || body.dataset.mode !== mode) {
+    body.innerHTML = S.flat ? flatExplainHtml() : explainHtml();
+    body.dataset.mode = mode;
+  }
   $('#drawer').classList.add('open');
   if (id) {
     const el = document.getElementById(`explain-${id}`);
@@ -390,6 +452,21 @@ function openDrawer(id?: string) {
   }
 }
 
+/** The toolbar's buttons in flat mode (true if handled). */
+function toolbarFlat(t: HTMLElement): boolean {
+  if (t.id === 'undo' && F.d.lines.length) {
+    F.d = deleteLinesF(F.d, toDeleteF(F.d.lines, F.d.lines.length - 1));
+    flatReset(); flatHost.changed(); flatHost.refresh(); return true;
+  }
+  if (t.id === 'clear') {
+    if (F.d.lines.length && !confirm('Clear every line?')) return true;
+    F.d = { ...freshFlat(), signature: F.d.signature };
+    flatReset(); flatHost.changed(); flatHost.refresh(); return true;
+  }
+  if (t.id === 'save') { download(toFlatJSON(F.d), 'flat-derivation.json', 'application/json'); return true; }
+  return false;
+}
+
 /* ---------------------------------------------------------------- events */
 
 document.addEventListener('click', (ev) => {
@@ -398,6 +475,8 @@ document.addEventListener('click', (ev) => {
   if (ex) { ev.preventDefault(); openDrawer(ex.dataset.explain); return; }
   if (t.id === 'explain') { openDrawer(); return; }
   if (t.id === 'drawerClose') { $('#drawer').classList.remove('open'); return; }
+  if (S.flat && flatClick(t, flatHost)) return;
+  if (S.flat && toolbarFlat(t)) return;
   const del = t.closest<HTMLElement>('[data-del]');
   if (del) {
     const gone = toDelete(S.d.lines, +del.dataset.del!);
@@ -411,12 +490,12 @@ document.addEventListener('click', (ev) => {
   }
   const rel = t.closest<HTMLElement>('[data-rel]');
   if (rel) {
-    S.d.signature.rels = S.d.signature.rels.filter((x) => x.name !== rel.dataset.rel);
+    sig().rels = sig().rels.filter((x) => x.name !== rel.dataset.rel);
     changed(); renderAll(); return;
   }
   const fn = t.closest<HTMLElement>('[data-func]');
   if (fn) {
-    S.d.signature.funcs = S.d.signature.funcs.filter((x) => x.name !== fn.dataset.func);
+    sig().funcs = sig().funcs.filter((x) => x.name !== fn.dataset.func);
     changed(); renderAll(); return;
   }
   const vr = t.closest<HTMLElement>('[data-var]');
@@ -487,11 +566,11 @@ document.addEventListener('click', (ev) => {
     const k = t.id === 'relAdd' ? 'rel' : 'func';
     const input = $<HTMLInputElement>(`#${k}Name`), v = input.value.trim();
     const arity = +$<HTMLInputElement>(`#${k}Arity`).value;
-    let bad = badSymbolName(S.d.signature, v, Object.keys(S.d.variables));
+    let bad = badSymbolName(sig(), v, S.flat ? [] : Object.keys(S.d.variables));
     if (!bad && !(Number.isInteger(arity) && arity >= 0 && arity <= 9)) bad = 'the arity is a number from 0 to 9';
     $(`#${k}Err`).textContent = bad;
     if (!bad) {
-      (k === 'rel' ? S.d.signature.rels : S.d.signature.funcs).push({ name: v, arity });
+      (k === 'rel' ? sig().rels : sig().funcs).push({ name: v, arity });
       input.value = ''; changed(); renderAll();
     }
   }
@@ -499,6 +578,18 @@ document.addEventListener('click', (ev) => {
 
 document.addEventListener('change', async (ev) => {
   const t = ev.target as HTMLInputElement;
+  if (t.id === 'flatMode') { S.flat = t.checked; resetComposer(); flatReset(); changed(); renderAll(); return; }
+  if (t.id === 'marks') { F.marks = t.checked; changed(); renderLines(); renderComposer(); return; }
+  if (S.flat && flatField(t)) return;
+  if (S.flat && t.id === 'example') {
+    const fresh = t.value === 'fresh';
+    if (F.d.lines.length && !confirm(fresh ? 'Start a fresh flat derivation? (Save first if you want to keep it.)'
+      : 'Replace the current flat derivation with the example? (Save it first if you want to keep it.)')) {
+      t.value = S.flatWhich; return;
+    }
+    loadFlat(fresh ? freshFlat() : flatExample(+t.value), fresh ? 'fresh' : +t.value);
+    return;
+  }
   if (t.dataset.ax) { S.d.system[t.dataset.ax as Axiom] = t.checked; changed(); renderAll(); return; }
   if (t.dataset.strong) {
     S.d.system = { ...S.d.system, strong: { ...S.d.system.strong, [t.dataset.strong]: t.checked } };
@@ -509,7 +600,11 @@ document.addEventListener('change', async (ev) => {
   if (t.id === 'steps') { S.showSteps = t.checked; S.sel = []; changed(); renderLines(); renderComposer(); return; }
   if (t.id === 'file' && t.files?.[0]) {
     try {
-      load(fromJSON(await t.files[0].text()), 'own');
+      const text = await t.files[0].text();
+      let flat = false;
+      try { flat = isFlatFile(JSON.parse(text)); } catch { /* fromJSON says why */ }
+      if (flat) loadFlat(fromFlatJSON(text), 'own');
+      else { S.flat = false; load(fromJSON(text), 'own'); }
     } catch (e) {
       alert(`Could not open the file: ${(e as Error).message}`);
     }
@@ -535,6 +630,7 @@ document.addEventListener('change', async (ev) => {
 
 document.addEventListener('input', (ev) => {
   const t = ev.target as HTMLInputElement;
+  if (S.flat && flatField(t)) return;
   if (t.dataset.p && t.tagName === 'INPUT') { S.ch[t.dataset.p] = t.value; renderPreview(); }
 });
 
@@ -544,16 +640,20 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && t.id === 'relName') $('#relAdd').click();
   if (ev.key === 'Enter' && t.id === 'funcName') $('#funcAdd').click();
   if (ev.key === 'Enter' && t.dataset?.p && S.pending) $('#addLine').click();
+  if (ev.key === 'Enter' && t.dataset?.fp && F.pending) $('#faddLine').click();
 });
 
-$('#example').innerHTML = '<option value="own" hidden>(your derivation)</option>' +
-  '<option value="fresh">(fresh derivation)</option>' +
-  EXAMPLES.map((e, k) => `<option value="${k}">${esc(e.name)}</option>`).join('');
-// `?example=N` opens an example (replacing the kept work), `&steps=1` shows derived rules' steps,
-// `&rules` or `&rules=ID` opens the explanations.
+examples();
+// `?example=N` opens an example (replacing the kept work), `?flat=N` a flat K example (`&marks=0`:
+// content marks hidden), `&steps=1` shows derived rules' steps, `&rules` or `&rules=ID` opens the explanations.
 const q = new URLSearchParams(location.search);
-const exQ = q.get('example');
-if (exQ !== null && EXAMPLES[+exQ]) {
+const exQ = q.get('example'), flQ = q.get('flat');
+if (flQ !== null && FLAT_EXAMPLE_LIST[+flQ]) {
+  if (q.has('steps')) S.showSteps = q.get('steps') !== '0';
+  if (!restore()) load(buildExample(EXAMPLES[0]), 0);
+  if (q.has('marks')) F.marks = q.get('marks') !== '0';
+  loadFlat(flatExample(+flQ), +flQ);
+} else if (exQ !== null && EXAMPLES[+exQ]) {
   if (q.has('steps')) S.showSteps = q.get('steps') !== '0';
   load(buildExample(EXAMPLES[+exQ]), +exQ);
 } else if (!restore()) load(buildExample(EXAMPLES[0]), 0);

@@ -1916,6 +1916,7 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
 - **2026-12-22, flat K mode (web-tool plan §13):** user decisions: V12's calculus as the Lean
   target (new support file only, V12 frozen), a switch in the system panel, content marks as
   subscripts (`c□`, `o◇`) with an option to hide them (read off the scopes), both LEM and RAA.
-  Built, uncommitted: core, rules, checker, export, nine examples (`web/src/flat/`,
-  `QML_v14_FlatExport`, `QML_v14_FlatExamples` all build; 232 web tests pass).  Next: the page
-  (switch, composer, explanations).  Then the clean-up pass, then higher order.
+  Core, rules, checker, export, nine examples committed 143f3e3 (`web/src/flat/`,
+  `QML_v14_FlatExport`, `QML_v14_FlatExamples` all build).  The page (switch, composer,
+  explanations, marks toggle; `web/src/ui/flat.ts`, `flatExplain.ts`, `flat/edit.ts`) built,
+  uncommitted; 236 web tests pass (plan §13.3a).  Next: the clean-up pass, then higher order.

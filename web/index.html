@@ -53,7 +53,7 @@
   <section class="panel" id="sysPanel">
     <h2>System</h2>
     <div class="sys" id="sys"></div>
-    <p class="note">Tick a strong row to use it with rule <b>law</b> (each needs its axiom on). The
+    <p class="note" id="strongNote">Tick a strong row to use it with rule <b>law</b> (each needs its axiom on). The
       strong rows concern objects only, so they change nothing propositionally
       (<code>QML_v14_ConsModal</code>).</p>
   </section>
@@ -62,8 +62,11 @@
     <h2>Derivation</h2>
     <div class="toolbar">
       <label>Example <select id="example"></select></label>
-      <label><input type="checkbox" id="abbrev" checked> show <span class="math">□</span>,
+      <label id="abbrevL"><input type="checkbox" id="abbrev" checked> show <span class="math">□</span>,
         <span class="math">◇</span> (off: <span class="math">ν</span> and <span class="math">@</span>)</label>
+      <label id="marksL" hidden><input type="checkbox" id="marks" checked> show content marks
+        (<span class="math">c<sub>□</sub></span>, <span class="math">o<sub>◇</sub></span>; off: read off the
+        operators around)</label>
       <label><input type="checkbox" id="steps"> show the steps of derived rules</label>
       <span class="sp"></span>
       <span class="saved" id="saved"></span>

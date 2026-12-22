@@ -168,3 +168,9 @@ footer { color: var(--muted); font-size: 12px; padding: 0 24px 24px; }
 .ex-rule.flash { background: #fff7d6; }
 .saved { font-size: 12px; color: var(--muted); }
 header .hdr-btn { float: right; margin-top: 2px; }
+
+/* flat K mode (plan §13) */
+.flatsw { grid-column: 1 / -1; font-size: 13.5px; padding: 2px 2px 6px; }
+.ln.fln { grid-template-columns: 34px minmax(70px, max-content) minmax(420px, max-content) 1fr; }
+.ln .scope { font-size: 12px; color: var(--muted); white-space: nowrap; font-family: var(--math); }
+.row .mark, sub.mark { font-size: .8em; }
