@@ -44,8 +44,6 @@ theorem cons (h : SubX x L L') (a : Hyp σ) : SubX x (a :: L) (a :: L') := fun y
   · exact .inr List.mem_cons_self
   · exact (h y hy).imp id (List.mem_cons_of_mem _)
 
-theorem of_sub (h : L ⊆ L') : SubX x L L' := fun _ hy => .inr (h hy)
-
 theorem mono {L'' : List (Hyp σ)} (h : SubX x L L') (h' : L' ⊆ L'') : SubX x L L'' :=
   fun y hy => (h y hy).imp id fun hy => h' hy
 

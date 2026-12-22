@@ -352,14 +352,6 @@ theorem val_wk : ∀ (T : Ty) {n m : ℕ} (hm : n ≤ m) {w : g.World} {h : (g.L
       change (⟨⟨A, rfl⟩, ob (t.wk _)⟩ : (frame g S H).Pos w _) = ⟨⟨A, rfl⟩, ob t⟩
       rw [ob_wk hm]
 
-/-- A term of a stage, and its object, at a later stage. -/
-theorem val_up {T : Ty} {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
-    (t : Term σ (g.cx n w.1 h).toView T) (n₀ : ℕ) :
-    ∃ (m : ℕ) (_ : n₀ ≤ m) (h' : (g.L m).Has w.1) (t' : Term σ (g.cx m w.1 h').toView T),
-      val (S := S) (H := H) T t' = val T t :=
-  ⟨max n₀ n, Nat.le_max_left _ _, Grow.has_up (Nat.le_max_right _ _) h, _,
-    val_wk T (Nat.le_max_right _ _) t⟩
-
 /-- ⭐**Every object of a well-formed type is a term's.** -/
 theorem exists_val : ∀ (T : Ty) {n₀ : ℕ} {w : g.World} (_ : (g.L n₀).Has w.1),
     (g.L n₀).WfTy w.1 T → ∀ x : (frame g S H).Dom w (csem g T),

@@ -87,7 +87,6 @@ export function boxxOf(f: FWFF): { x: FPath; b: FWFF } | null {
   return { x: f.a.x, b: f.a.b.a };
 }
 
-export const samePath = (a: FPath, b: FPath): boolean => deepEqual(a, b);
 export const pathKey = (p: FPath): string => JSON.stringify(p);
 
 /** A type one step in (Lean `VarType.step`). */
@@ -133,11 +132,6 @@ export function forPaths(g: FWFF, f: (p: FPath, qd: number) => void, qd = 0): vo
 export function mentions(g: FWFF, name: string): boolean {
   let m = false;
   forPaths(g, (p) => { if ('free' in p.root && p.root.free === name) m = true; });
-  return m;
-}
-export function termMentions(t: FTerm, name: string): boolean {
-  let m = false;
-  termPaths(t, (p) => { if ('free' in p.root && p.root.free === name) m = true; });
   return m;
 }
 

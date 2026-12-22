@@ -2,29 +2,41 @@
 
 A work-in-progress formalisation, in Lean 4 with Mathlib, of a quantified modal logic in which
 possible objects are first-class: `◇_x φ` names a witness `x`, and there are modal types (`□A` for
-necessary objects, `◇A` for possible ones).  The aim is soundness and completeness for the modal
-cube (T, D, B, 4, 5, each in a weak and a strong form), with strong completeness and compactness.
+necessary objects, `◇A` for possible ones).  Its sequents are trees: `ν` opens a new branch,
+`goto` moves along an arrow, and the types mirror the operators (`ν.B`, `◇A`, `@t A`).  The scope
+is the modal cube: the weak axioms T, D, B, 4 and 5, and for each a strong surjective and a strong
+injective form.
 
 ## Status
 
-All of this is research code and still changing.
+All of this is research code and still changing.  For **every combination** of the axioms and
+strong laws:
 
-* **Sound** for every combination of the flags implemented so far.
-* **Complete**, with strong completeness and compactness:
-  * for every system without B and 5 (K, T, D, 4 and 4's strong forms);
-  * for K45 and KD45 (weak 5 with 4 and both of 4's lifts, T off);
-  * for B with T and D but without 4, including strong B.
-* **Open:** B with 4; 5 without 4, without both lifts, or with T; strong 5; and so S5.
+* soundness, completeness, strong completeness and compactness;
+* cut elimination and the subformula property; normalisation of natural deduction, with the
+  subformula property for normal proofs;
+* Craig interpolation: unconditional for the weak systems; with a strong law on, for sequents
+  whose focus reaches every place of the context's tree;
+* conservativity over propositional modal logic, over first-order logic with empty domains, and
+  over flat K (the original language: one list of variables, `□` and `◇_x` primitive).
 
-The current development is `QML/QML_v12m_*.lean` (namespace `V12M`).  Other files in `QML/` are
-earlier versions, kept for reference; they contain `sorry`s and warnings.
+Cut elimination and Craig interpolation are also computable, choice-free algorithms.
+
+The current development is `QML/QML_v14_*.lean` (namespace `V14`, branch `wip/v14`).  The files
+`QML/QML_v13_*`, `QML_v12m_*` and `QML_v12_*` are earlier developments, frozen for reference;
+older files in `QML/` are legacy and contain `sorry`s and warnings.
+
+## Proof tool
+
+`web/` is a web page for writing derivations in the logic's natural deduction, with export to Lean
+(`web/README.md`).  A Flat K mode gives the original language with weak K only.
 
 ## Where to look
 
-* `docs/v12-roadmap.md`: what is done and what comes next.
-* `docs/v12-modal-extensions.md`: the design, axiom by axiom, with decisions and rejected
-  alternatives.
-* `docs/v12-arrow-canonical.md`: the arrow-based canonical models.
+* `docs/v14-plan.md`: the design, decisions and status, step by step.
+* `docs/writeup-notes.md`: the agreed framings, the map from axioms to frame conditions, the
+  Barcan forms.
+* `docs/web-tool-plan.md`: the proof tool.
 
 ## Building
 
@@ -32,7 +44,9 @@ The toolchain is pinned in `lean-toolchain`.  From the repository directory:
 
 ```
 lake exe cache get
-lake build QML.QML_v12m_NoBComplete QML.QML_v12m_BCompleteness
+lake build QML.QML_v14_Completeness
 ```
 
-A plain `lake build` also builds the legacy files, which are noisy.
+`python scripts/qbuild.py` builds the current and frozen developments' top modules and reports
+their errors, warnings and `sorry`s briefly; CI runs it with `--strict`.  A plain `lake build` also
+builds the legacy files, which are noisy.

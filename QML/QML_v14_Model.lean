@@ -154,11 +154,6 @@ theorem ofTyK_one_inst (ws : WRef → W) (v : W) (B : Ty) :
     (ofTyK ws 1 B).inst 0 v = ofTy (RefMap.cons v ws) B := by
   rw [ofTyK_inst, ofTyK_zero]
 
-/-- The meaning depends only on the map. -/
-theorem ofTyK_congr {ws ws' : WRef → W} (h : ∀ r, ws r = ws' r) (k : ℕ) (A : Ty) :
-    ofTyK ws k A = ofTyK ws' k A := by
-  rw [show ws = ws' from funext h]
-
 theorem ofTy_congr {ws ws' : WRef → W} (h : ∀ r, ws r = ws' r) (A : Ty) :
     ofTy ws A = ofTy ws' A := by
   rw [show ws = ws' from funext h]

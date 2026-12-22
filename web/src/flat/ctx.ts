@@ -111,6 +111,3 @@ export function topVars(C: FCtx): { x: string; ty: FTy }[] {
   }
   return out;
 }
-
-/** How many views the context has entered. */
-export const depthOf = (C: FCtx): number => C.filter((e) => e.k !== 'var').length;

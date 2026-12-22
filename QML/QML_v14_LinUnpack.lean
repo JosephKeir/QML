@@ -17,10 +17,6 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## A packing's place grows towards the sequent's -/
 
-theorem Ctx.atP_tree (Γ : Ctx) (q : Pos) (hq : Γ.tree.Has q) : (Γ.atP q hq).tree = Γ.tree := rfl
-
-theorem Ctx.atP_focus (Γ : Ctx) (q : Pos) (hq : Γ.tree.Has q) : (Γ.atP q hq).focus = q := rfl
-
 /-- A packing's layer at its place is included in the sequent's there. -/
 theorem Packs.layer_le {C : Ctx} {Δ Θ : List (Hyp σ)} : ∀ {P : Ctx} {ψ : WFF σ P},
     Packs C Δ Θ P ψ → ∃ ℓ ℓC, P.tree.at P.focus = some ℓ ∧ C.tree.at P.focus = some ℓC ∧

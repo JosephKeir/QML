@@ -251,12 +251,6 @@ theorem Term.subst_src_heq {θ : Subst σ} {V V' W W' : View} (eV : V = V') (eW 
   cases ht
   rfl
 
-theorem Term.move_fn_heq {ρ ρ' : Pos → Pos} {ν : Root → Name} {V W : View} (e : ρ = ρ')
-    (h : V.Moves ρ W ν) (h' : V.Moves ρ' W ν) {T : Ty} (t : Term σ V T) :
-    HEq (Term.move h t) (Term.move h' t) := by
-  subst e
-  rfl
-
 theorem SubE.toTermT_heq {W W' : View} {e e' : SubE σ} {T T' : Ty} (eW : W = W') (he : e = e')
     (eT : T = T') (h : e.Fits W.tree W.focus T) (hT : W.tree.WfTy W.focus T)
     (h' : e'.Fits W'.tree W'.focus T') (hT' : W'.tree.WfTy W'.focus T') :

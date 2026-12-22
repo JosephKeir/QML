@@ -162,9 +162,6 @@ abbrev Ctx.slotAddr (Γ : Ctx) : Addr := .root ⟨Γ.focus, .bnd Γ.sd⟩
 abbrev Ctx.boxVal (Γ : Ctx) : Addr :=
   .step (.step Γ.slotAddr (.app Γ.bx)) (.at Γ.bx)
 
-/-- `□`'s branch in the binder's body is `□`'s branch outside it. -/
-theorem Ctx.bx_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : (Γ.bind T hT).bx = Γ.bx := rfl
-
 /-- `□`'s context grows with a binder. -/
 theorem Ctx.le_boxCtx_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
     (WFF.boxCtx Γ).tree.Le (WFF.boxCtx (Γ.bind T hT)).tree :=

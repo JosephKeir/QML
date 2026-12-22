@@ -77,14 +77,6 @@ theorem Term.diaAt_congr {V W : View} {A A' : Ty} (eA : A = A') {t : Term σ V (
   cases ht
   rfl
 
-theorem Term.diaAt_view {V W W' : View} (e : W = W') {A : Ty} (t : Term σ V (.dia A)) {l : Pos}
-    (hle : V.tree.Le W.tree) (ha : W.tree.Arrow V.focus l) (hW : W.focus = l)
-    (ho : W.tree.Opened (t.diaY l)) (hle' : V.tree.Le W'.tree) (ha' : W'.tree.Arrow V.focus l)
-    (hW' : W'.focus = l) (ho' : W'.tree.Opened (t.diaY l)) :
-    HEq (t.diaAt hle ha hW ho) (t.diaAt hle' ha' hW' ho') := by
-  subst e
-  rfl
-
 /-- ⭐**The body moved to `l` is the content there.** -/
 theorem Term.diaAt_of_move {V W W₀ : View} {A : Ty} (t : Term σ V (.dia A)) {l : Pos}
     (hle : V.tree.Le W.tree) (ha : W.tree.Arrow V.focus l) (hW : W.focus = l)

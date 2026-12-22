@@ -169,13 +169,6 @@ theorem exists_ob₂ {A B : Ty} (p : Obj (σ := σ) g S w A) (q : Obj (σ := σ)
   exact ⟨max n₁ n₂, Grow.has_up (Nat.le_max_left _ _) h₁, _, _,
     (ob_wk (Nat.le_max_left _ _) t).symm, (ob_wk (Nat.le_max_right _ _) s).symm⟩
 
-/-- An object, at any stage from some stage on. -/
-theorem exists_ob_ge (q : Obj (σ := σ) g S w T) (n₀ : ℕ) :
-    ∃ (n : ℕ) (_ : n₀ ≤ n) (h : (g.L n).Has w) (t : Term σ (g.cx n w h).toView T), q = ob t := by
-  obtain ⟨n, h, t, rfl⟩ := exists_ob q
-  exact ⟨max n₀ n, Nat.le_max_left _ _, Grow.has_up (Nat.le_max_right _ _) h, _,
-    (ob_wk (Nat.le_max_right _ _) t).symm⟩
-
 /-- Finitely many objects at one stage. -/
 theorem exists_obs : ∀ {k : ℕ} (d : Fin k → Obj (σ := σ) g S w T) (n₀ : ℕ) (_ : (g.L n₀).Has w),
     ∃ (n : ℕ) (_ : n₀ ≤ n) (h : (g.L n).Has w) (ts : Fin k → Term σ (g.cx n w h).toView T),

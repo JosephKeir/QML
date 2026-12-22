@@ -28,11 +28,6 @@ structure Along (ρ : Pos → Pos) (ν : Root → Name) (P : Pos → Prop) (Q : 
 
 variable {ρ : Pos → Pos} {ν : Root → Name} {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
 
-theorem wsem_move (h : Along ρ ν P Q η η') (b : ℕ → M.frame.W) {k : ℕ} :
-    ∀ {w : WRef}, w.Supp P k → η'.wsem b (w.move ρ) = η.wsem b w
-  | .free q, hw => h.world q hw
-  | .bnd _, _ => rfl
-
 theorem stepObj_move (ws : Pos → M.frame.W) (o : M.frame.Obj) :
     ∀ s : Step, M.stepObj ws o (s.move ρ) = M.stepObj (fun w => ws (ρ w)) o s
   | .app _ => rfl

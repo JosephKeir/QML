@@ -239,15 +239,6 @@ export function mapVars(f: WFF, fn: VarFn, qd = 0, depth = 0): WFF {
 const same = (v: Addr): Term => ({ k: 'var', v });
 const withRoot = (v: Addr, root: Root): Term => ({ k: 'var', v: { root, steps: v.steps } });
 
-/** The free variables of a term. */
-export function termFreeVars(t: Term, out = new Set<string>()): Set<string> {
-  mapTermVars(t, (v) => {
-    if ('free' in v.root) out.add(v.root.free);
-    return same(v);
-  }, 0);
-  return out;
-}
-
 /** The free variables of a formula. */
 export function freeVars(f: WFF): Set<string> {
   const out = new Set<string>();

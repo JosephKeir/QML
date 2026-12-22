@@ -10,7 +10,7 @@ import { hasF, minusF, unionF, type FJudgement } from './line';
 import { printFPath, printFText, printFTy, TEXT } from './print';
 import { abstract, bindPair, instantiate } from './subst';
 import {
-  deepEqual, isNeg, mentions, type FPath, type FTerm, type FTy, type FWFF,
+  deepEqual, mentions, type FPath, type FTerm, type FTy, type FWFF,
 } from './syntax';
 import { sameTy, termTyIn, wfIn, wfProblem } from './wf';
 
@@ -349,6 +349,4 @@ export function applyFRule(sig: Signature, prem: FJudgement[], id: string, param
   return { ctx, hyps, concl };
 }
 
-/** `¬φ`'s `φ`, for the composer. */
-export const negBody = (f: FWFF): FWFF | null => (isNeg(f) ? f.a : null);
 export { printFText };

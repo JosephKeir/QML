@@ -44,8 +44,5 @@ export const sameHypsF = (a: FWFF[], b: FWFF[]): boolean => a.every((h) => hasF(
 export const sameFJ = (a: FJudgement, b: FJudgement): boolean =>
   sameCtx(a.ctx, b.ctx) && sameHypsF(a.hyps, b.hyps) && deepEqual(a.concl, b.concl);
 
-/** A theorem: the empty context, no hypotheses. */
-export const isFTheorem = (j: FJudgement): boolean => j.ctx.length === 0 && j.hyps.length === 0;
-
 export const emptyFlat = (sig: Signature): FDerivation =>
   ({ format: 'qml-flat-derivation', version: 1, signature: sig, lines: [] });

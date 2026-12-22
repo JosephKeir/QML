@@ -176,15 +176,6 @@ theorem Ty.Avoids.refsOn {c : Pos} : ∀ {k : ℕ} (A : Ty), A.Avoids c →
   | _, .at _ A, h => ⟨h.1, Ty.Avoids.refsOn A h.2⟩
   | _, .dia A, h => Ty.Avoids.refsOn A h
 
-/-- A type that does not mention `c` means the same wherever `c` is sent. -/
-theorem SemTy.ofTy_upd {W : Type u} (c : Pos) (v : W) (ws : WRef → W) (A : Ty)
-    (h : A.Avoids c) : SemTy.ofTy (RefMap.upd ws c v) A = SemTy.ofTy ws A := by
-  conv => lhs; rw [← Ty.mapR_id 0 A]
-  refine SemTy.ofTy_mapR _ (fun j r S hr => ?_) A (Ty.Avoids.refsOn A h)
-  cases r with
-  | free q => simp [RefMap.upd, hr]
-  | bnd i => simp [RefMap.upd]
-
 /-- `abst` is a mapped type. -/
 theorem Ty.abst_mapR (c : Pos) : ∀ (j : ℕ) (A : Ty), A.abst j c = A.mapR (fun j => WRef.abst j c) j
   | _, .base => rfl
@@ -211,11 +202,6 @@ theorem SemTy.ofTy_abst {W : Type u} (c : Pos) (v : W) (ws : WRef → W) (B : Ty
         simp [WRef.abst, RefMap.cons, RefMap.upd, show j + m + 1 - j = m + 1 by omega,
           show j ≤ j + m + 1 by omega]
       · simp [WRef.abst, h₁, show i < j by omega]
-
-/-- A body closed over `c`, as a body: its opening at `v` sends `c` to `v`. -/
-theorem SemTy.ofTyK_abst {W : Type u} (c : Pos) (v : W) (ws : WRef → W) (B : Ty) :
-    (SemTy.ofTyK ws 1 (B.abst 0 c)).inst 0 v = SemTy.ofTy (RefMap.upd ws c v) B := by
-  rw [SemTy.ofTyK_one_inst, SemTy.ofTy_abst]
 
 /-! ## Combinators -/
 

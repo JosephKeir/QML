@@ -58,13 +58,6 @@ theorem Env.Fits.get_at {η : Env M} {V : View} (hη : η.Fits V.tree) {w : Addr
   rw [hw.1] at this
   exact this
 
-/-- Terms equal up to their types have one value. -/
-theorem Term.interp_heq' {η : Env M} {V : View} {T T' : Ty} (eT : T = T') {t : Term σ V T}
-    {t' : Term σ V T'} (h : HEq t t') : Term.interp η t = Term.interp η t' := by
-  subst eT
-  cases h
-  rfl
-
 theorem Term.interp_cast_nu {η : Env M} {V : View} {B' B : Ty} (e : B'.abst 0 V.c = B)
     (t : Term σ V.child B') :
     Term.interp η (e ▸ Term.nutm t : Term σ V (.nu B)) = Term.interp η (Term.nutm t) := by

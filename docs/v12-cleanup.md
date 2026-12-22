@@ -575,6 +575,20 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `LinPr.inst_fresh` (`LinKit`), the originals' forms for linear proofs.
 * ~~**`Frame.Obj.mk_inj` (V14, 2026-12-22)**~~  *Done (2026-12-22):* in `QML_v14_Model` beside
   `Frame.Obj.eq_of_eq`; `QML_v14_Iso` no longer imports `SemEqH`.
+* ~~**Whole-code-base pass (2026-12-22, user: "one quick pass over the whole code base")**~~
+  *Done (2026-12-22):* 25 V14 lemmas nothing used deleted (`Ctx.bx_bind`, `val_up`,
+  `exists_ob_ge`, `Term.diaAt_view`, `SemTy.ofTy_upd`, `SemTy.ofTyK_abst`, `Hyps.occ_cons`,
+  `Term.move_fn_heq`, `Ctx.atP_self`, `LinPr.mono_front`, `WFF.wk_and`/`or`/`bot`/`top`,
+  `WFF.move_goto`, `Ctx.atP_tree`/`focus`, `ofTyK_congr`, `Model.stepObj_at`, `Term.interp_heq'`,
+  `wsem_move`, `Subst.env_agree`, `Bnd.ins_succ`, `Ctx.on_self`, `SubX.of_sub`,
+  `Env.set_reread`); kept though unused: the named results and the export's `View.wfTy_*` family.
+  `Tree.WfTy.nu_of_bd`/`dia_of_bd` moved from `QML_v14_Export` to `QML_v14_MoveComp`, so
+  `QML_v14_Strengthen` (and the linear trees) no longer import the web export's support file.
+  Web: ten functions nothing used deleted (`shiftTerm`, `termFreeVars`, `rootRegistry`, `varsAt`,
+  flat `depthOf`, `isFTheorem`, `negBody`, `renameFree`, `samePath`, `termMentions`).  Stray build
+  logs (`lean_build_*.txt`, from the initial commit) removed; `README.md` rewritten for the current
+  development; `web/README.md` and `CLAUDE.md` brought up to stage 4 and Flat K.  Checked and
+  clean: no V14 module outside `TOP14`'s closure, no TODO markers.
 * ~~**Constructive pass (V14, 2026-12-22)**~~  *Done (2026-12-22):* SeqIdC is gone (SeqId converted
   in place).  `QML_v14_Countable` now encodes terms and formulas by `QML_v14_DecEq`'s codes
   (`DCode` countable through `DCode.toCode`, its leaves by `natCode`; its own `Code` encoding, about

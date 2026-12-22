@@ -25,8 +25,6 @@ variable [ModalSys] {σ : Signature}
 /-- ⭐**The context refocused** at a position of its tree. -/
 def Ctx.atP (Δ : Ctx) (p : Pos) (hp : Δ.tree.Has p) : Ctx := ⟨Δ.toView.at p hp, Δ.thawed⟩
 
-theorem Ctx.atP_self (Δ : Ctx) : Δ.atP Δ.focus Δ.here = Δ := rfl
-
 theorem Ctx.atP_congr {Δ : Ctx} {p p' : Pos} (e : p = p') (hp : Δ.tree.Has p)
     (hp' : Δ.tree.Has p') : Δ.atP p hp = Δ.atP p' hp' := by
   subst e

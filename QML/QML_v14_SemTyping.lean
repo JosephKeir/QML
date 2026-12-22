@@ -32,15 +32,6 @@ theorem Bnd.ins_zero {W : Type u} (w : W) (ρ : ℕ → W) : Bnd.ins 0 w ρ = Bn
   | zero => simp [Bnd.ins, Bnd.cons]
   | succ i => simp [Bnd.ins, Bnd.cons]
 
-theorem Bnd.ins_succ {W : Type u} (k : ℕ) (w v : W) (ρ : ℕ → W) :
-    Bnd.ins (k + 1) w (Bnd.cons v ρ) = Bnd.cons v (Bnd.ins k w ρ) := by
-  funext i
-  cases i with
-  | zero => simp [Bnd.ins, Bnd.cons]
-  | succ i =>
-      simp only [Bnd.ins, Bnd.cons, Nat.add_lt_add_iff_right, Nat.add_right_cancel_iff]
-      split_ifs <;> first | rfl | (cases i <;> simp_all)
-
 /-- ⭐**Opening a type commutes with its meaning** under `j` binders. -/
 theorem SemTy.ofTyK_tyInst {W : Type u} (ws : WRef → W) (k : ℕ) (p : Pos) :
     ∀ (j : ℕ) (A : Ty), SemTy.ofTyK ws j (A.inst (k + j) p) =

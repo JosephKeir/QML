@@ -104,11 +104,6 @@ export function bindPair(g: FWFF, u1: string, u2: string, z: string): FWFF {
   });
 }
 
-/** A free variable renamed (for the composer). */
-export const renameFree = (g: FWFF, from: string, to: string): FWFF =>
-  subst(g, (p) => ('free' in p.root && p.root.free === from
-    ? { k: 'var', v: { root: { free: to }, steps: [] } } : null));
-
 /**
  * `=E`'s motive from its premise `φ(s)` and the target `φ(t)`: the two walked together, the
  * places where the premise has `s` and the target `t` becoming the hole (the slot of a quantifier

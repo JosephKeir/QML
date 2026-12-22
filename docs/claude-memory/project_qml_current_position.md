@@ -1919,4 +1919,8 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   Core, rules, checker, export, nine examples committed 143f3e3 (`web/src/flat/`,
   `QML_v14_FlatExport`, `QML_v14_FlatExamples` all build).  The page (switch, composer,
   explanations, marks toggle; `web/src/ui/flat.ts`, `flatExplain.ts`, `flat/edit.ts`) built,
-  uncommitted; 236 web tests pass (plan §13.3a).  Next: the clean-up pass, then higher order.
+  committed 428bfe0, pushed (plan §13.3a).
+* 2026-12-22: **whole-code-base clean-up pass** done, uncommitted (record: `docs/v12-cleanup.md` §6,
+  "Whole-code-base pass"): unused V14 lemmas and web functions deleted, `WfTy.nu_of_bd`/`dia_of_bd`
+  moved to MoveComp (Strengthen no longer imports Export), stray logs removed, READMEs and
+  CLAUDE.md updated; full `qbuild --strict` OK, 236 web tests pass.  Next: the higher-order plans.

@@ -10,7 +10,7 @@
  * `s == t` needs the type.
  */
 import {
-  deepEqual, instVar, isBnd, mapAddrRefs, mapTermRefs, mapTermVars, mapTyRefs, openTy, project, type Addr,
+  deepEqual, instVar, isBnd, mapAddrRefs, mapTermVars, mapTyRefs, openTy, project, type Addr,
   type Step, type Term, type Ty, type WFF, type WRef,
 } from './syntax';
 
@@ -21,7 +21,6 @@ const down = (r: WRef, d: number): WRef | null =>
   (!isBnd(r) || r.bnd < d ? r : r.bnd === d ? null : { bnd: r.bnd - 1 });
 
 export const shiftAddr = (a: Addr): Addr => mapAddrRefs(a, up);
-export const shiftTerm = (t: Term): Term => mapTermRefs(t, up);
 export const shiftTy = (ty: Ty, n = 1): Ty =>
   mapTyRefs(ty, (r, d) => (isBnd(r) && r.bnd >= d ? { bnd: r.bnd + n } : r));
 

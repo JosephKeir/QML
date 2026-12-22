@@ -33,16 +33,6 @@ theorem WFF.wk_disj {Γ Γ' : Ctx} (h : Γ.Inc Γ') :
 theorem WFF.wk_imp {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ ψ : WFF σ Γ) :
     (φ.imp ψ).wk h = (φ.wk h).imp (ψ.wk h) := rfl
 
-theorem WFF.wk_and {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ ψ : WFF σ Γ) :
-    (φ.and ψ).wk h = (φ.wk h).and (ψ.wk h) := rfl
-
-theorem WFF.wk_or {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ ψ : WFF σ Γ) :
-    (φ.or ψ).wk h = (φ.wk h).or (ψ.wk h) := rfl
-
-theorem WFF.wk_bot {Γ Γ' : Ctx} (h : Γ.Inc Γ') : (WFF.bot : WFF σ Γ).wk h = .bot := rfl
-
-theorem WFF.wk_top {Γ Γ' : Ctx} (h : Γ.Inc Γ') : (WFF.top : WFF σ Γ).wk h = .top := rfl
-
 /-! ## Moves along a path -/
 
 /-- ⭐**A move of a tree is a move of a smaller one holding its end** (B and 5 off: moves go up,

@@ -100,12 +100,6 @@ theorem WFF.wk_eq_goto {Γ Γ' : Ctx} {h : Γ.Inc Γ'} {y : WFF σ Γ} {t : Pos}
     subst e₁
     exact ⟨ht', ψ', rfl, e₂⟩
 
-/-- A `goto`, moved. -/
-theorem WFF.move_goto {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν)
-    {t : Pos} (ht : Γ.tree.Arrow Γ.focus t) (ψ : WFF σ (Γ.goto t ht))
-    (ht' : Γ'.tree.Arrow Γ'.focus (ρ t)) :
-    (WFF.goto t ht ψ).move N = .goto (ρ t) ht' (ψ.move (N.goto t ht ht')) := rfl
-
 /-- ⭐**`ν`-elimination's move, weakened**, is weakening then `ν`-elimination's move. -/
 theorem WFF.wk_nuE {Γ Γ' : Ctx} (h : Γ.Inc Γ') {m : Pos} (hm : Γ.tree.Has m) {l : Pos}
     (ha : Γ.tree.Arrow m l) (ha' : Γ'.tree.Arrow m l) (φ : WFF σ (Γ.nu m hm)) :

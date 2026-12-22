@@ -369,12 +369,6 @@ theorem Subst.env_present {y : Addr} {X : Ty} (hy : L₀.Wit y X) :
 
 omit hM hη
 
-/-- Environments agreeing on the target induce environments agreeing on the source. -/
-theorem Subst.env_agree {η η' : Env M} (h : Env.Agree L η η') :
-    Env.Agree L₀ (θ.env η) (θ.env η') :=
-  ⟨fun q hq => h.world q (hθ.sk.has q hq),
-    fun r ⟨T, hr⟩ => SubE.val_agree hg h (Or.inl (hθ.decl r T hr))⟩
-
 end
 
 /-- A family read at a successor is the body opened at a branch sent there, in any environment

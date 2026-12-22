@@ -1,16 +1,18 @@
-import QML.QML_v14_Export
+import QML.QML_v14_Full
+import QML.QML_v14_MoveComp
+import QML.QML_v14_EqHLaws
 
 /-!
-# QML v14 — strengthening: removing a region nothing mentions (spike)
+# QML v14 — strengthening: removing a region nothing mentions
 
-`docs/v14-plan.md` §7.2p, route (3), the go/no-go spike.  A **region** `R` (a set of positions of
-the tree, closed upwards) is removed: `Tree.Shrink R L L'` says `L'` is `L` without it, every other
-layer kept as it is.  Without B and 5 every move goes up, so a move between kept positions passes
-only through kept ones, and what is typed or well formed in `L` and mentions only kept positions is
-so in `L'`.  Terms whose addresses, `@`-targets and content types avoid `R` (`Term.Within`) are
-rebuilt over the smaller view (`Term.shrink`).
+`docs/v14-plan.md` §7.2p, route (3) (a spike first, now the linear trees' base).  A **region**
+`R` (a set of positions of the tree, closed upwards) is removed: `Tree.Shrink R L L'` says `L'` is
+`L` without it, every other layer kept as it is.  Without B and 5 every move goes up, so a move
+between kept positions passes only through kept ones, and what is typed or well formed in `L` and
+mentions only kept positions is so in `L'`.  Terms whose addresses, `@`-targets and content types
+avoid `R` (`Term.Within`) are rebuilt over the smaller view (`Term.shrink`).
 
-Metatheory: classical where convenient; the spike is not part of the proof library.
+Metatheory: classical where convenient; not part of the proof library.
 -/
 
 namespace V14

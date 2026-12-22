@@ -228,13 +228,6 @@ theorem on_in (Γ C : Ctx) (hx : Γ.In C) : (Γ.on C hx).In C := ⟨Tree.Le.refl
 theorem on_on (Γ C : Ctx) (hx : Γ.In C) (hx' : (Γ.on C hx).In C) :
     (Γ.on C hx).on C hx' = Γ.on C hx := rfl
 
-/-- A context on the tree of `C` is its own reading there. -/
-theorem on_self {Γ C : Ctx} (hx : Γ.In C) (hL : Γ.tree = C.tree) (hb : Γ.bd = C.bd) :
-    Γ.on C hx = Γ := by
-  obtain ⟨⟨L, b, f, g, h⟩, th⟩ := Γ
-  subst hL hb
-  rfl
-
 end Ctx
 
 namespace Hyp

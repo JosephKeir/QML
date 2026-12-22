@@ -214,9 +214,6 @@ theorem Env.get_reread (η : Env M) : ∀ v : Addr, (η.reread rel func).get v =
 theorem Env.push_reread (η : Env M) (c : Pos) (v : M.frame.W) :
     (η.reread rel func).push c v = (η.push c v).reread rel func := rfl
 
-theorem Env.set_reread (η : Env M) (r : Root) (o : M.frame.Obj) :
-    (η.reread rel func).set r o = (η.set r o).reread rel func := rfl
-
 theorem Env.Fits.reread {η : Env M} {L : Tree} (h : η.Fits L) :
     (η.reread rel func).Fits L := by
   refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩

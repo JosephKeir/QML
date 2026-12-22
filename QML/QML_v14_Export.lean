@@ -122,26 +122,11 @@ def Proof.Raw.rehome {Γ Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ �
 
 Variables of any type: a layer's entries are types, checked well formed on the positions alone
 (`Ctx.ofPos`).  `Tree.WfTy`'s `ν` case quantifies over every fresh branch, so
-⭐`Tree.WfTy.nu_of_bd` takes the body at the next branch `bd` alone (moved to any other, as
-`Tree.WfTy.move` does), with the body supported in the tree.  Addresses through slots and steps,
-`nutm`/`atm`/`pair` terms and instantiation through them all unfold on concrete formulas (the
-spike: converse Barcan for necessary objects, `∀E` at `□c`, at an η-long variable and at a
-pair). -/
-
-/-- `ν.B` well formed from its body at the next branch `bd` alone, the body supported in `L`. -/
-theorem Tree.WfTy.nu_of_bd {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp : L.Has p) {B : Ty}
-    (hs : B.Supp L.Has L.HasRoot 1) (h : ∀ f, (L.add (bd :: p) f).WfTy p (B.inst 0 (bd :: p))) :
-    L.WfTy p (.nu B) := by
-  refine .nu fun b' hb' f => ?_
-  have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
-  have hold : ∀ q, L.Has q → upd (fun q => q) (bd :: p) (b' :: p) q = q := fun q hq =>
-    upd_ne fun e => hc (e ▸ hq)
-  have ih' := (h f).move ((Tree.Moves.of_le (Tree.Le.refl L)).addFreshB hg hb' hp (f := f)
-    (f' := f) (fun e => e)) (hg.addB hp (Nat.le_refl _) f) (hg.addF hp hb' f)
-    ((Tree.le_add hc f).sk.has _ hp)
-  rw [hold p hp, Ty.inst_move, upd_self, Ty.move_congr (ρ' := fun q => q)
-    (ν' := fun r => r.name) hold (fun r hr => ⟨hold _ hr.has, rfl⟩) hs, Ty.move_id] at ih'
-  exact ih'
+⭐`Tree.WfTy.nu_of_bd` (`QML_v14_MoveComp`) takes the body at the next branch `bd` alone (moved
+to any other, as `Tree.WfTy.move` does), with the body supported in the tree.  Addresses through
+slots and steps, `nutm`/`atm`/`pair` terms and instantiation through them all unfold on concrete
+formulas (the spike: converse Barcan for necessary objects, `∀E` at `□c`, at an η-long variable
+and at a pair). -/
 
 /-- A prefix test on type lists, by `decEq`. -/
 def Ty.preB : List Ty → List Ty → Bool
@@ -180,24 +165,10 @@ theorem View.wfTy_nu {V : View} {B : V14.Ty} (hs : B.Supp V.tree.Has V.tree.HasR
 
 /-! ## Stage 4a: possible objects (plan `docs/web-tool-plan.md` §11.4)
 
-`◇A` is well formed from its body at the next branch alone, read there (⭐`Tree.WfTy.dia_of_bd`,
-`View.wfTy_dia`), as `ν.B` is.  The spike: `◇⁰E` with `∃I` at an opened content, `◇⁰I`, and `∀E`
-at a possible object written η-long (`Term.diatm`), all by unfolding (`propext`, `Quot.sound`). -/
-
-/-- `◇A` well formed from its body at the next branch `bd` alone (the body read at the branch). -/
-theorem Tree.WfTy.dia_of_bd {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp : L.Has p) {A : Ty}
-    (hs : A.Supp L.Has L.HasRoot 1)
-    (h : ∀ f, (L.add (bd :: p) f).WfTy (bd :: p) (A.inst 0 (bd :: p))) : L.WfTy p (.dia A) := by
-  refine .dia fun b' hb' f => ?_
-  have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
-  have hold : ∀ q, L.Has q → upd (fun q => q) (bd :: p) (b' :: p) q = q := fun q hq =>
-    upd_ne fun e => hc (e ▸ hq)
-  have ih' := (h f).move ((Tree.Moves.of_le (Tree.Le.refl L)).addFreshB hg hb' hp (f := f)
-    (f' := f) (fun e => e)) (hg.addB hp (Nat.le_refl _) f) (hg.addF hp hb' f)
-    ⟨Layer.new f, if_pos rfl⟩
-  rw [upd_self, Ty.inst_move, upd_self, Ty.move_congr (ρ' := fun q => q)
-    (ν' := fun r => r.name) hold (fun r hr => ⟨hold _ hr.has, rfl⟩) hs, Ty.move_id] at ih'
-  exact ih'
+`◇A` is well formed from its body at the next branch alone, read there (⭐`Tree.WfTy.dia_of_bd`
+in `QML_v14_MoveComp`, `View.wfTy_dia`), as `ν.B` is.  The spike: `◇⁰E` with `∃I` at an opened
+content, `◇⁰I`, and `∀E` at a possible object written η-long (`Term.diatm`), all by unfolding
+(`propext`, `Quot.sound`). -/
 
 /-- ⭐`◇A` at a view: the body at the next branch of the focus, read there. -/
 theorem View.wfTy_dia {V : View} {A : V14.Ty} (hs : A.Supp V.tree.Has V.tree.HasRoot 1)

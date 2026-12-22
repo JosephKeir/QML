@@ -25,10 +25,6 @@ export function badVarName(sig: Signature, vars: VarRegistry, name: string, node
   return '';
 }
 
-/** The variables of a context at a node. */
-export const varsAt = (vars: VarRegistry, names: string[], node: number): string[] =>
-  names.filter((x) => vars[x]?.node === node);
-
 export const sortVars = (xs: Iterable<string>): string[] => [...new Set(xs)].sort();
 export const sameVars = (a: string[], b: string[]): boolean => {
   const x = sortVars(a), y = sortVars(b);

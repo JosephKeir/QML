@@ -207,11 +207,6 @@ theorem pick (hin : HypsIn B Γ) {L₁ L₂ M : List (WFF σ Γ)} {x : WFF σ Γ
     exact bot_elim rfl _ (imp_elim (cons hin hn)
       (disj_intro (hs δ hm) (hyp h.lin List.mem_cons_self)))
 
-/-- Hypotheses with more in front. -/
-theorem mono_front {A : List (Hyp σ)} {φ : WFF σ Γ} (hin : HypsIn B Γ) (h : LinPr Γ B φ) :
-    LinPr Γ (A ++ B) φ :=
-  addHyps hin (fun _ hx => List.mem_append_right _ hx) h
-
 end LinPr
 
 /-! ## The descent -/

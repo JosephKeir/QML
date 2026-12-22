@@ -278,4 +278,39 @@ theorem WFF.wk_wk {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') (φ :
   eq_of_heq (WFF.move_move h.moves h'.moves (h.trans h').moves rfl (fun _ _ => rfl)
     (fun _ _ => rfl) φ)
 
+/-! ## Well-formed binder types from the next branch
+
+`Tree.WfTy`'s `ν` and `◇` cases quantify over every fresh branch; the body at the next branch `bd`
+alone suffices, moved to any other as `Tree.WfTy.move` does. -/
+
+/-- `ν.B` well formed from its body at the next branch `bd` alone, the body supported in `L`. -/
+theorem Tree.WfTy.nu_of_bd {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp : L.Has p) {B : Ty}
+    (hs : B.Supp L.Has L.HasRoot 1) (h : ∀ f, (L.add (bd :: p) f).WfTy p (B.inst 0 (bd :: p))) :
+    L.WfTy p (.nu B) := by
+  refine .nu fun b' hb' f => ?_
+  have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
+  have hold : ∀ q, L.Has q → upd (fun q => q) (bd :: p) (b' :: p) q = q := fun q hq =>
+    upd_ne fun e => hc (e ▸ hq)
+  have ih' := (h f).move ((Tree.Moves.of_le (Tree.Le.refl L)).addFreshB hg hb' hp (f := f)
+    (f' := f) (fun e => e)) (hg.addB hp (Nat.le_refl _) f) (hg.addF hp hb' f)
+    ((Tree.le_add hc f).sk.has _ hp)
+  rw [hold p hp, Ty.inst_move, upd_self, Ty.move_congr (ρ' := fun q => q)
+    (ν' := fun r => r.name) hold (fun r hr => ⟨hold _ hr.has, rfl⟩) hs, Ty.move_id] at ih'
+  exact ih'
+
+/-- `◇A` well formed from its body at the next branch `bd` alone (the body read at the branch). -/
+theorem Tree.WfTy.dia_of_bd {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp : L.Has p) {A : Ty}
+    (hs : A.Supp L.Has L.HasRoot 1)
+    (h : ∀ f, (L.add (bd :: p) f).WfTy (bd :: p) (A.inst 0 (bd :: p))) : L.WfTy p (.dia A) := by
+  refine .dia fun b' hb' f => ?_
+  have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
+  have hold : ∀ q, L.Has q → upd (fun q => q) (bd :: p) (b' :: p) q = q := fun q hq =>
+    upd_ne fun e => hc (e ▸ hq)
+  have ih' := (h f).move ((Tree.Moves.of_le (Tree.Le.refl L)).addFreshB hg hb' hp (f := f)
+    (f' := f) (fun e => e)) (hg.addB hp (Nat.le_refl _) f) (hg.addF hp hb' f)
+    ⟨Layer.new f, if_pos rfl⟩
+  rw [upd_self, Ty.inst_move, upd_self, Ty.move_congr (ρ' := fun q => q)
+    (ν' := fun r => r.name) hold (fun r hr => ⟨hold _ hr.has, rfl⟩) hs, Ty.move_id] at ih'
+  exact ih'
+
 end V14

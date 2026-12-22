@@ -9,7 +9,6 @@ export type Registry = Record<number, number | null>;
 /** A tree: its nodes, sorted. */
 export type Tree = number[];
 
-export const rootRegistry = (): Registry => ({ 0: null });
 export const sortNodes = (xs: Iterable<number>): Tree => [...new Set(xs)].sort((a, b) => a - b);
 export const sameTree = (a: Tree, b: Tree): boolean => {
   const x = sortNodes(a), y = sortNodes(b);

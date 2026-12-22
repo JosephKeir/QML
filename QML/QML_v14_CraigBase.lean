@@ -98,10 +98,6 @@ theorem WFF.occ_instFresh (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.toView.W
     (φ : WFF σ (Γ.bind T hT)) : φ.instFresh.Occ r ↔ φ.Occ r :=
   WFF.occ_subst r _ φ
 
-theorem Hyps.occ_cons {r : σ.RelSyms} {x : Hyp σ} {H : List (Hyp σ)} :
-    Hyps.Occ r (x :: H) ↔ x.2.Occ r ∨ Hyps.Occ r H := by
-  simp only [Hyps.Occ, List.mem_cons, exists_eq_or_imp]
-
 theorem Hyps.Occ.mono {r : σ.RelSyms} {H H' : List (Hyp σ)} (h : Hyps.Occ r H) (hs : H ⊆ H') :
     Hyps.Occ r H' := let ⟨x, hx, ho⟩ := h; ⟨x, hs hx, ho⟩
 

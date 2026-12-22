@@ -479,11 +479,6 @@ theorem Model.sat_dStrong {Γ : Ctx} (η : Env M) :
   · rintro ⟨p, v, hv⟩
     exact ⟨p, fun hall => hall v (M.ext_R p hv) ⟨(key p v).mpr hv, trivial⟩⟩
 
-/-- An `@`-object's content. -/
-theorem Model.stepObj_at (ws : Pos → M.frame.W) {w v : M.frame.W} {S : SemTy M.frame.W}
-    (x : M.frame.Dom v S) (r : Pos) :
-    M.stepObj ws ⟨w, .at v S, x⟩ (.at r) = some ⟨v, S, x⟩ := rfl
-
 /-- Objects of one world, equal types and heterogeneously equal values are equal. -/
 theorem Frame.Obj.mk_heq {F : Frame.{u} σ} {w : F.W} {S S' : SemTy F.W} {a : F.Dom w S}
     {b : F.Dom w S'} (hS : S = S') (h : HEq a b) : (⟨w, S, a⟩ : F.Obj) = ⟨w, S', b⟩ := by
