@@ -1339,7 +1339,7 @@ The page is static: all checking runs in the browser, so it needs no server of i
   repository is public but `wip/v14` has not been pushed (2026-12-19), so this route publishes
   the development too: the user's decision.
 
-## 13. A flat K mode (wanted, user 2026-12-21; not started)
+## 13. A flat K mode (wanted, user 2026-12-21; under way 2026-12-22)
 
 The write-up introduces modal types through **plain weak K** before the full system (which is
 then motivated as the way to deal with the rest of the cube), so the tool should offer that
@@ -1349,3 +1349,89 @@ proof system first (Lean side: flat ND rules for `FForm`, sound by the translati
 `QML_v14_ConsFlat`, or each rule derived in the logic so the export goes through the existing
 `QML_v14_Export`); earlier iterations (V12's K-only calculus) are the model.  Timing: next
 week's usage at the earliest (user, 2026-12-21).
+
+### 13.1 Decisions (user, 2026-12-22)
+
+* **Lean target: V12's calculus** (`QML/QML_v12_Proof.lean`, namespace `V12`): exactly this
+  language, sound and complete for K (`V12.soundness`, `QML_v12_Completeness`).  V12 stays frozen:
+  the export support is a new file importing it.  Its models are V12's, so the flat mode links to
+  the logic through the write-up (and `QML_v14_ConsFlat`'s `FForm`, the same language read in the
+  logic's models), not through a Lean bridge.
+* **A switch in the system panel**: "flat K" beside the flags; picking it hides the tree, nodes,
+  `goto` and `@`, and swaps in the flat language and rules; the examples list gets a flat section.
+
+### 13.2 What V12 fixes
+
+* **Types** `VarType`: `ι` (`Var`), `1`, `A × B`, `□A`, `◇A`.
+* **Variables** are paths (`VarSymb`): a root (free `u`, or a quantifier's slot), then steps
+  `fst`/`snd` (components) and `box`/`dia` (a necessary object's content inside `□`, a possible
+  object's content inside `◇_x`).  A context is a map from paths to types; `□`'s view sees only
+  the necessary objects' contents (`Ctx.boxIn`), `◇_x`'s also `x`'s content (`Ctx.diaIn x`).
+* **Terms** (annotated by their witnesses, `Ann`): base paths, functions, `()`, pairs, `□t`
+  (`boxtm`, `t` built inside `□`), `◇_x t` (`diatm`, `t` built inside `◇_x`).
+* **Formulas**: atoms, base `=`, `⊤`, `⊥`, `∧`, `∨`, `→` (`¬φ := φ → ⊥`), `∀`/`∃` over a type,
+  `□φ`, `◇_x φ`; `□_x φ := ¬◇_x¬φ`; equality at other types defined (`eqRec`).
+* **Rules** (`V12.Proof`): hypotheses a list (weakening, contraction, exchange explicit: the
+  export uses `Proof.ofSubset`/`lookup`); `∧`, `∨`, `→` intro/elim, `⊤I`, `⊥E`, `lem`; `∀I`/`∃E`
+  with a fresh free variable (`bindFree`), `∀E`/`∃I` at a term of any annotation
+  (`instantiate`); `=I`, `=E` at base type; pair elimination; **`K□`**: from `Δ ⊢ φ` in `□`'s
+  view, `□Δ ⊢ □φ`; **`K◇`**: from `ψ, Δ₂, Δ₁ ⊢ φ` in `◇_x`'s view, `◇_x ψ, □_x Δ₂, □Δ₁ ⊢ ◇_x φ`;
+  `◇⊥`: from `◇_x ⊥`, `⊥`.  Weak K only: no naming, no other axioms.
+* **Spike (2026-12-22, scratch):** hand-written proofs check by unfolding, as V14's export does:
+  `□(Q ∧ Q) → □Q` (`K□`), `∀x (P x → P x)` (`∀I`: `bindFree` unfolds), `∀x P x ⊢ P y` (`∀E`:
+  `instantiate` unfolds), `◇_x P(x◇) → ◇_x (P(x◇) ∨ Q)` (`K◇`).  Contexts must be `abbrev`s
+  (or reducible) so `Ctx.NoSlots` is found.
+* **Spike, the rest (2026-12-22, scratch `flatspike2.lean`):** all check, by unfolding: `∃E`
+  (`∃x P x ⊢ ∃x (P x ∨ Q)`), `=E`, pair elimination, `K◇` with a `□_x` and a `□` hypothesis,
+  `∀E` at `□t` and `◇_x t`, `∀I` over `□ι` with a hypothesis weakened in, and the converse Barcan
+  formula `□∀y P y ⊢ ∀y:□ι □P(y□)`.  Hypotheses are reindexed by explicit membership proofs
+  (`HypsIn`: `.head`/`.tail`, then `Proof.ofSubset`), so no `decide` on formulas.  Pair
+  elimination needs its side conditions as closed terms (named theorems): with tactic blocks
+  they are still metavariables when `bindPair` has to unfold.  The formulas the rules produce
+  (`φ` at `∀I`, `∃E`, pairs) are given explicitly.
+
+### 13.3 Order of work
+
+1. **Spike, the rest**: `∃E`, pair elimination, `=E`, `K◇` with `□_x` and `□` hypotheses, `□t`
+   and `◇_x t` terms, `Proof.ofSubset` by `decide`; the export-support file (contexts from a list
+   of declarations, the side conditions by `decide`/`fresh`).
+2. **Core** (`web/src/flat/`): types, paths, views, terms, formulas, well-formedness, lines (a
+   list of typed variables and hypotheses, a conclusion), serialisation; tests.
+3. **Rules**: V12's, with weakening automatic; the derived ones the earlier stages offer where
+   V12 derives them (`raa` from `lem`, `□_x` as a defined operator); tests.
+4. **Page**: the system-panel switch; notation (parse and print) for paths and the flat formers;
+   the composer and the explanations in flat mode.
+5. **Export** to V12; export checks built in CI.
+6. **Examples**: a flat section (K for `□`, `K◇`, the converse Barcan formula, quantifiers over
+   necessary and possible objects).
+
+### 13.3a Status (2026-12-22)
+
+Steps 1, 2, 3, 5 and 6 done, uncommitted; step 4 (the page) next.
+* `web/src/flat/`: `syntax.ts`, `ctx.ts` (contexts as entry lists; maps, `boxIn`, `diaIn`,
+  `rootFresh`), `wf.ts`, `subst.ts` (`instantiate`, `abstract`, `bindPair`), `print.ts` and
+  `parse.ts` (marks optional; contexts as text, `u:[]base, [], v:base, <>_u`), `line.ts`,
+  `rules.ts` (V12's constructors; results projected to the judgement), `check.ts` (RAA, the
+  checker), `export.ts`, `examples.ts` (nine examples).  `web/src/export/layout.ts`: the layout
+  printer, moved out of `lean.ts` unchanged (`QML_v14_WebExamples.lean` is byte-identical).
+* Lean: `QML/QML_v14_FlatExport.lean` (`HypsIn`, `re`), `QML/QML_v14_FlatExamples.lean`
+  (generated, `npm run export-examples`; in `TOP14`; the web tests check it is current).  Every
+  example builds; `theorem_` uses `propext` and `Quot.sound` only.
+* Export lessons: symbols pinned (`.R (σ := σ)`), so a formula elaborates before Lean knows `σ`;
+  arguments the expected type fixes left `_`; named formula, term and list arguments ascribed
+  with their context; each line recomputed by its rule before export (hypothesis order is Lean's).
+
+### 13.4 Settled (user, 2026-12-22)
+
+* **Notation for contents**: V12 writes `v.box` and `x.dia`; the page writes them with
+  subscripts, `c□` and `o◇` (a necessary object's content inside `□`, a possible object's inside
+  `◇_o`), the box or diamond set as a subscript.
+* **The marks can be turned off** (user, 2026-12-22): in flat K they are redundant, read off the
+  modal operators enclosing the term.  Inside `□` the view holds only contents (`Ctx.boxIn` keeps
+  only paths ending in `box`), inside `◇_x` also `x`'s, so a name written under a stack of scopes
+  denotes its content through them, and the type fixes where each step goes: walking the path
+  outwards in, a `□` scope (or `□t`) adds `box` where the type reached is `□A` (projections act
+  only at products), a `◇_x` scope (or `◇_x t`) adds `dia` exactly where the path is `x` and
+  `box` otherwise.  So: a display option (marks shown by default), and the parser accepts both
+  forms (marks inferred where left out, checked where given).
+* **Classical rule**: both `lem` and reductio; reductio exported through `lem` and `∨E`.

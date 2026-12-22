@@ -1,20 +1,22 @@
 name: Web tool CI
 
 # The proof tool in `web/` (docs/web-tool-plan.md): type-check, test, build.  The tests include the
-# check that `QML/QML_v14_WebExamples.lean` (built by the Lean workflow) is what the exporter
-# writes now, so a change to the tool that changes the export fails here until the file is
-# regenerated (`npm run export-examples`).
+# check that `QML/QML_v14_WebExamples.lean` and `QML/QML_v14_FlatExamples.lean` (built by the Lean
+# workflow) are what the exporters write now, so a change to the tool that changes the export fails
+# here until the files are regenerated (`npm run export-examples`).
 
 on:
   push:
     paths:
       - 'web/**'
       - 'QML/QML_v14_WebExamples.lean'
+      - 'QML/QML_v14_FlatExamples.lean'
       - '.github/workflows/web_ci.yml'
   pull_request:
     paths:
       - 'web/**'
       - 'QML/QML_v14_WebExamples.lean'
+      - 'QML/QML_v14_FlatExamples.lean'
       - '.github/workflows/web_ci.yml'
   workflow_dispatch:
 
