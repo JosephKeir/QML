@@ -1,4 +1,5 @@
-import QML.QML_v14_Seq
+import QML.QML_v14_SeqND
+import QML.QML_v14_DecEq
 
 /-!
 # QML v14 — normal natural deduction: the types
@@ -24,6 +25,16 @@ is on atoms only, as the sequent rule `repl`: identity's rules are atomic and ma
 `Neutral.Raw.toProof` and `Normal.Raw.toProof` forget a normal proof into `Proof.Raw`, rule by
 rule, reductio as `Proof.Raw.raa` (excluded middle); `Neutral.Raw.addHyps` and
 `Normal.Raw.addHyps` give more hypotheses.
+
+⭐**Substitution** (`Normal.Raw.subst`, plan §7.2q 2): neutral proofs for hypotheses.  A supply
+(`NSupply C H x`) gives a neutral proof of `x` at every context that includes `x`'s own and whose
+tree contains `C`'s (a substitution from the sequent's context `C` reaches only such places);
+each hypothesis is replaced at its occurrence by its proof there, a hypothesis a rule adds standing
+for itself (`NSubst.cons`, deciding equality of hypotheses).  A neutral head replaced by a neutral
+proof stays neutral, so this is plain structural recursion, not hereditary substitution.
+`Normal.Raw.discharge` cuts in one hypothesis; `NSupply.ofLocal` (a proof at the hypothesis's own
+context) and `NSupply.relocate` (a hypothesis read on `C`'s tree, as `Proof.Raw.relocate`) are the
+supplies the translation needs.
 -/
 
 namespace V14
@@ -224,6 +235,130 @@ def weakTo {Γ' : Ctx} (h : Γ.Inc Γ') (hin : HypsIn H Γ) {φ : WFF σ Γ} (p 
   .use h hin (fun _ _ hi hx => .ax (List.mem_of_getElem? hi) (Ctx.inc_on hx)) p
 
 end Neutral.Raw
+
+/-! ## Substitution of neutral proofs for hypotheses -/
+
+/-- Contexts whose tree contains `C`'s: the places a substitution reaches, from `C`. -/
+theorem Ctx.In.goto' {C Γ : Ctx} (h : C.In Γ) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t) :
+    C.In (Γ.goto t ha) := ⟨h.tree, h.sd⟩
+
+theorem Ctx.In.goto_back {C Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
+    (h : C.In (Γ.goto t ha)) : C.In Γ := ⟨h.tree, h.sd⟩
+
+theorem Ctx.In.same_tree {C Γ Γ' : Ctx} (h : C.In Γ) (hL : Γ'.tree = Γ.tree) : C.In Γ' :=
+  ⟨hL ▸ h.tree, h.sd.trans (Ctx.sd_of_tree hL).symm⟩
+
+/-- ⭐**A neutral proof of a hypothesis wherever it is used**: at every context that includes the
+    hypothesis's own and whose tree contains `C`'s, from `H`.  (As `Supply`, which reads the
+    hypotheses at one context's tree; here every such context, for the places under binders.) -/
+def NSupply (C : Ctx) (H : List (Hyp σ)) (x : Hyp σ) : Type :=
+  ∀ (Δ : Ctx) (h : x.1.Inc Δ), C.In Δ → Neutral.Raw σ Δ H (x.2.wk h)
+
+/-- ⭐**A neutral proof of each hypothesis of `E`**, from `H`, above `C`. -/
+def NSubst (C : Ctx) (E H : List (Hyp σ)) : Type := ∀ x ∈ E, NSupply C H x
+
+namespace NSupply
+
+variable {C : Ctx} {H H' : List (Hyp σ)} {x : Hyp σ}
+
+/-- A hypothesis, by itself. -/
+def self (hx : x ∈ H) : NSupply C H x := fun _ h _ => .ax hx h
+
+/-- ⭐**A neutral proof at the hypothesis's own context**, from hypotheses within it, weakened to
+    each use (`Neutral.Raw.use`, the hypotheses themselves). -/
+def ofLocal (E : List (Hyp σ)) (hin : HypsIn E x.1) (hs : ∀ y ∈ E, y ∈ H)
+    (p : Neutral.Raw σ x.1 E x.2) : NSupply C H x := fun _ h _ =>
+  .use h hin (fun _ y hi hy => .ax (hs y (List.mem_of_getElem? hi)) (Ctx.inc_on hy)) p
+
+/-- More hypotheses. -/
+def lift (s : NSupply C H x) (hs : ∀ y ∈ H, y ∈ H') : NSupply C H' x := fun Δ h hC =>
+  (s Δ h hC).addHyps hs
+
+end NSupply
+
+namespace NSubst
+
+variable {C : Ctx} {E H H' : List (Hyp σ)}
+
+/-- Each hypothesis by itself. -/
+def id (C : Ctx) (E : List (Hyp σ)) : NSubst C E E := fun _ hx => .self hx
+
+/-- More hypotheses. -/
+def lift (S : NSubst C E H) (hs : ∀ y ∈ H, y ∈ H') : NSubst C E H' := fun x hx =>
+  (S x hx).lift hs
+
+/-- ⭐**A new hypothesis, by itself** (deciding equality of hypotheses, as `Hyps.ImgD.cons`). -/
+def cons (S : NSubst C E H) (x : Hyp σ) : NSubst C (x :: E) (x :: H) := fun y hy =>
+  if e : y = x then e ▸ .self List.mem_cons_self else
+    (S y ((List.mem_cons.mp hy).resolve_left e)).lift fun _ h => List.mem_cons_of_mem _ h
+
+/-- ⭐**A proof for a new hypothesis**, the others as `S`. -/
+def head {x : Hyp σ} (s : NSupply C H x) (S : NSubst C E H) : NSubst C (x :: E) H := fun y hy =>
+  if e : y = x then e ▸ s else S y ((List.mem_cons.mp hy).resolve_left e)
+
+end NSubst
+
+mutual
+
+/-- ⭐**Substitution of neutral proofs for hypotheses**, in a neutral proof: each hypothesis
+    (`ax`) replaced by its proof at the occurrence's context.  A neutral head replaced by a neutral
+    proof, so the result is neutral: plain structural recursion. -/
+def Neutral.Raw.subst {C : Ctx} {H : List (Hyp σ)} : {Γ : Ctx} → {E : List (Hyp σ)} →
+    {φ : WFF σ Γ} → Neutral.Raw σ Γ E φ → C.In Γ → NSubst C E H → Neutral.Raw σ Γ H φ
+  | _, _, _, .ax hm h, hC, S => S _ hm _ h hC
+  | _, _, _, .refl t, _, _ => .refl t
+  | _, _, _, .use h hin S' p, hC, S =>
+      .use h hin (fun i x hi hx => (S' i x hi hx).subst ⟨hC.tree, hC.sd⟩ S) p
+  | _, _, _, .and_elim1 p, hC, S => .and_elim1 (p.subst hC S)
+  | _, _, _, .and_elim2 p, hC, S => .and_elim2 (p.subst hC S)
+  | _, _, _, .imp_elim p q, hC, S => .imp_elim (p.subst hC S) (q.subst hC S)
+  | _, _, _, .all_elim t p, hC, S => .all_elim t (p.subst hC S)
+  | _, _, _, .eq_elim hφ s t p q, hC, S => .eq_elim hφ s t (p.subst hC S) (q.subst hC S)
+  | _, _, _, .nu_elim ha p, hC, S => .nu_elim ha (p.subst hC S)
+  | _, _, _, .goto_elim p, hC, S => .goto_elim (p.subst hC.goto_back S)
+  | _, _, _, .law hL p, hC, S => .law hL (p.subst hC S)
+
+/-- ⭐⭐**Substitution of neutral proofs for hypotheses**, in a normal proof; a hypothesis a rule
+    adds stands for itself (`NSubst.cons`). -/
+def Normal.Raw.subst {C : Ctx} {H : List (Hyp σ)} : {Γ : Ctx} → {E : List (Hyp σ)} →
+    {φ : WFF σ Γ} → Normal.Raw σ Γ E φ → C.In Γ → NSubst C E H → Normal.Raw σ Γ H φ
+  | _, _, _, .ne p, hC, S => .ne (p.subst hC S)
+  | _, _, _, .top_intro, _, _ => .top_intro
+  | _, _, _, .bot_elim hL φ p, hC, S => .bot_elim hL φ (p.subst (hC.same_tree hL) S)
+  | _, _, _, .raa hL p, hC, S => .raa hL (p.subst (hC.same_tree hL) (S.cons _))
+  | _, _, _, .and_intro p q, hC, S => .and_intro (p.subst hC S) (q.subst hC S)
+  | _, _, _, .or_intro1 ψ p, hC, S => .or_intro1 ψ (p.subst hC S)
+  | _, _, _, .or_intro2 φ p, hC, S => .or_intro2 φ (p.subst hC S)
+  | _, _, _, .or_elim p q r, hC, S =>
+      .or_elim (p.subst hC S) (q.subst hC (S.cons _)) (r.subst hC (S.cons _))
+  | _, _, _, .imp_intro p, hC, S => .imp_intro (p.subst hC (S.cons _))
+  | _, _, _, .all_intro (T := T) (hT := hT) p, hC, S =>
+      .all_intro (p.subst (hC.trans (Ctx.inc_addEntry _ T hT).in) S)
+  | _, _, _, .ex_intro t p, hC, S => .ex_intro t (p.subst hC S)
+  | _, _, _, .ex_elim (T := T) (hT := hT) p q, hC, S =>
+      .ex_elim (p.subst hC S) (q.subst (hC.trans (Ctx.inc_addEntry _ T hT).in) (S.cons _))
+  | _, _, _, .nu_intro (m := m) (hm := hm) p, hC, S =>
+      .nu_intro (p.subst (hC.trans (Ctx.inc_nu _ m hm).in) S)
+  | _, _, _, .goto_intro (t := t) (ha := ha) p, hC, S => .goto_intro (p.subst (hC.goto' t ha) S)
+  | _, _, _, .opn_intro (y := y) (hy := hy) ho p, hC, S =>
+      .opn_intro ho (p.subst (hC.trans (Ctx.inc_openW _ y hy).in) S)
+  | _, _, _, .opn_elim (y := y) (hy := hy) p q, hC, S =>
+      .opn_elim (p.subst hC S) (q.subst (hC.trans (Ctx.inc_openW _ y hy).in) (S.cons _))
+  | _, _, _, .D_open hD hm p, hC, S => .D_open hD hm (p.subst (hC.trans (Ctx.inc_nu _ _ hm).in) S)
+
+end
+
+/-- ⭐**Discharge a hypothesis by a neutral proof of it.** -/
+def Normal.Raw.discharge {C Γ : Ctx} {E : List (Hyp σ)} {x : Hyp σ} {φ : WFF σ Γ}
+    (hC : C.In Γ) (s : NSupply C E x) (p : Normal.Raw σ Γ (x :: E) φ) : Normal.Raw σ Γ E φ :=
+  p.subst hC ((NSubst.id C E).head s)
+
+/-- ⭐**A hypothesis moved onto the tree** (`Proof.Raw.relocate`): `⟨Γ, φ⟩` used where its
+    reading on `C`'s tree is. -/
+def NSupply.relocate {C Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (hx : Γ.In C)
+    (hm : ⟨Γ.on C hx, φ.wk (Ctx.inc_on hx)⟩ ∈ H) : NSupply C H ⟨Γ, φ⟩ := fun Δ h hC =>
+  have h' : (Γ.on C hx).Inc Δ := ⟨hC.tree, h.focus, (Ctx.sd_of_tree rfl).trans hC.sd⟩
+  WFF.wk_wk (Ctx.inc_on hx) h' φ ▸ .ax hm h'
 
 /-! ## Normal proofs over hypotheses at places of the tree -/
 

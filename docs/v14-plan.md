@@ -2100,7 +2100,15 @@ places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
     Normal.Raw σ Γ H φ`, for the translation's readings at places of the tree; `⊥E` keeps a neutral
     major premise;
   * the strong laws in `Neutral.Raw`, the premise normal (an axiom `pre → post` under `→E`).
-* *Next:* step 2's substitution of neutral proofs (`Normal.Raw.subst`), then the translation.
+* **Step 2, substitution: done** (2026-12-22, same module).  The supply is not "a proof at the
+  hypothesis's own context" (as first planned) but `NSupply C H x`: a neutral proof of `x` at
+  **every context that includes `x`'s own and whose tree contains `C`'s** (`C` the sequent's
+  context; `subst` carries `C.In Γ` under the binders).  So the occurrence case is a lookup, and
+  `Proof.Raw.relocate`'s step (a hypothesis replaced by its reading on `C`'s tree, for `∨L`, `∨R`,
+  `→R`) is a supply (`NSupply.relocate`), as is a proof at the hypothesis's own context
+  (`NSupply.ofLocal`, weakened by `use`).  New hypotheses under binders stand for themselves
+  (`NSubst.cons`, deciding equality of hypotheses as `Hyps.ImgD.cons`).  `Normal.Raw.discharge`.
+* *Next:* step 3, the translation from cut-free derivations.
 
 ## 8. Work list (agreed with the user, 2026-12-15)
 
@@ -2538,5 +2546,5 @@ In order.
       comparison should cover.
 11. **Normal natural deduction** (user, 2026-12-22; `docs/v12-metatheory-todo.md` §9 item 11):
     plan §7.2q.  *Literature checked (§7.2q 5): reductio on arbitrary formulas, Stålmarck's and
-    von Plato–Siders' normal form.  Types and embedding done (`QML_v14_Normal`); next:
-    substitution, then the translation.*
+    von Plato–Siders' normal form.  Types, embedding and substitution done
+    (`QML_v14_Normal`); next: the translation.*
