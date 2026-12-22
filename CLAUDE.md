@@ -18,7 +18,10 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
   *naming* = strong surjective K for possible objects (`docs/writeup-notes.md` §0).
   - Proved for **every flag combination**: soundness, completeness, strong completeness and
     compactness (`QML_v14_Completeness`: `completeness`, `strong_completeness`, `compactness`),
-    cut elimination (`QML_v14_SeqCut`), the subformula property (`QML_v14_Subformula`).
+    cut elimination (`QML_v14_SeqCut`), the subformula property (`QML_v14_Subformula`),
+    normalisation of natural deduction (`QML_v14_NormalSeq`, `Proof.normalD`: normal proofs as
+    their own types, `QML_v14_Normal`; reductio on any formula) with the subformula property
+    (`QML_v14_NormalSub`, `Proof.normal_subformula`).
     Cut elimination and Craig are also computable, choice-free algorithms (`Der.cutElimD`,
     `Proof.cutFreeD`, `Proof.craigD`; plan §8 item 9).
   - Conservative over propositional modal logic (`QML_v14_ConsModal`, `PForm.proves_iff`), over

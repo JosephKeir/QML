@@ -837,6 +837,10 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    normalisation, which meets global `⊥` and `use`).  With the linear-trees theorem (plan §7.2p) and
    linearity kept by cut elimination, this would give linear normal proofs.  *Planned (2026-12-22): `docs/v14-plan.md`
    §7.2q (normal proofs as their own neutral/normal types, a translation from cut-free derivations).*
+   *Normalisation done (2026-12-22): `QML_v14_Normal`, `QML_v14_NormalSeq` (`Proof.normalD`,
+   computable; `Proof.normal`); reductio on any formula, as Stålmarck and von Plato–Siders.  With
+   the subformula property (`QML_v14_NormalSub`, `Proof.normal_subformula`: subformulas up to
+   instances of the hypotheses, the conclusion or seeds, `⊥`, and their negations).  DONE.*
 12. **Invariance under isomorphism** *(V14, user 2026-12-21)*.  The point for the write-up: in the
    standard Kripke semantics for QML, objects at different worlds are compared by the identity of the
    sets representing them (domains `D(w) ⊆ U`), so models isomorphic world by world can disagree

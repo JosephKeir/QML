@@ -225,9 +225,12 @@ namespace Neutral.Raw
 
 variable {Γ : Ctx} {H : List (Hyp σ)}
 
+/-- Change a conclusion along an equation. -/
+def cast {φ ψ : WFF σ Γ} (h : φ = ψ) (p : Neutral.Raw σ Γ H φ) : Neutral.Raw σ Γ H ψ := h ▸ p
+
 /-- A hypothesis at the current context. -/
 def hyp {φ : WFF σ Γ} (hm : ⟨Γ, φ⟩ ∈ H) : Neutral.Raw σ Γ H φ :=
-  WFF.wk_self (Ctx.Inc.refl Γ) φ ▸ .ax hm (Ctx.Inc.refl Γ)
+  cast (WFF.wk_self (Ctx.Inc.refl Γ) φ) (.ax hm (Ctx.Inc.refl Γ))
 
 /-- ⭐**Weakening** into a larger context, the hypotheses kept (`Proof.Raw.weakTo`). -/
 def weakTo {Γ' : Ctx} (h : Γ.Inc Γ') (hin : HypsIn H Γ) {φ : WFF σ Γ} (p : Neutral.Raw σ Γ H φ) :
@@ -235,6 +238,11 @@ def weakTo {Γ' : Ctx} (h : Γ.Inc Γ') (hin : HypsIn H Γ) {φ : WFF σ Γ} (p 
   .use h hin (fun _ _ hi hx => .ax (List.mem_of_getElem? hi) (Ctx.inc_on hx)) p
 
 end Neutral.Raw
+
+/-- Change a conclusion along an equation. -/
+def Normal.Raw.cast {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : φ = ψ)
+    (p : Normal.Raw σ Γ H φ) : Normal.Raw σ Γ H ψ :=
+  h ▸ p
 
 /-! ## Substitution of neutral proofs for hypotheses -/
 
@@ -358,7 +366,7 @@ def Normal.Raw.discharge {C Γ : Ctx} {E : List (Hyp σ)} {x : Hyp σ} {φ : WFF
 def NSupply.relocate {C Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (hx : Γ.In C)
     (hm : ⟨Γ.on C hx, φ.wk (Ctx.inc_on hx)⟩ ∈ H) : NSupply C H ⟨Γ, φ⟩ := fun Δ h hC =>
   have h' : (Γ.on C hx).Inc Δ := ⟨hC.tree, h.focus, (Ctx.sd_of_tree rfl).trans hC.sd⟩
-  WFF.wk_wk (Ctx.inc_on hx) h' φ ▸ .ax hm h'
+  Neutral.Raw.cast (WFF.wk_wk (Ctx.inc_on hx) h' φ) (.ax hm h')
 
 /-! ## Normal proofs over hypotheses at places of the tree -/
 

@@ -2108,7 +2108,35 @@ places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
   `→R`) is a supply (`NSupply.relocate`), as is a proof at the hypothesis's own context
   (`NSupply.ofLocal`, weakened by `use`).  New hypotheses under binders stand for themselves
   (`NSubst.cons`, deciding equality of hypotheses as `Hyps.ImgD.cons`).  `Normal.Raw.discharge`.
-* *Next:* step 3, the translation from cut-free derivations.
+* **Steps 3 and 4a, the translation and normalisation: done** (2026-12-22, `QML_v14_NormalSeq`, in
+  `TOP14` in place of `QML_v14_Normal`, and the constructive check): `Der.Raw.toNormal`, rule for rule
+  as `SeqND`'s `toND`, its helpers redone (`readAx`, `close`, `closeRead`, `posOn`, `posTree`,
+  `relocate`; supplies `NSupply.ofOn`, `ofBase`, `ofLocal`); ⭐`Proof.normalD` (computable),
+  `Proof.normal`, `Proof.normal_iff`.  Against `toND`:
+  * `∨R` by **reductio twice** (the second premise formula refuted after the first is introduced),
+    not excluded middle twice: no `φ ∨ ¬φ`;
+  * `⊥` at another place of the same tree after `∨E`, `∃E`, `◇⁰E` (whose conclusions are at their
+    own place) comes over by **reductio with nothing to discharge** (`exfalsoAt`: ex falso on a
+    normal premise, the vacuous case of reductio, as in von Plato and Siders); `⊥E` itself keeps a
+    neutral premise;
+  * `gotoR` needs no `use`: the weakened `goto` and the context agree definitionally.
+  * `#eval` runs it on the web examples (`Proof.normalD` then a node count; scratch check,
+    2026-12-22): Ex0–Ex23 normalise (normal proofs of 12–50 nodes, each within a minute or two
+    with the imports); Ex24 (the first possible-object example, `◇ₓE`) hits the interpreter's
+    recursion limit, and with a 400 MB thread stack did not finish in 15 minutes; Ex25–Ex32 not
+    run.  Where the time goes (cut elimination, the translation, or the export's casts) is not yet
+    known: a run-time question, not a correctness one.
+* **Step 4b, the subformula property: done** (2026-12-22, `QML_v14_NormalSub`, in `TOP14` in place of
+  `QML_v14_NormalSeq`; metatheory, outside the constructive check, as `QML_v14_Subformula`).
+  `Neutral.Raw.AllP P`/`Normal.Raw.AllP P`: every formula of the proof (each subproof's conclusion,
+  supplies included) satisfies `P`; kept by `addHyps`, casts and substitution (a supply needs `P`
+  only where its hypothesis occurs: `Normal.Raw.allP_subst`).  `NGood Δ Θ`: a subformula up to
+  instances of the sequent or of a seed (`SubOf`), `⊥`, or the negation of one.
+  ⭐`Der.Raw.toNormal_good`, ⭐`Proof.normal_subformula` (every formula of `p.normalD` is `NGood` for
+  the hypotheses and the conclusion), and `Proof.normal_occ` (every relation symbol of the normal
+  proof occurs in a hypothesis or the conclusion).  The seeds are as for the sequents: reflexivity's
+  equations and the strong laws' formulas.
+* *Left, optional:* linear normal proofs (§7.2p's `LinPr` with this); Ex24's run time.
 
 ## 8. Work list (agreed with the user, 2026-12-15)
 
@@ -2546,5 +2574,6 @@ In order.
       comparison should cover.
 11. **Normal natural deduction** (user, 2026-12-22; `docs/v12-metatheory-todo.md` §9 item 11):
     plan §7.2q.  *Literature checked (§7.2q 5): reductio on arbitrary formulas, Stålmarck's and
-    von Plato–Siders' normal form.  Types, embedding and substitution done
-    (`QML_v14_Normal`); next: the translation.*
+    von Plato–Siders' normal form.  Normalisation and the subformula property
+    done (`QML_v14_Normal`, `QML_v14_NormalSeq`, `QML_v14_NormalSub`: `Proof.normalD`,
+    `Proof.normal_subformula`).*
