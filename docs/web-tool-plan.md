@@ -1333,3 +1333,14 @@ The page is static: all checking runs in the browser, so it needs no server of i
   source set to GitHub Actions, and the branch allowed in the `github-pages` environment.  The
   repository is public but `wip/v14` has not been pushed (2026-12-19), so this route publishes
   the development too: the user's decision.
+
+## 13. A flat K mode (wanted, user 2026-12-21; not started)
+
+The write-up introduces modal types through **plain weak K** before the full system (which is
+then motivated as the way to deal with the rest of the cube), so the tool should offer that
+system on its own: a plain context (one list, no nodes or tree displayed), `□` and `◇_x`
+primitive, V12's types (base, unit, pairs, `□A`, `◇A`), weak K only.  It needs the whole flat
+proof system first (Lean side: flat ND rules for `FForm`, sound by the translation of
+`QML_v14_ConsFlat`, or each rule derived in the logic so the export goes through the existing
+`QML_v14_Export`); earlier iterations (V12's K-only calculus) are the model.  Timing: next
+week's usage at the earliest (user, 2026-12-21).

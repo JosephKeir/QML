@@ -24,7 +24,8 @@ TOP13 = ["13/Completeness", "13/SeqSound", "13/SeqCut", "13/SeqSubst", "13/Lower
 # The current development (docs/v14-plan.md): the modules no other v14 module imports.
 TOP14 = ["14/Completeness", "14/CraigMain", "14/SeqSound", "14/Subformula", "14/Barcan",
          "14/USubst", "14/StrongD", "14/FlagMap", "14/BarcanSem",
-         "14/ConsModal", "14/ConsFO", "14/ConsFlat", "14/GenConst", "14/WebExamples"]
+         "14/ConsModal", "14/ConsFO", "14/ConsFlat", "14/GenConst", "14/WebExamples",
+         "14/LinExist", "14/Iso"]
 NOISE = ("✔", "⣿", "info:", "trace:", "Note: This linter")
 HEAD = re.compile(r"^(error|warning): ")
 

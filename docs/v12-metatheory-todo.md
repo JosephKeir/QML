@@ -825,3 +825,51 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    Obstacle (plan §8 item 1, the D rows): carriers closed under terms, necessary objects restricted
    too (else comprehension and `◇𝟙` give the row), and the restriction must depend on how a family
    depends on its bound world (`◇(@here base)` restricted, `◇(@p base)` full), not on worlds.
+11. **Normal-form ND proofs** *(V14, user 2026-12-21; low priority: the cut-free sequent calculus is the
+   main analytic system)*.  Nothing yet: `QML_v14_SeqND` turns a derivation of `Δ ⇒ Θ` into an ND proof
+   of `⊥` from `Δ` and `¬Θ` by reductio, cutting each left rule's formula in through `use`, so its images
+   are full of detours.  Needed: a notion of normal ND proof (no introduction followed by an elimination
+   of the same former; a discipline on reductio and excluded middle, as Prawitz's classical case) and a
+   translation of cut-free tree sequents landing in it, rule by rule (cheaper than direct
+   normalisation, which meets global `⊥` and `use`).  With the linear-trees theorem (plan §7.2p) and
+   linearity kept by cut elimination, this would give linear normal proofs.
+12. **Invariance under isomorphism** *(V14, user 2026-12-21)*.  The point for the write-up: in the
+   standard Kripke semantics for QML, objects at different worlds are compared by the identity of the
+   sets representing them (domains `D(w) ⊆ U`), so models isomorphic world by world can disagree
+   (two worlds `w → v`, `D(w) = D(v) = {a}` versus `D(v) = {b}`: `∀x □∃y (x = y)` true, then false);
+   here every link between worlds is structure (`ev`, `ext`, `cont`) and the satisfaction clauses
+   never compare carriers of different worlds.  Plan (user): **prove our result and compare it with a
+   quoted standard one**, without formalising the standard semantics or a translation (a translation
+   is underspecified anyway: a standard object could become a base object, a necessary object or a
+   possible object; making everything a possible object may be the most canonical, but nothing needs
+   it).
+   * *Ours:* a model isomorphism (worlds with `R`; at each world bijections of `D`, `Nec w G`,
+     `Pos w G`, inducing bijections of every `Dom w G`; commuting with `ev`, `ext`, `cont`,
+     `relInterp`, `funcInterp`) preserves truth: `M, η ⊨ φ` iff `M', f ∘ η ⊨ φ`.  The bijections are
+     chosen world by world, subject only to the model's own maps.  Possibly cheaper as transport of
+     structure (per-world bijections onto arbitrary types give a model with the same truths).  Not free
+     in Lean (no univalence), but routine: induction on semantic types, then on formulas; ~0.5–1k.
+     Likely friction: casts on `Dom w (G.inst 0 v)`.
+     **Done (2026-12-22, uncommitted, no sorry): `QML/QML_v14_Iso.lean`** (~690 lines).
+     `SemTy.map` along the world bijection (commutes with `inst` and with meaning, `map_ofTy`);
+     `FrameIso` (worlds with `R`; per world `D`, `Nec w G`, `Pos w G`), its induced bijections
+     `FrameIso.dom` of every `Dom w S` (no casts: by recursion on `S`) and `obj` of objects;
+     `Model.Iso` (plus `relInterp`, `funcInterp`, and `ev`, `ext`, `cont` commuting, stated on
+     objects so the `inst` equation stays propositional).  Results: `Env.get_map`,
+     `Term.interp_map` (`nuVal`/`diaVal` by uniqueness, `ev_inj`/`pos_inj`), ⭐`sat_map`
+     (`sat (η.map I) φ ↔ sat η φ`), `Env.fits_map`, `Env.map_surjective`, ⭐`Model.Iso.valid_iff`
+     (consequence on a tree from hypotheses at its places), `Model.Iso.full_iff` (Henkin's
+     condition); `Model.Iso.refl` (the identity: the notion is not vacuous).  Universes may differ.
+     *Not yet:* `Model.Laws` and `Model.Closed` transported (so `Entails`, over closed models with
+     the laws, is not yet shown invariant; with no strong law on, `Laws` is trivial); the inverse
+     isomorphism.  In `TOP14` (`14/Iso`).
+   * *To quote (to find and check):* the observation that Kripke models for QML are not invariant
+     under world-wise isomorphism, and the proposed repairs (isomorphisms required to respect
+     transworld identity; or counterpart / functor semantics, where it is structure).  Candidates:
+     Lewis 1968 (counterpart theory); Ghilardi 1989 and Braüner–Ghilardi, "First-order modal logic"
+     (Handbook of Modal Logic, 2007) for functor (presheaf) semantics, which our models resemble;
+     Kracht–Kutz, counterpart frames (AiML 2002).  None checked yet for the isomorphism point itself.
+     **Main quote: Fine, "Model theory for modal logic. Part I — the de re/de dicto distinction"
+     (JPL 7, 1978):** up to equivalence, the formulas invariant under permutations of the individuals
+     are exactly the de dicto ones (checked at second hand only; details and what is still to check
+     in `docs/writeup-notes.md` §13).

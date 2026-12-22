@@ -546,3 +546,16 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   fuel (`docs/web-tool-plan.md` §11.4, 4b spike).  A duplicate of each definition: if Lean ever
   unfolds well-founded definitions on closed terms, or if the originals are redefined with fuel
   (their equation lemmas then proved once), drop the copies.
+* **`instEta` and `instFresh` (V14):** `WFF.instEta_eq_instFresh` (`QML_v14_EtaFresh`) proves the
+  two instances literally equal, so `Proof.Raw.instEta_iff` (by Leibniz, `QML_v14_Leibniz`) can be
+  a cast, and `WFF.instEta` could be dropped for `instFresh` in the sequent calculus.  Its
+  `Tree.Moves.restrict` is `Tree.Moves.comp` with `of_le` plus `QML_v14_SeqMap`'s `congr_pos`
+  (not imported there); merge when the imports allow.
+* **Linear trees (V14, `QML_v14_Lin*`, 2026-12-22): duplicates.**  `WFF.wk_trans` (`LinPack`) is
+  `WFF.wk_wk` (`QML_v14_Limit`) and `WFF.wk_wk'` (`QML_v14_Export`); `Ctx.eq_of_parts` (`LinNu`)
+  is `Ctx.ext_of` (`QML_v14_CraigBase`); `Hyp.Reads.focus` (`LinInst`) is the symmetric form of
+  `Craig`'s (the two files are not imported together); `Ctx.Inc.wfTyMv` (`LinInst`) is close to
+  `Ctx.Inc.wfTy` (`QML_v14_WffEq`); `WFF.wk_ex` (`LinQuant`) copies `WFF.wk_all`'s proof; the
+  linear `LinPr.nu_up` and `LinPr.inst_fresh` (`LinKit`) repeat Leibniz's `nu_up` and ND's
+  fresh instance for linear proofs (keep, or derive from a `Lin` closure of the originals).
+  Merge when the linear files settle (they are not in `TOP14` yet).

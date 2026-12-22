@@ -511,3 +511,85 @@ and by completeness (`QML_v14_BarcanSem`).
 * Not done: the converse direction ("the form with a parameter at the successor gives the row back"),
   and the dual forms (`◇∃x:A φ → ∃y:□A ◇φ(y's value)`), which follow propositionally from `bfBox` at
   `¬φ`.
+
+## 13. Invariance under isomorphism, and what to quote (2026-12-21)
+
+*The point.*  In the standard Kripke semantics for QML (domains `D(w) ⊆ U`, cross-world identity
+the identity of `U`), models that are isomorphic world by world can disagree: two worlds `w → v`,
+`D(w) = D(v) = {a}` against `D(w) = {a}`, `D(v) = {b}`, and `∀x □∃y (x = y)` is true in the first,
+false in the second.  So the standard semantics is invariant only under maps that respect the
+hidden cross-world identity.  Here every link between worlds is structure (`ev`, `ext`, `cont`);
+the clauses never compare carriers of different worlds, and the theorem to prove
+(metatheory-todo §9 item 12) is invariance under isomorphisms chosen world by world, subject only
+to commuting with those maps.  Framing agreed (user): **state our theorem and compare it with a
+quoted standard one**; no formalised standard semantics, no translation (it would be
+underspecified: base, necessary or possible objects).
+
+*The restricted morphisms of the standard side* (what the user remembered).  Invariance for modal
+predicate logic is stated with **world-object bisimulations**: relations between a world with a
+tuple of objects in one model and a world with a tuple in the other, combining bisimulation (the
+modal steps) with partial isomorphism (the tuples: atoms *and identities* among the tracked objects
+preserved).  The modal step carries the tracked objects to the successor, and there "the same
+objects" is the global identity, so the invariance is relative to the cross-world identity: a
+world-by-world isomorphism that does not respect it need not be such a bisimulation (the example
+above).  Our `ev`/`cont` maps play exactly the role that the global identity plays there, as
+structure.  Slogan to quote: "ML : FOL = bisimulation : partial isomorphism".
+
+*Sources.*  Checked = seen in a search result or a page read this session; the rest unverified.
+* **K. Fine, "Model theory for modal logic. Part I — the de re/de dicto distinction",
+  *J. Philosophical Logic* 7 (1978), 125–156** (doi:10.1007/BF00245931; Part II "The elimination
+  of de re modality", *JPL* 7 (1978), 277–306; Part III "Existence and predication", *JPL* 10
+  (1981), 293–307).  **The quote for the standard side** (the user's recollection, 2026-12-21):
+  de dicto formulas keep their truth values when the individuals are permuted, and up to
+  equivalence they are the only ones that do; so permutation invariance is the semantic
+  counterpart of being de dicto, and the de re formulas are exactly the ones that see the hidden
+  cross-world identity.  Checked only at second hand, in the MIT OCW notes for 24.244 Modal Logic
+  (Spring 2015), #10 "Modal Predicate Metalogic", pp. 2–3: two worlds, universal access, constant
+  domain `{a₁, a₂}`, one model with `φ = {⟨a₁,w₁⟩, ⟨a₁,w₂⟩}`, the other with `a₁, a₂` swapped at
+  `w₂` only (`φ = {⟨a₁,w₁⟩, ⟨a₂,w₂⟩}`).  Each world is the same structure in both, de dicto formulas
+  agree (by induction), but `∃x □φ(x)` is true in the first and false in the second; so it is not
+  S5+BF-equivalent to any de dicto formula.  "Kit Fine has shown that not only do de dicto formulas
+  retain their truth-values through permutations, but they are the only formulas with this
+  property (up to equivalence …)."  That example is our point exactly: a world-by-world
+  isomorphism that changes the truth of a de re formula.  **Not yet checked in Fine's text:** the
+  exact form of his permutations (world by world, as in the example, or some other form), which
+  systems and domain conditions the characterisation covers (the notes work with S5 and constant
+  domains), and the theorem's number.  The comparison to make: in the standard semantics the
+  formulas invariant under world-wise relabelling are (up to equivalence) the de dicto ones; in
+  ours every formula is invariant, because what de re formulas depend on (which object at `v` is
+  "the same" as one at `w`) is structure (`ev`, `cont`) that an isomorphism must respect.
+  Access: Springer (doi above), JSTOR or a library copy; also reviewed in *J. Symbolic Logic*
+  50(4) (1985), 1083–1093.  M. Fitting, "De re, de dicto, and binding modalities" (checked as
+  existing) is a secondary source with the same reading: de dicto truth is settled world by world,
+  with no cross-world identification.
+* **J. van Benthem, *Modal Logic for Open Minds*, CSLI Publications, 2010**, p. 124, Theorem 21:
+  world-object bisimulation characterises modal predicate logic.  (Checked as cited by
+  G. K. Olkhovikov, "Model-theoretic characterization of predicate intuitionistic formulas",
+  *J. Logic and Computation* 24(4), 2014, 809–829 (arXiv:1202.1195), which calls it "a rather
+  direct combination of bisimulation and partial isomorphism".  The definition itself, in
+  particular how the modal step treats the tracked objects, is **not yet checked** in the book.)
+* **J. van Benthem and D. Bonnay, "Modal logic and invariance"** (ILLC preprint; journal version
+  believed *J. Applied Non-Classical Logics* 2008, unverified): potential isomorphisms, atoms
+  preserved and objects commuting.  Possibly the best place for the general invariance framing.
+* **H. Sturm and F. Wolter, "First-order expressivity for S5-models: modal vs. two-sorted
+  languages", *J. Philosophical Logic* 30 (2001), 571–591** (checked): modal predicate logic over
+  S5-models as a fragment of a two-sorted language with world and object sorts; their
+  bisimulations are the technical form of "invariance respecting identity".
+* **V. Goranko and M. Otto, "Model theory of modal logic"**, *Handbook of Modal Logic*, 2007
+  (checked as existing): bisimulation is to modal model theory what partial isomorphism is to
+  classical model theory; propositional only.
+* *The repairs, where cross-world identity becomes structure* (the family our semantics belongs
+  to): D. Lewis, "Counterpart theory and quantified modal logic", *J. Philosophy* 65 (1968);
+  S. Ghilardi's functor (presheaf) semantics (1989), and T. Braüner and S. Ghilardi, "First-order
+  modal logic", *Handbook of Modal Logic*, 2007; M. Kracht and O. Kutz, counterpart frames (AiML
+  2002; they say their semantics is "closely related to the functor-semantics proposed by
+  Ghilardi"); S. Ghilardi and M. Marquès, "First-order modal logic via logical categories",
+  arXiv:2504.02985 (2025), a representation theorem into counterpart structures.  The SEP
+  supplement on Lewis's counterpart semantics notes that Lewis's disjoint domains can be dropped
+  without changing the logic if predication is world-relative and objects are linked by the
+  counterpart relation: the same moral as ours (identity across worlds does no work beyond the
+  linking structure).  All checked as existing; none yet read for an explicit isomorphism-
+  invariance statement.
+* *Still to find:* Fine's own statement (above: the form of the permutations, the scope, the
+  number), read from the paper itself.  Hughes and Cresswell, *A New Introduction to Modal Logic*,
+  is the place to look for a textbook statement of the same point.

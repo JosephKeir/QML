@@ -1672,6 +1672,309 @@ universe), `FForm.proof_of_valid` (completeness, closed models being full) and
 `opn` conjunct.  Possible follow-ups: the flat semantics on arbitrary frames (above), and
 examples with `◇_x` (they need a weakening of flat formulas from `□`'s view into `◇_x`'s).
 
+### 7.2p Linear trees for K, D, T and 4 (plan §8 item 10; scoping, 2026-12-21)
+
+*Aim (user, 2026-12-21):* the statement about **proofs**, not only formulas: for these systems a
+judgment at a linear context (the tree a path) has a proof all of whose contexts are linear.
+
+* **Why the rules alone don't stay linear.**  `ν`-intro and `D_open` add a branch at any `m`; at
+  an `m` that already has a child `a`, the tree branches.  Example: hypotheses `◇p → □q` at `m`
+  and `p` at `a`, goal `□(q ∨ r)` at `m`: `◇p` at `m` uses `a` (no new branch), but going inside
+  `□` at `m` adds a sibling of `a`.  The linear proof derives `□q → □(q ∨ r)` in the tree cut
+  at `m` and brings it back by `use`.  So the hypotheses at `a` do not simply drop out (naive
+  separation fails: `□q` needs both sides); what crosses is a formula at `m`.
+* **The linear calculus** (to state): the logic's rules, with `ν`-intro and `D_open` at `m`
+  allowed only where `m` is the top (or: first cutting the tree at `m` and dropping the
+  hypotheses above it, V13's stacked `□`-intro).  Target: for the weak systems without B and 5,
+  at a linear context, `Proof ↔ LinProof`.
+* **Routes.**  (1) Completeness of the linear calculus by a canonical model on stacks (the V14
+  Henkin machinery restricted to linear trees; known path, V13 did stacks; large).  (2) A
+  location interpolant at the branching node: Maehara on cut-free sequent proofs (the Craig
+  machinery), the interpolant placed at the path rather than sharing symbols; gives a proof
+  transformation.  To check on paper first.
+* *Open:* which strong laws, if any, are covered (weak only first).
+
+**Paper check (2026-12-21).**
+
+1. *The statement needs the stacked fragment.*  Unrestricted it is false: at `m` with child `a`,
+   `ν(goto new ⊤ ∧ goto a q)` follows from `q` at `a` (a successor exists), but its only proof
+   introduces `ν` at `m`, a sibling of `a`.  A `ν` whose body (focus staying) sees an existing
+   successor is inherently branching.  Fragment: every `ν` is a box (`ν (goto new …)` at the
+   focus), every `goto` the box's; `◇_x`'s opening is at the new branch.  This is the stacked
+   language's image, so the write-up's sentence is about it anyway.  In the fragment a formula
+   at `p` mentions only the path below `p` and branches it makes itself (no arrows to siblings
+   without B and 5).
+2. *Route (2), interpolation at the branching node: not recommended.*  Set-up: the first `νR`
+   at a non-top `m` (premise height `h-1`), split the premise's formulas by region (A = the old
+   chain above `m`, B = the new branch, P = the path, shared), interpolant at P, cut at the
+   linear context, recurse on the two sides (heights `≤ h-1`, contexts `C−B` and `C−A`, both
+   linear).  Two obstructions: (a) shared P formulas break Maehara at two-premise rules (with
+   `◇p → □q` at `m` neither `θ₁ ∨ θ₂` nor `θ₁ ∧ θ₂` works), so each P formula must be given a
+   side; (b) then a P box on side 2 instantiated into A (`νL` at `a`) makes the interpolant
+   mention `a`; lifting it to `m` (`◇θ`) makes side 2 rerun at a fresh sibling, which branches
+   again, and no measure is in sight.  Tree interpolants (V13's `TreeItp`) might repair it;
+   research risk.
+3. *Route (1), a canonical model of stacks: recommended.*  Linear consistency (`LinProof`).
+   Worlds: a stack with a theory complete for the stack's language; Lindenbaum on a stack needs
+   no branch (`∃` and `◇⁰` witnesses are entries and openings; `¬ν` is left to successors);
+   successors: the stack plus a top layer with `¬ψ` (consistent by `ν`-intro at the top) or
+   with nothing (D, by `D_open` at the top); the world at a lower place is the truncation (its
+   theory the restriction, still complete).  Built layer by layer, a place's theory is complete
+   before anything branches above it, which is exactly what the one-tree Henkin construction
+   (decisions interleaved with branching) cannot give.  Truth lemma for the fragment only (the
+   `ν` case uses that the body sees only the new branch).  Reuse: the canonical objects and
+   frame are keyed to the one-tree limit (`g.World`, `Henk`); how much carries over depends on
+   how much of `Henk` is used for non-fragment formulas.  Estimate 3–6k lines (the completeness
+   chain is ~6k).
+
+**Decided (user, 2026-12-21).**
+* *Existence, not transformation*: the theorem's use is to tell someone looking for a proof that
+  they may restrict attention to proofs over linear trees.  Statement: for B and 5 off, a judgment
+  at a linear context in the stacked fragment has a proof iff it has one all of whose contexts
+  are linear.
+* *Every strong law in scope* (B and 5 being off: those of K, T, D and 4, onto and inj).  The
+  precedent: V13's stacked phase, commit `a9aa90e` (2026-12-03), complete for T, D, 4 and all
+  their strong forms, strong 4 included (`exists_request`: a world answers its children's
+  requests while being built; `exists_worlds`: a judgment's layers completed together; ~2.9k
+  lines in `Henkin`, `World`, `Cover`, `Canon*`).  Strong 4's expected failure is Craig's, not
+  completeness's.  The injective rows are new since V13 and need a check.
+* *Add-on to check*: whether cut elimination (`QML_v14_SeqCut`) keeps trees linear; if so,
+  linear proofs can be taken cut-free, and by the subformula property all their formulas in the
+  fragment.
+* Route (1), with `a9aa90e` as the template.  Next: a reading pass over it and V14's `Henk` and
+  canonical files, for what carries over and a firmer estimate.
+
+**Reading pass (2026-12-21).**
+* *Route (1) reuses less than hoped.*  V14's canonical model is one limit tree: `Henk g S` over
+  `Holds g S` (tree proofs at stages), worlds its positions, objects terms at `g.cx n w`
+  (`CanonObj` … `CanonClosed`, ~5k lines, keyed to `g`).  A stack-built theory cannot feed `Henk`
+  (its consistency for tree proofs is the theorem itself), and a linear `Holds` is undefined for
+  formulas and objects spanning two children (pairs of `@a A` and `@b A` terms, which `Full`
+  still needs).  So stack worlds need their own objects, V13-style (`a9aa90e`), redone for V14's
+  types: 5–8k lines.
+* *Route (3), new: from cut-free derivations.*  Existence lets us start from a cut-free
+  derivation (`NDSeq`, `SeqCut`); by the subformula property every formula is in the fragment, so
+  none mentions both the old chain A above `m` and the new branch `b`.  (a) **Separated form**,
+  by induction on height, no pairwise permutations: a derivation of `S + B` (B the formulas
+  mentioning `b`'s region) becomes non-`b` rules on `S` first, then derivations using only
+  `b`-rules (principal mentioning `b`'s region, incl. `νL` from path boxes into it), or `S`
+  alone is derivable; a `b`-rule's premises are combined by running one premise's non-`b` part,
+  then the other's (weakened), then the rule.  Then above each `νR`/`serial` only its own region
+  is used, so on each branch of the derivation the created nodes form a chain.  (b)
+  **Strengthening**: a derivation none of whose formulas mentions A rebuilt over the tree without
+  A.  Missing: `Der.Raw.map` needs a total map of trees, and A has no image (merging it into `b`'s
+  chain branches it).  Needs WFF strengthening by support (nothing like it exists; the
+  Craig gap of `docs/v12-cleanup.md` §5 is a different, V13-specific problem).  (c) Linear ND: `SeqND`'s translation,
+  each `νR` premise at the cut-down tree brought back by `use`.  (d) To check: terms of stacked
+  types at a place mention no existing successor (a pair would show `@a A` in its type; `app a`
+  without `at a` has type `@a A`), and the law rule's instances (one chain each).  Estimate 4–6k;
+  the result is cut-free.
+
+**Route (3) checked (2026-12-21).**
+* *(d) holds on paper.*  Terms are introduction forms (`var` of base type at the focus, `func`,
+  `unit`, `pair`, `nutm`, `atm`, `diatm`); `atm t` needs a move from its own focus, `nutm` and
+  `diatm` bodies sit at their own frozen branch, and a base address landing at `p` cannot pass
+  through a successor (K, D, 4: moves go up).  So a term of a stacked type (no free positions) at
+  `p` mentions only the path below `p` and its own frozen branches; induction on terms.  Law
+  instances: one arrow or lift chain each, so each lies in one region.
+* *(a) holds on paper*, with bookkeeping: a rule acts on its principal formula **as read on the
+  whole tree** (`Hyp.Reads`), so what a non-`b` rule above `νR(b)` adds is typed over a tree that
+  already has `b`; moving the rule below `νR(b)` needs those formulas (and its terms) without `b`.
+* *(b) strengthening is needed twice, and is the crux*: removing a region nothing mentions, (i)
+  `b` from the non-`b` rules moved below `νR(b)`, (ii) the old chain A from the `b`-only part.
+  Starting from a root formula (packing the judgment) removes (ii) only.  `Der.Raw.map` cannot
+  do it (total maps of trees; a removed region has no image unless T gives a loop).  Needed:
+  support of terms and formulas by positions, and their preimage under the inclusion of the
+  tree without the region (`WfTy`'s cofinite bodies must be re-established on the smaller tree,
+  where the removed positions become fresh); then derivations by induction.
+* *Revised estimate*: strengthening 1.5–2.5k, separated form 1.5–2.5k, linear ND 0.5–1k, the
+  term lemma 0.3k: 4–6.5k.  The risk is concentrated in strengthening (intrinsically typed
+  formulas rebuilt over a smaller tree).  Suggested go/no-go: a strengthening spike for terms and
+  formulas first.
+
+**Strengthening spike (2026-12-21): go.**  `QML/QML_v14_Strengthen.lean` (~680 lines, compiles,
+no sorry; not in `TOP14`).  B and 5 off throughout (then arrows only go up: `Tree.Arrow.suffix`).
+* *Trees.*  `Tree.Shrink R L L'`: `L'` is `L` without a region `R` (entries kept off `R`, none
+  dropped into `R`; `R` closed upwards and fresh in `L'`).  Positions (`Has`, `Free`), entries,
+  openings, `Ref`, `Wit` and arrows transfer back for addresses avoiding `R`; `add` and `modify`
+  preserve the relation.
+* *Types and `Good`.*  The one real snag: `Tree.Good.shrink` needs `WfTy` on the smaller tree, and
+  `WfTy`'s cofinite bodies (`nu_of_bd`/`dia_of_bd`) need the smaller tree `Good`, which is what is
+  being proved.  Broken with **skeletons**: `WfTy` reads only positions, so the proof goes
+  through `Tree.skel L'` (the positions with empty layers), which is `Good` for free
+  (`Tree.PosShrink`, `Tree.WfTy.shrink'`).
+* *Terms and formulas.*  `Term.Within R`/`WFF.Within R` (addresses, `@`-targets, quantified and
+  content types, `ν`/`goto`/opened places avoid `R`); `Term.shrink`, `WFF.shrink` rebuild them
+  over the smaller view or context, with casts at `nutm`/`diatm` exactly as `Term.move`'s.
+  Contexts: `Ctx.Shrink` asks for the **same next slot** (`sd`), so binder names agree; `nu`,
+  `goto`, `openW` and `bind` preserve it.
+* *Shrinking undone by weakening.*  `Term.move_shrink`: weakening `Term.shrink t` back along the
+  identity gives `t` (`HEq`; mutual with `Func`, generalised over the target view and a map
+  equal to the identity, so the `ν`/`◇` cases go through `upd`).  With `Term.move`'s existing
+  commuting lemmas this should give shrink's commuting lemmas (instantiation, readings) by
+  injectivity of the weakening, rather than proving each again.
+* *Not done.*  The term lemma (d) (`Within` from the type and focus), the formula-level
+  `move_shrink`, injectivity of weakening, and strengthening of `Der.Raw` (rule by rule, the
+  readings `Hyp.Reads` and the law instances).  Then the separated form and linear ND.
+* *Estimate.*  Unchanged at 4–6.5k overall; strengthening's remaining part ~1–2k (mostly the
+  derivation induction).  The risk has moved from "can intrinsically typed syntax be rebuilt
+  over a smaller tree" (yes, moderate friction) to the derivation layer.
+
+**Build, first session (2026-12-21, user: "start on it").**
+* *A vacuity bug in the spike, fixed.*  `Tree.Shrink`/`PosShrink` asked the region to be closed
+  upwards over all positions (`up`) **and** within the finite tree (`sub`): together only the
+  empty region.  `sub` is now `rooted` (each position of the region extends one of the tree's in
+  it), adding a branch takes "outside the region" explicitly (`PosShrink.not_child`), and a
+  non-vacuity `example` (removing `[1]` from a two-branch tree) is in the file.  Everything still
+  compiles, so the spike's verdict stands.
+* *Done:* `WFF.move_shrink` (and `Rel.move_shrink`): weakening a shrunk formula gives it back.
+* *Separated form: a termination gap.*  Combining a two-premise `b`-rule's premises runs one
+  premise's non-`b` part above the other's leaves; when both create a branch at the same `m'`
+  (e.g. a `◇` on the left at `m'` in each), the combination branches at `m'` afresh.  So the
+  non-`b` part handed back to the recursion can have new branching nodes, and no measure is in
+  sight short of labelling rule instances by their original depth (a multiset order).  Not
+  formalisable cheaply.
+* *Alternative: packing (the formula interpretation of tree sequents, as for nested sequents).*
+  A sequent over any tree is read as one formula at the root: at each place, its entries `∀`,
+  its openings `◇⁰`, then (left formulas → right formulas ∨ a box per child).  Its proofs need
+  only linear contexts (into a box: `ν`-intro at the top).  Then every rule is an implication
+  between packed formulas with a linear ND proof, by a generic "deep" lemma (descend along the
+  rule's place, carrying the places' left formulas) plus a local fact at the place; induction
+  on the cut-free derivation is plain structural, with no reordering and no strengthening of
+  derivations.  At a linear end sequent the packed formula unpacks along the path.  Needs: the
+  fragment (every formula, its top `goto`s stripped, mentions only the path to its place: via the
+  subformula property), formula strengthening (done), an entry → slot abstraction (an ordinary
+  substitution: `Subst.Ok` asks only positions, declarations and openings; `WFF.subst_subst`
+  composes), the packed contexts (actual positions, a box's branch renamed by a move), the deep
+  lemmas, the rules' local facts.  Estimate 4.5–7k; the risk is the packed formula's dependent
+  definition.  A proven path (Brünnler's and Poggiolesi's formula interpretations).
+
+**Packing, design pass (2026-12-22, user: "get back to the work on linear contexts").**
+* *A simplification.*  The packed contexts keep the tree's own branch numbers: a box for the child
+  `c = b :: p` is `ν_p goto c (…)` formed at the packed context with its next branch set to `b`
+  (good when branch numbers grow along paths, an invariant of trees grown by the rules from a
+  one-place context), then weakened along `Inc` (which ignores the next branch).  So a hypothesis
+  enters the packed formula as its reading on the tree, strengthened to the path (`WFF.shrink`)
+  and weakened: no renaming, no substitution.  The one substitution is the abstraction of a
+  place's new entries into the `∀`s' slots (`instFresh`'s inverse, round trip by `subst_subst`).
+* *Two-premise rules are free*: the body at a place is `⋀ left → ⋁ right ∨ boxes`, and every rule
+  that changes only formulas at one place follows from one generic lemma plus the rule's local
+  soundness (`left, ¬right ⊢ ⋁ᵢ (newleftᵢ ∧ ¬newrightᵢ)`), linear because it never leaves the
+  place's packed context.  Rules that change the tree (`∀R`, `∃L`, `◇⁰L/R`, `νR`, `serial`) and
+  `νL` into a child need their own local facts.
+* ⚠ *Slots: a real restriction for linear contexts (Stage B).*  All contexts of a proof share the
+  next bound name (`use` needs `Inc`), so a proof cannot cut the tree down past a slot above the
+  cut.  Counterexample: context root (slot 0) → `[0]` (slot 1), focus `[0]`; hypothesis
+  `¬□(q ∨ ¬q)` at the root; goal `⊥`.  Every proof needs `□(q ∨ ¬q)` at the root, so a `ν` at the
+  root (a sibling of `[0]`) or a `use` from the root alone (next bound name 1 ≠ 2): no linear
+  proof.  An artefact of naming slots by depth.  Stage B (hypotheses at places of a linear
+  context) needs every slot at the root.
+* *Stage A first*: judgments at a one-place context (theorems, hypotheses at the root).  Then
+  `Pack(end sequent) = ⋀H → φ`, no unpacking, and no slot problem.
+* *The fragment, made precise.*  Not only formulas: **types**.  An address may carry a dangling
+  `app` parameter: with `r : ν.ν.@▢0 base` held at `a`, `r.app s .app p .at p` is a base address
+  at `p` that mentions `s`, a sibling of `p`.  So the plan's term lemma (d) needs **stacked types**
+  (`Ty.Stk`: base, unit, products, `□A = ν.@▢0 A`, `◇A` with `A` not reading the extent): with
+  stacked roots every address is a chain of moves, and every term at `p` mentions only `p`'s path
+  and its own frozen branches.  The fragment: stacked roots in the context, stacked quantified
+  types, `ν`s that are boxes.  Entries made by `∀R`/`∃L` are then stacked too.
+* ⚠ *Strong laws break the derivation-based routes* (packing and the separated form alike):
+  1. Laws at **composite pairs** under 4 (K's rows at any arrow, the `comp` lifts): a formula at
+     `p` about a grandchild `t`.  A formula interpretation has no place for it (at focus `p` with
+     `t` present means outside `c`'s quantifiers, where `t`'s pack cannot be).  Only a packing
+     anchored at the root with `@t` types (which needs 4 itself) would fit: a second development.
+  2. Laws at **unstacked types** (`ontoBox` at any `B`): `∃o : ν.B` makes an entry `o` at `p`, and
+     with `B = ν.@▢0 base` the address `o.app s .app c .at c` lets later instantiations mention a
+     sibling `s` of `c`.  The derivation is given, so its instances can't be chosen.
+  Adjacent pairs (K's rows with 4 off, T's loops, D's rows) avoid 1 but not 2.
+* *Proposal (to the user)*: the weak systems (K, D, T, 4 and their combinations, B and 5 off) by
+  packing, Stage A then Stage B; the strong laws later by route (1), the canonical model of stacks
+  (V13's `exists_request`; the onto rows at unstacked types to be checked), or left out.
+
+**Stage A, build (2026-12-22, user: weak systems first).**
+* *Done.*  `QML_v14_LinFrag` (stacked types `Ty.Stk`, stacked roots, stacked formulas
+  `WFF.Stk`, regions; a term of a stacked type at `p` and a stacked formula avoid every region
+  off `p`'s path: `Term.within_of`, `WFF.within_of`), `QML_v14_LinShrink` (shrinking undoes
+  weakening, so weakening is injective on formulas that avoid a region: `WFF.shrink_wk`,
+  `WFF.wk_inj_of_shrink`), `QML_v14_EtaFresh` (below).  All compile, no sorry; not in `TOP14`.
+* *An obstacle, removed.*  The sequent calculus's `∀R`/`∃L` instantiate at the η-expanded fresh
+  root (`instEta`), natural deduction's `∀`-intro at the fresh root (`instFresh`); the bridge
+  `Proof.Raw.instEta_iff` goes through Leibniz, whose proofs leave the linear contexts.  Now
+  `WFF.instEta_eq_instFresh`: the two are literally equal (`QML_v14_EtaFresh`: agreeing
+  substitutions give the same formula, `WFF.subst_obs`; the η-expanded address agrees with the
+  address along every chain of steps, `SubE.obsAt_eta`).
+* *Packing, made relational and mirrored.*  `Packs C Δ Θ P φ` (with `Boxes`): at the place
+  `P.focus`, `∀` for each of `C`'s further entries there (the premise at `P.addEntry`, through
+  `instFresh`), then `□⁰ y` (`¬◇⁰ y ¬`) for each further opening, then the body
+  `⋀ ls → ⋁ rs ∨ ⋁ boxes`; a leaf `y : WFF P` is tied to a hypothesis `x` of the place (its top
+  `goto`s stripped) by weakening, `y.wk = x` read on `C`; a box for the child `b :: q` is
+  `(ν_q goto (b :: q) ψ).wk` from `P` with its next branch set to `b`, so inside it positions are
+  the tree's own.  The main induction (on the cut-free derivation) proves *every* packing of the
+  conclusion linearly from *some* packing of each premise, and the premise's packing is built
+  from the conclusion's: the same structure, with the rule's new leaves obtained by inverting
+  the principal formula's weakening (its components, its instance at a strengthened term, its
+  move along `νL`'s arrow).  So no packing is ever computed from scratch except the end
+  sequent's (one place: the formulas themselves), and **formula strengthening, uniqueness of
+  leaves, and the invariants on branch numbers and on the order of openings are not needed**;
+  only terms are strengthened (`allL`, `exR`, `refl`, `repl`), which needs stacked roots and
+  stacked formulas.  Two general lemmas remain: the abstraction of an entry into a slot
+  (`instFresh`'s inverse, for the premise's `∀`s, by `subst_subst`) and the descent (mirror along
+  the path to the rule's place, the places' left formulas carried as hypotheses, used at a
+  deeper focus `l` through the tree refocused at their place and `goto l`: `ν`-elimination along
+  the tree's arrow there, which covers K's children, T's loops and 4's descendants).
+* *Files planned.*  `LinPack` (the relation, `Packs.mono`), `LinND` (linear proofs and their
+  combinators), `LinAbs`, `LinDescent`, `LinRules` (each rule's local fact), `LinMain`.
+* *Built (2026-12-22, uncommitted, no sorry).*  `LinKit` (weakening through `◇⁰`, `□⁰` intro and
+  elim, `∀` at the fresh entry `LinPr.inst_fresh`, hypotheses discharged, packed boxes monotone
+  `LinPr.pbox_mono`), `LinAbs` (`WFF.abstract`), `LinDescent` (`descent`: n-ary premises
+  `Sq`/`PremOK`/`Mirror`/`LocalOK`; induction on the distance to the rule's place, the stages at a
+  place by structural recursion; `Tree.kids` made duplicate-free so the path's child is unique;
+  `Packs.opn` asks the opening to be at the focus; `PathOK C P`: linear, focus on top, layers
+  above it `C`'s), `LinPath` (`C`'s tree shrinks to the packed path off `OffPath`;
+  `WFF.wk_inj_path`, `Term.toPath`), `LinLeaf` (leaves inverted), `LinRules` (`Claim`,
+  `Claim.step`, `localOK_same`: the local fact for rules on the same tree), `LinProp` (claims
+  for ∧, ∨, → on both sides, ⊥L, ⊤R, gotoL/R, identity on atoms).  Left: νL, νR, D, ◇⁰L/R,
+  ∀/∃ both sides, refl, repl; then `LinMain` (the induction, the invariants: hypotheses in the
+  tree, stacked roots, stacked strips; the end sequent's packing).
+* ⭐**Stage A done (2026-12-22, uncommitted, no sorry).**  Further files: `LinNu` (`Claim.nuL`;
+  formulas and terms moved to the path, `WFF.toPath`, `Emb.exists_of_stk`, `Emb.inj_stk`),
+  `LinBranch` (`Claim.branch`, `Claim.serial`, `Claim.nuR`), `LinGrow` (a packing weakened to a
+  packed context grown at its focus packs the grown sequent: `Packs.grow`, `Grow`), `LinQuant`
+  (`Claim.grow`; `Claim.allR`, `exL`, `opnL`, `opnR`), `LinInst` (`Claim.allL`, `exR`, `refl`,
+  `repl`: terms strengthened to the path), `LinMain`: the invariants `Inv` (hypotheses in the
+  tree, stacked roots, stacked strips), ⭐`Der.Raw.claim` (every packing of a cut-free
+  derivation's end sequent has a linear proof; induction on the derivation; `law` excluded by
+  `NoLaws`, cut by `k = false`), and ⭐`Proof.Raw.linear` / `Proof.linear_hyps` /
+  `Proof.linear`: B and 5 off, no strong laws; `Γ`'s tree only its root, the focus there,
+  stacked roots; the hypotheses and the goal stacked; then `Proof σ Γ (H.map HypAt.here) φ`
+  gives `LinPr Γ (H.map ⟨Γ, ·⟩) φ`, a proof all of whose contexts are linear.  Restrictions, all
+  real: the stacked fragment (`WFF.Stk`: `ν` only as a box at the focus, no other `goto`,
+  openings at the focus, stacked quantified types; `Tree.StkRoots`), a one-place context.  Not in
+  `TOP14`.  Next: Stage B (hypotheses at places of a linear context; slots all at the root,
+  above).
+* ⭐**Stage B done (2026-12-22, uncommitted, no sorry).**  `LinUnpack`: a packing proved at the
+  root unpacks at the sequent's own places (⭐`Packs.unpack` / `Boxes.unpack`, mutual: with `¬φ`
+  among the hypotheses, `⊥` at `Γ` refocused at each place on the path; `∀` at the place's
+  entries, `LinPr.all_at`; `□⁰` at its openings, `LinPr.boxW_at`; leaves from the hypotheses,
+  `LinPr.strip_on`; boxes along the tree's arrow, `LinPr.pbox_at`; `⊥` moved down by
+  `bot_elim`).  `LinExist`: the end sequent's packing exists (⭐`Packs.exists_root`): the root's
+  packed context is the tree's entries at `[]` alone (`Ctx.rootCtx`, good by `Tree.Good.shrink`),
+  and each place is packed in stages: its entries in order (`Packs.exists_ent`, the body
+  abstracted by `WFF.abstract`), its openings in order (`Packs.exists_opn`, the witness cut down
+  to the path by `Tree.Shrink.wit`), then the body (`Packs.exists_body`, leaves by
+  `Emb.exists_of_stk`, the child's box by induction on the height left, `ChildOK.of_height`).
+  ⭐⭐⭐`Proof.Raw.linear_tree` / `Proof.linear_tree`: B and 5 off, no strong laws; then
+  `Proof σ Γ H φ` gives `LinPr Γ (H.map HypAt.toHyp) φ` with the focus anywhere.  Restrictions,
+  all real (`ExOK`): `Γ`'s tree linear with stacked roots; the hypotheses and the goal stacked
+  (hypotheses: their strips); `Tree.SlotsAtRoot` (bound slots only in root entries of the tree's
+  list); `Tree.Incr` (branch numbers increase along the path: a box is `□` with the next branch
+  set to the child's number; an isomorphism-invariance theorem renumbering branches would remove
+  it); `Tree.OpenOrd` (each opening off the root is a possible content with only the earlier
+  openings at its place; not every `Ctx` has it, though contexts built by the rules from a
+  one-place context should, since `◇⁰` opens only what is already a possible content: unproved).
+  Stage A is the case of a one-place tree with the focus at the root.  `14/LinExist` is in
+  `TOP14`.  Not yet: the strong laws (`law` in `Der.Raw.claim`), B and 5.
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term
@@ -2022,7 +2325,11 @@ In order.
      `cutElim` are defs by recursion (cut formula's size, then the sum of heights).
    * Craig (`QML_v14_Craig*`) sits on the same layer and follows.  Test: run the algorithm on an
      exported web-tool derivation.  Estimate: one to two sessions after the spike.
-10. **The relation to the simpler calculi** (user, 2026-12-20; flat K done 2026-12-21, §7.2o).  Show
+10. **The relation to the simpler calculi** (user, 2026-12-20; flat K done 2026-12-21, §7.2o).
+    *Wanted later (user, 2026-12-21):* the whole flat proof system for weak K, for a flat mode of
+    the web tool (`docs/web-tool-plan.md` §13); the write-up introduces modal types through it.
+    The linear (stacked) systems only need the semantic treatment, for a remark like "for these
+    systems it suffices to write linear trees".  Show
     where the logic sits over the calculi it grew from:
     * *Basic K, contexts as one list.*  The flat calculus: a context is a single list of formulas,
       `□` and `◇_x` primitive (V12's K-only shape).  Translate it into the logic (one position, `□`
