@@ -71,4 +71,7 @@ theorem WFF.sz_inst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ
 theorem WFF.sz_instEta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
     φ.instEta.sz = φ.sz := WFF.sz_subst φ _
 
+theorem WFF.sz_instFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+    φ.instFresh.sz = φ.sz := WFF.sz_subst φ _
+
 end V14

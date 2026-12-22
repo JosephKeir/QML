@@ -177,7 +177,7 @@ def craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der.Raw σ false C
         ((Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2.trans
           (by rw [r.tree]; exact Tree.Sk.refl _)) I.all
       exact CraigStmt.allR h r (I.right _ h) (hf' := hf')
-        (craigA d hf' ((I.mono hC hall).addR (y := ⟨_, φ.instEta⟩) (Ctx.In.refl _)
+        (craigA d hf' ((I.mono hC hall).addR (y := ⟨_, φ.instFresh⟩) (Ctx.In.refl _)
           ((I.readR h r).mono hC.tree.sk)))
   | _, _, _, .exL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, hf, I => by
       have hC := Ctx.in_addEntry r.tree T hT
@@ -187,7 +187,7 @@ def craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der.Raw σ false C
         ((Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2.trans
           (by rw [r.tree]; exact Tree.Sk.refl _)) I.all
       exact CraigStmt.exL h r (I.reachL h hn) (hf' := hf')
-        (craigA d hf' ((I.mono hC hall).addL (x := ⟨_, φ.instEta⟩) (Ctx.In.refl _)
+        (craigA d hf' ((I.mono hC hall).addL (x := ⟨_, φ.instFresh⟩) (Ctx.In.refl _)
           (.inl ((I.readL h r fun _ e => by cases e).mono hC.tree.sk))))
   | _, _, _, .exR (Γ := Γ) (φ := φ) h r t d, hf, I => by
       exact CraigStmt.exR h r t (craigA d hf (I.addR (y := ⟨Γ, φ.inst t⟩) r.in (I.readR h r)))

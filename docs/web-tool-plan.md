@@ -205,7 +205,8 @@ Each stage lifts the stage check and adds rule modules. The data types stay as t
 
 ## 7. Mock-up (2026-12-18)
 
-`web/mockup/index.html` is a single page with no build step: open it in a browser.
+`web/mockup/index.html` was a single page with no build step (deleted 2026-12-22, user; in git history
+before that date).
 
 * **Panels:** the three panels as in §1.
 * **Examples:** K (`□(p → q) → (□p → □q)`), T, D (`◇⊤`), B (`p → □◇p`) and 4, each with its
@@ -263,7 +264,7 @@ steps, in this order:
        * every example, also after a JSON round trip;
        * the composer, which builds `□p ∧ □q → □(p ∧ q)` from an empty page.
      * `tsc` is clean.
-     * `web/mockup/` is kept for reference; its removal is recorded in `docs/v12-cleanup.md`.
+     * `web/mockup/` was kept for reference until 2026-12-22 (deleted, user).
 2. **Finish stage 1:**
    * `∨E`;
    * the derived rules, as macros that can be expanded or hidden;

@@ -835,7 +835,8 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    of the same former; a discipline on reductio and excluded middle, as Prawitz's classical case) and a
    translation of cut-free tree sequents landing in it, rule by rule (cheaper than direct
    normalisation, which meets global `⊥` and `use`).  With the linear-trees theorem (plan §7.2p) and
-   linearity kept by cut elimination, this would give linear normal proofs.
+   linearity kept by cut elimination, this would give linear normal proofs.  *Planned (2026-12-22): `docs/v14-plan.md`
+   §7.2q (normal proofs as their own neutral/normal types, a translation from cut-free derivations).*
 12. **Invariance under isomorphism** *(V14, user 2026-12-21)*.  The point for the write-up: in the
    standard Kripke semantics for QML, objects at different worlds are compared by the identity of the
    sets representing them (domains `D(w) ⊆ U`), so models isomorphic world by world can disagree

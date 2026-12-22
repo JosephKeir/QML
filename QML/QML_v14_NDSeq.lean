@@ -10,9 +10,7 @@ a cut on the major premise and a left rule closed by identity.  Where the tree g
 is carried along the inclusion (`Der.Raw.retree`, from `Der.Raw.map`); a formula on the right is
 exchanged
 for one that reads the same (`Der.Raw.relabelR`, a cut and identity).  Natural deduction's fresh
-root
-(`WFF.instFresh`) becomes the sequent rules' η-expanded one (`WFF.instEta`) by a substitution
-sending the root to its η-expansion (`WFF.instFresh_subst`, `Der.Raw.subst`).
+root (`WFF.instFresh`) is the sequent rules' own.
 -/
 
 namespace V14
@@ -102,11 +100,6 @@ theorem Subst.OnC.freshEta (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
   Subst.OnC.fresh hT (Γ.le_addEntry T hT) rfl rfl
     ((Term.freshEta (σ := σ) Γ T hT).ent_fits (.refl _))
 
-/-- ⭐**The fresh root, sent to its η-expansion**, gives the η-expanded body. -/
-theorem WFF.instFresh_eta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
-    WFF.subst (Subst.OnC.freshEta Γ T hT) φ.instFresh = φ.instEta :=
-  WFF.instFresh_subst φ _ _
-
 /-- Hypotheses within `Γ` are their own images when its fresh root is sent anywhere. -/
 theorem Hyps.Subst.fresh {Γ : Ctx} {e : SubE σ} {L : List (Hyp σ)} (hL : HypsIn L Γ) :
     Hyps.Subst (Subst.id.set Γ.newRoot e) L L :=
@@ -174,30 +167,6 @@ def cutAllD {C : Ctx} {H Θ : List (Hyp σ)} : ∀ (L : List (Hyp σ)), HypsIn L
         (Hyps.ImgD.cons (.on x hx) fun y hy => ⟨y, hy, .refl y⟩) (fun y hy => ⟨y, hy, .refl y⟩)
       exact cutAllD L hL' (fun y hy => hs y (List.mem_cons_of_mem _ hy)) hH hΘ
         (.cut rfl hx d₁' d')
-
-/-- ⭐**Natural deduction's fresh root, η-expanded**, on the right. -/
-def etaRD {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
-    {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k (Γ.addEntry T hT) Δ (⟨_, φ.instFresh⟩ :: Θ))
-    (hΔ : HypsIn Δ Γ) (hΘ : HypsIn Θ Γ) :
-    Der.Raw σ k (Γ.addEntry T hT) Δ (⟨_, φ.instEta⟩ :: Θ) := by
-  have hC := (Γ.inc_addEntry T hT).in
-  have hκ := Subst.OnC.freshEta (σ := σ) Γ T hT
-  exact Der.Raw.substD d hκ.view.ok rfl rfl (hΔ.mono hC)
-    (HypsIn.cons (hx := Ctx.In.refl _) (hΘ.mono hC)) (hΔ.mono hC)
-    (HypsIn.cons (hx := Ctx.In.refl _) (hΘ.mono hC)) (Hyps.SubstD.fresh hΔ)
-    (Hyps.ImgD.cons (.of hκ (WFF.instFresh_eta φ).symm) (Hyps.SubstD.fresh hΘ))
-
-/-- Natural deduction's fresh root, η-expanded, on the left. -/
-def etaLD {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
-    {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: Δ) Θ)
-    (hΔ : HypsIn Δ Γ) (hΘ : HypsIn Θ Γ) :
-    Der.Raw σ k (Γ.addEntry T hT) (⟨_, φ.instEta⟩ :: Δ) Θ := by
-  have hC := (Γ.inc_addEntry T hT).in
-  have hκ := Subst.OnC.freshEta (σ := σ) Γ T hT
-  exact Der.Raw.substD d hκ.view.ok rfl rfl (HypsIn.cons (hx := Ctx.In.refl _) (hΔ.mono hC))
-    (hΘ.mono hC) (HypsIn.cons (hx := Ctx.In.refl _) (hΔ.mono hC)) (hΘ.mono hC)
-    (Hyps.ImgD.cons (.of hκ (WFF.instFresh_eta φ).symm) (Hyps.SubstD.fresh hΔ))
-    (Hyps.SubstD.fresh hΘ)
 
 end Der.Raw
 
@@ -314,8 +283,7 @@ def toDerD : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof.Raw σ �
   | Γ, H, _, .all_intro (T := T) (hT := hT) (φ := φ) p, hH => by
       have hC : Γ.In (Γ.addEntry T hT) := (Γ.inc_addEntry T hT).in
       have d := toDerD p (hH.mono hC)
-      have d₁ := etaRD (Θ := []) d hH (fun _ h => by cases h)
-      have d' := wknD (Θ' := [⟨_, φ.instEta⟩, ⟨Γ, .all T hT φ⟩]) d₁ (List.Subset.refl _)
+      have d' := wknD (Θ' := [⟨_, φ.instFresh⟩, ⟨Γ, .all T hT φ⟩]) d (List.Subset.refl _)
         (by subs) (hH.mono hC) (HypsIn.cons (hx := Ctx.In.refl _) (in_one hC))
       exact .allR List.mem_cons_self (Hyp.reads_self Γ _) d'
   | Γ, H, _, .all_elim (T := T) (hT := hT) (φ := φ) t p, hH => by
@@ -342,8 +310,7 @@ def toDerD : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof.Raw σ �
       have dq := toDerD q hHC
       have dq₁ := relabelRD (Θ := [])
         (Hyp.same_wk (Γ.inc_addEntry T hT) (Ctx.In.refl _) χ).symm dq hHC (fun _ h => by cases h)
-      have dq₂ := etaLD dq₁ hH (in_one hx)
-      have dq₃ := wknD (Δ' := ⟨_, φ.instEta⟩ :: ⟨Γ, .ex T hT φ⟩ :: H) dq₂ (by subs)
+      have dq₃ := wknD (Δ' := ⟨_, φ.instFresh⟩ :: ⟨Γ, .ex T hT φ⟩ :: H) dq₁ (by subs)
         (List.Subset.refl _)
         (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.cons (hx := hC) (hH.mono hC))) (in_one hC)
       have d₁ := wknD (Θ' := [⟨Γ, .ex T hT φ⟩, ⟨Γ, χ⟩]) d (List.Subset.refl _) (by subs) hH

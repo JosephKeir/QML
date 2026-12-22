@@ -94,8 +94,8 @@ theorem WFF.occ_inst (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T
     (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ.toView T) : (φ.inst t).Occ r ↔ φ.Occ r :=
   WFF.occ_subst r _ φ
 
-theorem WFF.occ_instEta (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
-    (φ : WFF σ (Γ.bind T hT)) : φ.instEta.Occ r ↔ φ.Occ r :=
+theorem WFF.occ_instFresh (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+    (φ : WFF σ (Γ.bind T hT)) : φ.instFresh.Occ r ↔ φ.Occ r :=
   WFF.occ_subst r _ φ
 
 theorem Hyps.occ_cons {r : σ.RelSyms} {x : Hyp σ} {H : List (Hyp σ)} :

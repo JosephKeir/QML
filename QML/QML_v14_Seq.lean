@@ -1,4 +1,5 @@
 import QML.QML_v14_Derived
+import QML.QML_v14_EtaFresh
 
 /-!
 # QML v14 — tree sequents
@@ -17,8 +18,9 @@ The rules are G3-style (principal formulas stay).
 * The connectives and `goto` act on a hypothesis as it stands: neither changes the tree.
   `goto`'s rules are invertible, on both sides.
 * `∀`/`∃`, `ν` and `◇⁰` act on a hypothesis as it reads on the tree (`Hyp.Reads`), so that what
-  they add is new for the whole tree: `∀R`/`∃L` add a new root at the focus (the slot gets its
-  η-expansion, `WFF.instEta`, as in V13, so that identity is derivable), `◇⁰L`/`◇⁰R` open the
+  they add is new for the whole tree: `∀R`/`∃L` add a new root at the focus (the slot renamed to
+  it, `WFF.instFresh`, as in natural deduction; identity instantiates `∀L`/`∃R` at its
+  η-expansion, the same formula by `WFF.instEta_eq_instFresh`), `◇⁰L`/`◇⁰R` open the
   content, and `νR` grows a new branch of `m`, the focus kept.
 * ⭐`νL` sends that branch to any `l` one move from `m` in the tree (`Ctx.nuE`): the moves close the
   edges under T, B, 4 and 5, so this one rule will serve every axiom.
@@ -99,14 +101,14 @@ inductive Der.Raw (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (
   | allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ) (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩)
       (t : Term σ Γ.toView T) : Der.Raw σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
-  /-- `∀R`: a new root at the focus, new for the whole tree, η-expanded as a term. -/
+  /-- `∀R`: a new root at the focus, new for the whole tree. -/
   | allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) :
-      Der.Raw σ k (Γ.addEntry T hT) Δ (⟨_, φ.instEta⟩ :: Θ) → Der.Raw σ k C Δ Θ
-  /-- `∃L`: a new root at the focus, new for the whole tree, η-expanded as a term. -/
+      Der.Raw σ k (Γ.addEntry T hT) Δ (⟨_, φ.instFresh⟩ :: Θ) → Der.Raw σ k C Δ Θ
+  /-- `∃L`: a new root at the focus, new for the whole tree. -/
   | exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) :
-      Der.Raw σ k (Γ.addEntry T hT) (⟨_, φ.instEta⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
+      Der.Raw σ k (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- `∃R`, at a term of the slot's type at the focus. -/
   | exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩)

@@ -169,16 +169,16 @@ theorem LinPr.grown {P P' : Ctx} (ι : P.Inc P') {B : List (Hyp σ)} (hin : Hyps
 theorem Claim.allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
     {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
     (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (hst : x.2.Stk)
-    (ih : Claim ⟨Γ.addEntry T hT, Δ, ⟨_, φ.instEta⟩ :: Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
+    (ih : Claim ⟨Γ.addEntry T hT, Δ, ⟨_, φ.instFresh⟩ :: Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
   obtain ⟨Γx, χ0⟩ := x
   obtain ⟨hx, e0⟩ := r
   simp only [Hyp.on, Sigma.mk.inj_iff] at e0
   obtain ⟨rfl, e0⟩ := e0
   have e1 := eq_of_heq e0
   have hφs : φ.Stk := ((e1 ▸ hst.wk (Ctx.inc_on hx)) : (WFF.all T hT φ).Stk).2
-  have hzs : Hyp.strip (⟨(Γx.on C hx).addEntry T hT, φ.instEta⟩ : Hyp σ) =
-      ⟨_, φ.instEta⟩ := by
-    rw [WFF.instEta_eq_instFresh]; exact WFF.strip_of_stk hφs.instFresh
+  have hzs : Hyp.strip (⟨(Γx.on C hx).addEntry T hT, φ.instFresh⟩ : Hyp σ) =
+      ⟨_, φ.instFresh⟩ := by
+    exact WFF.strip_of_stk hφs.instFresh
   have hxs : Hyp.strip (⟨Γx, χ0⟩ : Hyp σ) = ⟨Γx, χ0⟩ := WFF.strip_of_stk hst
   have hsd : C.sd = ((Γx.on C hx).addEntry T hT).sd := ((Γx.on C hx).inc_addEntry T hT).sd
   refine Claim.grow (S' := ⟨(Γx.on C hx).addEntry T hT, Δ, _⟩) hx.has_focus
@@ -205,9 +205,9 @@ theorem Claim.allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
   have ι := P.inc_addEntry T hTy
   have h₂ : (P.addEntry T hTy).Inc ((Γx.on C hx).addEntry T hT) := hi.addEntry hlay T hTy hT
   have hz : Emb ((Γx.on C hx).addEntry T hT) (P.addEntry T hTy) φy.instFresh
-      ⟨_, φ.instEta⟩ := by
+      ⟨_, φ.instFresh⟩ := by
     refine Emb.of_wk (Ctx.In.refl _) h₂ ?_
-    rw [efr h₂, WFF.instEta_eq_instFresh]
+    rw [efr h₂]
     cases eχφ
     rfl
   have hC : C.In ((Γx.on C hx).addEntry T hT) :=
@@ -225,7 +225,7 @@ theorem Claim.allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
     rw [hf] at this
     simp at this
   have hbody := Packs.body_grown (S := ⟨C, Δ, Θ⟩)
-    (S' := ⟨(Γx.on C hx).addEntry T hT, Δ, ⟨_, φ.instEta⟩ :: Θ⟩) ι hP' hl'
+    (S' := ⟨(Γx.on C hx).addEntry T hT, Δ, ⟨_, φ.instFresh⟩ :: Θ⟩) ι hP' hl'
     (fun q hq => Tree.has_modify_iff.mp hq) hC (Tree.kids_modify _ _ _ _)
     (fun b _ => ⟨hC, fun r hr => by
         change (C.tree.modify _ _).at r = _
@@ -256,16 +256,16 @@ theorem Claim.allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
 theorem Claim.exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
     {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
     (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (hst : x.2.Stk)
-    (ih : Claim ⟨Γ.addEntry T hT, ⟨_, φ.instEta⟩ :: Δ, Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
+    (ih : Claim ⟨Γ.addEntry T hT, ⟨_, φ.instFresh⟩ :: Δ, Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
   obtain ⟨Γx, χ0⟩ := x
   obtain ⟨hx, e0⟩ := r
   simp only [Hyp.on, Sigma.mk.inj_iff] at e0
   obtain ⟨rfl, e0⟩ := e0
   have e1 := eq_of_heq e0
   have hφs : φ.Stk := ((e1 ▸ hst.wk (Ctx.inc_on hx)) : (WFF.ex T hT φ).Stk).2
-  have hzs : Hyp.strip (⟨(Γx.on C hx).addEntry T hT, φ.instEta⟩ : Hyp σ) =
-      ⟨_, φ.instEta⟩ := by
-    rw [WFF.instEta_eq_instFresh]; exact WFF.strip_of_stk hφs.instFresh
+  have hzs : Hyp.strip (⟨(Γx.on C hx).addEntry T hT, φ.instFresh⟩ : Hyp σ) =
+      ⟨_, φ.instFresh⟩ := by
+    exact WFF.strip_of_stk hφs.instFresh
   have hxs : Hyp.strip (⟨Γx, χ0⟩ : Hyp σ) = ⟨Γx, χ0⟩ := WFF.strip_of_stk hst
   have hsd : C.sd = ((Γx.on C hx).addEntry T hT).sd := ((Γx.on C hx).inc_addEntry T hT).sd
   refine Claim.grow (S' := ⟨(Γx.on C hx).addEntry T hT, _, Θ⟩) hx.has_focus
@@ -293,9 +293,9 @@ theorem Claim.exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
   have ι := P.inc_addEntry T hTy
   have h₂ : (P.addEntry T hTy).Inc ((Γx.on C hx).addEntry T hT) := hi.addEntry hlay T hTy hT
   have hz : Emb ((Γx.on C hx).addEntry T hT) (P.addEntry T hTy) φy.instFresh
-      ⟨_, φ.instEta⟩ := by
+      ⟨_, φ.instFresh⟩ := by
     refine Emb.of_wk (Ctx.In.refl _) h₂ ?_
-    rw [efr h₂, WFF.instEta_eq_instFresh]
+    rw [efr h₂]
     cases eχφ
     rfl
   have hC : C.In ((Γx.on C hx).addEntry T hT) :=
@@ -313,7 +313,7 @@ theorem Claim.exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
     rw [hf] at this
     simp at this
   have hbody := Packs.body_grown (S := ⟨C, Δ, Θ⟩)
-    (S' := ⟨(Γx.on C hx).addEntry T hT, ⟨_, φ.instEta⟩ :: Δ, Θ⟩) ι hP' hl'
+    (S' := ⟨(Γx.on C hx).addEntry T hT, ⟨_, φ.instFresh⟩ :: Δ, Θ⟩) ι hP' hl'
     (fun q hq => Tree.has_modify_iff.mp hq) hC (Tree.kids_modify _ _ _ _)
     (fun b _ => ⟨hC, fun r hr => by
         change (C.tree.modify _ _).at r = _

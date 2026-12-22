@@ -8,7 +8,7 @@ end sequent (`Hyp.Sub`), or of a seed (`Hyp.Seed`): reflexivity's `t = t`, or an
 law's formula (plan §7.2j).  Seeds have no relation symbol.  The steps of `Hyp.Sub`
 (`Hyp.Step`) are the rules' own:
 * the components of `∧`, `∨`, `→`, at the same place;
-* a quantifier's body at a term (`∀L`, `∃R`) or at the fresh root, η-expanded (`∀R`, `∃L`);
+* a quantifier's body at a term (`∀L`, `∃R`) or at the fresh root (`∀R`, `∃L`);
 * the bodies of `ν_m`, `goto t` and `◇⁰_y`, at their own places;
 * a formula moved along a map of trees: readings on the tree, and `νL`'s instance;
 * replacement's atom, its term replaced.
@@ -43,10 +43,10 @@ inductive Hyp.Step : Hyp σ → Hyp σ → Prop
       (t : Term σ Γ.toView T) : Hyp.Step ⟨Γ, φ.inst t⟩ ⟨Γ, .all T hT φ⟩
   | exInst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
       (t : Term σ Γ.toView T) : Hyp.Step ⟨Γ, φ.inst t⟩ ⟨Γ, .ex T hT φ⟩
-  | allEta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
-      Hyp.Step ⟨Γ.addEntry T hT, φ.instEta⟩ ⟨Γ, .all T hT φ⟩
-  | exEta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
-      Hyp.Step ⟨Γ.addEntry T hT, φ.instEta⟩ ⟨Γ, .ex T hT φ⟩
+  | allFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+      Hyp.Step ⟨Γ.addEntry T hT, φ.instFresh⟩ ⟨Γ, .all T hT φ⟩
+  | exFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+      Hyp.Step ⟨Γ.addEntry T hT, φ.instFresh⟩ ⟨Γ, .ex T hT φ⟩
   | nu {Γ : Ctx} {m : Pos} {hm : Γ.tree.Has m} (φ : WFF σ (Γ.nu m hm)) :
       Hyp.Step ⟨Γ.nu m hm, φ⟩ ⟨Γ, .nu m hm φ⟩
   | goto {Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t} (φ : WFF σ (Γ.goto t ha)) :
@@ -87,8 +87,8 @@ theorem Hyp.Step.occ {x y : Hyp σ} (h : Hyp.Step x y) (r : σ.RelSyms) (ho : x.
   | impr => exact Or.inr ho
   | allInst φ t => exact (WFF.occ_inst r φ t).mp ho
   | exInst φ t => exact (WFF.occ_inst r φ t).mp ho
-  | allEta φ => exact (WFF.occ_instEta r φ).mp ho
-  | exEta φ => exact (WFF.occ_instEta r φ).mp ho
+  | allFresh φ => exact (WFF.occ_instFresh r φ).mp ho
+  | exFresh φ => exact (WFF.occ_instFresh r φ).mp ho
   | nu => exact ho
   | goto => exact ho
   | opn => exact ho
@@ -259,14 +259,14 @@ theorem Der.Raw.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw 
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
-          (by simpa using SubOf.sub ((Hyp.Step.allEta φ).sub.trans r.sub) (SubOf.memR hp))
+          (by simpa using SubOf.sub ((Hyp.Step.allFresh φ).sub.trans r.sub) (SubOf.memR hp))
           (Der.Raw.subformula d h)
   | _, _, _, .exL (φ := φ) hp r d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := [_]) (B := [])
-          (by simpa using SubOf.sub ((Hyp.Step.exEta φ).sub.trans r.sub) (SubOf.memL hp))
+          (by simpa using SubOf.sub ((Hyp.Step.exFresh φ).sub.trans r.sub) (SubOf.memL hp))
           (by simp) (Der.Raw.subformula d h)
   | _, _, _, .exR (φ := φ) hp r t d, _, h => by
       rcases h with h | h | h

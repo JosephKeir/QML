@@ -1286,7 +1286,7 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
         fun r hr => Ctx.freshNames_ne (hL ▸ hr)
       obtain ⟨d', hd'⟩ := mapHD d O₁.view.tree O₁.sd (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _))
         (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _)) (rΔ.congr_name hΔ en O₁.view.tree.bnd)
-        ((rΘ.congr_name hΘ en O₁.view.tree.bnd).cons (.of O₁ (WFF.move_instEta O hT' φ).symm))
+        ((rΘ.congr_name hΘ en O₁.view.tree.bnd).cons (.of O₁ (WFF.move_instFresh O hT' φ).symm))
       exact ⟨.allR hm r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .exL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, C', ρ, ν, M, hsd, Δ', Θ', hΔ,
       hΘ, hΔ', hΘ', rΔ, rΘ => by
@@ -1304,7 +1304,7 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
         fun r hr => Ctx.freshNames_ne (hL ▸ hr)
       obtain ⟨d', hd'⟩ := mapHD d O₁.view.tree O₁.sd ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC)
         ((hΔ'.mono hC').cons (.refl _)) (hΘ'.mono hC')
-        ((rΔ.congr_name hΔ en O₁.view.tree.bnd).cons (.of O₁ (WFF.move_instEta O hT' φ).symm))
+        ((rΔ.congr_name hΔ en O₁.view.tree.bnd).cons (.of O₁ (WFF.move_instFresh O hT' φ).symm))
         (rΘ.congr_name hΘ en O₁.view.tree.bnd)
       exact ⟨.exL hm r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .refl (Γ := Γ) hx t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by

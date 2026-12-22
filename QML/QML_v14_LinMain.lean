@@ -189,8 +189,8 @@ theorem Der.Raw.claim {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ false C 
       have hS : (Γ.addEntry T hT).tree.StkRoots := by
         change (Γ.tree.modify (Layer.addE T) Γ.focus).StkRoots
         rw [r.tree]; exact I.roots.addE hv.1 _
-      have hz : (Hyp.strip (⟨_, φ.instEta⟩ : Hyp σ)).2.Stk := by
-        rw [WFF.instEta_eq_instFresh]; exact WFF.stk_strip hv.2.instFresh
+      have hz : (Hyp.strip (⟨_, φ.instFresh⟩ : Hyp σ)).2.Stk := by
+        exact WFF.stk_strip hv.2.instFresh
       exact Claim.allR h r hst
         (ih ((I.mono hC hS).consR _ (Ctx.In.refl _) hz))
   | @exL _ Γ _ _ _ T hT φ h r _ ih =>
@@ -201,8 +201,8 @@ theorem Der.Raw.claim {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ false C 
       have hS : (Γ.addEntry T hT).tree.StkRoots := by
         change (Γ.tree.modify (Layer.addE T) Γ.focus).StkRoots
         rw [r.tree]; exact I.roots.addE hv.1 _
-      have hz : (Hyp.strip (⟨_, φ.instEta⟩ : Hyp σ)).2.Stk := by
-        rw [WFF.instEta_eq_instFresh]; exact WFF.stk_strip hv.2.instFresh
+      have hz : (Hyp.strip (⟨_, φ.instFresh⟩ : Hyp σ)).2.Stk := by
+        exact WFF.stk_strip hv.2.instFresh
       exact Claim.exL h r hst
         (ih ((I.mono hC hS).consL _ (Ctx.In.refl _) hz))
   | refl hx t _ ih =>

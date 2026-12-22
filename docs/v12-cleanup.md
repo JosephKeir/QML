@@ -482,7 +482,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   (`MFB.convN` per branch) must work at a node of a larger tree, so atoms' paths must keep the slot counter when
   the tree has slots off the path (a "slots only on ancestors" placement fact, or lowering that drops slot-free
   layers only), and pieces at different nodes of the tree stay as located formulas.
-* **V13: the move back and `□ˢ` as end-state exceptions** (stacked-core spec §5.20, "Revised again (user,
+* ~~**V13: the move back and `□ˢ` as end-state exceptions**~~ *Settled by V14 (user, 2026-12-22):* the
+  formers are the same in every system (`goto` along arrows); the axioms only add arrows (`Tree.Arrow`), the
+  arrow-operation framing.  (stacked-core spec §5.20, "Revised again (user,
   2026-12-09)").  If they replace the ungated `□ₖ`, two formers are typed only under some axioms: the move back to a
   held world (B, or within 5's cluster) and `□ˢ` at the root (K5, KD5).  This departs from the 2026-11-17 rule
   "same formers everywhere".  At the end state, either fold them into the arrow-operation framing (write-up notes
@@ -519,7 +521,8 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   cases, `CraigGen`'s `filterMap` on entries; also `SatFits`, `SatSubst`, `SatAgree`, `SeqRepl`, `SubstComp`,
   `SubstEta`, `SubstLaws`, `MoveSubst` (about 55 sites in 16 files).  Restate `Ctx.root` without witness entries.
   Witness naming, if ever built, introduces an alias (`witEq` to a sourced witness), not a free root.
-* **V13 (optional): strong D as witnessed `D_open`** (user, 2026-12-08).  `Cover.ext` is the one `Cover` row not
+* ~~**V13 (optional): strong D as witnessed `D_open`**~~ *Settled by V14 (user, 2026-12-22):* strong D is D's
+  rows (`Kind.ser`, `onto`/`inj ser`), V13's form derived (`Proof.dStrong`, `QML_v14_StrongD`).  (user, 2026-12-08.)  `Cover.ext` is the one `Cover` row not
   along a move (`p = q`, its `𝟙` term ignored): a fresh `o : ◇𝟙` at the focus with `◇_o ⊤`.  Replace it by a
   witnessed form of D's rule: from `χ` derived with a fresh `o : ◇𝟙` at `p` and a new child `q` where `o` is opened,
   infer `χ` (D's world opened with its source).  Interderivable with `Cover.ext` (`◇_o`-elim one way, `◇_o`-intro
@@ -531,7 +534,7 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 ## 6. Small items, any time (roadmap)
 
 * Named `◇`-duals of `T_box` and `four_box`; `Actual s := ∃a. Here s a`.
-* **Web tool:** `web/mockup/index.html` is the first single-file mock-up. The real tool in
+* ~~**Web tool:** `web/mockup/index.html`~~ *Done (2026-12-22, user): deleted.*  It was the first single-file mock-up. The real tool in
   `web/src` supersedes it (`docs/web-tool-plan.md` §8, step 1). It is kept for reference; delete
   it once the user no longer needs it for comparison.
 * **Web export contexts (V14):** `QML_v14_Export` has four context constructors, each added by a
@@ -549,13 +552,17 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   fuel (`docs/web-tool-plan.md` §11.4, 4b spike).  A duplicate of each definition: if Lean ever
   unfolds well-founded definitions on closed terms, or if the originals are redefined with fuel
   (their equation lemmas then proved once), drop the copies.
-* **`instEta` and `instFresh` (V14):** `WFF.instEta_eq_instFresh` (`QML_v14_EtaFresh`) proves the
-  two instances literally equal, so `Proof.Raw.instEta_iff` (by Leibniz, `QML_v14_Leibniz`) can be
-  a cast, and `WFF.instEta` could be dropped for `instFresh` in the sequent calculus.  Its
-  `Tree.Moves.restrict` is `Tree.Moves.comp` with `of_le` plus `QML_v14_SeqMap`'s `congr_pos`
-  (not imported there); merge when the imports allow.  *Assessed (2026-12-22):* `instEta` has about
-  150 uses in 21 files (the sequent calculus, Craig, the linear files), so dropping it is a pass
-  of its own, not a small item.
+* ~~**`instEta` and `instFresh` (V14)**~~  *Done (2026-12-22, user):* the sequent rules `∀R`/`∃L`
+  (`QML_v14_Seq`) take the fresh root as natural deduction does (`instFresh`).
+  `WFF.instEta_eq_instFresh` (`QML_v14_EtaFresh`, which no longer imports Leibniz) now sits below
+  `Seq`.  Identity and replacement, whose `∀L`/`∃R` instantiate at the root's η-expansion (the one
+  term for it), meet the rules through it, so `WFF.instEta` stays as their instance.  Gone:
+  `Der.Raw.etaRD`/`etaLD` and `WFF.instFresh_eta` (NDSeq), `WFF.occ_instEta`; `SeqND`'s
+  `instEta_iff` casts and the linear files' conversions.  New `instFresh` forms, each from its
+  `instEta` one through the equation: `WFF.subst_instFresh` (SeqSubst), `WFF.instFresh_subst_inst`
+  (SeqCut), `Hyp.Subst.instFresh_eta` (CraigEigen), `WFF.occ_instFresh`, `WFF.sz_instFresh`;
+  Subformula's steps are `allFresh`/`exFresh`.  `Proof.Raw.instEta_iff` (Leibniz) stays for the
+  ND proofs written against `instEta` (Barcan, SeqMap's `ex_neg_of_not_all`, LinKit).
 * ~~**Linear trees (V14, `QML_v14_Lin*`, 2026-12-22): duplicates.**~~  *Done (2026-12-22):*
   `WFF.wk_wk` now lives in `QML_v14_MoveComp` (`LinPack`'s `wk_trans`, `Limit`'s and `Export`'s
   `wk_wk'` gone); `Ctx.ext_of` in `QML_v14_Ctx` (`CraigBase`'s and `LinNu`'s `eq_of_parts` gone);

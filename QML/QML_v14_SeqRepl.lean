@@ -487,9 +487,9 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : ∀ (
           have h₂' : (θ₂.set Ξ.newRoot (.ren (.root Δ.newRoot))).OnC (Ξ.addEntry T hT)
               (Δ.addEntry T hTΔ) :=
             ⟨⟨h₂.view.focus, h₂.view.bd, h₂.view.ok.addEntry h₂.view.focus T hT hTΔ⟩⟩
-          have eR : ((WFF.subst (h₂.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instEta =
+          have eR : ((WFF.subst (h₂.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instFresh =
               (WFF.subst h₂' φ.instEta).move K' := by
-            rw [WFF.subst_instEta h₂ φ h₂', WFF.move_instEta K hTK]
+            rw [← WFF.instEta_eq_instFresh, WFF.subst_instEta h₂ φ h₂', WFF.move_instEta K hTK]
           have eL : ((WFF.subst (h₁.bind T hT hTΔ) φ).move (KD.bind T hTΔ (KD.wfTy hTΔ))).inst
               (Term.freshEta (σ := σ) (X.on C hX) _ hTK) =
               (WFF.subst h₁' φ.instEta).move K' := by
@@ -504,7 +504,7 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : ∀ (
           have d₁ : Der.Raw σ k ((X.on C hX).addEntry _ hTK) (⟨X.on _ hXD,
               ((WFF.subst (h₁.bind T hT hTΔ) φ).move (KD.bind T hTΔ (KD.wfTy hTΔ))).inst
                 (Term.freshEta (σ := σ) (X.on C hX) _ hTK)⟩ :: L)
-              (⟨_, ((WFF.subst (h₂.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instEta⟩ :: R) := by
+              (⟨_, ((WFF.subst (h₂.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instFresh⟩ :: R) := by
             rw [eL, eR]; exact d
           exact .allR hr (Hyp.reads_move N hX (WFF.subst h₂ (.all T hT φ)))
             (.allL hl (Hyp.reads_move N hXD (WFF.subst h₁ (.all T hT φ))) _ d₁)
@@ -525,9 +525,9 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : ∀ (
           have h₂' : (θ₂.set Ξ.newRoot (.ren (.root Δ.newRoot))).OnC (Ξ.addEntry T hT)
               (Δ.addEntry T hTΔ) :=
             ⟨⟨h₂.view.focus, h₂.view.bd, h₂.view.ok.addEntry h₂.view.focus T hT hTΔ⟩⟩
-          have eL : ((WFF.subst (h₁.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instEta =
+          have eL : ((WFF.subst (h₁.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instFresh =
               (WFF.subst h₁' φ.instEta).move K' := by
-            rw [WFF.subst_instEta h₁ φ h₁', WFF.move_instEta K hTK]
+            rw [← WFF.instEta_eq_instFresh, WFF.subst_instEta h₁ φ h₁', WFF.move_instEta K hTK]
           have eR : ((WFF.subst (h₂.bind T hT hTΔ) φ).move (KD.bind T hTΔ (KD.wfTy hTΔ))).inst
               (Term.freshEta (σ := σ) (X.on C hX) _ hTK) =
               (WFF.subst h₂' φ.instEta).move K' := by
@@ -540,7 +540,7 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : ∀ (
             ((hL.mono hCD).cons (Ctx.In.refl _)) ((hR.mono hCD).cons (Ctx.In.refl _))
             (List.mem_cons_of_mem _ he) List.mem_cons_self List.mem_cons_self
           have d₁ : Der.Raw σ k ((X.on C hX).addEntry _ hTK)
-              (⟨_, ((WFF.subst (h₁.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instEta⟩ :: L)
+              (⟨_, ((WFF.subst (h₁.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instFresh⟩ :: L)
               (⟨X.on _ hXD,
               ((WFF.subst (h₂.bind T hT hTΔ) φ).move (KD.bind T hTΔ (KD.wfTy hTΔ))).inst
                 (Term.freshEta (σ := σ) (X.on C hX) _ hTK)⟩ :: R) := by

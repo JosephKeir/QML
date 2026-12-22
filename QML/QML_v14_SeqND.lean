@@ -256,13 +256,12 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der.Raw σ k C �
   | C, Δ, Θ, .allR (Γ := Γ) (T := T) (hT := hT) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       have p := reR (toND d (HypsIn.mono hΔ hC) ((hΘ.mono hC).cons (Ctx.In.refl _)))
-      closeRead (memR h) r (.all_intro ((Proof.Raw.instEta_iff _ _).1 (posTree rfl p)))
+      closeRead (memR h) r (.all_intro (posTree rfl p))
   | C, Δ, Θ, .exL (Γ := Γ) (T := T) (hT := hT) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       have q := toND d (HypsIn.cons (hx := (Ctx.In.refl _)) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
       .bot_elim (Γ := C) (Γ' := Γ) r.tree .bot (.ex_elim (readAx (memL h) r)
-        (.imp_elim (Proof.Raw.lift (.imp_intro q))
-          ((Proof.Raw.instEta_iff _ _).2 (Proof.Raw.hyp List.mem_cons_self))))
+        (.imp_elim (Proof.Raw.lift (.imp_intro q)) (Proof.Raw.hyp List.mem_cons_self)))
   | C, Δ, Θ, .exR h r t d, hΔ, hΘ =>
       have p := reR (toND d hΔ (HypsIn.cons (hx := r.in) hΘ))
       closeRead (memR h) r (.ex_intro t (posTree r.tree.symm p))

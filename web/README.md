@@ -43,4 +43,3 @@ shows the steps of derived rules, `&rules` or `&rules=ID` opens the rule explana
 * `src/notation/`: the parser and the printer, apart from the logic.
 * `src/ui/`: the panels, the line view, the tree picture, the composer.
 * `src/examples.ts`: worked examples as rule scripts.
-* `mockup/`: the first single-file mock-up, kept for reference (superseded).

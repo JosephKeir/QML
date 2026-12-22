@@ -1,4 +1,4 @@
-import QML.QML_v14_Leibniz
+import QML.QML_v14_TermT
 import QML.QML_v14_MoveSubst
 
 /-!
@@ -21,8 +21,9 @@ address itself.
   never both fit (`SubE.tm_shows`, `SubE.ren_shows`: an entry fits only where its view moves, or
   where its address is typed).
 
-`Proof.Raw.instEta_iff` (by Leibniz) becomes a cast.  Used by the linear-trees theorem
-(`docs/v14-plan.md` §7.2p), whose proofs may not pass through Leibniz's contexts.
+So the sequent calculus's `∀R`/`∃L` (`QML_v14_Seq`) take the fresh root as natural deduction does
+(`instFresh`), and identity, whose `∀L`/`∃R` instantiate at the η-expanded root, meets them
+through this equation.  Below `QML_v14_Seq` (no Leibniz needed).
 -/
 
 namespace V14

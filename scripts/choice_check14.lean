@@ -16,14 +16,16 @@ import QML.QML_v14_NDSeq
 import QML.QML_v14_SeqReread
 import QML.QML_v14_Barcan
 import QML.QML_v14_SeqCut
+import QML.QML_v14_Normal
 
 /-!
 The V14 proof library is computable and free of `Classical.choice`, as `scripts/choice_check.lean`
 checks for v12m and `scripts/choice_check13.lean` for V13.  The library is the import closure of
 the modules above: syntax, moves and substitution, natural deduction, `≡` and Leibniz, and the
-tree sequents with cut elimination, an algorithm (`Der.cutElimD`, plan §8 item 9).  Craig's
-algorithms (`Proof.craigD`) are choice-free too, but its `Prop` forms choose the chains from the
-focus with `Classical.choice`, so `QML_v14_Craig*` stay outside.
+tree sequents with cut elimination, an algorithm (`Der.cutElimD`, plan §8 item 9), and normal
+proofs (`QML_v14_Normal`, plan §7.2q).  Craig's algorithms (`Proof.craigD`) are choice-free too,
+but its `Prop` forms choose the chains from the focus with `Classical.choice`, so
+`QML_v14_Craig*` stay outside.
 
 Run by `scripts/qbuild.py --strict` (as `lake env lean scripts/choice_check14.lean`).  Over every
 declaration of the `V14` namespace in that closure it reports a declaration that uses, directly, a

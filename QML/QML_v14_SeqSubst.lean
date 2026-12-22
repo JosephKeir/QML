@@ -98,6 +98,15 @@ theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : 
     have hr' : Γ.tree.HasRoot r := (Ctx.hasRoot_bind hr).resolve_left hs
     exact (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e]; exact hr')).symm
 
+/-- ⭐**Taking the fresh root commutes with substitution**, when the new root goes to the new
+    root (`WFF.subst_instEta`, through `WFF.instEta_eq_instFresh`). -/
+theorem WFF.subst_instFresh {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty}
+    {hT : Γ.toView.WfTy T} {hT' : Δ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
+    (h₁ : (θ.set Γ.newRoot (.ren (.root Δ.newRoot))).OnC (Γ.addEntry T hT) (Δ.addEntry T hT')) :
+    WFF.subst h₁ φ.instFresh = (WFF.subst (h.bind T hT hT') φ).instFresh := by
+  rw [← WFF.instEta_eq_instFresh, ← WFF.instEta_eq_instFresh]
+  exact WFF.subst_instEta h φ h₁
+
 /-! ## The injectivity laws under substitution -/
 
 /-- Substituting in an η-expansion, its typings read along the substitution. -/
@@ -1103,7 +1112,7 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
         fun r hr => (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e, hL]; exact hr)).symm
       obtain ⟨d', hd'⟩ := substHD d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
         (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _)) (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _))
-        (rΔ.congr hΔ en) ((rΘ.congr hΘ en).cons (.of H₁ (WFF.subst_instEta H φ H₁).symm))
+        (rΔ.congr hΔ en) ((rΘ.congr hΘ en).cons (.of H₁ (WFF.subst_instFresh H φ H₁).symm))
       exact ⟨.allR hm r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .exL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ',
       hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
@@ -1124,7 +1133,7 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
         fun r hr => (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e, hL]; exact hr)).symm
       obtain ⟨d', hd'⟩ := substHD d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
         ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC) ((hΔ'.mono hC').cons (.refl _)) (hΘ'.mono hC')
-        ((rΔ.congr hΔ en).cons (.of H₁ (WFF.subst_instEta H φ H₁).symm)) (rΘ.congr hΘ en)
+        ((rΔ.congr hΔ en).cons (.of H₁ (WFF.subst_instFresh H φ H₁).symm)) (rΘ.congr hΘ en)
       exact ⟨.exL hm r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .refl (Γ := Γ) hx t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)

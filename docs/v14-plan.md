@@ -1988,6 +1988,120 @@ versions), each with its evaluation law.
   carrier") is a condition, stated after terms.  Soundness is proved for full models.  The canonical model is full
   by construction.  Try the operations first; fall back if they grow heavy.
 
+### 7.2q Normal natural deduction (plan §8 item 11; plan, 2026-12-22)
+
+*Goal.*  Every proof has a **normal** one, with the subformula property, obtained from the cut-free
+sequent calculus rule by rule (`docs/v12-metatheory-todo.md` §9 item 11), not by reductions on
+proofs: global `⊥` and `use` make a direct normalisation hard, and existence is what the write-up
+needs.  Today `QML_v14_SeqND` translates a derivation into natural deduction by reductio, cutting
+each left rule's formula in through `use`; its images are full of detours.
+
+*1. The notion: normal proofs as their own type* (intercalation style, as Prawitz's normal form
+read off the typing; normality structural, not a predicate).  Two judgments, mutually inductive:
+* `Ne Γ H φ`, *neutral* (built: `Neutral.Raw`): a hypothesis (`ax`, along an inclusion) or
+  reflexivity, under eliminations along their major premises: `∧E₁/₂`, `→E` (minor premise
+  normal), `∀E`, `νE`, `gotoE`, `=E` on atoms (minor premise normal), `law` (premise normal), and
+  `use` with neutral supplies (weakening, `Neutral.Raw.weakTo`; §7 below).
+* `Nm Γ H φ`, *normal* (built: `Normal.Raw`): a neutral proof; the introductions (`⊤`, `∧`, `∨₁/₂`, `→`, `∀`, `∃`, `=`,
+  `ν`, `goto`, `◇⁰`); and the eliminations with an arbitrary conclusion, whose major premise is
+  neutral: `∨E`, `∃E`, `◇⁰E`, `⊥E` (global, as `bot_elim`); and `D_open`.
+* So no introduction is a major premise (no maximal formula) and no `∨E`/`∃E`/`◇⁰E` conclusion is
+  one (no maximal segment): the full normal form, permutative conversions included.  `use` occurs
+  only as weakening.  `Nm.toProof`/`Ne.toProof` forget into `Proof.Raw`, rule by rule.
+* Classical logic: **reductio** in the normal judgment, `raa : Nm Γ (⟨Γ, ¬φ⟩ :: H) ⊥ → Nm Γ H φ`
+  (into `Proof.Raw` as `Proof.Raw.raa`, through `lem`), on any `φ`; being normal, its conclusion is
+  never a major premise (no classical detour, below).  The translation applies it only to
+  subformulas of the end sequent.  *(Revised 2026-12-22 after the literature, below: first
+  planned as excluded middle, a neutral head used by `∨E`, which would put `φ ∨ ¬φ`, not a
+  subformula, into the proofs.)*
+
+*2. Structural tools.*
+* `addHyps` (more hypotheses) for both judgments.
+* **Substitution of neutral proofs for hypotheses** (`Nm.subst`, `Ne.subst`): given, for each
+  hypothesis, a neutral proof of it at its own context, replace each occurrence (an `ax` along an
+  inclusion) by that proof weakened (`use`) to the occurrence's context.  A neutral head replaced by
+  a neutral proof stays neutral, so no detour arises (plain structural recursion, no hereditary
+  substitution).  Mirrors `Supply`/`use` (`QML_v14_Derived`).
+* Weakening is a rule of the normal calculus, not proved admissible: admissibility would repeat
+  `QML_v14_SeqMap`'s map of derivations (about 1 500 lines) for both judgments.
+
+*3. The translation*, `Der.Raw σ false C Δ Θ → Nm C (Δ ++ ¬Θ) ⊥`, rule by rule as `SeqND`
+(its placement helpers `readAx`, `posTree`, `closeRead`, `reR`, the global `⊥`, redone for `Nm`):
+* identity, `⊥L`, `⊤R`: neutral (`¬y` applied to `x`; `⊥`; `¬⊤` applied to `⊤I`);
+* left rules: `∧L`, `∀L`, `νL`, `gotoL`, `refl`, `repl` and `law`'s left premise substitute an
+  elimination on the hypothesis read for the premise's new hypotheses; `∨L`, `∃L`, `◇⁰L` and
+  `serial` are the general eliminations, the hypothesis their major premise; `→L` takes its minor
+  premise by reductio (below);
+* right rules on `θ` (hypothesis `¬θ`): `¬θ` applied to `θ`'s introduction, each premise formula
+  `φ` supplied by reductio, `raa p`, `p` the premise's proof of `⊥` from `¬φ`: a normal proof in
+  von Plato and Siders' shape (eliminations down to `⊥`, reductio, introductions);
+* reductio only at immediate subformulas (instances included) of principal formulas, so a
+  translated proof has the **subformula property** in the classical form: every formula a
+  subformula of the end sequent, the negation of one, or `⊥`.
+
+*4. Results.*
+* ⭐`Proof.normal`: every `Proof σ Γ H φ` has a normal proof: cut elimination
+  (`Proof.cutFreeD`, through `Proof.Raw.toDerD`), the translation, then reductio on `φ`.
+  Computable throughout (`cutFreeD` and the translation are `def`s): a normaliser by sequents,
+  checkable by `#eval` on the web examples.
+* The subformula property, for the translated proofs (every formula in them a subformula, in
+  `Subformula`'s sense, of the end sequent or a negation of one); stated as a predicate on `Nm`, or
+  through the formulas reductio is applied to.
+* Later, optional: linear normal proofs (the linear-trees theorem's `LinPr`, §7.2p, with this).
+
+*5. The literature (checked 2026-12-22) and the decisions.*
+* *How the classical rule is usually handled* (survey: Guerrieri and Naibo, "Postponement of raa
+  and Glivenko's theorem, revisited", arXiv 1710.08854, §2, read in full text):
+  * Prawitz (1965): the fragment `⊥, ∧, →, ∀` (`∨`, `∃` defined), reductio reduced to atomic
+    conclusions, then intuitionistic normalisation.  The atomic restriction is tied to dropping
+    `∨` and `∃`.
+  * Statman (1974): the full language, with restricted `∨`/`∃`-eliminations.
+  * Stålmarck (1991, JSL 56): the full language, no restrictions, reductio on any formula; normal =
+    no maximum formula, *classical detours* included (a reductio whose conclusion is the major
+    premise of an elimination), removed by pushing reductio down; permutative conversions for
+    `∨`, `∃`.
+  * von Plato and Siders (2012, RSL 5): the full language, no restrictions, general eliminations;
+    normal = every major premise of an elimination is an assumption; reductio on any formula,
+    separating the elimination part from the introduction part; subformula property.  Their
+    abstract says the result also covers classical modal logic.
+  * Seldin (1986): reductio postponed to one final step (Glivenko as a corollary).
+* *For this logic:* `∨`, `∃`, `◇⁰` and `D_open` are primitive with eliminations of arbitrary
+  conclusion, so Prawitz's atomic restriction is not available; the common practice for the full
+  language is Stålmarck's and von Plato–Siders': **reductio on arbitrary formulas, no classical
+  detours, the subformula property up to negations and `⊥`**.  The `Ne`/`Nm` typing gives that
+  normal form directly (reductio is in `Nm`, so never a major premise; `∨E`/`∃E` conclusions
+  likewise, so no maximal segments), and the translation from cut-free sequents gives normal
+  proofs without reductions (as Negri and von Plato do for the intuitionistic case).
+* *Settled by this:* (a) reductio on arbitrary formulas (subformulas in the translation), not
+  excluded middle and not atoms only; (b) β-normal, not η-long (η-long needs the atomic
+  restriction); (c) no normalisation by reductions.
+* *Unchecked:* labelled modal natural deduction (Basin, Matthews and Viganò, 1996–98; Simpson's
+  thesis, 1994), the nearest precedent for a `⊥` that moves between places and for reductio at
+  a place; their reports could not be read here.
+
+*6. Size.*  Types and embedding 200–300 lines; `addHyps`, substitution, weakening 300–500; the
+translation 600–1 000 (`SeqND` is 326, but its left rules are single cuts); results 200–400.  Two to
+three sessions.  Risks: inclusions composing at substitution leaves (`WFF.wk_wk`), the readings at
+places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
+
+*7. Status.*
+* **Step 1, the types and the embedding: done** (2026-12-22, `QML_v14_Normal`, in `TOP14` and the
+  constructive check): `Neutral.Raw`, `Normal.Raw` (mutual), `…toProof` into `Proof.Raw`,
+  `…addHyps`, `Neutral.Raw.hyp`/`weakTo`, the public `Proof.Normal` (over `HypAt`), and two
+  examples (`φ → φ`; excluded middle as reductio then introductions).  Choices made in the build:
+  * weakening is `Neutral.Raw.use`, `Proof.Raw.use` with **neutral supplies**, not a bare `wk`: a
+    bare `wk` needs the hypotheses within the smaller context, which `addHyps` cannot keep, and the
+    supplies are where substitution will act (a substitution put off; a neutral proof for a
+    hypothesis keeps the proof neutral);
+  * **reflexivity is a neutral head** (an axiom: equations are atoms), so substituting it for `refl`'s
+    new hypothesis keeps neutrality; replacement (`eq_elim`) is on atoms only (`WFF.IsAtom`, as
+    `repl`), its minor premise normal, its conclusion neutral;
+  * **reductio is global**, as `⊥`: `raa (hL : Γ'.tree = Γ.tree) : Normal.Raw σ Γ' (⟨Γ, ¬φ⟩ :: H) ⊥ →
+    Normal.Raw σ Γ H φ`, for the translation's readings at places of the tree; `⊥E` keeps a neutral
+    major premise;
+  * the strong laws in `Neutral.Raw`, the premise normal (an axiom `pre → post` under `→E`).
+* *Next:* step 2's substitution of neutral proofs (`Normal.Raw.subst`), then the translation.
+
 ## 8. Work list (agreed with the user, 2026-12-15)
 
 In order.
@@ -2163,8 +2277,8 @@ In order.
          as moved `ν`-bodies.
        * The inj conditions are fields of `Model.Onto`, not `Model`: their canonical proof needs
          the truth lemma, which comes after `Model`'s fields are proved.  So `Onto` now holds
-         every strong-law condition proved through the truth lemma.  Renaming it is a clean-up
-         item (`docs/v12-cleanup.md`).
+         every strong-law condition proved through the truth lemma.  (Renamed `Model.Laws`,
+         2026-12-20; `docs/v12-cleanup.md` §5.)
        * The rows' types may mention `ν`'s new branch, as K's do; the paper check's simpler
          well-formedness was not needed.
      * Not yet done: write-up §11 (the flag map's D rows), and the Lean check of the expected
@@ -2422,3 +2536,7 @@ In order.
       afresh there, no link to the frozen namespaces); semantic conservativity results are enough.
       After the remaining clean-up items.  Still open: which strong laws, if any, the stacked
       comparison should cover.
+11. **Normal natural deduction** (user, 2026-12-22; `docs/v12-metatheory-todo.md` §9 item 11):
+    plan §7.2q.  *Literature checked (§7.2q 5): reductio on arbitrary formulas, Stålmarck's and
+    von Plato–Siders' normal form.  Types and embedding done (`QML_v14_Normal`); next:
+    substitution, then the translation.*

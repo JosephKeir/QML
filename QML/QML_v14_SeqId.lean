@@ -229,15 +229,17 @@ def idSameD {k : Bool} : ∀ (n : ℕ) {C : Ctx} {Δ Θ : List (Hyp σ)} {x y : 
           have hxD := hS.hx.trans hCD
           have ND := (Ctx.inc_on hxD).moves
           have eq : (φ.move (ND.bind T hT (ND.wfTy hT))).inst
-              (Term.freshEta (σ := σ) (Γ.on C hS.hx) _ hT') = (φ.move (N.bind T hT hT')).instEta :=
-            (WFF.move_instEta_inst N hT' _ φ).symm.trans (WFF.move_instEta N hT' φ)
+              (Term.freshEta (σ := σ) (Γ.on C hS.hx) _ hT') =
+                (φ.move (N.bind T hT hT')).instFresh :=
+            (WFF.move_instEta_inst N hT' _ φ).symm.trans
+              ((WFF.move_instEta N hT' φ).trans (WFF.instEta_eq_instFresh _))
           have d := idSameD (k := k) n
             (x := ⟨Γ.on _ hxD, (φ.move (ND.bind T hT (ND.wfTy hT))).inst
               (Term.freshEta (σ := σ) (Γ.on C hS.hx) _ hT')⟩)
-            (y := ⟨_, (φ.move (N.bind T hT hT')).instEta⟩)
+            (y := ⟨_, (φ.move (N.bind T hT hT')).instFresh⟩)
             (Δ := ⟨Γ.on _ hxD, (φ.move (ND.bind T hT (ND.wfTy hT))).inst
               (Term.freshEta (σ := σ) (Γ.on C hS.hx) _ hT')⟩ :: Δ)
-            (Θ := ⟨_, (φ.move (N.bind T hT hT')).instEta⟩ :: Θ)
+            (Θ := ⟨_, (φ.move (N.bind T hT hT')).instFresh⟩ :: Θ)
             (by rw [WFF.sz_inst, WFF.sz_move]; exact hsz)
             ⟨Ctx.on_in _ _ hxD, Ctx.In.refl _, Sigma.ext rfl (heq_of_eq (by rw [eq]))⟩
             List.mem_cons_self List.mem_cons_self
@@ -252,16 +254,18 @@ def idSameD {k : Bool} : ∀ (n : ℕ) {C : Ctx} {Δ Θ : List (Hyp σ)} {x y : 
           have hxD := hS.hx.trans hCD
           have ND := (Ctx.inc_on hxD).moves
           have eq : (φ.move (ND.bind T hT (ND.wfTy hT))).inst
-              (Term.freshEta (σ := σ) (Γ.on C hS.hx) _ hT') = (φ.move (N.bind T hT hT')).instEta :=
-            (WFF.move_instEta_inst N hT' _ φ).symm.trans (WFF.move_instEta N hT' φ)
+              (Term.freshEta (σ := σ) (Γ.on C hS.hx) _ hT') =
+                (φ.move (N.bind T hT hT')).instFresh :=
+            (WFF.move_instEta_inst N hT' _ φ).symm.trans
+              ((WFF.move_instEta N hT' φ).trans (WFF.instEta_eq_instFresh _))
           have d := idSameD (k := k) n
-            (x := ⟨_, (φ.move (N.bind T hT hT')).instEta⟩)
+            (x := ⟨_, (φ.move (N.bind T hT hT')).instFresh⟩)
             (y := ⟨Γ.on _ hxD, (φ.move (ND.bind T hT (ND.wfTy hT))).inst
               (Term.freshEta (σ := σ) (Γ.on C hS.hx) _ hT')⟩)
-            (Δ := ⟨_, (φ.move (N.bind T hT hT')).instEta⟩ :: Δ)
+            (Δ := ⟨_, (φ.move (N.bind T hT hT')).instFresh⟩ :: Δ)
             (Θ := ⟨Γ.on _ hxD, (φ.move (ND.bind T hT (ND.wfTy hT))).inst
               (Term.freshEta (σ := σ) (Γ.on C hS.hx) _ hT')⟩ :: Θ)
-            (by rw [WFF.sz_instEta, WFF.sz_move]; exact hsz)
+            (by rw [WFF.sz_instFresh, WFF.sz_move]; exact hsz)
             ⟨Ctx.In.refl _, Ctx.on_in _ _ hxD, Sigma.ext rfl (heq_of_eq (by rw [eq]))⟩
             List.mem_cons_self List.mem_cons_self
           exact .exL hl (Hyp.reads_on _ hS.hx) (.exR hr hSD.reads _ d)
