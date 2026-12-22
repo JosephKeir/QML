@@ -1182,7 +1182,9 @@ namespace Der.Raw
 /-- ⭐⭐**Derivations carry along maps of trees**, as an algorithm: a map of the sequent's tree,
     and images of the hypotheses, give a derivation of the image sequent, no higher.  The map
     grows with the derivation: each new branch goes to a new branch of the image, each new root
-    to a new root. -/
+    to a new root.  A rule whose premise adds only formulas whose images are there already is
+    dropped, its premise mapped with them sent to those (contraction on the way): without this,
+    cut elimination copies such redundant steps and doubles them at every cut in a chain. -/
 def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ),
     ∀ {C' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}, Tree.Moves ρ C.tree C'.tree ν →
     C.sd = C'.sd → ∀ {Δ' Θ' : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C → HypsIn Δ' C' →
@@ -1205,6 +1207,10 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       obtain ⟨Γ₁, N, hm⟩ := rΔ.get h
       have hx : Γ.In C := hΔ _ h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
+      refine if hin : (⟨Γ₁, φ.move N⟩ : Hyp σ) ∈ Δ' ∧ (⟨Γ₁, ψ.move N⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd ((hΔ.cons hx).cons hx) hΘ hΔ' hΘ'
+          ((rΔ.consIn (.mk N ψ) hin.2).consIn (.mk N φ) hin.1) rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd ((hΔ.cons hx).cons hx) hΘ ((hΔ'.cons hx₁).cons hx₁) hΘ'
         (rΔ.cons₂ (.mk N φ) (.mk N ψ)) rΘ
       exact ⟨.andL hm d', by simp only [Der.Raw.height]; omega⟩
@@ -1213,6 +1219,12 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       obtain ⟨Γ₁, N, hm⟩ := rΘ.get h
       have hx : Γ.In C := hΘ _ h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
+      refine if hin : (⟨Γ₁, φ.move N⟩ : Hyp σ) ∈ Θ' then ?_ else
+        if hin' : (⟨Γ₁, ψ.move N⟩ : Hyp σ) ∈ Θ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d₁ M hsd hΔ (hΘ.cons hx) hΔ' hΘ' rΔ (rΘ.consIn (.mk N φ) hin)
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
+      · obtain ⟨d', hd'⟩ := mapHD d₂ M hsd hΔ (hΘ.cons hx) hΔ' hΘ' rΔ (rΘ.consIn (.mk N ψ) hin')
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d₁', hd₁'⟩ := mapHD d₁ M hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ (rΘ.cons (.mk N φ))
       obtain ⟨d₂', hd₂'⟩ := mapHD d₂ M hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ (rΘ.cons (.mk N ψ))
       exact ⟨.andR hm d₁' d₂', by simp only [Der.Raw.height]; omega⟩
@@ -1221,6 +1233,12 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       obtain ⟨Γ₁, N, hm⟩ := rΔ.get h
       have hx : Γ.In C := hΔ _ h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
+      refine if hin : (⟨Γ₁, φ.move N⟩ : Hyp σ) ∈ Δ' then ?_ else
+        if hin' : (⟨Γ₁, ψ.move N⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d₁ M hsd (hΔ.cons hx) hΘ hΔ' hΘ' (rΔ.consIn (.mk N φ) hin) rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
+      · obtain ⟨d', hd'⟩ := mapHD d₂ M hsd (hΔ.cons hx) hΘ hΔ' hΘ' (rΔ.consIn (.mk N ψ) hin') rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d₁', hd₁'⟩ := mapHD d₁ M hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ' (rΔ.cons (.mk N φ)) rΘ
       obtain ⟨d₂', hd₂'⟩ := mapHD d₂ M hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ' (rΔ.cons (.mk N ψ)) rΘ
       exact ⟨.orL hm d₁' d₂', by simp only [Der.Raw.height]; omega⟩
@@ -1229,6 +1247,10 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       obtain ⟨Γ₁, N, hm⟩ := rΘ.get h
       have hx : Γ.In C := hΘ _ h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
+      refine if hin : (⟨Γ₁, φ.move N⟩ : Hyp σ) ∈ Θ' ∧ (⟨Γ₁, ψ.move N⟩ : Hyp σ) ∈ Θ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ ((hΘ.cons hx).cons hx) hΔ' hΘ' rΔ
+          ((rΘ.consIn (.mk N ψ) hin.2).consIn (.mk N φ) hin.1)
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ ((hΘ.cons hx).cons hx) hΔ' ((hΘ'.cons hx₁).cons hx₁) rΔ
         (rΘ.cons₂ (.mk N φ) (.mk N ψ))
       exact ⟨.orR hm d', by simp only [Der.Raw.height]; omega⟩
@@ -1237,6 +1259,12 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       obtain ⟨Γ₁, N, hm⟩ := rΔ.get h
       have hx : Γ.In C := hΔ _ h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
+      refine if hin : (⟨Γ₁, φ.move N⟩ : Hyp σ) ∈ Θ' then ?_ else
+        if hin' : (⟨Γ₁, ψ.move N⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d₁ M hsd hΔ (hΘ.cons hx) hΔ' hΘ' rΔ (rΘ.consIn (.mk N φ) hin)
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
+      · obtain ⟨d', hd'⟩ := mapHD d₂ M hsd (hΔ.cons hx) hΘ hΔ' hΘ' (rΔ.consIn (.mk N ψ) hin') rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d₁', hd₁'⟩ := mapHD d₁ M hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ (rΘ.cons (.mk N φ))
       obtain ⟨d₂', hd₂'⟩ := mapHD d₂ M hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ' (rΔ.cons (.mk N ψ)) rΘ
       exact ⟨.impL hm d₁' d₂', by simp only [Der.Raw.height]; omega⟩
@@ -1245,6 +1273,10 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       obtain ⟨Γ₁, N, hm⟩ := rΘ.get h
       have hx : Γ.In C := hΘ _ h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
+      refine if hin : (⟨Γ₁, φ.move N⟩ : Hyp σ) ∈ Δ' ∧ (⟨Γ₁, ψ.move N⟩ : Hyp σ) ∈ Θ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons hx) (hΘ.cons hx) hΔ' hΘ'
+          (rΔ.consIn (.mk N φ) hin.1) (rΘ.consIn (.mk N ψ) hin.2)
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons hx) (hΘ.cons hx) (hΔ'.cons hx₁) (hΘ'.cons hx₁)
         (rΔ.cons (.mk N φ)) (rΘ.cons (.mk N ψ))
       exact ⟨.impR hm d', by simp only [Der.Raw.height]; omega⟩
@@ -1256,6 +1288,11 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hT' := O.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .all (T.move ρ ν) hT' (φ.move (O.bind T hT hT'))⟩ :=
         r.image M hsd (hΔ' _ hm) rx hp
+      refine if hin : (⟨_, (φ.move (O.bind T hT hT')).inst (t.move O.view)⟩ : Hyp σ) ∈ Δ' then ?_
+        else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons r.in) hΘ hΔ' hΘ'
+          (rΔ.consIn (.of O (WFF.move_inst O hT' φ t).symm) hin) rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp)) hΘ'
         (rΔ.cons (.of O (WFF.move_inst O hT' φ t).symm)) rΘ
       exact ⟨.allL hm r' (t.move O.view) d', by simp only [Der.Raw.height]; omega⟩
@@ -1267,6 +1304,11 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hT' := O.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .ex (T.move ρ ν) hT' (φ.move (O.bind T hT hT'))⟩ :=
         r.image M hsd (hΘ' _ hm) rx hp
+      refine if hin : (⟨_, (φ.move (O.bind T hT hT')).inst (t.move O.view)⟩ : Hyp σ) ∈ Θ' then ?_
+        else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ (hΘ.cons r.in) hΔ' hΘ' rΔ
+          (rΘ.consIn (.of O (WFF.move_inst O hT' φ t).symm) hin)
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ (hΘ.cons r.in) hΔ' (hΘ'.cons (Ctx.place_in _ _ hp))
         rΔ (rΘ.cons (.of O (WFF.move_inst O hT' φ t).symm))
       exact ⟨.exR hm r' (t.move O.view) d', by simp only [Der.Raw.height]; omega⟩
@@ -1311,6 +1353,10 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hp : C'.tree.Has (ρ Γ.focus) := M.has (hx.tree.sk.has _ Γ.here)
       have hx₁ := Ctx.place_in C' _ hp
       have O : (Γ.on C hx).Moves ρ ((C'.place _ hp).on C' hx₁) ν := ⟨⟨rfl, M⟩, hsd⟩
+      refine if hin : (⟨_, (WFF.eq t t).move O⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ hΔ' hΘ'
+          (rΔ.consIn (.mk O (.eq t t)) hin) rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
         (hΔ'.cons (Ctx.on_in _ C' hx₁)) hΘ' (rΔ.cons (.mk O (.eq t t))) rΘ
       exact ⟨.refl hx₁ (t.move O.view) d', by simp only [Der.Raw.height]; omega⟩
@@ -1319,6 +1365,14 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hp : C'.tree.Has (ρ Γ.focus) := M.has (hx.tree.sk.has _ Γ.here)
       have hx₁ := Ctx.place_in C' _ hp
       have O : (Γ.on C hx).Moves ρ ((C'.place _ hp).on C' hx₁) ν := ⟨⟨rfl, M⟩, hsd⟩
+      refine if hin : (⟨_, pre.move O⟩ : Hyp σ) ∈ Θ' then ?_ else
+        if hin' : (⟨_, post.move O⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d₁ M hsd hΔ (hΘ.cons (Ctx.on_in Γ C hx)) hΔ' hΘ' rΔ
+          (rΘ.consIn (.mk O pre) hin)
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
+      · obtain ⟨d', hd'⟩ := mapHD d₂ M hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ hΔ' hΘ'
+          (rΔ.consIn (.mk O post) hin') rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d₁', h₁⟩ := mapHD d₁ M hsd hΔ (hΘ.cons (Ctx.on_in Γ C hx)) hΔ'
         (hΘ'.cons (Ctx.on_in _ C' hx₁)) rΔ (rΘ.cons (.mk O pre))
       obtain ⟨d₂', h₂⟩ := mapHD d₂ M hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
@@ -1335,6 +1389,10 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have re' := re.image M hsd (hΔ' _ he') rex hp
       have ra' := ra.image M hsd (hΔ' _ ha') rax hp
       rw [WFF.move_inst (T := .base) O Tree.WfTy.base φ s] at ra'
+      refine if hin : (⟨_, (φ.move O₁).inst (t.move O.view)⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons re.in) hΘ hΔ' hΘ'
+          (rΔ.consIn (.of O (WFF.move_inst (T := .base) O Tree.WfTy.base φ t).symm) hin) rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons re.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp)) hΘ'
         (rΔ.cons (.of O (WFF.move_inst (T := .base) O Tree.WfTy.base φ t).symm)) rΘ
       exact ⟨.repl (hφ.move O₁) (s.move O.view) (t.move O.view) he' ha' re' ra' d',
@@ -1378,6 +1436,12 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have en : ∀ r, (Γ.nu m hm).tree.HasRoot r → ν r =
           ν ⟨upd (fun p => p) (Γ.newAt m) l r.pos, r.name⟩ := fun r hr => by
         rw [upd_ne (Γ.toView.ne_newAt (Tree.hasRoot_add hr).has m)]
+      refine if hin : (⟨_, (φ.move O₁).move ((C'.place _ hp).nuE (ρ m) (O.has hm) ha')⟩ : Hyp σ)
+        ∈ Δ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons r.in) hΘ hΔ' hΘ'
+          (rΔ.consIn (.of O (WFF.move_square φ O₁ ((C'.place _ hp).nuE (ρ m) (O.has hm) ha')
+            (Γ.nuE m hm ha) O ep en)) hin) rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp)) hΘ'
         (rΔ.cons (.of O (WFF.move_square φ O₁ ((C'.place _ hp).nuE (ρ m) (O.has hm) ha')
           (Γ.nuE m hm ha) O ep en))) rΘ
@@ -1388,6 +1452,10 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hx₁ : Γ₁.In C' := hΔ' _ hm
       have ha' : Γ₁.tree.Arrow Γ₁.focus (ρ t) := N.view.focus ▸ N.view.tree.arrow ha
       have hm' : (⟨Γ₁, .goto (ρ t) ha' (φ.move (N.goto t ha ha'))⟩ : Hyp σ) ∈ Δ' := hm
+      refine if hin : (⟨_, φ.move (N.goto t ha ha')⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons (Ctx.goto_in (hΔ _ h) t ha)) hΘ hΔ' hΘ'
+          (rΔ.consIn (.mk (N.goto t ha ha') φ) hin) rΘ
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons (Ctx.goto_in (hΔ _ h) t ha)) hΘ
         (hΔ'.cons (Ctx.goto_in hx₁ _ ha')) hΘ' (rΔ.cons (.mk (N.goto t ha ha') φ)) rΘ
       exact ⟨.gotoL hm' d', by simp only [Der.Raw.height]; omega⟩
@@ -1397,6 +1465,10 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hx₁ : Γ₁.In C' := hΘ' _ hm
       have ha' : Γ₁.tree.Arrow Γ₁.focus (ρ t) := N.view.focus ▸ N.view.tree.arrow ha
       have hm' : (⟨Γ₁, .goto (ρ t) ha' (φ.move (N.goto t ha ha'))⟩ : Hyp σ) ∈ Θ' := hm
+      refine if hin : (⟨_, φ.move (N.goto t ha ha')⟩ : Hyp σ) ∈ Θ' then ?_ else ?_
+      · obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ (hΘ.cons (Ctx.goto_in (hΘ _ h) t ha)) hΔ' hΘ' rΔ
+          (rΘ.consIn (.mk (N.goto t ha ha') φ) hin)
+        exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ (hΘ.cons (Ctx.goto_in (hΘ _ h) t ha)) hΔ'
         (hΘ'.cons (Ctx.goto_in hx₁ _ ha')) rΔ (rΘ.cons (.mk (N.goto t ha ha') φ))
       exact ⟨.gotoR hm' d', by simp only [Der.Raw.height]; omega⟩

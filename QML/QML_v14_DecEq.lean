@@ -337,6 +337,12 @@ def cons {x x' : Hyp σ} (hx : R x x') (h : Hyps.ImgD R H H') :
     let z := h y ((List.mem_cons.mp hy).resolve_left e)
     ⟨z.1, List.mem_cons_of_mem _ z.2.1, z.2.2⟩
 
+/-- A new hypothesis whose image is there already: the image list stays (contraction). -/
+def consIn {x x' : Hyp σ} (hx : R x x') (hm : x' ∈ H') (h : Hyps.ImgD R H H') :
+    Hyps.ImgD R (x :: H) H' := fun y hy =>
+  if e : y = x then ⟨x', hm, by rw [e]; exact hx⟩ else
+    h y ((List.mem_cons.mp hy).resolve_left e)
+
 def cons₂ {x x' z z' : Hyp σ} (hx : R x x') (hz : R z z') (h : Hyps.ImgD R H H') :
     Hyps.ImgD R (x :: z :: H) (x' :: z' :: H') :=
   cons hx (cons hz h)

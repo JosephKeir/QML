@@ -2124,8 +2124,18 @@ places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
     2026-12-22): Ex0–Ex23 normalise (normal proofs of 12–50 nodes, each within a minute or two
     with the imports); Ex24 (the first possible-object example, `◇ₓE`) hits the interpreter's
     recursion limit, and with a 400 MB thread stack did not finish in 15 minutes; Ex25–Ex32 not
-    run.  Where the time goes (cut elimination, the translation, or the export's casts) is not yet
-    known: a run-time question, not a correctness one.
+    run.  *Found and fixed (2026-12-22):* the time went into **redundant rule applications** in
+    cut elimination.  The rules keep their principal formula, so `andL` can split a conjunction
+    whose parts are there already; a weakening (`Der.Raw.mapHD`) put such steps into a context
+    holding the parts, and the next cut copied them again: 2, 32, 64, 256 `andL`s, all but one
+    redundant, doubling at each of the ~40 chained cuts of Ex24.  ⭐`Der.Raw.mapHD` now drops a
+    rule whose premise adds only formulas whose images are there already, mapping the premise with
+    them sent to those (`Hyps.ImgD.consIn`; every rule that adds formulas on the same tree, each
+    premise of a two-premise rule separately; no new definitions downstream, the height bound
+    kept).  Now all 33 examples normalise (12–63 nodes, at most 4.4 s each, Ex24 in 1 s);
+    Ex0–Ex23's normal proofs are as before.  Left: `Hyps.ImgD` is a chain of closures, each lookup
+    deciding equality of hypotheses down the chain (quadratic in the height; harmless now that
+    heights stay small).
 * **Step 4b, the subformula property: done** (2026-12-22, `QML_v14_NormalSub`, in `TOP14` in place of
   `QML_v14_NormalSeq`; metatheory, outside the constructive check, as `QML_v14_Subformula`).
   `Neutral.Raw.AllP P`/`Normal.Raw.AllP P`: every formula of the proof (each subproof's conclusion,
@@ -2136,7 +2146,8 @@ places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
   the hypotheses and the conclusion), and `Proof.normal_occ` (every relation symbol of the normal
   proof occurs in a hypothesis or the conclusion).  The seeds are as for the sequents: reflexivity's
   equations and the strong laws' formulas.
-* *Left, optional:* linear normal proofs (§7.2p's `LinPr` with this); Ex24's run time.
+* *Left, optional:* linear normal proofs (§7.2p's `LinPr` with this; not wanted, user
+  2026-12-22).
 
 ## 8. Work list (agreed with the user, 2026-12-15)
 
