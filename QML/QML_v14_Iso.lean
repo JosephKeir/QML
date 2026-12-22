@@ -1,5 +1,6 @@
 import QML.QML_v14_Model
 import QML.QML_v14_Proof
+import QML.QML_v14_SemEqH
 
 /-!
 # QML v14 — invariance under isomorphism
@@ -307,10 +308,6 @@ theorem Env.get_map (η : Env M) : ∀ a : Addr, (η.map I).get a = (η.get a).m
       | some o => exact I.stepObj_map η.world o s
 
 /-! ## Values from their parts -/
-
-theorem Frame.Obj.mk_inj {F : Frame.{u} σ} {x : F.W} {S : SemTy F.W} {a b : F.Dom x S}
-    (h : (⟨x, S, a⟩ : F.Obj) = ⟨x, S, b⟩) : a = b := by
-  simpa using h
 
 /-- The `ν`-object with the given values is the one. -/
 theorem Model.nuVal_spec (N : Model.{u} σ) {x : N.frame.W} {G : SemTy N.frame.W}

@@ -860,9 +860,14 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
      (`sat (η.map I) φ ↔ sat η φ`), `Env.fits_map`, `Env.map_surjective`, ⭐`Model.Iso.valid_iff`
      (consequence on a tree from hypotheses at its places), `Model.Iso.full_iff` (Henkin's
      condition); `Model.Iso.refl` (the identity: the notion is not vacuous).  Universes may differ.
-     *Not yet:* `Model.Laws` and `Model.Closed` transported (so `Entails`, over closed models with
-     the laws, is not yet shown invariant; with no strong law on, `Laws` is trivial); the inverse
-     isomorphism.  In `TOP14` (`14/Iso`).
+     **The model class** (`QML_v14_IsoLaws`, 2026-12-22): ⭐`Model.Iso.laws` (every strong law's
+     row, onto and D's injectivity rows, kept: `box_onto`, `dia_onto`, `lift_box`, `lift_dia`,
+     `inj_box`, `inj_dia`, after writing a map of references into the image as `w ∘ ws`,
+     `FrameIso.comp_surj`), ⭐`Model.Iso.closed` (through `Comb.eval_map`, as `Term.interp_map`),
+     `Model.Iso.good`: the closed models with the laws, which `Entails` ranges over, are closed
+     under isomorphism.  *Not yet:* the inverse isomorphism (not needed: every statement is
+     already an iff or one-way where only one way is meant).  In `TOP14` (`14/Iso`,
+     `14/IsoLaws`).
    * *To quote (to find and check):* the observation that Kripke models for QML are not invariant
      under world-wise isomorphism, and the proposed repairs (isomorphisms required to respect
      transworld identity; or counterpart / functor semantics, where it is structure).  Candidates:

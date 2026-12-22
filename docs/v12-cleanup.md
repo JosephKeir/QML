@@ -559,3 +559,7 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   linear `LinPr.nu_up` and `LinPr.inst_fresh` (`LinKit`) repeat Leibniz's `nu_up` and ND's
   fresh instance for linear proofs (keep, or derive from a `Lin` closure of the originals).
   Merge when the linear files settle (they are not in `TOP14` yet).
+* **`Frame.Obj.mk_inj` (V14, 2026-12-22):** lives in `QML_v14_SemEqH`, which `QML_v14_Iso`
+  imports only for it (Iso's own copy clashed once `QML_v14_IsoLaws` imported both).  Move it to
+  `QML_v14_Model` (beside `Frame.Obj.eq_of_eq`) at the next full rebuild and drop Iso's
+  `SemEqH` import.
