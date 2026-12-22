@@ -2325,6 +2325,28 @@ In order.
      `cutElim` are defs by recursion (cut formula's size, then the sum of heights).
    * Craig (`QML_v14_Craig*`) sits on the same layer and follows.  Test: run the algorithm on an
      exported web-tool derivation.  Estimate: one to two sessions after the spike.
+   * *Spike (2026-12-22): both obstacles yield.*  (1) `QML_v14_DecEq`: computable decidable
+     equality of `View`, `Ctx`, terms, formulas and `Hyp σ`, from `Countable`'s codes with the
+     data itself at the leaves (`Leaf`, `DCode`) in place of `natCode`; axioms `propext`,
+     `Quot.sound`; `#eval` decides equality of the web tool's exported hypotheses.
+     (2) `QML_v14_SeqIdC`: `Der.Raw.idSameD`, identity as a `def` returning the derivation; the
+     existential inversions (`WFF.move_inv_and`, …) are replaced by `cases` on the second formula,
+     equations from `∧`-valued forms (`move_inv_and'`), mismatches discarded by
+     `try (exfalso; obtain …; cases h; done)` (a nested `by`'s failure is logged, not thrown, so
+     `try exact absurd … (by …)` does not work).  `#eval` on Ex0's `□(p → q)` gives a derivation
+     of height 6; axioms `propext`, `Quot.sound`.
+   * *The real cost found:* the relational tools.  `Hyps.Moved` (SeqMap), `Hyps.Subst`
+     (SeqSubst) and `Hyps.Reread` (SeqReread) are `∀ x ∈ H, ∃ x' ∈ H', R x x'`, and `mapH` takes
+     image hypotheses out of them about twenty times.  `Moves` is not decidable (`bnd` quantifies
+     over every root of an arbitrary `ν`) and images are not unique, so `List.choose` cannot
+     find them: the relations must carry data, `∀ x, x ∈ H → {x' // x' ∈ H' ∧ R x x'}`, with
+     their combinators as `def`s (`cons` decides `x = y` by `DecEq`; inclusions stay `Prop`).
+     Callers build them from the same combinators.  Then: SeqMap, SeqSubst, SeqRepl, Reread,
+     NDSeq as `def`s; `cutAdm`/`cutElim` by recursion (size, then sum of heights); `CraigStmt`
+     `Type`-valued (the interpolant as data, conditions `Prop`); the theorem forms as corollaries
+     (`⟨_⟩`), so no duplicates remain.  About 7000 lines to touch, mostly mechanical; revised
+     estimate three to five sessions.  Bonus: the proof-library choice check (cc14) can then
+     cover cut elimination and Craig.
 10. **The relation to the simpler calculi** (user, 2026-12-20; flat K done 2026-12-21, §7.2o).
     *Wanted later (user, 2026-12-21):* the whole flat proof system for weak K, for a flat mode of
     the web tool (`docs/web-tool-plan.md` §13); the write-up introduces modal types through it.

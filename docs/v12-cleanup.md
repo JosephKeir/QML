@@ -563,3 +563,8 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   imports only for it (Iso's own copy clashed once `QML_v14_IsoLaws` imported both).  Move it to
   `QML_v14_Model` (beside `Frame.Obj.eq_of_eq`) at the next full rebuild and drop Iso's
   `SemEqH` import.
+* **Constructive spike (V14, 2026-12-22):** `QML_v14_SeqIdC`'s `Der.Raw.idSameD` duplicates
+  `QML_v14_SeqId`'s `idSame` (as a `def`), and `QML_v14_DecEq`'s codes duplicate
+  `QML_v14_Countable`'s (with data leaves; `Countable` could encode `DCode` instead of keeping
+  `natCode`).  When the constructive pass (plan §8 item 9) converts SeqId in place, `idSame`
+  becomes `⟨idSameD …⟩` and SeqIdC goes.
