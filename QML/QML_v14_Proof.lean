@@ -3,9 +3,10 @@ import QML.QML_v14_EqHDef
 /-!
 # QML v14 — natural deduction on trees
 
-`docs/v14-plan.md` §2.2.  ⭐`Proof.Raw σ Γ H φ`: the formula `φ` at the context `Γ` (a tree and a
-focus in it) from the hypotheses `H`.  Each hypothesis carries its own context; they all speak of
-one tree, and soundness assumes their trees lie within the conclusion's.
+`docs/v14-plan.md` §2.2.  ⭐`Pf σ B p hp H φ`: the formula `φ` at the place `p` of the board `B`
+(a tree and its branch count) from the hypotheses `H`, each a formula at a place of the same board
+(`HypOn`); ⭐`Proof σ Γ H φ` is `Pf` at a context's board and focus.  Hypotheses at contexts of
+their own are read onto the tree in `QML_v14_ProofImg` (`Proof.Img`).
 
 * **Layer-local rules**: connectives, `∀`/`∃` at the focus, `=`.  `∀`-introduction and
   `∃`-elimination take a fresh free root (`WFF.instFresh`); `∀`-elimination and `∃`-introduction
@@ -425,125 +426,223 @@ theorem WFF.nu_injDia_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t =
   subst em et
   rfl
 
-/-- ⭐**Natural deduction on trees, raw**: the rules, over hypotheses each at its own context.
-    The axioms' arrows are the tree's (`Tree.Arrow`), D's successors `D_open`'s.  Proofs are
-    `Proof` (below): raw ones whose hypotheses are formulas at places of the conclusion's tree.
-    Every rule's premises grow that tree, except `use`, which checks that its hypotheses lie
-    within it, and every hypothesis a rule adds lies at its premise's context.  So in a proof
-    every hypothesis of every subproof lies within the subproof's tree (`HypsIn`), and a new branch
-    or a new root is new for the hypotheses too.  A raw term whose hypotheses lie outside the
-    conclusion's tree is not a proof: one may name an entry a later `∀`-introduction makes. -/
-inductive Proof.Raw (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ → Type where
-  /-- A hypothesis, at any context that includes its own. -/
-  | ax {Γ Γ' : Ctx} {H : List (Hyp σ)} {ψ : WFF σ Γ'} (hm : ⟨Γ', ψ⟩ ∈ H) (h : Γ'.Inc Γ) :
-      Proof.Raw σ Γ H (ψ.wk h)
-  /-- ⭐**A proof used in a larger context**, its hypotheses proved there. -/
-  | use {Γ Γ' : Ctx} {H H' : List (Hyp σ)} (h : Γ.Inc Γ') (hin : HypsIn H' Γ)
-      (S : ∀ (i : ℕ) (x : Hyp σ), H'[i]? = some x → ∀ hx : x.1.In Γ',
-        Proof.Raw σ (x.1.on Γ' hx) H (x.2.wk (Ctx.inc_on hx))) {φ : WFF σ Γ} :
-      Proof.Raw σ Γ H' φ → Proof.Raw σ Γ' H (φ.wk h)
-  | top_intro {Γ : Ctx} {H : List (Hyp σ)} : Proof.Raw σ Γ H .top
-  /-- ⭐**`⊥` is global**: at one place of the tree it gives anything at any other. -/
-  | bot_elim {Γ Γ' : Ctx} {H : List (Hyp σ)} (hL : Γ'.tree = Γ.tree) (φ : WFF σ Γ) :
-      Proof.Raw σ Γ' H .bot → Proof.Raw σ Γ H φ
-  | and_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof.Raw σ Γ H φ → Proof.Raw σ Γ H ψ → Proof.Raw σ Γ H (φ.and ψ)
-  | and_elim1 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof.Raw σ Γ H (φ.and ψ) → Proof.Raw σ Γ H φ
-  | and_elim2 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof.Raw σ Γ H (φ.and ψ) → Proof.Raw σ Γ H ψ
-  | or_intro1 {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (ψ : WFF σ Γ) :
-      Proof.Raw σ Γ H φ → Proof.Raw σ Γ H (φ.or ψ)
-  | or_intro2 {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) {ψ : WFF σ Γ} :
-      Proof.Raw σ Γ H ψ → Proof.Raw σ Γ H (φ.or ψ)
-  | or_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ χ : WFF σ Γ} :
-      Proof.Raw σ Γ H (φ.or ψ) → Proof.Raw σ Γ (⟨Γ, φ⟩ :: H) χ → Proof.Raw σ Γ (⟨Γ, ψ⟩ :: H) χ →
-      Proof.Raw σ Γ H χ
-  | imp_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof.Raw σ Γ (⟨Γ, φ⟩ :: H) ψ → Proof.Raw σ Γ H (φ.imp ψ)
-  | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof.Raw σ Γ H (φ.imp ψ) → Proof.Raw σ Γ H φ → Proof.Raw σ Γ H ψ
-  | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) : Proof.Raw σ Γ H (φ.or φ.neg)
-  /-- `∀`-introduction: the slot instantiated at a fresh root of the focus. -/
-  | all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
-      {φ : WFF σ (Γ.bind T hT)} :
-      Proof.Raw σ (Γ.addEntry T hT) H φ.instFresh → Proof.Raw σ Γ H (.all T hT φ)
-  /-- `∀`-elimination, at a term of the slot's type at the focus. -/
-  | all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
-      {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T) :
-      Proof.Raw σ Γ H (.all T hT φ) → Proof.Raw σ Γ H (φ.inst t)
-  /-- `∃`-introduction, at a term of the slot's type at the focus. -/
-  | ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
-      {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T) :
-      Proof.Raw σ Γ H (φ.inst t) → Proof.Raw σ Γ H (.ex T hT φ)
-  /-- `∃`-elimination: a fresh root of the focus. -/
-  | ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
-      {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ} :
-      Proof.Raw σ Γ H (.ex T hT φ) →
-      Proof.Raw σ (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: H) (χ.wk (Γ.inc_addEntry T hT)) →
-      Proof.Raw σ Γ H χ
-  | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .base) : Proof.Raw σ Γ H (.eq t t)
-  | eq_elim {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)}
-      (s t : Term σ Γ.toView .base) :
-      Proof.Raw σ Γ H (.eq s t) → Proof.Raw σ Γ H (φ.inst s) → Proof.Raw σ Γ H (φ.inst t)
-  /-- ⭐**`ν`-introduction**: up a new branch of `m`. -/
-  | nu_intro {Γ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} :
-      Proof.Raw σ (Γ.nu m hm) H φ → Proof.Raw σ Γ H (.nu m hm φ)
-  /-- ⭐**`ν`-elimination**: the new branch sent to any `l` one move from `m`. -/
-  | nu_elim {Γ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)}
-      {l : Pos} (ha : Γ.tree.Arrow m l) :
-      Proof.Raw σ Γ H (.nu m hm φ) → Proof.Raw σ Γ H (φ.move (Γ.nuE m hm ha))
-  | goto_intro {Γ : Ctx} {H : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
-      {φ : WFF σ (Γ.goto t ha)} : Proof.Raw σ (Γ.goto t ha) H φ → Proof.Raw σ Γ H (.goto t ha φ)
-  | goto_elim {Γ : Ctx} {H : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
-      {φ : WFF σ (Γ.goto t ha)} : Proof.Raw σ Γ H (.goto t ha φ) → Proof.Raw σ (Γ.goto t ha) H φ
-  /-- `◇⁰`-introduction, the content opened. -/
-  | opn_intro {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
-      (ho : Γ.tree.Opened y) {φ : WFF σ (Γ.openW y hy)} :
-      Proof.Raw σ (Γ.openW y hy) H φ → Proof.Raw σ Γ H (.opn y hy φ)
-  /-- ⭐**`◇⁰`-elimination**: the content opened. -/
-  | opn_elim {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
-      {φ : WFF σ (Γ.openW y hy)} {χ : WFF σ Γ} :
-      Proof.Raw σ Γ H (.opn y hy φ) →
-      Proof.Raw σ (Γ.openW y hy) (⟨_, φ⟩ :: H) (χ.wk (Γ.inc_openW y hy)) → Proof.Raw σ Γ H χ
-  /-- ⭐**D: a new branch anywhere** (V13's `D_open`): every world has a successor. -/
-  | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {m : Pos} (hm : Γ.tree.Has m)
-      {χ : WFF σ Γ} : Proof.Raw σ (Γ.nu m hm) H (χ.wk (Γ.inc_nu m hm)) → Proof.Raw σ Γ H χ
-  /-- ⭐**The strong laws** (plan §7.2j, step 5c): a law's premise gives its conclusion. -/
-  | law {Γ : Ctx} {H : List (Hyp σ)} {pre post : WFF σ Γ} (hL : LawInst Γ pre post) :
-      Proof.Raw σ Γ H pre → Proof.Raw σ Γ H post
+/-! ## Boards and hypotheses at places -/
 
-/-! ## Proofs: hypotheses at places of the conclusion's tree -/
+/-- ⭐**A board**: a context without its focus (as HOML's `Board`). -/
+structure Board where
+  tree : Tree
+  bd : ℕ
+  good : tree.Good bd
 
-/-- ⭐**`Γ`'s tree with the focus at `p`.** -/
-def Ctx.atPos (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : Ctx where
-  toView := ⟨Γ.tree, Γ.bd, p, Γ.good, hp⟩
+/-- A context's board. -/
+abbrev Ctx.board (Γ : Ctx) : Board := ⟨Γ.tree, Γ.bd, Γ.good⟩
 
-theorem Ctx.atPos_in (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : (Γ.atPos p hp).In Γ :=
-  ⟨Tree.Le.refl _, rfl⟩
+/-- ⭐**The board focused at a place.** -/
+abbrev Board.at (B : Board) (p : Pos) (hp : B.tree.Has p) : Ctx :=
+  ⟨⟨B.tree, B.bd, p, B.good, hp⟩⟩
+
+/-- The same place in a larger context. -/
+theorem Ctx.Inc.at {Γ Γ' : Ctx} (h : Γ.Inc Γ') (p : Pos) (hp : Γ.tree.Has p) :
+    (Γ.board.at p hp).Inc (Γ'.board.at p (h.tree.sk.has p hp)) :=
+  ⟨h.tree, rfl, h.sd⟩
+
+/-- ⭐**A hypothesis on a board**: a formula at one of its places. -/
+structure HypOn (σ : Signature) (B : Board) where
+  pos : Pos
+  has : B.tree.Has pos
+  fml : WFF σ (B.at pos has)
 
 /-- ⭐⭐**A hypothesis of a proof at `Γ`**: a formula at a place of `Γ`'s tree. -/
-structure HypAt (σ : Signature) (Γ : Ctx) where
-  pos : Pos
-  has : Γ.tree.Has pos
-  fml : WFF σ (Γ.atPos pos has)
+abbrev HypAt (σ : Signature) (Γ : Ctx) : Type := HypOn σ Γ.board
 
 /-- A hypothesis at the focus. -/
 abbrev HypAt.here {Γ : Ctx} (φ : WFF σ Γ) : HypAt σ Γ := ⟨Γ.focus, Γ.here, φ⟩
 
-/-- The hypothesis at its own context, for the raw rules. -/
-abbrev HypAt.toHyp {Γ : Ctx} (x : HypAt σ Γ) : Hyp σ := ⟨Γ.atPos x.pos x.has, x.fml⟩
+/-- ⭐**A hypothesis carried into a larger context.** -/
+def HypOn.wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (x : HypOn σ Γ.board) : HypOn σ Γ'.board :=
+  ⟨x.pos, h.tree.sk.has _ x.has, x.fml.wk (h.at x.pos x.has)⟩
 
-theorem HypAt.toHyp_in {Γ : Ctx} (x : HypAt σ Γ) : x.toHyp.1.In Γ := Γ.atPos_in _ _
+/-- The hypothesis at its own context, as the sequents take it (`Hyp σ`). -/
+abbrev HypOn.toHyp {B : Board} (x : HypOn σ B) : Hyp σ := ⟨B.at x.pos x.has, x.fml⟩
 
-theorem HypsIn.toHyp {Γ : Ctx} (H : List (HypAt σ Γ)) : HypsIn (H.map HypAt.toHyp) Γ := by
-  intro x hx
-  obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-  exact y.toHyp_in
+/-! ## The calculus -/
 
-/-- ⭐⭐**Proofs**: raw proofs whose hypotheses are formulas at places of the conclusion's tree.
-    Every term of this type is a proof: a hypothesis cannot name what a rule will make. -/
+/-- ⭐⭐**Natural deduction on trees: proofs on a board, at a place**, with hypotheses at places
+    of the board (as HOML's `Pf`).  Indexing by the board and the place, not by a context, keeps
+    every conclusion's indices variables: `goto` and `⊥`'s reach change only the place.  Rules
+    that grow the tree (`∀`-introduction, `∃`-elimination, `ν`-introduction, `◇⁰`, D's `D_open`)
+    carry the hypotheses along the inclusion (`HypOn.wk`), so a new branch or a new root is new
+    for the hypotheses too, and every term is a real proof.  The axioms' arrows are the tree's
+    (`Tree.Arrow`). -/
+inductive Pf (σ : Signature) :
+    (B : Board) → (p : Pos) → (hp : B.tree.Has p) → List (HypOn σ B) → WFF σ (B.at p hp) → Type
+  where
+  /-- A hypothesis, at its place. -/
+  | ax {B : Board} {H : List (HypOn σ B)} {x : HypOn σ B} (hm : x ∈ H) :
+      Pf σ B x.pos x.has H x.fml
+  /-- ⭐**A proof used in a larger context**, its hypotheses proved there. -/
+  | use {B : Board} {p : Pos} {hp : B.tree.Has p} {Γ' : Ctx} {H : List (HypOn σ Γ'.board)}
+      {H' : List (HypOn σ B)} (h : (B.at p hp).Inc Γ')
+      (S : ∀ (i : ℕ) (x : HypOn σ B), H'[i]? = some x →
+        Pf σ Γ'.board x.pos (h.tree.sk.has _ x.has) H (x.fml.wk (Ctx.Inc.at h x.pos x.has)))
+      {φ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H' φ → Pf σ Γ'.board Γ'.focus Γ'.here H (φ.wk h)
+  | top_intro {B p hp} {H : List (HypOn σ B)} : Pf σ B p hp H .top
+  /-- ⭐**`⊥` is global**: at one place of the tree it gives anything at any other. -/
+  | bot_elim {B p hp} {H : List (HypOn σ B)} {q : Pos} (hq : B.tree.Has q)
+      (φ : WFF σ (B.at p hp)) : Pf σ B q hq H .bot → Pf σ B p hp H φ
+  | and_intro {B p hp} {H : List (HypOn σ B)} {φ ψ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H φ → Pf σ B p hp H ψ → Pf σ B p hp H (φ.and ψ)
+  | and_elim1 {B p hp} {H : List (HypOn σ B)} {φ ψ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H (φ.and ψ) → Pf σ B p hp H φ
+  | and_elim2 {B p hp} {H : List (HypOn σ B)} {φ ψ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H (φ.and ψ) → Pf σ B p hp H ψ
+  | or_intro1 {B p hp} {H : List (HypOn σ B)} {φ : WFF σ (B.at p hp)} (ψ : WFF σ (B.at p hp)) :
+      Pf σ B p hp H φ → Pf σ B p hp H (φ.or ψ)
+  | or_intro2 {B p hp} {H : List (HypOn σ B)} (φ : WFF σ (B.at p hp)) {ψ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H ψ → Pf σ B p hp H (φ.or ψ)
+  | or_elim {B p hp} {H : List (HypOn σ B)} {φ ψ χ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H (φ.or ψ) → Pf σ B p hp (⟨p, hp, φ⟩ :: H) χ →
+      Pf σ B p hp (⟨p, hp, ψ⟩ :: H) χ → Pf σ B p hp H χ
+  | imp_intro {B p hp} {H : List (HypOn σ B)} {φ ψ : WFF σ (B.at p hp)} :
+      Pf σ B p hp (⟨p, hp, φ⟩ :: H) ψ → Pf σ B p hp H (φ.imp ψ)
+  | imp_elim {B p hp} {H : List (HypOn σ B)} {φ ψ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H (φ.imp ψ) → Pf σ B p hp H φ → Pf σ B p hp H ψ
+  | lem {B p hp} {H : List (HypOn σ B)} (φ : WFF σ (B.at p hp)) :
+      Pf σ B p hp H (φ.or φ.neg)
+  /-- `∀`-introduction: the slot instantiated at a fresh root of the focus. -/
+  | all_intro {B p hp} {H : List (HypOn σ B)} {T : Ty} {hT : (B.at p hp).toView.WfTy T}
+      {φ : WFF σ ((B.at p hp).bind T hT)} :
+      Pf σ ((B.at p hp).addEntry T hT).board p ((B.at p hp).addEntry T hT).here
+        (H.map (HypOn.wk ((B.at p hp).inc_addEntry T hT))) φ.instFresh →
+      Pf σ B p hp H (.all T hT φ)
+  /-- `∀`-elimination, at a term of the slot's type at the focus. -/
+  | all_elim {B p hp} {H : List (HypOn σ B)} {T : Ty} {hT : (B.at p hp).toView.WfTy T}
+      {φ : WFF σ ((B.at p hp).bind T hT)} (t : Term σ (B.at p hp).toView T) :
+      Pf σ B p hp H (.all T hT φ) → Pf σ B p hp H (φ.inst t)
+  /-- `∃`-introduction, at a term of the slot's type at the focus. -/
+  | ex_intro {B p hp} {H : List (HypOn σ B)} {T : Ty} {hT : (B.at p hp).toView.WfTy T}
+      {φ : WFF σ ((B.at p hp).bind T hT)} (t : Term σ (B.at p hp).toView T) :
+      Pf σ B p hp H (φ.inst t) → Pf σ B p hp H (.ex T hT φ)
+  /-- `∃`-elimination: a fresh root of the focus. -/
+  | ex_elim {B p hp} {H : List (HypOn σ B)} {T : Ty} {hT : (B.at p hp).toView.WfTy T}
+      {φ : WFF σ ((B.at p hp).bind T hT)} {χ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H (.ex T hT φ) →
+      Pf σ ((B.at p hp).addEntry T hT).board p ((B.at p hp).addEntry T hT).here
+        (⟨p, ((B.at p hp).addEntry T hT).here, φ.instFresh⟩ ::
+          H.map (HypOn.wk ((B.at p hp).inc_addEntry T hT)))
+        (χ.wk ((B.at p hp).inc_addEntry T hT)) →
+      Pf σ B p hp H χ
+  | eq_intro {B p hp} {H : List (HypOn σ B)} (t : Term σ (B.at p hp).toView .base) :
+      Pf σ B p hp H (.eq t t)
+  | eq_elim {B p hp} {H : List (HypOn σ B)}
+      {φ : WFF σ ((B.at p hp).bind .base Tree.WfTy.base)} (s t : Term σ (B.at p hp).toView .base) :
+      Pf σ B p hp H (.eq s t) → Pf σ B p hp H (φ.inst s) → Pf σ B p hp H (φ.inst t)
+  /-- ⭐**`ν`-introduction**: up a new branch of `m`. -/
+  | nu_intro {B p hp} {H : List (HypOn σ B)} {m : Pos} {hm : B.tree.Has m}
+      {φ : WFF σ ((B.at p hp).nu m hm)} :
+      Pf σ ((B.at p hp).nu m hm).board p ((B.at p hp).nu m hm).here
+        (H.map (HypOn.wk ((B.at p hp).inc_nu m hm))) φ →
+      Pf σ B p hp H (.nu m hm φ)
+  /-- ⭐**`ν`-elimination**: the new branch sent to any `l` one move from `m`. -/
+  | nu_elim {B p hp} {H : List (HypOn σ B)} {m : Pos} {hm : B.tree.Has m}
+      {φ : WFF σ ((B.at p hp).nu m hm)} {l : Pos} (ha : B.tree.Arrow m l) :
+      Pf σ B p hp H (.nu m hm φ) → Pf σ B p hp H (φ.move ((B.at p hp).nuE m hm ha))
+  | goto_intro {B p hp} {H : List (HypOn σ B)} {t : Pos} {ha : B.tree.Arrow p t}
+      {φ : WFF σ ((B.at p hp).goto t ha)} :
+      Pf σ B t ha.has.2 H φ → Pf σ B p hp H (.goto t ha φ)
+  | goto_elim {B p hp} {H : List (HypOn σ B)} {t : Pos} {ha : B.tree.Arrow p t}
+      {φ : WFF σ ((B.at p hp).goto t ha)} :
+      Pf σ B p hp H (.goto t ha φ) → Pf σ B t ha.has.2 H φ
+  /-- `◇⁰`-introduction, the content opened. -/
+  | opn_intro {B p hp} {H : List (HypOn σ B)} {y : Addr} {hy : ∃ X, B.tree.Wit y X}
+      (ho : B.tree.Opened y) {φ : WFF σ ((B.at p hp).openW y hy)} :
+      Pf σ ((B.at p hp).openW y hy).board p ((B.at p hp).openW y hy).here
+        (H.map (HypOn.wk ((B.at p hp).inc_openW y hy))) φ →
+      Pf σ B p hp H (.opn y hy φ)
+  /-- ⭐**`◇⁰`-elimination**: the content opened. -/
+  | opn_elim {B p hp} {H : List (HypOn σ B)} {y : Addr} {hy : ∃ X, B.tree.Wit y X}
+      {φ : WFF σ ((B.at p hp).openW y hy)} {χ : WFF σ (B.at p hp)} :
+      Pf σ B p hp H (.opn y hy φ) →
+      Pf σ ((B.at p hp).openW y hy).board p ((B.at p hp).openW y hy).here
+        (⟨p, ((B.at p hp).openW y hy).here, φ⟩ ::
+          H.map (HypOn.wk ((B.at p hp).inc_openW y hy)))
+        (χ.wk ((B.at p hp).inc_openW y hy)) →
+      Pf σ B p hp H χ
+  /-- ⭐**D: a new branch anywhere** (V13's `D_open`): every world has a successor. -/
+  | D_open {B p hp} {H : List (HypOn σ B)} (hD : ModalSys.D = true) {m : Pos}
+      (hm : B.tree.Has m) {χ : WFF σ (B.at p hp)} :
+      Pf σ ((B.at p hp).nu m hm).board p ((B.at p hp).nu m hm).here
+        (H.map (HypOn.wk ((B.at p hp).inc_nu m hm))) (χ.wk ((B.at p hp).inc_nu m hm)) →
+      Pf σ B p hp H χ
+  /-- ⭐**The strong laws** (plan §7.2j, step 5c): a law's premise gives its conclusion. -/
+  | law {B p hp} {H : List (HypOn σ B)} {pre post : WFF σ (B.at p hp)}
+      (hL : LawInst (B.at p hp) pre post) : Pf σ B p hp H pre → Pf σ B p hp H post
+
+/-- ⭐⭐**Proofs at a context**: on its board, at its focus. -/
 abbrev Proof (σ : Signature) (Γ : Ctx) (H : List (HypAt σ Γ)) (φ : WFF σ Γ) : Type :=
-  Proof.Raw σ Γ (H.map HypAt.toHyp) φ
+  Pf σ Γ.board Γ.focus Γ.here H φ
+
+/-! ## First consequences -/
+
+/-- Rewriting a proof's hypotheses and conclusion. -/
+def Pf.cast {B : Board} {p : Pos} {hp : B.tree.Has p} {H H' : List (HypOn σ B)}
+    {φ φ' : WFF σ (B.at p hp)} (eH : H = H') (eφ : φ = φ') (q : Pf σ B p hp H φ) :
+    Pf σ B p hp H' φ' :=
+  eH ▸ eφ ▸ q
+
+/-- A hypothesis at the focus proves itself. -/
+def Proof.hyp {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ} (hm : HypAt.here φ ∈ H) :
+    Proof σ Γ H φ :=
+  .ax hm
+
+/-- ⭐**A proof carried into a larger context**: `use` with the hypotheses themselves. -/
+def Proof.wk {Γ Γ' : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ} (h : Γ.Inc Γ')
+    (p : Proof σ Γ H φ) : Proof σ Γ' (H.map (.wk h)) (φ.wk h) :=
+  .use h (fun _ x hx => .ax (x := x.wk h) (List.mem_map_of_mem (List.mem_of_getElem? hx))) p
+
+theorem List.map_sub {α β : Type} (f : α → β) {l l' : List α} (h : ∀ x ∈ l, x ∈ l') :
+    ∀ y ∈ l.map f, y ∈ l'.map f := fun _ hy => by
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+  exact List.mem_map_of_mem (h x hx)
+
+theorem List.cons_sub {α : Type} (a : α) {l l' : List α} (h : ∀ x ∈ l, x ∈ l') :
+    ∀ y ∈ a :: l, y ∈ a :: l' := fun _ hy =>
+  (List.mem_cons.mp hy).elim (fun e => e ▸ List.mem_cons_self) fun h' =>
+    List.mem_cons_of_mem _ (h _ h')
+
+/-- ⭐**More hypotheses**: a proof from `H` is one from any list containing `H`. -/
+def Pf.addHyps : {B : Board} → {p : Pos} → {hp : B.tree.Has p} → {H H' : List (HypOn σ B)} →
+    {φ : WFF σ (B.at p hp)} → Pf σ B p hp H φ → (∀ x ∈ H, x ∈ H') → Pf σ B p hp H' φ
+  | _, _, _, _, _, _, .ax hm, h => .ax (h _ hm)
+  | _, _, _, _, _, _, .use hi S p, h => .use hi (fun i x hx => (S i x hx).addHyps h) p
+  | _, _, _, _, _, _, .top_intro, _ => .top_intro
+  | _, _, _, _, _, _, .bot_elim hq φ p, h => .bot_elim hq φ (p.addHyps h)
+  | _, _, _, _, _, _, .and_intro p q, h => .and_intro (p.addHyps h) (q.addHyps h)
+  | _, _, _, _, _, _, .and_elim1 p, h => .and_elim1 (p.addHyps h)
+  | _, _, _, _, _, _, .and_elim2 p, h => .and_elim2 (p.addHyps h)
+  | _, _, _, _, _, _, .or_intro1 ψ p, h => .or_intro1 ψ (p.addHyps h)
+  | _, _, _, _, _, _, .or_intro2 φ p, h => .or_intro2 φ (p.addHyps h)
+  | _, _, _, _, _, _, .or_elim p q r, h =>
+      .or_elim (p.addHyps h) (q.addHyps (List.cons_sub _ h)) (r.addHyps (List.cons_sub _ h))
+  | _, _, _, _, _, _, .imp_intro p, h => .imp_intro (p.addHyps (List.cons_sub _ h))
+  | _, _, _, _, _, _, .imp_elim p q, h => .imp_elim (p.addHyps h) (q.addHyps h)
+  | _, _, _, _, _, _, .lem φ, _ => .lem φ
+  | _, _, _, _, _, _, .all_intro p, h => .all_intro (p.addHyps (List.map_sub _ h))
+  | _, _, _, _, _, _, .all_elim t p, h => .all_elim t (p.addHyps h)
+  | _, _, _, _, _, _, .ex_intro t p, h => .ex_intro t (p.addHyps h)
+  | _, _, _, _, _, _, .ex_elim p q, h =>
+      .ex_elim (p.addHyps h) (q.addHyps (List.cons_sub _ (List.map_sub _ h)))
+  | _, _, _, _, _, _, .eq_intro t, _ => .eq_intro t
+  | _, _, _, _, _, _, .eq_elim s t p q, h => .eq_elim s t (p.addHyps h) (q.addHyps h)
+  | _, _, _, _, _, _, .nu_intro p, h => .nu_intro (p.addHyps (List.map_sub _ h))
+  | _, _, _, _, _, _, .nu_elim ha p, h => .nu_elim ha (p.addHyps h)
+  | _, _, _, _, _, _, .goto_intro p, h => .goto_intro (p.addHyps h)
+  | _, _, _, _, _, _, .goto_elim p, h => .goto_elim (p.addHyps h)
+  | _, _, _, _, _, _, .opn_intro ho p, h => .opn_intro ho (p.addHyps (List.map_sub _ h))
+  | _, _, _, _, _, _, .opn_elim p q, h =>
+      .opn_elim (p.addHyps h) (q.addHyps (List.cons_sub _ (List.map_sub _ h)))
+  | _, _, _, _, _, _, .D_open hD hm p, h => .D_open hD hm (p.addHyps (List.map_sub _ h))
+  | _, _, _, _, _, _, .law hL p, h => .law hL (p.addHyps h)
 
 end V14

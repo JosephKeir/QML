@@ -26,9 +26,10 @@ theorem Cons.neg {C D : Ctx} (hD : D.tree = C.tree) {T : Set (Hyp σ)} (hc : Con
   refine Cons.of_insert hin fun H₂ hH₂ hin₂ p₂ => ?_
   refine (hc (H₁ ++ H₂) (fun y hy => (List.mem_append.mp hy).elim (hH₁ y) (hH₂ y))
     (fun y hy => (List.mem_append.mp hy).elim (hin₁ y) (hin₂ y))).false (.bot_elim hD .bot ?_)
-  exact .imp_elim (Proof.Raw.addHyps (.imp_intro (.bot_elim hD.symm .bot p₂))
-      fun _ h => List.mem_append_right _ h)
-    (Proof.Raw.addHyps (.imp_intro (.bot_elim hD.symm .bot p₁)) fun _ h => List.mem_append_left _ h)
+  exact .imp_elim (Proof.Img.addHyps (.imp_intro (hin := hin₂.base hD) (.bot_elim hD.symm .bot p₂))
+      (fun _ h => List.mem_append_right _ h) _)
+    (Proof.Img.addHyps (.imp_intro (hin := hin₁.base hD) (.bot_elim hD.symm .bot p₁))
+      (fun _ h => List.mem_append_left _ h) _)
 
 /-! ## Requests -/
 
@@ -200,8 +201,8 @@ theorem consistent : Consistent (grow s₀ e) (Sinf s₀ e) := by
   obtain ⟨k, hk, hH⟩ := Sinf_list s₀ e H hS n
   have hle := (chain_mono s₀ e hk).in
   have hx' : Δ.In (chain s₀ e k).C := hx.trans hle
-  exact (chain s₀ e k).absurd (D := Δ.on (chain s₀ e k).C hx') rfl hH
-    (Proof.Raw.weakTo (Ctx.on_inc hx hle) (fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩) p)
+  exact (chain s₀ e k).absurd (D := Δ.on (chain s₀ e k).C hx') rfl hH (hin := (hin.mono hle).on hx')
+    (Pf.upImg (x := ⟨Δ, .bot⟩) hx hle hin p)
 
 /-! ## Decisions -/
 
@@ -248,8 +249,7 @@ theorem pos_of_holds {k : ℕ} {x : Hyp σ} (hx : x.1.In (chain s₀ e k).C)
   obtain ⟨H, hH, hin, ⟨p⟩⟩ := Cons.not_insert (C := (chain s₀ e k).C)
     (x := ⟨x.1.on _ hx, x.2.wk (Ctx.inc_on hx)⟩) ⟨Tree.Le.refl _, rfl⟩ hc
   have h₁ : Holds (grow s₀ e) (Sinf s₀ e) ⟨x.1.on _ hx, (x.2.wk (Ctx.inc_on hx)).neg⟩ :=
-    Holds.cut (lim_on s₀ e hx) (fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩)
-      (fun y hy => holds_of_mem s₀ e (hH y hy))
+    Holds.cut (lim_on s₀ e hx) (hin := hin.on hx) (fun y hy => holds_of_mem s₀ e (hH y hy))
       (.imp_intro (.bot_elim (Γ := x.1.on _ hx) (Γ' := (chain s₀ e k).C) rfl .bot p))
   exact Holds.not_both (consistent s₀ e)
     ((Holds.wk_iff (Ctx.inc_on hx) (lim_on s₀ e hx)).mpr h) h₁

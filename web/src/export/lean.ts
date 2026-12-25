@@ -13,7 +13,9 @@
  *   entries that holds its variables.  Bound variables are slots, numbered by depth (`Ctx.sd`).
  * * **A hypothesis is one term on every line**: its context is the smallest it needs (the paths to
  *   its node and to the nodes it mentions, the entries up to the variables it mentions).  `→I`, `∨E`
- *   and `∃E` re-home it to the discharging context first (`Proof.Raw.rehome`).
+ *   and `∃E` re-home it to the discharging context first (`Proof.Img.rehome`).
+ * * **Each line is a `Proof.Img`**: its hypotheses read on its tree by a theorem of their own
+ *   (`HypsIn`, one per context and list), passed to every rule as `hin`.
  * * **Each line is a `def`** stating its context, hypotheses and conclusion; Lean checks the rule
  *   gives exactly that, computing moved, weakened and instantiated formulas.  A term a rule takes is
  *   a `def` of its own (a term line, or `=E`'s `s` and `t`): left inside the rule's arguments, its
@@ -240,6 +242,9 @@ class Exporter {
   private counts = new Map<number, number>();
   /** Helper `def`s and `theorem`s (a law's step, its pair). */
   private aux = 0;
+  /** Each line's reading of its hypotheses on its tree (`HypsIn`, a theorem per context and list). */
+  private readingOf = new Map<string, string>();
+  private readings = new Map<string, string>();
   constructor(private d: Derivation) {}
 
   /** The context's list as a term (`Ctx.ofTO`'s triples), which the layout can break. */
@@ -272,13 +277,15 @@ class Exporter {
     if (thm) {
       tail = [...slowCheck(concl).split('\n').filter(l => l !== ''),
         '/-- ⭐The theorem, at the root, from no hypotheses. -/',
-        'def theorem_ : Proof σ Ctx.root []', `    ${concl} :=`, `  ${last}`];
+        'def theorem_ : Proof σ Ctx.root []', `    ${concl} :=`,
+        `  Proof.Img.toProof (H := []) (hin := ${this.readingOf.get(last)}) ${last}`];
     } else {
       const { ats, body } = this.reseatAll(L, c, map, vmap, last);
       const cn = this.ctx(c);
       tail = [...slowCheck(concl).split('\n').filter(l => l !== ''),
         `/-- ⭐Line ${target + 1}, in its own context, from its hypotheses at places of its tree. -/`,
-        `def result : Proof σ ${cn} [${ats.join(', ')}]`, `    ${concl} :=`, `  ${render(body, 2, true)}`];
+        `def result : Proof σ ${cn} [${ats.join(', ')}]`, `    ${concl} :=`,
+        `  ${render(app('Proof.Img.toProof', `(H := [${ats.join(', ')}])`, '(hin := HypsIn.toHyp _)', body), 2, true)}`];
     }
     return [
       ...head,
@@ -335,7 +342,7 @@ class Exporter {
 
   /** The line's hypotheses as `HypAt`s (`a0`, `a1`, …), and the proof `last` re-seated onto them:
    *  each internal hypothesis (at its smallest context) moved to its place of the tree, last first,
-   *  so the list ends as `[a0, a1, …]` (`Proof.Raw.reseat`). */
+   *  so the list ends as `[a0, a1, …]` (`Proof.Img.reseat`). */
   private reseatAll(L: FormulaLine, c: LCtx, map: Map<number, Pos>, vmap: VMap, last: string):
     { ats: string[]; body: T } {
     const cn = this.ctx(c);
@@ -350,7 +357,7 @@ class Exporter {
       return { name: `a${j}`, at, an };
     });
     const k = pairsH.length;
-    let body: T = last;
+    let body: T = last, bodyHin: T = this.readingOf.get(last)!;
     // Before step j the list is [a_{j+1}, …, a_{k-1}, h_0, …, h_j]; after it, [a_j, …, h_{j-1}].
     for (let j = k - 1; j >= 0; j--) {
       const hj = pairsH[j].d, A = ats[j];
@@ -360,12 +367,13 @@ class Exporter {
       let hin: T = app('HypsIn.nil', cn);
       for (let i = after.length - 1; i >= 0; i--) {
         const h = i < as.length ? null : pairsH[i - as.length].d;
-        hin = app('HypsIn.cons', hin, h ? this.inT(h.ctx, h.c, cn, c) : app('Ctx.atPos_in', '_', '_', '_'));
+        hin = app('HypsIn.cons', hin, h ? this.inT(h.ctx, h.c, cn, c) : app('HypAt.toHyp_in', '_'));
       }
-      body = app('Proof.Raw.reseat', `(Γ := ${cn})`, `(Δ := ${hj.ctx})`, `(ψ := ${hj.fml})`,
+      body = app('Proof.Img.reseat', `(Γ := ${cn})`, `(Δ := ${hj.ctx})`, `(ψ := ${hj.fml})`,
         `(φ := ${A.name}.fml)`, `(H := [${after.join(', ')}])`,
-        this.incT(hj.ctx, hj.c, A.an, A.at), app('Ctx.atPos_in', '_', '_', '_'), 'rfl', hin,
-        this.subOr(before, hj.name, after), body);
+        this.incT(hj.ctx, hj.c, A.an, A.at), this.inT(A.an, A.at, cn, c), 'rfl', hin,
+        this.subOr(before, hj.name, after), bodyHin, body);
+      bodyHin = app('HypsIn.cons', hin, this.inT(A.an, A.at, cn, c));
     }
     return { ats: ats.map((a) => a.name), body };
   }
@@ -846,6 +854,18 @@ class Exporter {
     }
     return t;
   }
+  /** The reading of hypotheses `hs` on `Γ` (named `g`, of shape `to`): a theorem of its own. */
+  private reading(hs: HypDef[], g: string, to: LCtx): string {
+    const names = hs.map((h) => h.name), key = `${g}|${names.join(',')}`;
+    let r = this.readings.get(key);
+    if (!r) {
+      r = `r${this.readings.size}`;
+      this.readings.set(key, r);
+      this.out.push(`theorem ${r} : HypsIn (σ := σ) [${names.join(', ')}] ${g} :=\n  ` +
+        render(this.hypsIn(hs, g, to), 2, true));
+    }
+    return r;
+  }
   /** `HypsIn hs Γ`, `Γ` (named `g`) of shape `to`. */
   private hypsIn(hs: HypDef[], g: string, to: LCtx): T {
     let t: T = app('HypsIn.nil', g);
@@ -932,6 +952,8 @@ class Exporter {
     const hl = this.hypList(L, map, vmap, c);
     const names = hl.map((h) => h.name);
     const cn = this.ctx(c);
+    const rd = this.reading(hl, cn, c), hin = named('hin', rd);
+    const rOf = (n: string) => named('hin', this.readingOf.get(n)!);
     let body: T;
 
     // Re-homing the hypothesis φ at the focus of the premise context `pc` before →I, ∨E, ∃E discharge it.
@@ -939,21 +961,21 @@ class Exporter {
       const pcn = this.ctx(pc);
       const h = this.hyp({ node: L.focus, f: phi }, map, pv, pc);
       const pn = this.hypList(P(k), map, pv, pc).map((x) => x.name);
-      return app('Proof.Raw.rehome', `(Γ := ${pcn})`, `(Δ := ${h.ctx})`, `(ψ := ${h.fml})`, this.incT(h.ctx, h.c, pcn, pc),
-        'rfl', this.hypsIn(hl, pcn, pc), this.subOr(pn, h.name, names), prem);
+      return app('Proof.Img.rehome', `(Γ := ${pcn})`, `(Δ := ${h.ctx})`, `(ψ := ${h.fml})`, this.incT(h.ctx, h.c, pcn, pc),
+        'rfl', this.hypsIn(hl, pcn, pc), this.subOr(pn, h.name, names), this.readingOf.get(prem)!, prem);
     };
 
     switch (L.rule) {
       case 'hyp': {
         const h = this.hyp({ node: L.focus, f: L.concl }, map, vmap, c);
         body = app('.ax', `(Γ := ${cn})`, `(Γ' := ${h.ctx})`, `(ψ := ${h.fml})`, this.mem(names.indexOf(h.name)),
-          this.incT(h.ctx, h.c, cn, c));
+          this.incT(h.ctx, h.c, cn, c), hin);
         break;
       }
-      case 'topI': body = '.top_intro'; break;
+      case 'topI': body = app('.top_intro', hin); break;
       case 'lem': {
         if (L.concl.k !== 'or') throw new ExportError('internal: LEM');
-        body = app('.lem', '(σ := σ)', `(Γ := ${cn})`, this.fml(L.concl.a, c, map, vmap));
+        body = app('.lem', '(σ := σ)', `(Γ := ${cn})`, this.fml(L.concl.a, c, map, vmap), hin);
         break;
       }
       case 'W': {
@@ -969,21 +991,22 @@ class Exporter {
         const prem = this.line(L.cites[0], Pc, map, qv);
         const ph = this.hypList(Q, map, qv, Pc), pn = ph.map((x) => x.name);
         const pcn = this.ctx(Pc);
-        body = app('.use', this.incT(pcn, Pc, cn, c), this.hypsIn(ph, pcn, Pc),
-          app('Proof.Raw.supply', this.sub(pn, names)), prem);
+        body = app('.use', this.incT(pcn, Pc, cn, c), this.readingOf.get(prem)!, named('hinΓ\'', rd),
+          app('Proof.Img.supply', this.sub(pn, names), hin), prem);
+        void ph;
         break;
       }
-      case 'andI': body = app('.and_intro', same(0), same(1)); break;
-      case 'andE1': body = app('.and_elim1', same(0)); break;
-      case 'andE2': body = app('.and_elim2', same(0)); break;
+      case 'andI': body = app('.and_intro', hin, same(0), same(1)); break;
+      case 'andE1': body = app('.and_elim1', hin, same(0)); break;
+      case 'andE2': body = app('.and_elim2', hin, same(0)); break;
       case 'orI1': {
         if (L.concl.k !== 'or') throw new ExportError('internal: ∨I');
-        body = app('.or_intro1', `(Γ := ${cn})`, this.fml(L.concl.b, c, map, vmap), same(0));
+        body = app('.or_intro1', `(Γ := ${cn})`, this.fml(L.concl.b, c, map, vmap), hin, same(0));
         break;
       }
       case 'orI2': {
         if (L.concl.k !== 'or') throw new ExportError('internal: ∨I');
-        body = app('.or_intro2', `(Γ := ${cn})`, this.fml(L.concl.a, c, map, vmap), same(0));
+        body = app('.or_intro2', `(Γ := ${cn})`, this.fml(L.concl.a, c, map, vmap), hin, same(0));
         break;
       }
       case 'orE': {
@@ -991,23 +1014,23 @@ class Exporter {
         if (typeof order === 'string') throw new ExportError(`line ${i + 1}: ${order}`);
         const [mj, lf, rt] = order, maj = P(mj).concl;
         if (maj.k !== 'or') throw new ExportError('internal: ∨E');
-        body = app('.or_elim', same(mj), rehome(lf, maj.a, same(lf)), rehome(rt, maj.b, same(rt)));
+        body = app('.or_elim', hin, same(mj), rehome(lf, maj.a, same(lf)), rehome(rt, maj.b, same(rt)));
         break;
       }
       case 'impI': {
         if (L.concl.k !== 'imp') throw new ExportError('internal: →I');
-        body = app('.imp_intro', rehome(0, L.concl.a, same(0)));
+        body = app('.imp_intro', hin, rehome(0, L.concl.a, same(0)));
         break;
       }
       case 'impE': {
         const [a, b] = [P(0), P(1)];
         const majFirst = a.concl.k === 'imp' && sameCtx(a, b) && deepEqual(a.concl.a, b.concl);
-        body = majFirst ? app('.imp_elim', same(0), same(1)) : app('.imp_elim', same(1), same(0));
+        body = majFirst ? app('.imp_elim', hin, same(0), same(1)) : app('.imp_elim', hin, same(1), same(0));
         break;
       }
       case 'botE':
         body = app('.bot_elim', `(Γ := ${cn})`, `(Γ' := ${this.ctx(at(P(0).focus))})`, 'rfl',
-          this.fml(L.concl, c, map, vmap), same(0));
+          this.fml(L.concl, c, map, vmap), hin, same(0));
         break;
       case 'nuI': case 'D': {
         const leaf = L.params.leaf as number, m = this.d.registry[leaf] as number;
@@ -1016,41 +1039,43 @@ class Exporter {
         map2.set(leaf, nw);
         const Pc: LCtx = { ps: [nw, ...c.ps], ents: c.ents, bd: c.bd + 1, focus: c.focus, op: c.op };
         const prem = this.line(L.cites[0], Pc, map2, vmap);
-        body = L.rule === 'nuI' ? app('.nu_intro', prem)
-          : app('.D_open', 'rfl', `(m := ${plit(map.get(m)!)})`, '⟨_, rfl⟩', prem);
+        body = L.rule === 'nuI' ? app('.nu_intro', hin, prem)
+          : app('.D_open', 'rfl', `(m := ${plit(map.get(m)!)})`, '⟨_, rfl⟩', hin, prem);
         break;
       }
       case 'nuE': {
         const Pl = P(0);
         if (Pl.concl.k !== 'nu' || isBnd(Pl.concl.m)) throw new ExportError('internal: νE');
         const m = map.get(Pl.concl.m.free)!, l = map.get(L.params.target as number)!;
-        body = app('.nu_elim', `(l := ${plit(l)})`, this.arrow(c.ps, m, l), same(0));
+        body = app('.nu_elim', `(l := ${plit(l)})`, this.arrow(c.ps, m, l), hin, same(0));
         break;
       }
       case 'gotoI': {
         const t = map.get(P(0).focus)!;
-        body = app('.goto_intro', `(t := ${plit(t)})`, named('ha', this.arrow(c.ps, c.focus, t)), same(0));
+        body = app('.goto_intro', `(t := ${plit(t)})`, named('ha', this.arrow(c.ps, c.focus, t)), hin, same(0));
         break;
       }
       case 'gotoE': {
         const from = map.get(P(0).focus)!;
-        body = app('.goto_elim', `(t := ${plit(c.focus)})`, named('ha', this.arrow(c.ps, from, c.focus)), same(0));
+        const prem = same(0);
+        body = app('.goto_elim', `(t := ${plit(c.focus)})`, named('ha', this.arrow(c.ps, from, c.focus)), rOf(prem),
+          prem);
         break;
       }
       case 'allI': {
         const [Pc, pv] = this.addEntry(c, vmap, L.params.x as string, map);
-        body = app('.all_intro', this.line(L.cites[0], Pc, map, pv));
+        body = app('.all_intro', hin, this.line(L.cites[0], Pc, map, pv));
         break;
       }
       case 'allE': case 'exI': {
         const t = L.params.term ? this.termDef(L.params.term as Term, c, map, vmap)
           : this.termLine(L.cites[1], c, map, vmap);
-        body = app(L.rule === 'allE' ? '.all_elim' : '.ex_intro', t, same(0));
+        body = app(L.rule === 'allE' ? '.all_elim' : '.ex_intro', t, hin, same(0));
         break;
       }
       case 'eqI':
         body = app('.eq_intro', L.params.term ? this.termDef(L.params.term as Term, c, map, vmap)
-          : this.termLine(L.cites[0], c, map, vmap));
+          : this.termLine(L.cites[0], c, map, vmap), hin);
         break;
       case 'exE': {
         // The ∃ line has the fewer variables; the other adds the eigenvariable y at the focus.
@@ -1061,7 +1086,7 @@ class Exporter {
         const y = N.vars.find((v) => !M.vars.includes(v))!;
         const [Pc, pv] = this.addEntry(c, vmap, y, map);
         const prem = this.line(L.cites[nk], Pc, map, pv);
-        body = app('.ex_elim', same(mk), rehome(nk, instVar(M.concl.b, fvar(y)), prem, Pc, pv));
+        body = app('.ex_elim', hin, same(mk), rehome(nk, instVar(M.concl.b, fvar(y)), prem, Pc, pv));
         break;
       }
       case 'eqE': {
@@ -1080,7 +1105,7 @@ class Exporter {
         this.out.push(`def ${pn} : WFF σ (${cn}.bind .base .base) :=\n  ` +
           render(this.fml(phi, c, map, vmap, [{ pos: c.focus, ty: { k: 'base' } }]), 2, true));
         body = app('.eq_elim', `(φ := ${pn})`, this.termDef(E.a, c, map, vmap), this.termDef(E.b, c, map, vmap),
-          same(ek), same(lk));
+          hin, same(ek), same(lk));
         break;
       }
       case 'opnI': {
@@ -1089,7 +1114,7 @@ class Exporter {
         const yp = lcontentPos(y), k = (c.op?.[pkey(yp)] ?? []).findIndex((z) => lkey(z) === lkey(y));
         if (k < 0) throw new ExportError('internal: ◇⁰I of a content not opened');
         const prem = this.line(L.cites[0], { ...c, op: withOpening(c.op ?? {}, y) }, map, vmap);
-        body = app('.opn_intro', `(y := ${flat(laddrLean(y))})`, anon('_', 'rfl', this.mem(k)), prem);
+        body = app('.opn_intro', `(y := ${flat(laddrLean(y))})`, anon('_', 'rfl', this.mem(k)), hin, prem);
         break;
       }
       case 'opnE': {
@@ -1105,28 +1130,29 @@ class Exporter {
         const y = this.resolveAddr(M.concl.y, vmap, [], this.refOf(map, []));
         const Pc: LCtx = { ...c, op: withOpening(c.op ?? {}, y) };
         const prem = this.line(L.cites[nk], Pc, map, vmap);
-        body = app('.opn_elim', same(mk), rehome(nk, M.concl.b, prem, Pc, vmap));
+        body = app('.opn_elim', hin, same(mk), rehome(nk, M.concl.b, prem, Pc, vmap));
         break;
       }
       case 'eqhRefl': {
         const t = L.params.term ? this.termDef(L.params.term as Term, c, map, vmap)
           : this.termLine(L.cites[0], c, map, vmap);
-        const refl: T = app('Proof.Raw.eqH_refl', '_', t);
-        body = app('Proof.Raw.cast', app('WFF.eqH_size', t, t),
-          names.length ? app('Proof.Raw.addHyps', refl, '(fun _ h => by cases h)') : refl);
+        body = app('Proof.Img.cast', app('WFF.eqH_size', t, t), hin,
+          app('Proof.Img.thm\'', app('Proof.eqH_refl', '_', t), rd));
         break;
       }
       case 'eqhSymm': {
         const [s, t] = this.eqTerms(P(0), c, map, vmap);
-        body = app('Proof.Raw.cast', app('WFF.eqH_size', t, s), app('Proof.Raw.eqH_symm', this.eqIn(s, t, same(0))));
+        body = app('Proof.Img.cast', app('WFF.eqH_size', t, s), hin,
+          app('Proof.Img.eqH_symm', hin, this.eqIn(s, t, same(0), rd)));
         break;
       }
       case 'eqhTrans': {
         const [x, y] = [this.eqTerms(P(0), c, map, vmap), this.eqTerms(P(1), c, map, vmap)];
         const [k1, k2] = x[1] === y[0] ? [0, 1] : [1, 0];
         const [[s, t], [, r]] = k1 === 0 ? [x, y] : [y, x];
-        body = app('Proof.Raw.cast', app('WFF.eqH_size', s, r),
-          app('Proof.Raw.eqH_trans', this.eqIn(s, t, same(k1)), this.eqIn(t, r, same(k2))));
+        body = app('Proof.Img.cast', app('WFF.eqH_size', s, r), hin,
+          app('Proof.Img.eqH_trans', hin, this.eqIn(s, t, same(k1), rd),
+            this.eqIn(t, r, same(k2), rd)));
         break;
       }
       case 'eqhE': {
@@ -1146,11 +1172,12 @@ class Exporter {
         this.fmlNames.set(`phi|${pn}`, pn);
         this.out.push(`def ${pn} : WFF σ\n    ${render(app(`${cn}.bind`, ltyLean(Tl), this.wfTy(Tl, v)), 4, false, 3)} :=\n  ` +
           render(this.fml(phi, c, map, vmap, [{ pos: c.focus, ty: Tl }]), 2, true));
-        body = app('Proof.Raw.leibniz', `(φ := ${pn})`, `(t := ${s})`, `(s := ${t})`, this.eqIn(s, t, same(ek)), same(lk));
+        body = app('Proof.Img.leibniz', `(φ := ${pn})`, `(t := ${s})`, `(s := ${t})`, hin, this.eqIn(s, t, same(ek), rd),
+          same(lk));
         break;
       }
       case 'law': case 'lawInj': {
-        body = this.law(L, c, map, vmap, cn, names, same);
+        body = this.law(L, c, map, vmap, cn, names, same, rd);
         break;
       }
       default: throw new ExportError(`line ${i + 1}: rule ${L.rule} cannot be exported yet`);
@@ -1158,9 +1185,11 @@ class Exporter {
 
     const name = this.newName(i, key);
     const concl = this.fml(L.concl, c, map, vmap);
-    const ty = `Proof.Raw σ ${cn} [${names.join(', ')}]`;
+    const ty = `Proof.Img σ ${cn} [${names.join(', ')}]`;
     const cs = render(concl, 4, false, 3);
-    this.out.push(`${slowCheck(cs)}/-- Line ${i + 1} (${L.rule}). -/\ndef ${name} : ${ty}\n    ${cs} :=\n  ${render(body, 2, true)}`);
+    this.out.push(`${slowCheck(cs)}/-- Line ${i + 1} (${L.rule}). -/\ndef ${name} : ${ty}\n    ${cs}\n    ${rd} :=\n  ` +
+      render(body, 2, true));
+    this.readingOf.set(name, rd);
     return name;
   }
 
@@ -1173,15 +1202,16 @@ class Exporter {
     return [this.termDef(namedObj(r.T, r.s), c, map, vmap), this.termDef(namedObj(r.T, r.t), c, map, vmap)];
   }
   /** A line `s ≡ t`, written out, cast into Lean's `WFF.eqH` (the fuel equation, a term). */
-  private eqIn(s: string, t: string, prem: string): T {
-    return app('Proof.Raw.cast', `(WFF.eqH_size ${s} ${t}).symm`, prem);
+  private eqIn(s: string, t: string, prem: string, r: string): T {
+    return app('Proof.Img.cast', `(WFF.eqH_size ${s} ${t}).symm`, named('hin', r), prem);
   }
 
   /** A strong law's line: the law step in a `def` of its own (its proofs elaborated before any
    *  cast, plan §11.4), then cast to the line's written-out formula by unfolding `≡` and `Term.eta`
    *  with fuel. */
   private law(L: FormulaLine, c: LCtx, map: Map<number, Pos>, vmap: VMap, cn: string, names: string[],
-    same: (k: number) => string): T {
+    same: (k: number) => string, rd: string): T {
+    const hin = named('hin', rd);
     const p = L.params as { law?: string; half?: string; kind: Kind; other?: number; ty?: Ty };
     const f = c.focus, kind = p.kind, k = ++this.aux;
     const v: TV = { ps: c.ps, bd: c.bd, focus: f, expr: null, op: c.op ?? {} };
@@ -1216,9 +1246,9 @@ class Exporter {
       const lift = kind === 'comp' || kind === 'eucl';
       const ctor = lift ? (half === 'box' ? '.liftB' : '.liftD') : `.${half}`;
       const fm = half === 'box' ? 'WFF.eqHNu' : lift ? 'WFF.eqHDiaNu' : 'WFF.eqHDiaBoth';
-      const prem = app('Proof.Raw.cast', `(by simp only [${fm}, WFF.eqH_size]; rfl)`, same(0));
-      step = app('Proof.Raw.law', app(ctor, `(k := .${kind})`, 'rfl', pair('inj'), x, y), prem);
-      return this.lawStep(k, cn, names, step, unfold());
+      const prem = app('Proof.Img.cast', `(by simp only [${fm}, WFF.eqH_size]; rfl)`, hin, same(0));
+      step = app('Proof.Img.law', app(ctor, `(k := .${kind})`, 'rfl', pair('inj'), x, y), hin, prem);
+      return this.lawStep(k, cn, names, step, unfold(), rd);
     } else {
       const T0 = lty(p.ty as Ty, this.refOf(map, []));
       const half = p.half as string, law = p.law as string;
@@ -1247,14 +1277,14 @@ class Exporter {
           `(${half === 'box' ? 'B' : 'A'} := ${flat(ltyLean(body))})`, 'rfl', pair('onto'), wf(hT), wf(T0));
         fm = half === 'box' ? 'WFF.ontoBox' : 'WFF.ontoDia';
       }
-      step = app('Proof.Raw.law', H, inst, '.top_intro');
-      return this.lawStep(k, cn, names, step, unfold(fm));
+      step = app('Proof.Img.law', H, inst, hin, app('.top_intro', hin));
+      return this.lawStep(k, cn, names, step, unfold(fm), rd);
     }
   }
 
-  private lawStep(k: number, cn: string, names: string[], step: T, unfold: string): T {
+  private lawStep(k: number, cn: string, names: string[], step: T, unfold: string, r: string): T {
     this.out.push(`/-- A strong law's step, elaborated before the cast. -/\ndef law${k} :=\n  ` +
-      `(${render(step, 3, true)} :\n    Proof.Raw σ ${cn} [${names.join(', ')}] _)`);
-    return app('Proof.Raw.cast', `(by simp only [${unfold}]; rfl)`, `law${k}`);
+      `(${render(step, 3, true)} :\n    Proof.Img σ ${cn} [${names.join(', ')}] _ ${r})`);
+    return app('Proof.Img.cast', `(by simp only [${unfold}]; rfl)`, named('hin', r), `law${k}`);
   }
 }

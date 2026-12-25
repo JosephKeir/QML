@@ -7,7 +7,7 @@ import QML.QML_v14_DecEq
 Plan §7.2q.  Normal proofs as their own types, in intercalation style: normality is read off the
 typing, not checked by a predicate.  Two judgments, mutually inductive:
 
-* `Neutral.Raw σ Γ H φ`, *neutral*: a hypothesis (along an inclusion, as `Proof.Raw.ax`) or
+* `Neutral.Raw σ Γ H φ`, *neutral*: a hypothesis (along an inclusion, as `Proof.Img.ax`) or
   reflexivity, under eliminations along their major premises (`∧E`, `→E`, `∀E`, `νE`, `gotoE`),
   replacement in atoms and the strong laws, the minor premises normal; and `use` with neutral
   supplies (weakening, `Neutral.Raw.weakTo`, and a substitution put off);
@@ -22,8 +22,8 @@ Stålmarck and of von Plato and Siders for the full classical language, reductio
 is on atoms only, as the sequent rule `repl`: identity's rules are atomic and make no detours.  As
 `⊥`, reductio is global: its premise may be at any place with the same tree.
 
-`Neutral.Raw.toProof` and `Normal.Raw.toProof` forget a normal proof into `Proof.Raw`, rule by
-rule, reductio as `Proof.Raw.raa` (excluded middle); `Neutral.Raw.addHyps` and
+`Neutral.Raw.toImg` and `Normal.Raw.toImg` forget a normal proof into `Proof.Img`, rule by rule,
+reductio as `Proof.Img.raa` (excluded middle); `Neutral.Raw.addHyps` and
 `Normal.Raw.addHyps` give more hypotheses.
 
 ⭐**Substitution** (`Normal.Raw.subst`, plan §7.2q 2): neutral proofs for hypotheses.  A supply
@@ -33,7 +33,7 @@ each hypothesis is replaced at its occurrence by its proof there, a hypothesis a
 for itself (`NSubst.cons`, deciding equality of hypotheses).  A neutral head replaced by a neutral
 proof stays neutral, so this is plain structural recursion, not hereditary substitution.
 `Normal.Raw.discharge` cuts in one hypothesis; `NSupply.ofLocal` (a proof at the hypothesis's own
-context) and `NSupply.relocate` (a hypothesis read on `C`'s tree, as `Proof.Raw.relocate`) are the
+context) and `NSupply.relocate` (a hypothesis read on `C`'s tree, as `SeqND`'s `relocate`) are the
 supplies the translation needs.
 -/
 
@@ -54,7 +54,7 @@ inductive Neutral.Raw (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ
   /-- Reflexivity: an equation is an atom, so this is an axiom, a neutral head. -/
   | refl {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .base) : Neutral.Raw σ Γ H (.eq t t)
   /-- ⭐**A neutral proof used in a larger context**, its hypotheses proved there by neutral
-      proofs (`Proof.Raw.use`, the supplies neutral): weakening, and substitution put off. -/
+      proofs (`Proof.Img.use`, the supplies neutral): weakening, and substitution put off. -/
   | use {Γ Γ' : Ctx} {H H' : List (Hyp σ)} (h : Γ.Inc Γ') (hin : HypsIn H' Γ)
       (S : ∀ (i : ℕ) (x : Hyp σ), H'[i]? = some x → ∀ hx : x.1.In Γ',
         Neutral.Raw σ (x.1.on Γ' hx) H (x.2.wk (Ctx.inc_on hx))) {φ : WFF σ Γ} :
@@ -135,41 +135,50 @@ end
 
 mutual
 
-/-- ⭐**A neutral proof is a proof.** -/
-def Neutral.Raw.toProof : {Γ : Ctx} → {H : List (Hyp σ)} → {φ : WFF σ Γ} → Neutral.Raw σ Γ H φ →
-    Proof.Raw σ Γ H φ
-  | _, _, _, .ax hm h => .ax hm h
-  | _, _, _, .refl t => .eq_intro t
-  | _, _, _, .use h hin S p => .use h hin (fun i x hi hx => (S i x hi hx).toProof) p.toProof
-  | _, _, _, .and_elim1 p => .and_elim1 p.toProof
-  | _, _, _, .and_elim2 p => .and_elim2 p.toProof
-  | _, _, _, .imp_elim p q => .imp_elim p.toProof q.toProof
-  | _, _, _, .all_elim t p => .all_elim t p.toProof
-  | _, _, _, .eq_elim _ s t p q => .eq_elim s t p.toProof q.toProof
-  | _, _, _, .nu_elim ha p => .nu_elim ha p.toProof
-  | _, _, _, .goto_elim p => .goto_elim p.toProof
-  | _, _, _, .law hL p => .law hL p.toProof
+/-- ⭐**A neutral proof is a proof**, its hypotheses read on the tree (`Proof.Img`). -/
+def Neutral.Raw.toImg : {Γ : Ctx} → {H : List (Hyp σ)} → {φ : WFF σ Γ} → Neutral.Raw σ Γ H φ →
+    (hin : HypsIn H Γ) → Proof.Img σ Γ H φ hin
+  | _, _, _, .ax hm h, hin => .ax hm h hin
+  | _, _, _, .refl t, hin => .eq_intro t hin
+  | _, _, _, .use h hin' S p, hin =>
+      Proof.Img.use h hin' (hinΓ' := hin) (fun i x hi hx => (S i x hi hx).toImg (hin.on hx))
+        (p.toImg hin')
+  | _, _, _, .and_elim1 p, hin => .and_elim1 (p.toImg hin)
+  | _, _, _, .and_elim2 p, hin => .and_elim2 (p.toImg hin)
+  | _, _, _, .imp_elim p q, hin => .imp_elim (p.toImg hin) (q.toImg hin)
+  | _, _, _, .all_elim t p, hin => .all_elim t (p.toImg hin)
+  | _, _, _, .eq_elim _ s t p q, hin => .eq_elim s t (p.toImg hin) (q.toImg hin)
+  | _, _, _, .nu_elim ha p, hin => .nu_elim ha (p.toImg hin)
+  | _, _, _, .goto_elim p, hin => .goto_elim (p.toImg (hin.base rfl))
+  | _, _, _, .law hL p, hin => .law hL (p.toImg hin)
 
-/-- ⭐⭐**A normal proof is a proof.** -/
-def Normal.Raw.toProof : {Γ : Ctx} → {H : List (Hyp σ)} → {φ : WFF σ Γ} → Normal.Raw σ Γ H φ →
-    Proof.Raw σ Γ H φ
-  | _, _, _, .ne p => p.toProof
-  | _, _, _, .top_intro => .top_intro
-  | _, _, _, .bot_elim hL φ p => .bot_elim hL φ p.toProof
-  | _, _, _, .raa hL p => Proof.Raw.raa (.bot_elim hL .bot p.toProof)
-  | _, _, _, .and_intro p q => .and_intro p.toProof q.toProof
-  | _, _, _, .or_intro1 ψ p => .or_intro1 ψ p.toProof
-  | _, _, _, .or_intro2 φ p => .or_intro2 φ p.toProof
-  | _, _, _, .or_elim p q r => .or_elim p.toProof q.toProof r.toProof
-  | _, _, _, .imp_intro p => .imp_intro p.toProof
-  | _, _, _, .all_intro p => .all_intro p.toProof
-  | _, _, _, .ex_intro t p => .ex_intro t p.toProof
-  | _, _, _, .ex_elim p q => .ex_elim p.toProof q.toProof
-  | _, _, _, .nu_intro p => .nu_intro p.toProof
-  | _, _, _, .goto_intro p => .goto_intro p.toProof
-  | _, _, _, .opn_intro ho p => .opn_intro ho p.toProof
-  | _, _, _, .opn_elim p q => .opn_elim p.toProof q.toProof
-  | _, _, _, .D_open hD hm p => .D_open hD hm p.toProof
+/-- ⭐⭐**A normal proof is a proof**, its hypotheses read on the tree (`Proof.Img`). -/
+def Normal.Raw.toImg : {Γ : Ctx} → {H : List (Hyp σ)} → {φ : WFF σ Γ} → Normal.Raw σ Γ H φ →
+    (hin : HypsIn H Γ) → Proof.Img σ Γ H φ hin
+  | _, _, _, .ne p, hin => p.toImg hin
+  | _, _, _, .top_intro, hin => .top_intro hin
+  | _, _, _, .bot_elim hL φ p, hin => .bot_elim hL φ (p.toImg (hin.base hL))
+  | Γ, _, _, .raa hL p, hin =>
+      .raa (.bot_elim hL .bot (p.toImg ((hin.cons (Ctx.In.refl Γ)).base hL)))
+  | _, _, _, .and_intro p q, hin => .and_intro (p.toImg hin) (q.toImg hin)
+  | _, _, _, .or_intro1 ψ p, hin => .or_intro1 ψ (p.toImg hin)
+  | _, _, _, .or_intro2 φ p, hin => .or_intro2 φ (p.toImg hin)
+  | Γ, _, _, .or_elim p q r, hin =>
+      .or_elim (p.toImg hin) (q.toImg (hin.cons (Ctx.In.refl Γ)))
+        (r.toImg (hin.cons (Ctx.In.refl Γ)))
+  | Γ, _, _, .imp_intro p, hin => .imp_intro (p.toImg (hin.cons (Ctx.In.refl Γ)))
+  | _, _, _, .all_intro p, hin => .all_intro (p.toImg (hin.inc (Ctx.inc_addEntry _ _ _)))
+  | _, _, _, .ex_intro t p, hin => .ex_intro t (p.toImg hin)
+  | _, _, _, .ex_elim p q, hin =>
+      .ex_elim (p.toImg hin)
+        (q.toImg ((hin.inc (Ctx.inc_addEntry _ _ _)).cons (Ctx.In.refl _)))
+  | _, _, _, .nu_intro p, hin => .nu_intro (p.toImg (hin.inc (Ctx.inc_nu _ _ _)))
+  | _, _, _, .goto_intro p, hin => .goto_intro (p.toImg (hin.base rfl))
+  | _, _, _, .opn_intro ho p, hin => .opn_intro ho (p.toImg (hin.inc (Ctx.inc_openW _ _ _)))
+  | _, _, _, .opn_elim p q, hin =>
+      .opn_elim (p.toImg hin)
+        (q.toImg ((hin.inc (Ctx.inc_openW _ _ _)).cons (Ctx.In.refl _)))
+  | _, _, _, .D_open hD hm p, hin => .D_open hD hm (p.toImg (hin.inc (Ctx.inc_nu _ _ _)))
 
 end
 
@@ -232,7 +241,7 @@ def cast {φ ψ : WFF σ Γ} (h : φ = ψ) (p : Neutral.Raw σ Γ H φ) : Neutra
 def hyp {φ : WFF σ Γ} (hm : ⟨Γ, φ⟩ ∈ H) : Neutral.Raw σ Γ H φ :=
   cast (WFF.wk_self (Ctx.Inc.refl Γ) φ) (.ax hm (Ctx.Inc.refl Γ))
 
-/-- ⭐**Weakening** into a larger context, the hypotheses kept (`Proof.Raw.weakTo`). -/
+/-- ⭐**Weakening** into a larger context, the hypotheses kept (`Proof.Img.weakTo`). -/
 def weakTo {Γ' : Ctx} (h : Γ.Inc Γ') (hin : HypsIn H Γ) {φ : WFF σ Γ} (p : Neutral.Raw σ Γ H φ) :
     Neutral.Raw σ Γ' H (φ.wk h) :=
   .use h hin (fun _ _ hi hx => .ax (List.mem_of_getElem? hi) (Ctx.inc_on hx)) p
@@ -245,10 +254,6 @@ def Normal.Raw.cast {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : φ =
   h ▸ p
 
 /-! ## Substitution of neutral proofs for hypotheses -/
-
-/-- Contexts whose tree contains `C`'s: the places a substitution reaches, from `C`. -/
-theorem Ctx.In.goto' {C Γ : Ctx} (h : C.In Γ) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t) :
-    C.In (Γ.goto t ha) := ⟨h.tree, h.sd⟩
 
 theorem Ctx.In.goto_back {C Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
     (h : C.In (Γ.goto t ha)) : C.In Γ := ⟨h.tree, h.sd⟩
@@ -361,7 +366,7 @@ def Normal.Raw.discharge {C Γ : Ctx} {E : List (Hyp σ)} {x : Hyp σ} {φ : WFF
     (hC : C.In Γ) (s : NSupply C E x) (p : Normal.Raw σ Γ (x :: E) φ) : Normal.Raw σ Γ E φ :=
   p.subst hC ((NSubst.id C E).head s)
 
-/-- ⭐**A hypothesis moved onto the tree** (`Proof.Raw.relocate`): `⟨Γ, φ⟩` used where its
+/-- ⭐**A hypothesis moved onto the tree** (`SeqND`'s `relocate`): `⟨Γ, φ⟩` used where its
     reading on `C`'s tree is. -/
 def NSupply.relocate {C Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (hx : Γ.In C)
     (hm : ⟨Γ.on C hx, φ.wk (Ctx.inc_on hx)⟩ ∈ H) : NSupply C H ⟨Γ, φ⟩ := fun Δ h hC =>
@@ -373,11 +378,12 @@ def NSupply.relocate {C Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (hx : Γ.
 /-- ⭐⭐**Normal proofs**: normal raw proofs whose hypotheses are formulas at places of the
     conclusion's tree, as `Proof`. -/
 abbrev Proof.Normal (σ : Signature) (Γ : Ctx) (H : List (HypAt σ Γ)) (φ : WFF σ Γ) : Type :=
-  Normal.Raw σ Γ (H.map HypAt.toHyp) φ
+  Normal.Raw σ Γ (H.map HypOn.toHyp) φ
 
 /-- ⭐**A normal proof is a proof.** -/
 abbrev Proof.Normal.toProof {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ}
-    (p : Proof.Normal σ Γ H φ) : Proof σ Γ H φ := Normal.Raw.toProof p
+    (p : Proof.Normal σ Γ H φ) : Proof σ Γ H φ :=
+  (Normal.Raw.toImg p (HypsIn.toHyp H)).toProof
 
 /-! ## Examples -/
 

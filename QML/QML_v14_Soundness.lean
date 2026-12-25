@@ -287,117 +287,111 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
 
 /-! ## Soundness -/
 
-/-- Soundness of the raw rules, for hypotheses within the conclusion's tree. -/
-theorem Proof.Raw.sound (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
-    (p : Proof.Raw σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
-      (∀ x ∈ H, sat η x.2) → sat η φ := by
-  induction p with
-  | ax hm h =>
-      intro η _ _ hH
-      exact (sat_wk h _ η).mpr (hH _ hm)
-  | @use Γ Γ' H H' h hin S φ _ ihS ih =>
-      intro η hη hin' hH
-      refine (sat_wk h _ η).mpr (ih η (hη.anti h.tree) (fun x hx => (hin x hx).tree)
-        fun x hx => ?_)
+/-- ⭐⭐**Soundness**, for full models with the strong laws' conditions: a proof's conclusion holds
+    in every environment fitting its board where its hypotheses do. -/
+theorem Pf.sound (hM : M.Full) (hO : M.Laws) {B : Board} {p : Pos} {hp : B.tree.Has p}
+    {H : List (HypOn σ B)} {φ : WFF σ (B.at p hp)} (q : Pf σ B p hp H φ) :
+    ∀ η : Env M, η.Fits B.tree → (∀ x ∈ H, sat η x.fml) → sat η φ := by
+  induction q with
+  | ax hm =>
+      intro η _ hH
+      exact hH _ hm
+  | @use B p hp Γ' H H' h S φ _ ihS ih =>
+      intro η hη hH
+      refine (sat_wk h _ η).mpr (ih η (hη.anti h.tree) fun x hx => ?_)
       obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hx
-      have hx' : x.1.In Γ' := (hin x hx).trans h.in
-      exact (sat_wk _ _ η).mp (ihS i x hi hx' η hη hin' hH)
+      exact (sat_wk _ _ η).mp (ihS i x hi η hη hH)
   | top_intro => intros; trivial
-  | bot_elim hL φ _ ih =>
-      intro η hη hin hH
-      exact (ih η (hL ▸ hη) (fun x hx => hL ▸ hin x hx) hH).elim
+  | bot_elim hq φ _ ih =>
+      intro η hη hH
+      exact (ih η hη hH).elim
   | and_intro _ _ ih₁ ih₂ =>
-      intro η hη hin hH
-      exact ⟨ih₁ η hη hin hH, ih₂ η hη hin hH⟩
-  | and_elim1 _ ih => intro η hη hin hH; exact (ih η hη hin hH).1
-  | and_elim2 _ ih => intro η hη hin hH; exact (ih η hη hin hH).2
-  | or_intro1 ψ _ ih => intro η hη hin hH; exact Or.inl (ih η hη hin hH)
-  | or_intro2 φ _ ih => intro η hη hin hH; exact Or.inr (ih η hη hin hH)
+      intro η hη hH
+      exact ⟨ih₁ η hη hH, ih₂ η hη hH⟩
+  | and_elim1 _ ih => intro η hη hH; exact (ih η hη hH).1
+  | and_elim2 _ ih => intro η hη hH; exact (ih η hη hH).2
+  | or_intro1 ψ _ ih => intro η hη hH; exact Or.inl (ih η hη hH)
+  | or_intro2 φ _ ih => intro η hη hH; exact Or.inr (ih η hη hH)
   | or_elim _ _ _ ih ih₁ ih₂ =>
-      intro η hη hin hH
-      rcases ih η hη hin hH with h | h
-      · exact ih₁ η hη (hyps_cons hin (.refl _) (.refl _)) (sat_cons h hH)
-      · exact ih₂ η hη (hyps_cons hin (.refl _) (.refl _)) (sat_cons h hH)
+      intro η hη hH
+      rcases ih η hη hH with h | h
+      · exact ih₁ η hη (sat_cons h hH)
+      · exact ih₂ η hη (sat_cons h hH)
   | imp_intro _ ih =>
-      intro η hη hin hH hφ
-      exact ih η hη (hyps_cons hin (.refl _) (.refl _)) (sat_cons hφ hH)
+      intro η hη hH hφ
+      exact ih η hη (sat_cons hφ hH)
   | imp_elim _ _ ih₁ ih₂ =>
-      intro η hη hin hH
-      exact ih₁ η hη hin hH (ih₂ η hη hin hH)
+      intro η hη hH
+      exact ih₁ η hη hH (ih₂ η hη hH)
   | lem φ => intros; exact Classical.em _
-  | @all_intro Γ H T hT φ _ ih =>
-      intro η hη hin hH x
+  | @all_intro B p hp H T hT φ _ ih =>
+      intro η hη hH x
+      have ag := Env.agree_newRoot η (B.at p hp) ⟨_, _, x⟩
       have h1 := ih _ (hη.addEntry T hT x)
-        (fun y hy => (hin y hy).trans (Γ.le_addEntry T hT))
-        (hyps_agree hin (Env.agree_newRoot η Γ ⟨_, _, x⟩) hH)
+        (sat_hypsWk ((B.at p hp).inc_addEntry T hT) (hyps_agree ag hH))
       exact (sat_instFresh hM hη φ x).mp h1
-  | @all_elim Γ H T hT φ t _ ih =>
-      intro η hη hin hH
+  | @all_elim B p hp H T hT φ t _ ih =>
+      intro η hη hH
       obtain ⟨x, hx⟩ := SubE.val_typed hM hη (t.ent_fits (.refl _))
-      exact (sat_inst hM hη φ t hx).mpr (ih η hη hin hH x)
-  | @ex_intro Γ H T hT φ t _ ih =>
-      intro η hη hin hH
+      exact (sat_inst hM hη φ t hx).mpr (ih η hη hH x)
+  | @ex_intro B p hp H T hT φ t _ ih =>
+      intro η hη hH
       obtain ⟨x, hx⟩ := SubE.val_typed hM hη (t.ent_fits (.refl _))
-      exact ⟨x, (sat_inst hM hη φ t hx).mp (ih η hη hin hH)⟩
-  | @ex_elim Γ H T hT φ χ _ _ ih₁ ih₂ =>
-      intro η hη hin hH
-      obtain ⟨x, hx⟩ := ih₁ η hη hin hH
-      have ag := Env.agree_newRoot η Γ ⟨_, _, x⟩
+      exact ⟨x, (sat_inst hM hη φ t hx).mp (ih η hη hH)⟩
+  | @ex_elim B p hp H T hT φ χ _ _ ih₁ ih₂ =>
+      intro η hη hH
+      obtain ⟨x, hx⟩ := ih₁ η hη hH
+      have ag := Env.agree_newRoot η (B.at p hp) ⟨_, _, x⟩
       have h2 := ih₂ _ (hη.addEntry T hT x)
-        (hyps_cons (fun y hy => (hin y hy).trans (Γ.le_addEntry T hT)) (.refl _) (.refl _))
-        (sat_cons ((sat_instFresh hM hη φ x).mpr hx) (hyps_agree hin ag hH))
+        (sat_cons ((sat_instFresh hM hη φ x).mpr hx)
+          (sat_hypsWk ((B.at p hp).inc_addEntry T hT) (hyps_agree ag hH)))
       rw [sat_wk] at h2
       exact (sat_agree χ ag).mpr h2
   | eq_intro t =>
-      intro η hη _ _
+      intro η hη _
       obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ t η hη)
       exact ⟨o, ho, ho⟩
-  | @eq_elim Γ H φ s t _ _ ih₁ ih₂ =>
-      intro η hη hin hH
-      obtain ⟨o, hs, ht⟩ := ih₁ η hη hin hH
-      exact (sat_inst hM hη φ t ht).mpr ((sat_inst hM hη φ s hs).mp (ih₂ η hη hin hH))
-  | @nu_intro Γ H m hm φ _ ih =>
-      intro η hη hin hH v hv
-      exact ih _ (hη.push Γ.good hm hv)
-        (fun x hx => (hin x hx).trans (Tree.le_add (Γ.toView.not_has_bd m)))
-        (hyps_agree hin (Env.Agree.push_self η (Γ.toView.not_has_bd m) v) hH)
-  | @nu_elim Γ H m hm φ l ha _ ih =>
-      intro η hη hin hH
-      rw [sat_move (Γ.nuE m hm ha) φ (Env.along_nuE η Γ m hm l)]
-      exact ih η hη hin hH _ (hη.arrow ha)
-  | goto_intro _ ih => intro η hη hin hH; exact ih η hη hin hH
-  | goto_elim _ ih => intro η hη hin hH; exact ih η hη hin hH
-  | @opn_intro Γ H y hy ho φ _ ih =>
-      intro η hη hin hH
+  | @eq_elim B p hp H φ s t _ _ ih₁ ih₂ =>
+      intro η hη hH
+      obtain ⟨o, hs, ht⟩ := ih₁ η hη hH
+      exact (sat_inst hM hη φ t ht).mpr ((sat_inst hM hη φ s hs).mp (ih₂ η hη hH))
+  | @nu_intro B p hp H m hm φ _ ih =>
+      intro η hη hH v hv
+      exact ih _ (hη.push B.good hm hv)
+        (sat_hypsWk ((B.at p hp).inc_nu m hm)
+          (hyps_agree (Env.Agree.push_self η ((B.at p hp).toView.not_has_bd m) v) hH))
+  | @nu_elim B p hp H m hm φ l ha _ ih =>
+      intro η hη hH
+      rw [sat_move ((B.at p hp).nuE m hm ha) φ (Env.along_nuE η (B.at p hp) m hm l)]
+      exact ih η hη hH _ (hη.arrow ha)
+  | goto_intro _ ih => intro η hη hH; exact ih η hη hH
+  | goto_elim _ ih => intro η hη hH; exact ih η hη hH
+  | @opn_intro B p hp H y hy ho φ _ ih =>
+      intro η hη hH
       exact ⟨hη.opened y ho, ih η (hη.openW (hη.opened y ho))
-        (fun x hx => (hin x hx).trans (Tree.le_openW _ _)) hH⟩
-  | @opn_elim Γ H y hy φ χ _ _ ih₁ ih₂ =>
-      intro η hη hin hH
-      obtain ⟨hy', hφ⟩ := ih₁ η hη hin hH
+        (sat_hypsWk ((B.at p hp).inc_openW y hy) hH)⟩
+  | @opn_elim B p hp H y hy φ χ _ _ ih₁ ih₂ =>
+      intro η hη hH
+      obtain ⟨hy', hφ⟩ := ih₁ η hη hH
       have h2 := ih₂ η (hη.openW hy')
-        (hyps_cons (fun x hx => (hin x hx).trans (Tree.le_openW _ _)) (.refl _) (.refl _))
-        (sat_cons hφ hH)
+        (sat_cons hφ (sat_hypsWk ((B.at p hp).inc_openW y hy) hH))
       exact (sat_wk _ χ η).mp h2
-  | @D_open Γ H hD m hm χ _ ih =>
-      intro η hη hin hH
+  | @D_open B p hp H hD m hm χ _ ih =>
+      intro η hη hH
       obtain ⟨v, hv⟩ := M.frame.serial hD (η.world m)
-      have ag := Env.Agree.push_self η (Γ.toView.not_has_bd m) v
-      have h := ih _ (hη.push Γ.good hm hv)
-        (fun x hx => (hin x hx).trans (Tree.le_add (Γ.toView.not_has_bd m)))
-        (hyps_agree hin ag hH)
+      have ag := Env.Agree.push_self η ((B.at p hp).toView.not_has_bd m) v
+      have h := ih _ (hη.push B.good hm hv)
+        (sat_hypsWk ((B.at p hp).inc_nu m hm) (hyps_agree ag hH))
       rw [sat_wk] at h
       exact (sat_agree χ ag).mpr h
   | law hL _ ih =>
-      intro η hη hin hH
-      exact sat_law hM hO hη hL (ih η hη hin hH)
+      intro η hη hH
+      exact sat_law hM hO hη hL (ih η hη hH)
 
-/-- ⭐**Soundness**, for full models with the strong laws' conditions: a proof's conclusion holds
-    wherever its hypotheses do. -/
+/-- ⭐**Soundness at a context**: a proof's conclusion holds wherever its hypotheses do. -/
 theorem Proof.sound (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ}
     (p : Proof σ Γ H φ) (η : Env M) (hη : η.Fits Γ.tree) (hH : ∀ x ∈ H, sat η x.fml) :
-    sat η φ := by
-  refine Proof.Raw.sound hM hO p η hη (fun x hx => (HypsIn.toHyp H x hx).tree) fun x hx => ?_
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-  exact hH y hy
+    sat η φ :=
+  Pf.sound hM hO p η hη hH
 
 end V14

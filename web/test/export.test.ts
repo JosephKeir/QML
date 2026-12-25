@@ -52,14 +52,14 @@ describe('export to Lean, stage 4b (plan §11.6 step 5)', () => {
   const check = (prefix: string) => exportChecks().find((c) => c.name.startsWith(prefix))!.d;
   it('≡\'s rules call Lean\'s derived proofs, cast along ≡ with fuel', () => {
     const text = exportLean(check('stage 4b: ∀y z:□ι'), { name: 'Eq' });
-    for (const s of ['Proof.Raw.eqH_refl', 'Proof.Raw.eqH_trans', 'Proof.Raw.leibniz (φ := p',
+    for (const s of ['Proof.eqH_refl', 'Proof.Img.eqH_trans', 'Proof.Img.leibniz (φ := p',
       '(WFF.eqH_size t', 'set_option linter.unusedSimpArgs false']) expect(text).toContain(s);
   });
   it('a law: the rows in force in the instance, the law step in a def of its own, then cast', () => {
     const text = exportLean(check('stage 4b: naming'), { name: 'Naming' });
     expect(text).toContain('scoped instance sys : ModalSys where\n  onto := fun\n    | .dia, .edge => true\n' +
       '    | _, _ => false');
-    expect(text).toMatch(/def law1 :=\n {2}\(Proof\.Raw\.law/);
+    expect(text).toMatch(/def law1 :=\n {2}\(Proof\.Img\.law/);
     expect(text).toContain('(by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl)');
     expect(text.split('\n').every((l) => [...l].length <= 100)).toBe(true);
   });

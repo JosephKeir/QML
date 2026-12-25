@@ -1,5 +1,5 @@
 /**
- * A rule: a Lean `Proof.Raw` constructor (or, for term lines, a `Term` constructor).  `apply` takes
+ * A rule: a Lean `Proof.Img` rule (or, for term lines, a `Term` constructor).  `apply` takes
  * the cited formula lines and term lines (each in the rule's order: the formula lines are cited
  * first) and concrete parameters, and gives the conclusion, or throws a `RuleError` saying which
  * side condition fails.

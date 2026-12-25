@@ -91,31 +91,34 @@ theorem HypsIn.nil (Γ : Ctx) : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by 
     same term on every line; `rehome` re-seats it at the focus before it is discharged, and an
     exported line with hypotheses re-seats each at its place of the line's tree, `Γ.atPos p`, as
     `Proof`'s `HypAt`s take them.) -/
-def Proof.Raw.reseat {Γ Γ' Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ : WFF σ Γ'}
+def Proof.Img.reseat {Γ Γ' Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ : WFF σ Γ'}
     {χ : WFF σ Γ} (hΔ : Δ.Inc Γ') (hΓ : Γ'.In Γ) (e : ψ.wk hΔ = φ) (hin : HypsIn H Γ)
-    (hs : ∀ x ∈ H', x = ⟨Δ, ψ⟩ ∨ x ∈ H) (p : Proof.Raw σ Γ H' χ) :
-    Proof.Raw σ Γ (⟨Γ', φ⟩ :: H) χ :=
-  have p' : Proof.Raw σ Γ (⟨Δ, ψ⟩ :: H) χ := p.addHyps fun x hx =>
-    (hs x hx).elim (fun h => h ▸ List.mem_cons_self) (List.mem_cons_of_mem _)
-  Proof.Raw.cast (WFF.wk_self _ _) (.use (Ctx.Inc.refl Γ) (hin.cons (hΔ.in.trans hΓ))
-    (fun i x hi hx =>
+    (hs : ∀ x ∈ H', x = ⟨Δ, ψ⟩ ∨ x ∈ H) (hin' : HypsIn H' Γ) (p : Proof.Img σ Γ H' χ hin') :
+    Proof.Img σ Γ (⟨Γ', φ⟩ :: H) χ (hin.cons hΓ) :=
+  have hin₁ : HypsIn (⟨Δ, ψ⟩ :: H) Γ := hin.cons (hΔ.in.trans hΓ)
+  have p' : Proof.Img σ Γ (⟨Δ, ψ⟩ :: H) χ hin₁ := p.addHyps (fun x hx =>
+    (hs x hx).elim (fun h => h ▸ List.mem_cons_self) (List.mem_cons_of_mem _)) hin₁
+  Proof.Img.cast (WFF.wk_self _ _) (hin := hin.cons hΓ)
+    (Proof.Img.use (Ctx.Inc.refl Γ) hin₁ (hinΓ' := hin.cons hΓ) (fun i x hi hx =>
     match i, hi with
     | 0, hi => by
         cases Option.some.inj hi
         subst e
         have hI : Γ'.Inc (Δ.on Γ hx) := ⟨hΓ.tree, hΔ.focus.symm, hΓ.sd⟩
-        have q := Proof.Raw.ax (H := ⟨Γ', ψ.wk hΔ⟩ :: H) List.mem_cons_self hI
+        have q := Proof.Img.ax (H := ⟨Γ', ψ.wk hΔ⟩ :: H) List.mem_cons_self hI
+          ((hin.cons hΓ).on hx)
         rw [WFF.wk_wk] at q
         exact q
-    | k + 1, hi => .ax (List.mem_cons_of_mem _ (List.mem_of_getElem? (l := H) (i := k) hi))
-        (Ctx.inc_on hx)) p')
+    | k + 1, hi => Proof.Img.ax (List.mem_cons_of_mem _ (List.mem_of_getElem? (l := H) (i := k) hi))
+        (Ctx.inc_on hx) ((hin.cons hΓ).on hx)) p')
 
 /-- ⭐**A hypothesis re-homed before it is discharged**: re-seated at the focus, as
     `→`-introduction, `∨`-elimination and `∃`-elimination take it. -/
-def Proof.Raw.rehome {Γ Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ χ : WFF σ Γ}
+def Proof.Img.rehome {Γ Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ χ : WFF σ Γ}
     (hΔ : Δ.Inc Γ) (e : ψ.wk hΔ = φ) (hin : HypsIn H Γ) (hs : ∀ x ∈ H', x = ⟨Δ, ψ⟩ ∨ x ∈ H)
-    (p : Proof.Raw σ Γ H' χ) : Proof.Raw σ Γ (⟨Γ, φ⟩ :: H) χ :=
-  p.reseat hΔ (Ctx.In.refl Γ) e hin hs
+    (hin' : HypsIn H' Γ) (p : Proof.Img σ Γ H' χ hin') :
+    Proof.Img σ Γ (⟨Γ, φ⟩ :: H) χ (hin.cons (Ctx.In.refl Γ)) :=
+  p.reseat hΔ (Ctx.In.refl Γ) e hin hs hin'
 
 /-! ## Types (plan `docs/web-tool-plan.md` §10.6)
 
@@ -377,7 +380,7 @@ recursion, so Lean does not unfold them on concrete formulas.  Their copies with
 natural number and do; with no fuel left they fall back on the originals, so each equals its
 original for every fuel (⭐`WFF.eqH_eqHF`, ⭐`Term.eta_etaF`), and with the type's size as fuel
 it computes all the way.  The exporter states a line with `≡` in full and bridges to Lean's
-derived proofs (`Proof.Raw.eqH_refl`, `leibniz`, the laws' formulas) by casting along these.
+derived proofs (`Proof.eqH_refl`, `Proof.Img.leibniz`, the laws' formulas) by casting along these.
 -/
 
 /-- ⭐**`≡` with fuel**: `WFF.eqH`'s recursion on a number; `WFF.eqH` itself when it runs out. -/

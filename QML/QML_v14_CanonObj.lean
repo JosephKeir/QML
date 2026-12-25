@@ -118,18 +118,18 @@ instance objSetoid (g : Grow) (S : Set (Hyp σ)) (w : Pos) (T : Ty) :
   r := Same (S := S)
   iseqv :=
     { refl := fun a => (same_iff (Nat.le_refl _) (Nat.le_refl _)).mpr
-        (.thm (Grow.cx_lim _) (Proof.Raw.eqH_refl T _))
+        (.thm (Grow.cx_lim _) (Proof.Img.eqH_refl T _))
       symm := fun {a b} h => by
         have h := (same_iff (Nat.le_max_left a.n b.n) (Nat.le_max_right a.n b.n)).mp h
         exact (same_iff (Nat.le_max_right a.n b.n) (Nat.le_max_left a.n b.n)).mpr
-          (h.map (Proof.Raw.eqH_symm (Proof.Raw.hyp List.mem_cons_self)))
+          (h.map (Proof.Img.eqH_symm (Proof.Img.hyp List.mem_cons_self)))
       trans := fun {a b c} h h' => by
         have l₁ : a.n ≤ max a.n (max b.n c.n) := Nat.le_max_left _ _
         have l₂ : b.n ≤ max a.n (max b.n c.n) := (Nat.le_max_left _ _).trans (Nat.le_max_right _ _)
         have l₃ : c.n ≤ max a.n (max b.n c.n) := (Nat.le_max_right _ _).trans (Nat.le_max_right _ _)
         exact (same_iff l₁ l₃).mpr (((same_iff l₁ l₂).mp h).map₂ ((same_iff l₂ l₃).mp h')
-          (Proof.Raw.eqH_trans (Proof.Raw.hyp List.mem_cons_self)
-            (Proof.Raw.hyp (List.mem_cons_of_mem _ List.mem_cons_self)))) }
+          (Proof.Img.eqH_trans (Proof.Img.hyp List.mem_cons_self)
+            (Proof.Img.hyp (List.mem_cons_of_mem _ List.mem_cons_self)))) }
 
 /-- ⭐**The objects of a type at a position**: terms up to provable `≡`. -/
 def Obj (g : Grow) (S : Set (Hyp σ)) (w : Pos) (T : Ty) : Type :=
@@ -158,7 +158,7 @@ theorem ob_wk {n m : ℕ} (hm : n ≤ m) {h : (g.L n).Has w} {h' : (g.L m).Has w
     ob (S := S) (t.wk (Grow.cx_inc hm h h')) = ob t := by
   refine Quotient.sound ((same_iff (a := ⟨m, h', _⟩) (b := ⟨n, h, t⟩) (Nat.le_refl m) hm).mpr ?_)
   rw [Nm.at, Term.wk_self]
-  exact .thm (Grow.cx_lim _) (Proof.Raw.eqH_refl T _)
+  exact .thm (Grow.cx_lim _) (Proof.Img.eqH_refl T _)
 
 /-- Two objects at one stage. -/
 theorem exists_ob₂ {A B : Ty} (p : Obj (σ := σ) g S w A) (q : Obj (σ := σ) g S w B) :

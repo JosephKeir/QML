@@ -6,10 +6,10 @@ import QML.QML_v14_LeibRel
 As V13's `QML_v13_LeibCong`.
 
 * Instantiating the newest slot (`Term.subst_inst_slot`, `Term.subst_inst_wk`), and with them
-  `Proof.Raw.eq_symm` and `Proof.Raw.eq_trans` at base type.
-* Two related substitutions (`SubstRel`) give provably equal base terms (`Proof.Raw.termEq`),
+  `Proof.Img.eq_symm` and `Proof.Img.eq_trans` at base type.
+* Two related substitutions (`SubstRel`) give provably equal base terms (`Proof.Img.termEq`),
   function
-  applications (`Proof.Raw.funcCong`) and equivalent atoms (`Proof.Raw.relCong`), one argument at a
+  applications (`Proof.Img.funcCong`) and equivalent atoms (`Proof.Img.relCong`), one argument at a
   time by
   `=`-elimination at a formula with a hole (`Spine`: the arguments still to come).
 -/
@@ -121,19 +121,19 @@ theorem WFF.inst_eqSlotR {Γ : Ctx} (u t : Term σ Γ.toView .base) :
     (WFF.eqSlotR Γ u).inst t = .eq u t := by
   simp only [WFF.inst, WFF.instE, WFF.subst, Term.subst_inst_slot, Term.subst_inst_wk]
 
-namespace Proof.Raw
+namespace Proof.Img
 
 /-- ⭐**Symmetry of `=`.** -/
-def eq_symm {Γ : Ctx} {H : List (Hyp σ)} {a b : Term σ Γ.toView .base}
-    (p : Proof.Raw σ Γ H (.eq a b)) : Proof.Raw σ Γ H (.eq b a) :=
+def eq_symm {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {a b : Term σ Γ.toView .base}
+    (p : Proof.Img σ Γ H (.eq a b)) : Proof.Img σ Γ H (.eq b a) :=
   cast (WFF.inst_eqSlotL a b) (.eq_elim a b p (cast (WFF.inst_eqSlotL a a).symm (.eq_intro a)))
 
 /-- ⭐**Transitivity of `=`.** -/
-def eq_trans {Γ : Ctx} {H : List (Hyp σ)} {a b c : Term σ Γ.toView .base}
-    (p : Proof.Raw σ Γ H (.eq a b)) (q : Proof.Raw σ Γ H (.eq b c)) : Proof.Raw σ Γ H (.eq a c) :=
+def eq_trans {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {a b c : Term σ Γ.toView .base}
+    (p : Proof.Img σ Γ H (.eq a b)) (q : Proof.Img σ Γ H (.eq b c)) : Proof.Img σ Γ H (.eq a c) :=
   cast (WFF.inst_eqSlotR a c) (.eq_elim b c q (cast (WFF.inst_eqSlotR a b).symm p))
 
-end Proof.Raw
+end Proof.Img
 
 /-! ## Spines -/
 
@@ -215,27 +215,28 @@ theorem WFF.inst_relHole {Γ : Ctx} {n : ℕ} (S : Spine σ Γ.toView n) (ρ : R
 section Cong
 
 variable {V : View} {Δ : Ctx} {θ₁ θ₂ : Subst σ} (h₁ : θ₁.On V Δ.toView) (h₂ : θ₂.On V Δ.toView)
-  {E H : List (Hyp σ)} (R : SubstRel E θ₁ θ₂ V.tree) (S : Supply E Δ H) (hE : HypsIn E Δ)
+  {E H : List (Hyp σ)} {hin : HypsIn H Δ} (R : SubstRel E θ₁ θ₂ V.tree) (S : Supply E Δ H)
+  (hE : HypsIn E Δ)
 
 mutual
   /-- Related substitutions give provably equal applications. -/
-  def Proof.Raw.funcCong : {n : ℕ} → (g : Func σ V n) → (P : Spine σ Δ.toView n) →
-      Proof.Raw σ Δ H (.eq (.func (P.fill (Func.subst h₁ g))) (.func (P.fill (Func.subst h₂ g))))
+  def Proof.Img.funcCong : {n : ℕ} → (g : Func σ V n) → (P : Spine σ Δ.toView n) →
+      Proof.Img σ Δ H (.eq (.func (P.fill (Func.subst h₁ g))) (.func (P.fill (Func.subst h₂ g))))
     | _, .F _, _ => .eq_intro _
     | _, .eval g t, P =>
-        have p₁ := Proof.Raw.funcCong g (.cons (Term.subst h₁ t) P)
-        have p₂ : Proof.Raw σ Δ H (.eq
+        have p₁ := Proof.Img.funcCong g (.cons (Term.subst h₁ t) P)
+        have p₂ : Proof.Img σ Δ H (.eq
             (.func (P.fill (.eval (Func.subst h₂ g) (Term.subst h₁ t))))
             (.func (P.fill (.eval (Func.subst h₂ g) (Term.subst h₂ t))))) :=
-          Proof.Raw.cast (WFF.inst_funcHole _ P _ _)
-            (.eq_elim _ _ (Proof.Raw.cast (by rw [WFF.eqH]) (Proof.Raw.termEqAux t rfl))
-              (Proof.Raw.cast (WFF.inst_funcHole _ P _ _).symm (.eq_intro _)))
-        Proof.Raw.eq_trans p₁ p₂
+          Proof.Img.cast (WFF.inst_funcHole _ P _ _)
+            (.eq_elim _ _ (Proof.Img.cast (by rw [WFF.eqH]) (Proof.Img.termEqAux t rfl))
+              (Proof.Img.cast (WFF.inst_funcHole _ P _ _).symm (.eq_intro _)))
+        Proof.Img.eq_trans p₁ p₂
     termination_by structural _ g => g
 
   /-- Related substitutions give provably equal base terms (the type as an index). -/
-  def Proof.Raw.termEqAux : {T : Ty} → (u : Term σ V T) → T = .base →
-      Proof.Raw σ Δ H (WFF.eqH T (Term.subst h₁ u) (Term.subst h₂ u))
+  def Proof.Img.termEqAux : {T : Ty} → (u : Term σ V T) → T = .base →
+      Proof.Img σ Δ H (WFF.eqH T (Term.subst h₁ u) (Term.subst h₂ u))
     | _, .var v hv, _ => by
         have F := addrFact V.good h₁.ok h₂.ok R S hE v .base hv.2
         have ep : v.pos = Δ.focus := by rw [hv.1, h₁.focus]
@@ -243,7 +244,7 @@ mutual
         have P := F Δ.here (h₁.fits hv) (h₂.fits hv) .base
         rw [SubE.toTermT_base, SubE.toTermT_base] at P
         exact P
-    | _, .func f, _ => Proof.Raw.cast (by rw [WFF.eqH]; rfl) (Proof.Raw.funcCong f .nil)
+    | _, .func f, _ => Proof.Img.cast (by rw [WFF.eqH]; rfl) (Proof.Img.funcCong f .nil)
     | _, .unit, h => nomatch h
     | _, .pair _ _, h => nomatch h
     | _, .nutm _, h => nomatch h
@@ -253,28 +254,29 @@ mutual
 end
 
 /-- ⭐**Related substitutions give provably equal base terms.** -/
-def Proof.Raw.termEq (u : Term σ V .base) :
-    Proof.Raw σ Δ H (.eq (Term.subst h₁ u) (Term.subst h₂ u)) :=
-  Proof.Raw.cast (by rw [WFF.eqH]) (Proof.Raw.termEqAux h₁ h₂ R S hE u rfl)
+def Proof.Img.termEq (u : Term σ V .base) :
+    Proof.Img σ Δ H (.eq (Term.subst h₁ u) (Term.subst h₂ u)) :=
+  Proof.Img.cast (by rw [WFF.eqH]) (Proof.Img.termEqAux h₁ h₂ R S hE u rfl)
 
 end Cong
 
 /-- Related substitutions give equivalent atoms. -/
-def Proof.Raw.relCong {V : View} {Δ : Ctx} {θ₁ θ₂ : Subst σ} (h₁ : θ₁.On V Δ.toView)
-    (h₂ : θ₂.On V Δ.toView) {H : List (Hyp σ)}
-    (heq : ∀ u : Term σ V .base, Proof.Raw σ Δ H (.eq (Term.subst h₁ u) (Term.subst h₂ u))) :
+def Proof.Img.relCong {V : View} {Δ : Ctx} {θ₁ θ₂ : Subst σ} (h₁ : θ₁.On V Δ.toView)
+    (h₂ : θ₂.On V Δ.toView) {H : List (Hyp σ)} {hin : HypsIn H Δ}
+    (heq : ∀ u : Term σ V .base, Proof.Img σ Δ H (.eq (Term.subst h₁ u) (Term.subst h₂ u))) :
     {n : ℕ} → (ρ : Rel σ V n) → (P : Spine σ Δ.toView n) →
-    Proof.Raw σ Δ (⟨Δ, .atom (P.fillR (Rel.subst h₁ ρ))⟩ :: H)
+    Proof.Img σ Δ (⟨Δ, .atom (P.fillR (Rel.subst h₁ ρ))⟩ :: H)
       (.atom (P.fillR (Rel.subst h₂ ρ)))
-  | _, .R _, _ => Proof.Raw.hyp List.mem_cons_self
+  | _, .R _, _ => Proof.Img.hyp List.mem_cons_self
   | _, .eval ρ t, P =>
-      have p₁ := Proof.Raw.relCong h₁ h₂ heq ρ (.cons (Term.subst h₁ t) P)
-      have p₂ : Proof.Raw σ Δ
+      have p₁ := Proof.Img.relCong h₁ h₂ heq ρ (.cons (Term.subst h₁ t) P)
+      have p₂ : Proof.Img σ Δ
           (⟨Δ, .atom (P.fillR (.eval (Rel.subst h₂ ρ) (Term.subst h₁ t)))⟩ :: H)
           (.atom (P.fillR (.eval (Rel.subst h₂ ρ) (Term.subst h₂ t)))) :=
-        Proof.Raw.cast (WFF.inst_relHole P _ _)
-          (.eq_elim _ _ (Proof.Raw.addHyps (heq t) fun _ h => List.mem_cons_of_mem _ h)
-            (Proof.Raw.cast (WFF.inst_relHole P _ _).symm (Proof.Raw.hyp List.mem_cons_self)))
-      .imp_elim (Proof.Raw.addHyps (.imp_intro p₂) fun _ h => List.mem_cons_of_mem _ h) p₁
+        Proof.Img.cast (WFF.inst_relHole P _ _)
+          (.eq_elim _ _ (Proof.Img.addHyps (heq t) fun _ h => List.mem_cons_of_mem _ h)
+            (Proof.Img.cast (WFF.inst_relHole P _ _).symm (Proof.Img.hyp List.mem_cons_self)))
+      .imp_elim (Proof.Img.addHyps (.imp_intro (hin := hin) p₂) fun _ h => List.mem_cons_of_mem _ h)
+        p₁
 
 end V14

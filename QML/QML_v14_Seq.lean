@@ -161,7 +161,7 @@ inductive Der.Raw (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (
 
 /-- ⭐⭐**Derivations of tree sequents**: both sides formulas at places of the sequent's tree. -/
 abbrev Der (σ : Signature) (k : Bool) (C : Ctx) (Δ Θ : List (HypAt σ C)) : Type :=
-  Der.Raw σ k C (Δ.map HypAt.toHyp) (Θ.map HypAt.toHyp)
+  Der.Raw σ k C (Δ.map HypOn.toHyp) (Θ.map HypOn.toHyp)
 
 /-- ⭐**A cut-free derivation is a derivation with cut.** -/
 def Der.Raw.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der.Raw σ false C Δ Θ → Der.Raw σ true C Δ

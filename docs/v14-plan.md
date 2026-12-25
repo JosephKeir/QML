@@ -2177,6 +2177,38 @@ places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
 * **Clean-up left** (`docs/v12-cleanup.md`): merge `Ctx` into `View` (about 1,700 `toView`s);
   `Term.wkTo` along `Tree.Le.refl` can become the identity.
 
+### 7.2s `Proof.Raw` retired: one natural deduction type (user, 2026-12-24; built 2026-12-25)
+
+* **The change.**  As in HOML's port: natural deduction is one type, `Pf σ B p hp H φ`
+  (`QML_v14_Proof`), a proof at the place `p` of a board `B` from hypotheses at places of the same
+  board (`HypOn`); `Proof σ Γ H φ` is `Pf` at a context's board and focus.  `Proof.Raw` (each
+  hypothesis at its own context, §8 item 8) is deleted; so are its rules and lemmas.
+* **Hypotheses at their own contexts** remain the metatheory's working form (Henkin stages, the
+  sequents' translations).  They are read onto a board: ⭐`Proof.Img σ Γ H φ hin`
+  (`QML_v14_ProofImg`) is `Pf` at `Γ`'s board from `Hyps.img H hin`, `hin : HypsIn H Γ` the proof
+  that they lie within `Γ`'s tree.  The readings depend on the board alone (`Ctx.InB`,
+  `Hyp.imgB`, `QML_v14_HypImg`), so refocusing is the identity.  `Proof.Img` is an abbreviation,
+  so every `Pf` rule applies; its wrappers mirror the old raw rules: leaves take `hin` as an
+  auto-parameter (`hyps_in`), the other rules a bare `{hin}`, the premises' readings computed
+  (`hin.cons`, `hin.inc`, `hin.base`).  ⊥ across the tree (`bot_elim`, `cutAt`) needs only the
+  same tree: the proof is carried to the other context's board by `Pf.up`, so no side condition on
+  `bd` appears.  `Proof.toImg`/`Proof.Img.toProof` go between the two forms.
+* **Ported**: Derived, EqH, Leibniz and the ≡ laws, Barcan, Limit, Henkin, HenkinChain, the
+  canonical model, Soundness (`Pf.sound`, by induction on `Pf`, as HOML), SeqSound
+  (`Proof.Img.sound`), SeqND (`toND` into `Proof.Img`), NDSeq (`Pf.toDerD`, `Proof.Img.toDerD`),
+  SeqCut, Completeness, USubst, GenConst, CraigMain; normal proofs (`Normal.Raw.toImg`,
+  `Proof.Img.normalD`); the linear trees (`Pf.Lin`, every board linear; `LinPr Γ H φ` = the tree
+  linear and, for every reading, a linear `Proof.Img`; the combinators keep their statements);
+  the web export (`Proof.Img.reseat`/`rehome`; each exported line is a `Proof.Img` whose reading
+  is a theorem of its own, `rN : HypsIn [hs] c`, passed to every rule as `hin`).
+* **Still internal, by design**: `Der.Raw` (the tree sequents, hypotheses at their own contexts;
+  `Der` over `HypAt` is public) and `Normal.Raw`/`Neutral.Raw` (normal proofs as their own types;
+  `Proof.Normal` over `HypAt` is public).  They are separate calculi, not copies of natural
+  deduction; moving them onto boards is recorded in `docs/v12-cleanup.md`.
+* **Lean lesson.**  An implicit `hin` inside a premise's type is not assigned by unification
+  (proof irrelevance settles `Hyps.img H ?hin =?= Hyps.img H h` without assigning), so callers
+  pass `(hin := …)`; an auto-parameter given as `_` becomes an ordinary metavariable.
+
 ## 8. Work list (agreed with the user, 2026-12-15)
 
 In order.
@@ -2498,6 +2530,7 @@ In order.
    built.  *Design (the user's):* proofs take hypotheses at places of the conclusion's tree, and
    are taken apart into the own-context form for the internal work.
    * The old types are internal: `Proof.Raw`, `Der.Raw` (lemmas `Proof.Raw.*`, `Der.Raw.*`).
+     (2026-12-25: `Proof.Raw` retired for `Pf`/`Proof.Img`, §7.2s.)
    * `HypAt σ Γ`: a place `pos` of `Γ`'s tree and a formula at `Γ.atPos pos has` (`Γ`'s tree,
      focused there); `HypAt.here φ` at the focus.  `HypAt.toHyp` reads it at its own context; its
      image lies within `Γ` (`HypsIn.toHyp`), by reflexivity.  No shrinking is needed: the

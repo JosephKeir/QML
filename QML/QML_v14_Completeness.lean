@@ -40,8 +40,8 @@ theorem Derives.entails {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} (h :
 /-- A list of hypotheses at their own contexts, drawn from a set of hypotheses on `Γ`'s tree, is
     a list of the set's members read at their own contexts. -/
 theorem HypAt.exists_list {Γ : Ctx} {S : Set (HypAt σ Γ)} :
-    ∀ H : List (Hyp σ), (∀ x ∈ H, x ∈ HypAt.toHyp '' S) →
-      ∃ H' : List (HypAt σ Γ), (∀ x ∈ H', x ∈ S) ∧ H'.map HypAt.toHyp = H
+    ∀ H : List (Hyp σ), (∀ x ∈ H, x ∈ HypOn.toHyp '' S) →
+      ∃ H' : List (HypAt σ Γ), (∀ x ∈ H', x ∈ S) ∧ H'.map HypOn.toHyp = H
   | [], _ => ⟨[], fun _ h => (by cases h), rfl⟩
   | x :: H, h => by
       obtain ⟨y, hy, rfl⟩ := h x List.mem_cons_self
@@ -50,9 +50,9 @@ theorem HypAt.exists_list {Γ : Ctx} {S : Set (HypAt σ Γ)} :
       rcases List.mem_cons.mp hz with rfl | hz
       exacts [hy, hH' z hz]
 
-theorem HypAt.image_in {Γ : Ctx} (S : Set (HypAt σ Γ)) : ∀ x ∈ HypAt.toHyp '' S, x.1.In Γ := by
+theorem HypAt.image_in {Γ : Ctx} (S : Set (HypAt σ Γ)) : ∀ x ∈ HypOn.toHyp '' S, x.1.In Γ := by
   rintro _ ⟨y, -, rfl⟩
-  exact y.toHyp_in
+  exact HypAt.toHyp_in y
 
 /-- ⭐**Canonicity, for every flag combination**: the canonical model built from a Henkin chain is
     a model of the system — the frame laws of the weak axioms on (`Frame`'s fields: `Canon.Acc`'s
@@ -84,10 +84,10 @@ theorem exists_model {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.
 theorem strong_completeness {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} (h : Entails S φ) :
     Derives S φ := by
   by_contra hn
-  have hc : Cons Γ (insert ⟨Γ, φ.neg⟩ (HypAt.toHyp '' S)) :=
-    Cons.of_insert (Ctx.In.refl Γ) fun H hH _ p => by
+  have hc : Cons Γ (insert ⟨Γ, φ.neg⟩ (HypOn.toHyp '' S)) :=
+    Cons.of_insert (Ctx.In.refl Γ) fun H hH hin p => by
       obtain ⟨H', hH', rfl⟩ := HypAt.exists_list H hH
-      exact hn ⟨H', hH', ⟨Proof.Raw.raa p⟩⟩
+      exact hn ⟨H', hH', ⟨(Proof.Img.raa (hin := hin) p).toProof⟩⟩
   obtain ⟨M, hM, hO, η, hη, hsat⟩ := exists_model (fun x hx => (Set.mem_insert_iff.mp hx).elim
     (fun e => e ▸ Ctx.In.refl Γ) (HypAt.image_in S x)) hc
   exact hsat _ (Set.mem_insert _ _)

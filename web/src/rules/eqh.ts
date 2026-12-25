@@ -1,6 +1,6 @@
 /**
  * `≡` and the strong laws (stage 4b, plan §11.3): `≡refl`, `≡symm`, `≡trans`, `≡E` (Lean's derived
- * proofs `Proof.Raw.eqH_refl`, `eqH_symm`, `eqH_trans`, `leibniz`), and `law` (Lean's rule `law`,
+ * proofs `Proof.eqH_refl`, `Proof.Img.eqH_symm`, `eqH_trans`, `leibniz`), and `law` (Lean's rule `law`,
  * one `LawInst` row): an axiom row (`onto`, and D's rows) as a start line, an injectivity row (`inj`
  * outside D) from its premise.
  *
@@ -45,7 +45,7 @@ function sameCtx(a: Judgement, b: Judgement): void {
 export interface EqHReflStart extends CtxParams { term: Term }
 
 export const eqhRefl: Rule<Partial<EqHReflStart>> = {
-  id: 'eqhRefl', name: '≡refl', group: 'Quantifiers', premises: 0, lean: 'Proof.Raw.eqH_refl',
+  id: 'eqhRefl', name: '≡refl', group: 'Quantifiers', premises: 0, lean: 'Proof.eqH_refl',
   terms: (_env, p) => (p.term ? 0 : 1),
   summary: '⊢ t ≡ t, at any type: a start line, in a context of your choice with the term typed; or ' +
     'from a term line ⊢ t : A, in its view with no hypotheses (W adds them).',
@@ -67,7 +67,7 @@ export const eqhRefl: Rule<Partial<EqHReflStart>> = {
 };
 
 export const eqhSymm: Rule<Record<string, never>> = {
-  id: 'eqhSymm', name: '≡symm', group: 'Quantifiers', premises: 1, lean: 'Proof.Raw.eqH_symm',
+  id: 'eqhSymm', name: '≡symm', group: 'Quantifiers', premises: 1, lean: 'Proof.Img.eqH_symm',
   summary: 'From ⊢ s ≡ t: ⊢ t ≡ s.',
   apply(_env, [L]) {
     const r = eqLine(L);
@@ -77,7 +77,7 @@ export const eqhSymm: Rule<Record<string, never>> = {
 };
 
 export const eqhTrans: Rule<Record<string, never>> = {
-  id: 'eqhTrans', name: '≡trans', group: 'Quantifiers', premises: 2, lean: 'Proof.Raw.eqH_trans',
+  id: 'eqhTrans', name: '≡trans', group: 'Quantifiers', premises: 2, lean: 'Proof.Img.eqH_trans',
   summary: 'From ⊢ s ≡ t and ⊢ t ≡ r (same tree, variables, hypotheses and focus): ⊢ s ≡ r. The lines ' +
     'may be cited in either order.',
   apply(_env, [a, b]) {
@@ -92,7 +92,7 @@ export const eqhTrans: Rule<Record<string, never>> = {
 };
 
 export const eqhE: Rule<{ fml: WFF }> = {
-  id: 'eqhE', name: '≡E', group: 'Quantifiers', premises: 2, lean: 'Proof.Raw.leibniz',
+  id: 'eqhE', name: '≡E', group: 'Quantifiers', premises: 2, lean: 'Proof.Img.leibniz',
   summary: 'Leibniz: from ⊢ s ≡ t and ⊢ ψ (same tree, variables, hypotheses and focus), and a target: ψ ' +
     'with some occurrences of s, read at the focus, replaced by t (y_▢0 by z_▢0 for y ≡ z at □ι). The ' +
     'lines may be cited in either order.',

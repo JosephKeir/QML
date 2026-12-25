@@ -37,25 +37,63 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def f1 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r2 : HypsIn (σ := σ) [h0, h1] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0, h1]
+def l1 : Proof.Img σ c1 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))) :=
+        (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))))
+    r3 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -63,18 +101,22 @@ def l1 : Proof.Raw σ c1 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 3 (nuE). -/
-def l3 : Proof.Raw σ c1 [h0, h1]
+def l3 : Proof.Img σ c1 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l1
+      (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))
+    r3 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r3) l1
 /-- Line 5 (gotoE). -/
-def l5 : Proof.Raw σ c2 [h0, h1]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l3
+def l5 : Proof.Img σ c2 [h0, h1]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))
+    r4 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l3
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c1 [h0, h1]
-    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) :=
+def l2 : Proof.Img σ c1 [h0, h1]
+    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+    r3 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -82,32 +124,39 @@ def l2 : Proof.Raw σ c1 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 4 (nuE). -/
-def l4 : Proof.Raw σ c1 [h0, h1]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l2
+def l4 : Proof.Img σ c1 [h0, h1]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r3 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r3) l2
 /-- Line 6 (gotoE). -/
-def l6 : Proof.Raw σ c2 [h0, h1]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
+def l6 : Proof.Img σ c2 [h0, h1]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r4 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l4
 /-- Line 7 (impE). -/
-def l7 : Proof.Raw σ c2 [h0, h1]
-    (.atom (.R ⟨Sym.«q», rfl⟩)) :=
-  .imp_elim l5 l6
+def l7 : Proof.Img σ c2 [h0, h1]
+    (.atom (.R ⟨Sym.«q», rfl⟩))
+    r4 :=
+  .imp_elim (hin := r4) l5 l6
 /-- Line 8 (gotoI). -/
-def l8 : Proof.Raw σ c1 [h0, h1]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l7
+def l8 : Proof.Img σ c1 [h0, h1]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))
+    r3 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l7
 /-- Line 9 (nuI). -/
-def l9 : Proof.Raw σ c0 [h0, h1]
-    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))) :=
-  .nu_intro l8
+def l9 : Proof.Img σ c0 [h0, h1]
+    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))))
+    r2 :=
+  .nu_intro (hin := r2) l8
 /-- Line 10 (impI). -/
-def l10 : Proof.Raw σ c0 [h0]
+def l10 : Proof.Img σ c0 [h0]
     (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-      (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f1)
+      (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -118,23 +167,26 @@ def l10 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l9)
 /-- Line 11 (impI). -/
-def l11 : Proof.Raw σ c0 []
+def l11 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))))
       (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-        (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+        (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l10)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -145,7 +197,7 @@ def theorem_ : Proof σ Ctx.root []
           (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))))
       (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
         (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))))) :=
-  l11
+  Proof.Img.toProof (H := []) (hin := r0) l11
 
 end WebExport.Ex0
 
@@ -173,20 +225,40 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .and (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
     (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.and (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-      (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))))) :=
+      (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -194,61 +266,73 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (andE1). -/
-def l2 : Proof.Raw σ c1 [h0]
-    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) :=
-  .and_elim1 l1
+def l2 : Proof.Img σ c1 [h0]
+    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+    r2 :=
+  .and_elim1 (hin := r2) l1
 /-- Line 4 (nuE). -/
-def l4 : Proof.Raw σ c1 [h0]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l2
+def l4 : Proof.Img σ c1 [h0]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r2 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r2) l2
 /-- Line 6 (gotoE). -/
-def l6 : Proof.Raw σ c2 [h0]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
+def l6 : Proof.Img σ c2 [h0]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r3 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l4
 /-- Line 3 (andE2). -/
-def l3 : Proof.Raw σ c1 [h0]
-    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))) :=
-  .and_elim2 l1
+def l3 : Proof.Img σ c1 [h0]
+    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))))
+    r2 :=
+  .and_elim2 (hin := r2) l1
 /-- Line 5 (nuE). -/
-def l5 : Proof.Raw σ c1 [h0]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l3
+def l5 : Proof.Img σ c1 [h0]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))
+    r2 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r2) l3
 /-- Line 7 (gotoE). -/
-def l7 : Proof.Raw σ c2 [h0]
-    (.atom (.R ⟨Sym.«q», rfl⟩)) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
+def l7 : Proof.Img σ c2 [h0]
+    (.atom (.R ⟨Sym.«q», rfl⟩))
+    r3 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l5
 /-- Line 8 (andI). -/
-def l8 : Proof.Raw σ c2 [h0]
-    (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))) :=
-  .and_intro l6 l7
+def l8 : Proof.Img σ c2 [h0]
+    (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))
+    r3 :=
+  .and_intro (hin := r3) l6 l7
 /-- Line 9 (gotoI). -/
-def l9 : Proof.Raw σ c1 [h0]
+def l9 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l8
+      (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))
+    r2 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l8
 /-- Line 10 (nuI). -/
-def l10 : Proof.Raw σ c0 [h0]
+def l10 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))) :=
-  .nu_intro l9
+        (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))))
+    r1 :=
+  .nu_intro (hin := r1) l9
 /-- Line 11 (impI). -/
-def l11 : Proof.Raw σ c0 []
+def l11 : Proof.Img σ c0 []
     (.imp
       (.and (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
         (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩)))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+          (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l10)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -259,7 +343,7 @@ def theorem_ : Proof σ Ctx.root []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.and (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))))) :=
-  l11
+  Proof.Img.toProof (H := []) (hin := r0) l11
 
 end WebExport.Ex1
 
@@ -287,42 +371,53 @@ scoped instance sys : ModalSys := { T := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
-    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) :=
+def l1 : Proof.Img σ c0 [h0]
+    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r1)
 /-- Line 2 (nuE). -/
-def l2 : Proof.Raw σ c0 [h0]
-    (.goto [] (.refl rfl ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) l1
+def l2 : Proof.Img σ c0 [h0]
+    (.goto [] (.refl rfl ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r1 :=
+  .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) (hin := r1) l1
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c0 [h0]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) l2
+def l3 : Proof.Img σ c0 [h0]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r1 :=
+  .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) (hin := r1) l2
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c0 []
+def l4 : Proof.Img σ c0 []
     (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-      (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l3)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
       (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  l4
+  Proof.Img.toProof (H := []) (hin := r0) l4
 
 end WebExport.Ex2
 
@@ -350,18 +445,38 @@ scoped instance sys : ModalSys := { D := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
-    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot))) :=
+def l1 : Proof.Img σ c1 [h0]
+    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot)))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -369,47 +484,56 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (nuE). -/
-def l2 : Proof.Raw σ c1 [h0]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot)) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l1
+def l2 : Proof.Img σ c1 [h0]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot))
+    r2 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r2) l1
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c2 [h0]
-    (.imp .top .bot) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+def l3 : Proof.Img σ c2 [h0]
+    (.imp .top .bot)
+    r3 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l2
 /-- Line 4 (topI). -/
-def l4 : Proof.Raw σ c2 [h0]
-    .top :=
-  .top_intro
+def l4 : Proof.Img σ c2 [h0]
+    .top
+    r3 :=
+  .top_intro (hin := r3)
 /-- Line 5 (impE). -/
-def l5 : Proof.Raw σ c2 [h0]
-    .bot :=
-  .imp_elim l3 l4
+def l5 : Proof.Img σ c2 [h0]
+    .bot
+    r3 :=
+  .imp_elim (hin := r3) l3 l4
 /-- Line 6 (botE). -/
-def l6 : Proof.Raw σ c1 [h0]
-    .bot :=
-  .bot_elim (Γ := c1) (Γ' := c2) rfl .bot l5
+def l6 : Proof.Img σ c1 [h0]
+    .bot
+    r2 :=
+  .bot_elim (Γ := c1) (Γ' := c2) rfl .bot (hin := r2) l5
 /-- Line 7 (D). -/
-def l7 : Proof.Raw σ c0 [h0]
-    .bot :=
-  .D_open rfl (m := []) ⟨_, rfl⟩ l6
+def l7 : Proof.Img σ c0 [h0]
+    .bot
+    r1 :=
+  .D_open rfl (m := []) ⟨_, rfl⟩ (hin := r1) l6
 /-- Line 8 (impI). -/
-def l8 : Proof.Raw σ c0 []
-    (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot))) .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+def l8 : Proof.Img σ c0 []
+    (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot))) .bot)
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l7)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot))) .bot) :=
-  l8
+  Proof.Img.toProof (H := []) (hin := r0) l8
 
 end WebExport.Ex3
 
@@ -437,22 +561,68 @@ scoped instance sys : ModalSys := { B := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .atom (.R ⟨Sym.«p», rfl⟩)
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def f1 : WFF σ c2 :=
   .nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
 def h1 : Hyp σ := ⟨c2, f1⟩
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c2 [h0, h1]
+def l2 : Proof.Img σ c2 [h0, h1]
     (.nu [0] ⟨_, rfl⟩
-      (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))) :=
+      (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
+    r4 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -460,17 +630,21 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r4)
 /-- Line 3 (nuE). -/
-def l3 : Proof.Raw σ c2 [h0, h1]
-    (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
-  .nu_elim (l := []) (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+def l3 : Proof.Img σ c2 [h0, h1]
+    (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
+    r4 :=
+  .nu_elim (l := []) (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r4) l2
 /-- Line 4 (gotoE). -/
-def l4 : Proof.Raw σ c1 [h0, h1]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) :=
-  .goto_elim (t := []) (ha := (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))) l3
+def l4 : Proof.Img σ c1 [h0, h1]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)
+    r5 :=
+  .goto_elim (t := []) (ha := (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))) (hin := r4) l3
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0, h1]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
+def l1 : Proof.Img σ c1 [h0, h1]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r5 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -478,22 +652,26 @@ def l1 : Proof.Raw σ c1 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r5)
 /-- Line 5 (impE). -/
-def l5 : Proof.Raw σ c1 [h0, h1]
-    .bot :=
-  .imp_elim l4 l1
+def l5 : Proof.Img σ c1 [h0, h1]
+    .bot
+    r5 :=
+  .imp_elim (hin := r5) l4 l1
 /-- Line 6 (botE). -/
-def l6 : Proof.Raw σ c2 [h0, h1]
-    .bot :=
-  .bot_elim (Γ := c2) (Γ' := c1) rfl .bot l5
+def l6 : Proof.Img σ c2 [h0, h1]
+    .bot
+    r4 :=
+  .bot_elim (Γ := c2) (Γ' := c1) rfl .bot (hin := r4) l5
 /-- Line 7 (impI). -/
-def l7 : Proof.Raw σ c2 [h0]
+def l7 : Proof.Img σ c2 [h0]
     (.imp
       (.nu [0] ⟨_, rfl⟩
         (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f1)
+      .bot)
+    r3 :=
+  .imp_intro (hin := r3)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [], [])])
         rfl
@@ -510,41 +688,46 @@ def l7 : Proof.Raw σ c2 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r4
       l6)
 /-- Line 8 (gotoI). -/
-def l8 : Proof.Raw σ c1 [h0]
+def l8 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.nu [0] ⟨_, rfl⟩
           (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l7
+        .bot))
+    r2 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l7
 /-- Line 9 (nuI). -/
-def l9 : Proof.Raw σ c0 [h0]
+def l9 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.nu [0] ⟨_, rfl⟩
             (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-          .bot))) :=
-  .nu_intro l8
+          .bot)))
+    r1 :=
+  .nu_intro (hin := r1) l8
 /-- Line 10 (impI). -/
-def l10 : Proof.Raw σ c0 []
+def l10 : Proof.Img σ c0 []
     (.imp (.atom (.R ⟨Sym.«p», rfl⟩))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
             (.nu [0] ⟨_, rfl⟩
               (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-            .bot)))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+            .bot))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l9)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -556,7 +739,7 @@ def theorem_ : Proof σ Ctx.root []
             (.nu [0] ⟨_, rfl⟩
               (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
             .bot)))) :=
-  l10
+  Proof.Img.toProof (H := []) (hin := r0) l10
 
 end WebExport.Ex4
 
@@ -584,31 +767,72 @@ scoped instance sys : ModalSys := { Four := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([1, 0], [], []), ([0], [], []), ([], [], [])] 2 [0] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0] c3 :=
+  HypsIn.cons (HypsIn.nil c3)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([1, 0], [], []), ([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([1, 0], [], []), ([0], [], []), ([], [], [])] 2 [1, 0] (by decide) (by decide)
     (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0] c4 :=
+  HypsIn.cons (HypsIn.nil c4)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+      (ps' := [([1, 0], [], []), ([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c5 : Ctx :=
   Ctx.ofTO [([1, 0], [], []), ([0], [], []), ([], [], [])] 2 [] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r6 : HypsIn (σ := σ) [h0] c5 :=
+  HypsIn.cons (HypsIn.nil c5)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+      (ps' := [([1, 0], [], []), ([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c5 [h0]
-    (.nu [] ⟨_, rfl⟩ (.goto [2] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) :=
+def l1 : Proof.Img σ c5 [h0]
+    (.nu [] ⟨_, rfl⟩ (.goto [2] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+    r6 :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
       (ps' := [([1, 0], [], []), ([0], [], []), ([], [], [])])
@@ -616,51 +840,63 @@ def l1 : Proof.Raw σ c5 [h0]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 2 (nuE). -/
-def l2 : Proof.Raw σ c5 [h0]
+def l2 : Proof.Img σ c5 [h0]
     (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
-      (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .nu_elim (l := [1, 0]) (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l1
+      (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r6 :=
+  .nu_elim (l := [1, 0]) (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
+    (hin := r6)
+    l1
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c4 [h0]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
+def l3 : Proof.Img σ c4 [h0]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r5 :=
   .goto_elim (t := [1, 0])
     (ha := (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)))
+    (hin := r6)
     l2
 /-- Line 4 (gotoI). -/
-def l4 : Proof.Raw σ c3 [h0]
-    (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .goto_intro (t := [1, 0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l3
+def l4 : Proof.Img σ c3 [h0]
+    (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r4 :=
+  .goto_intro (t := [1, 0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r4) l3
 /-- Line 5 (nuI). -/
-def l5 : Proof.Raw σ c2 [h0]
-    (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) :=
-  .nu_intro l4
+def l5 : Proof.Img σ c2 [h0]
+    (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+    r3 :=
+  .nu_intro (hin := r3) l4
 /-- Line 6 (gotoI). -/
-def l6 : Proof.Raw σ c1 [h0]
+def l6 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
+      (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))))
+    r2 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l5
 /-- Line 7 (nuI). -/
-def l7 : Proof.Raw σ c0 [h0]
+def l7 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))))) :=
-  .nu_intro l6
+        (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))))
+    r1 :=
+  .nu_intro (hin := r1) l6
 /-- Line 8 (impI). -/
-def l8 : Proof.Raw σ c0 []
+def l8 : Proof.Img σ c0 []
     (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.nu [0] ⟨_, rfl⟩
-            (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+            (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l7)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -670,7 +906,7 @@ def theorem_ : Proof σ Ctx.root []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.nu [0] ⟨_, rfl⟩
             (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))))) :=
-  l8
+  Proof.Img.toProof (H := []) (hin := r0) l8
 
 end WebExport.Ex5
 
@@ -698,24 +934,70 @@ scoped instance sys : ModalSys := { Five := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
     .bot
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def f1 : WFF σ c2 :=
   .nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
 def h1 : Hyp σ := ⟨c2, f1⟩
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0, h1]
+def l1 : Proof.Img σ c1 [h0, h1]
     (.imp
       (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-      .bot) :=
+      .bot)
+    r5 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -723,22 +1005,63 @@ def l1 : Proof.Raw σ c1 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r5)
 def c3 : Ctx :=
   Ctx.ofTO [([1], [], []), ([0], [], []), ([], [], [])] 2 [] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r6 : HypsIn (σ := σ) [h0, h1] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c3) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([1], [], []), ([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([1], [], []), ([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([1], [], []), ([0], [], []), ([], [], [])] 2 [1] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r7 : HypsIn (σ := σ) [h0, h1] c4 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c4)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c4) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([1], [], []), ([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+      (ps' := [([1], [], []), ([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c5 : Ctx :=
   Ctx.ofTO [([1], [], []), ([0], [], []), ([], [], [])] 2 [0] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r8 : HypsIn (σ := σ) [h0, h1] c5 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c5)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c5) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([1], [], []), ([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+      (ps' := [([1], [], []), ([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c5 [h0, h1]
+def l2 : Proof.Img σ c5 [h0, h1]
     (.nu [0] ⟨_, rfl⟩
-      (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))) :=
+      (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
+    r8 :=
   .ax (Γ := c5) (Γ' := c2) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c5) (ps := [([0], [], []), ([], [], [])])
       (ps' := [([1], [], []), ([0], [], []), ([], [], [])])
@@ -746,41 +1069,52 @@ def l2 : Proof.Raw σ c5 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r8)
 /-- Line 3 (nuE). -/
-def l3 : Proof.Raw σ c5 [h0, h1]
+def l3 : Proof.Img σ c5 [h0, h1]
     (.goto [1] (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
-      (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
-  .nu_elim (l := [1]) (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+      (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
+    r8 :=
+  .nu_elim (l := [1]) (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
+    (hin := r8)
+    l2
 /-- Line 4 (gotoE). -/
-def l4 : Proof.Raw σ c4 [h0, h1]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) :=
+def l4 : Proof.Img σ c4 [h0, h1]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)
+    r7 :=
   .goto_elim (t := [1])
     (ha := (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)))
+    (hin := r8)
     l3
 /-- Line 5 (gotoI). -/
-def l5 : Proof.Raw σ c3 [h0, h1]
-    (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
-  .goto_intro (t := [1]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
+def l5 : Proof.Img σ c3 [h0, h1]
+    (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
+    r6 :=
+  .goto_intro (t := [1]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r6) l4
 /-- Line 6 (nuI). -/
-def l6 : Proof.Raw σ c1 [h0, h1]
-    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))) :=
-  .nu_intro l5
+def l6 : Proof.Img σ c1 [h0, h1]
+    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
+    r5 :=
+  .nu_intro (hin := r5) l5
 /-- Line 7 (impE). -/
-def l7 : Proof.Raw σ c1 [h0, h1]
-    .bot :=
-  .imp_elim l1 l6
+def l7 : Proof.Img σ c1 [h0, h1]
+    .bot
+    r5 :=
+  .imp_elim (hin := r5) l1 l6
 /-- Line 8 (botE). -/
-def l8 : Proof.Raw σ c2 [h0, h1]
-    .bot :=
-  .bot_elim (Γ := c2) (Γ' := c1) rfl .bot l7
+def l8 : Proof.Img σ c2 [h0, h1]
+    .bot
+    r4 :=
+  .bot_elim (Γ := c2) (Γ' := c1) rfl .bot (hin := r4) l7
 /-- Line 9 (impI). -/
-def l9 : Proof.Raw σ c2 [h0]
+def l9 : Proof.Img σ c2 [h0]
     (.imp
       (.nu [0] ⟨_, rfl⟩
         (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f1)
+      .bot)
+    r3 :=
+  .imp_intro (hin := r3)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [], [])])
         rfl
@@ -797,26 +1131,29 @@ def l9 : Proof.Raw σ c2 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r4
       l8)
 /-- Line 10 (gotoI). -/
-def l10 : Proof.Raw σ c1 [h0]
+def l10 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.nu [0] ⟨_, rfl⟩
           (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l9
+        .bot))
+    r2 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l9
 /-- Line 11 (nuI). -/
-def l11 : Proof.Raw σ c0 [h0]
+def l11 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.nu [0] ⟨_, rfl⟩
             (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-          .bot))) :=
-  .nu_intro l10
+          .bot)))
+    r1 :=
+  .nu_intro (hin := r1) l10
 /-- Line 12 (impI). -/
-def l12 : Proof.Raw σ c0 []
+def l12 : Proof.Img σ c0 []
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -827,15 +1164,17 @@ def l12 : Proof.Raw σ c0 []
           (.imp
             (.nu [0] ⟨_, rfl⟩
               (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-            .bot)))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+            .bot))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l11)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -851,7 +1190,7 @@ def theorem_ : Proof σ Ctx.root []
             (.nu [0] ⟨_, rfl⟩
               (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
             .bot)))) :=
-  l12
+  Proof.Img.toProof (H := []) (hin := r0) l12
 
 end WebExport.Ex6
 
@@ -879,120 +1218,115 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def f1 : WFF σ c0 :=
   .imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
     .bot
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r2 : HypsIn (σ := σ) [h0, h1] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def f2 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot))
 def h2 : Hyp σ := ⟨c0, f2⟩
-/-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0, h1]
-    (.imp
-      (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-      .bot) :=
-  .ax (Γ := c0) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
-      rfl)
-/-- Line 15 (W). -/
-def l15 : Proof.Raw σ c0 [h0, h1, h2]
-    (.imp
-      (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-      .bot) :=
-  .use
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
-      rfl)
+theorem r3 : HypsIn (σ := σ) [h0, h1, h2] c0 :=
+  HypsIn.cons
     (HypsIn.cons
       (HypsIn.cons (HypsIn.nil c0)
         (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
           rfl))
       (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl))
-    (Proof.Raw.supply
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
+/-- Line 1 (hyp). -/
+def l1 : Proof.Img σ c0 [h0, h1]
+    (.imp
+      (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
+      .bot)
+    r2 :=
+  .ax (Γ := c0) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
+    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
+      rfl)
+    (hin := r2)
+/-- Line 15 (W). -/
+def l15 : Proof.Img σ c0 [h0, h1, h2]
+    (.imp
+      (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
+      .bot)
+    r3 :=
+  .use
+    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
+      rfl)
+    r2
+    (hinΓ' := r3)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
-           ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩)⟩))
+           ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩)⟩)
+      (hin := r3))
     l1
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h1, h2] c1 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c1)
+        (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h1, h2] c2 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c2)
+        (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def f3 : WFF σ c2 :=
   .atom (.R ⟨Sym.«p», rfl⟩)
 def h3 : Hyp σ := ⟨c2, f3⟩
-/-- Line 8 (hyp). -/
-def l8 : Proof.Raw σ c1 [h0, h1, h2, h3]
-    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot))) :=
-  .ax (Γ := c1) (Γ' := c0) (ψ := f2)
-    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
-      (ps' := [([0], [], []), ([], [], [])])
-      rfl
-      rfl
-      rfl
-      rfl)
-/-- Line 9 (nuE). -/
-def l9 : Proof.Raw σ c1 [h0, h1, h2, h3]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot)) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l8
-/-- Line 10 (gotoE). -/
-def l10 : Proof.Raw σ c2 [h0, h1, h2, h3]
-    (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l9
-/-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c1 [h0, h1, h3]
-    (.nu [] ⟨_, rfl⟩
-      (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))) :=
-  .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
-      (ps' := [([0], [], []), ([], [], [])])
-      rfl
-      rfl
-      rfl
-      rfl)
-/-- Line 4 (nuE). -/
-def l4 : Proof.Raw σ c1 [h0, h1, h3]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l2
-/-- Line 5 (gotoE). -/
-def l5 : Proof.Raw σ c2 [h0, h1, h3]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
-/-- Line 3 (hyp). -/
-def l3 : Proof.Raw σ c2 [h0, h1, h3]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .ax (Γ := c2) (Γ' := c2) (ψ := f3)
-    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
-    (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
-      (ps' := [([0], [], []), ([], [], [])])
-      rfl
-      rfl
-      rfl
-      rfl)
-/-- Line 6 (impE). -/
-def l6 : Proof.Raw σ c2 [h0, h1, h3]
-    (.atom (.R ⟨Sym.«q», rfl⟩)) :=
-  .imp_elim l5 l3
-/-- Line 7 (W). -/
-def l7 : Proof.Raw σ c2 [h0, h1, h2, h3]
-    (.atom (.R ⟨Sym.«q», rfl⟩)) :=
-  .use
-    (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
-      (ps' := [([0], [], []), ([], [], [])])
-      rfl
-      rfl
-      rfl
-      rfl)
+theorem r6 : HypsIn (σ := σ) [h0, h1, h2, h3] c2 :=
+  HypsIn.cons
     (HypsIn.cons
       (HypsIn.cons
         (HypsIn.cons (HypsIn.nil c2)
@@ -1011,7 +1345,154 @@ def l7 : Proof.Raw σ c2 [h0, h1, h2, h3]
         rfl
         rfl
         rfl))
-    (Proof.Raw.supply
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+theorem r7 : HypsIn (σ := σ) [h0, h1, h2, h3] c1 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons (HypsIn.nil c1)
+          (Ctx.in_of_ofTO (Δ := c2) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+            (ps' := [([0], [], []), ([], [], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+/-- Line 8 (hyp). -/
+def l8 : Proof.Img σ c1 [h0, h1, h2, h3]
+    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot)))
+    r7 :=
+  .ax (Γ := c1) (Γ' := c0) (ψ := f2)
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl
+      rfl)
+    (hin := r7)
+/-- Line 9 (nuE). -/
+def l9 : Proof.Img σ c1 [h0, h1, h2, h3]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot))
+    r7 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r7) l8
+/-- Line 10 (gotoE). -/
+def l10 : Proof.Img σ c2 [h0, h1, h2, h3]
+    (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot)
+    r6 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r7) l9
+theorem r8 : HypsIn (σ := σ) [h0, h1, h3] c2 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c2)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+theorem r9 : HypsIn (σ := σ) [h0, h1, h3] c1 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c1)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+/-- Line 2 (hyp). -/
+def l2 : Proof.Img σ c1 [h0, h1, h3]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))))
+    r9 :=
+  .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl
+      rfl)
+    (hin := r9)
+/-- Line 4 (nuE). -/
+def l4 : Proof.Img σ c1 [h0, h1, h3]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩))))
+    r9 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r9) l2
+/-- Line 5 (gotoE). -/
+def l5 : Proof.Img σ c2 [h0, h1, h3]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) (.atom (.R ⟨Sym.«q», rfl⟩)))
+    r8 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r9) l4
+/-- Line 3 (hyp). -/
+def l3 : Proof.Img σ c2 [h0, h1, h3]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r8 :=
+  .ax (Γ := c2) (Γ' := c2) (ψ := f3)
+    (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+    (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl
+      rfl)
+    (hin := r8)
+/-- Line 6 (impE). -/
+def l6 : Proof.Img σ c2 [h0, h1, h3]
+    (.atom (.R ⟨Sym.«q», rfl⟩))
+    r8 :=
+  .imp_elim (hin := r8) l5 l3
+/-- Line 7 (W). -/
+def l7 : Proof.Img σ c2 [h0, h1, h2, h3]
+    (.atom (.R ⟨Sym.«q», rfl⟩))
+    r6 :=
+  .use
+    (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl
+      rfl)
+    r8
+    (hinΓ' := r6)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
@@ -1019,17 +1500,20 @@ def l7 : Proof.Raw σ c2 [h0, h1, h2, h3]
             (List.forall_mem_cons.mpr
               ⟨(List.mem_cons_of_mem _
                  (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
-               (fun _ h => by cases h)⟩)⟩)⟩))
+               (fun _ h => by cases h)⟩)⟩)⟩)
+      (hin := r6))
     l6
 /-- Line 11 (impE). -/
-def l11 : Proof.Raw σ c2 [h0, h1, h2, h3]
-    .bot :=
-  .imp_elim l10 l7
+def l11 : Proof.Img σ c2 [h0, h1, h2, h3]
+    .bot
+    r6 :=
+  .imp_elim (hin := r6) l10 l7
 /-- Line 12 (impI). -/
-def l12 : Proof.Raw σ c2 [h0, h1, h2]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f3)
+def l12 : Proof.Img σ c2 [h0, h1, h2]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)
+    r5 :=
+  .imp_intro (hin := r5)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [], [])])
         rfl
@@ -1062,26 +1546,31 @@ def l12 : Proof.Raw σ c2 [h0, h1, h2]
             (List.forall_mem_cons.mpr
               ⟨(Or.inr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
                (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)⟩)
+      r6
       l11)
 /-- Line 13 (gotoI). -/
-def l13 : Proof.Raw σ c1 [h0, h1, h2]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l12
+def l13 : Proof.Img σ c1 [h0, h1, h2]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
+    r4 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r4) l12
 /-- Line 14 (nuI). -/
-def l14 : Proof.Raw σ c0 [h0, h1, h2]
-    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))) :=
-  .nu_intro l13
+def l14 : Proof.Img σ c0 [h0, h1, h2]
+    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
+    r3 :=
+  .nu_intro (hin := r3) l13
 /-- Line 16 (impE). -/
-def l16 : Proof.Raw σ c0 [h0, h1, h2]
-    .bot :=
-  .imp_elim l15 l14
+def l16 : Proof.Img σ c0 [h0, h1, h2]
+    .bot
+    r3 :=
+  .imp_elim (hin := r3) l15 l14
 /-- Line 17 (impI). -/
-def l17 : Proof.Raw σ c0 [h0, h1]
+def l17 : Proof.Img σ c0 [h0, h1]
     (.imp
       (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot)))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f2)
+      .bot)
+    r2 :=
+  .imp_intro (hin := r2)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -1097,9 +1586,10 @@ def l17 : Proof.Raw σ c0 [h0, h1]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r3
       l16)
 /-- Line 18 (impI). -/
-def l18 : Proof.Raw σ c0 [h0]
+def l18 : Proof.Img σ c0 [h0]
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -1108,9 +1598,10 @@ def l18 : Proof.Raw σ c0 [h0]
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot)))
-        .bot)) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f1)
+        .bot))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -1121,9 +1612,10 @@ def l18 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l17)
 /-- Line 19 (impI). -/
-def l19 : Proof.Raw σ c0 []
+def l19 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -1136,15 +1628,17 @@ def l19 : Proof.Raw σ c0 []
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot)))
-          .bot))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+          .bot)))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l18)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -1162,7 +1656,7 @@ def theorem_ : Proof σ Ctx.root []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«q», rfl⟩)) .bot)))
           .bot))) :=
-  l19
+  Proof.Img.toProof (H := []) (hin := r0) l19
 
 end WebExport.Ex7
 
@@ -1190,6 +1684,8 @@ scoped instance sys : ModalSys := { B := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -1198,98 +1694,128 @@ def f0 : WFF σ c0 :=
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 14 (lem). -/
-def l14 : Proof.Raw σ c0 [h0]
-    (.or (.atom (.R ⟨Sym.«p», rfl⟩)) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
-  .lem (σ := σ) (Γ := c0) (.atom (.R ⟨Sym.«p», rfl⟩))
+def l14 : Proof.Img σ c0 [h0]
+    (.or (.atom (.R ⟨Sym.«p», rfl⟩)) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
+    r1 :=
+  .lem (σ := σ) (Γ := c0) (.atom (.R ⟨Sym.«p», rfl⟩)) (hin := r1)
 def f1 : WFF σ c0 :=
   .atom (.R ⟨Sym.«p», rfl⟩)
 def h1 : Hyp σ := ⟨c0, f1⟩
-/-- Line 15 (hyp). -/
-def l15 : Proof.Raw σ c0 [h0, h1]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .ax (Γ := c0) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
-      rfl)
-def f2 : WFF σ c0 :=
-  .imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot
-def h2 : Hyp σ := ⟨c0, f2⟩
-/-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
-    (.imp
-      (.nu [] ⟨_, rfl⟩
-        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.imp
-            (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-            .bot)))
-      .bot) :=
-  .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
-      rfl)
-/-- Line 12 (W). -/
-def l12 : Proof.Raw σ c0 [h0, h2]
-    (.imp
-      (.nu [] ⟨_, rfl⟩
-        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.imp
-            (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-            .bot)))
-      .bot) :=
-  .use
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
-      rfl)
+theorem r2 : HypsIn (σ := σ) [h0, h1] c0 :=
+  HypsIn.cons
     (HypsIn.cons (HypsIn.nil c0)
       (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl))
-    (Proof.Raw.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
+/-- Line 15 (hyp). -/
+def l15 : Proof.Img σ c0 [h0, h1]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r2 :=
+  .ax (Γ := c0) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
+    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
+      rfl)
+    (hin := r2)
+def f2 : WFF σ c0 :=
+  .imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot
+def h2 : Hyp σ := ⟨c0, f2⟩
+theorem r3 : HypsIn (σ := σ) [h0, h2] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
+/-- Line 1 (hyp). -/
+def l1 : Proof.Img σ c0 [h0]
+    (.imp
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.imp
+            (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+            .bot)))
+      .bot)
+    r1 :=
+  .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
+      rfl)
+    (hin := r1)
+/-- Line 12 (W). -/
+def l12 : Proof.Img σ c0 [h0, h2]
+    (.imp
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.imp
+            (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+            .bot)))
+      .bot)
+    r3 :=
+  .use
+    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
+      rfl)
+    r1
+    (hinΓ' := r3)
+    (Proof.Img.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩)
+      (hin := r3))
     l1
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h2] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h2] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def f3 : WFF σ c2 :=
   .nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
 def h3 : Hyp σ := ⟨c2, f3⟩
-/-- Line 6 (hyp). -/
-def l6 : Proof.Raw σ c1 [h0, h2, h3]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) :=
-  .ax (Γ := c1) (Γ' := c0) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+theorem r6 : HypsIn (σ := σ) [h0, h2, h3] c2 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c2)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
       rfl
       rfl
-      rfl
       rfl)
-/-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c2 [h0, h3]
-    (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) :=
-  .ax (Γ := c2) (Γ' := c2) (ψ := f3) (List.mem_cons_of_mem _ List.mem_cons_self)
-    (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
-      (ps' := [([0], [], []), ([], [], [])])
-      rfl
-      rfl
-      rfl
-      rfl)
-/-- Line 3 (nuE). -/
-def l3 : Proof.Raw σ c2 [h0, h3]
-    (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .nu_elim (l := []) (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
-/-- Line 4 (gotoE). -/
-def l4 : Proof.Raw σ c1 [h0, h3]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .goto_elim (t := []) (ha := (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))) l3
-/-- Line 5 (W). -/
-def l5 : Proof.Raw σ c1 [h0, h2, h3]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .use
-    (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
-      (ps' := [([0], [], []), ([], [], [])])
-      rfl
-      rfl
-      rfl
-      rfl)
+theorem r7 : HypsIn (σ := σ) [h0, h2, h3] c1 :=
+  HypsIn.cons
     (HypsIn.cons
       (HypsIn.cons (HypsIn.nil c1)
         (Ctx.in_of_ofTO (Δ := c2) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
@@ -1302,27 +1828,109 @@ def l5 : Proof.Raw σ c1 [h0, h2, h3]
         rfl
         rfl
         rfl))
-    (Proof.Raw.supply
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+/-- Line 6 (hyp). -/
+def l6 : Proof.Img σ c1 [h0, h2, h3]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)
+    r7 :=
+  .ax (Γ := c1) (Γ' := c0) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
+    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl
+      rfl)
+    (hin := r7)
+theorem r8 : HypsIn (σ := σ) [h0, h3] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+theorem r9 : HypsIn (σ := σ) [h0, h3] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+/-- Line 2 (hyp). -/
+def l2 : Proof.Img σ c2 [h0, h3]
+    (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+    r9 :=
+  .ax (Γ := c2) (Γ' := c2) (ψ := f3) (List.mem_cons_of_mem _ List.mem_cons_self)
+    (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl
+      rfl)
+    (hin := r9)
+/-- Line 3 (nuE). -/
+def l3 : Proof.Img σ c2 [h0, h3]
+    (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r9 :=
+  .nu_elim (l := []) (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r9) l2
+/-- Line 4 (gotoE). -/
+def l4 : Proof.Img σ c1 [h0, h3]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r8 :=
+  .goto_elim (t := []) (ha := (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))) (hin := r9) l3
+/-- Line 5 (W). -/
+def l5 : Proof.Img σ c1 [h0, h2, h3]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r7 :=
+  .use
+    (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl
+      rfl)
+    r8
+    (hinΓ' := r7)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
            ⟨(List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)),
-            (fun _ h => by cases h)⟩)⟩))
+            (fun _ h => by cases h)⟩)⟩)
+      (hin := r7))
     l4
 /-- Line 7 (impE). -/
-def l7 : Proof.Raw σ c1 [h0, h2, h3]
-    .bot :=
-  .imp_elim l6 l5
+def l7 : Proof.Img σ c1 [h0, h2, h3]
+    .bot
+    r7 :=
+  .imp_elim (hin := r7) l6 l5
 /-- Line 8 (botE). -/
-def l8 : Proof.Raw σ c2 [h0, h2, h3]
-    .bot :=
-  .bot_elim (Γ := c2) (Γ' := c1) rfl .bot l7
+def l8 : Proof.Img σ c2 [h0, h2, h3]
+    .bot
+    r6 :=
+  .bot_elim (Γ := c2) (Γ' := c1) rfl .bot (hin := r6) l7
 /-- Line 9 (impI). -/
-def l9 : Proof.Raw σ c2 [h0, h2]
+def l9 : Proof.Img σ c2 [h0, h2]
     (.imp (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f3)
+      .bot)
+    r5 :=
+  .imp_intro (hin := r5)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [], [])])
         rfl
@@ -1347,33 +1955,39 @@ def l9 : Proof.Raw σ c2 [h0, h2]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r6
       l8)
 /-- Line 10 (gotoI). -/
-def l10 : Proof.Raw σ c1 [h0, h2]
+def l10 : Proof.Img σ c1 [h0, h2]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l9
+        .bot))
+    r4 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r4) l9
 /-- Line 11 (nuI). -/
-def l11 : Proof.Raw σ c0 [h0, h2]
+def l11 : Proof.Img σ c0 [h0, h2]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
-          .bot))) :=
-  .nu_intro l10
+          .bot)))
+    r3 :=
+  .nu_intro (hin := r3) l10
 /-- Line 13 (impE). -/
-def l13 : Proof.Raw σ c0 [h0, h2]
-    .bot :=
-  .imp_elim l12 l11
+def l13 : Proof.Img σ c0 [h0, h2]
+    .bot
+    r3 :=
+  .imp_elim (hin := r3) l12 l11
 /-- Line 16 (botE). -/
-def l16 : Proof.Raw σ c0 [h0, h2]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .bot_elim (Γ := c0) (Γ' := c0) rfl (.atom (.R ⟨Sym.«p», rfl⟩)) l13
+def l16 : Proof.Img σ c0 [h0, h2]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r3 :=
+  .bot_elim (Γ := c0) (Γ' := c0) rfl (.atom (.R ⟨Sym.«p», rfl⟩)) (hin := r3) l13
 /-- Line 17 (orE). -/
-def l17 : Proof.Raw σ c0 [h0]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .or_elim l14
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f1)
+def l17 : Proof.Img σ c0 [h0]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r1 :=
+  .or_elim (hin := r1) l14
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -1384,8 +1998,9 @@ def l17 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l15)
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f2)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -1396,9 +2011,10 @@ def l17 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r3
       l16)
 /-- Line 18 (impI). -/
-def l18 : Proof.Raw σ c0 []
+def l18 : Proof.Img σ c0 []
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -1407,15 +2023,17 @@ def l18 : Proof.Raw σ c0 []
               (.nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
               .bot)))
         .bot)
-      (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l17)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -1429,7 +2047,7 @@ def theorem_ : Proof σ Ctx.root []
               .bot)))
         .bot)
       (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  l18
+  Proof.Img.toProof (H := []) (hin := r0) l18
 
 end WebExport.Ex8
 
@@ -1457,33 +2075,111 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def f1 : WFF σ c0 :=
   .imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
     .bot
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r2 : HypsIn (σ := σ) [h0, h1] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0, h1]
+def l1 : Proof.Img σ c0 [h0, h1]
     (.imp
       (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
-      .bot) :=
+      .bot)
+    r2 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r2)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def f2 : WFF σ c2 :=
   .atom (.R ⟨Sym.«p», rfl⟩)
 def h2 : Hyp σ := ⟨c2, f2⟩
+theorem r5 : HypsIn (σ := σ) [h0, h1, h2] c2 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c2)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+theorem r6 : HypsIn (σ := σ) [h0, h1, h2] c1 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c1)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c1 [h0, h1, h2]
-    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))) :=
+def l2 : Proof.Img σ c1 [h0, h1, h2]
+    (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
+    r6 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -1491,17 +2187,21 @@ def l2 : Proof.Raw σ c1 [h0, h1, h2]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 4 (nuE). -/
-def l4 : Proof.Raw σ c1 [h0, h1, h2]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l2
+def l4 : Proof.Img σ c1 [h0, h1, h2]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
+    r6 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r6) l2
 /-- Line 5 (gotoE). -/
-def l5 : Proof.Raw σ c2 [h0, h1, h2]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
+def l5 : Proof.Img σ c2 [h0, h1, h2]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)
+    r5 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r6) l4
 /-- Line 3 (hyp). -/
-def l3 : Proof.Raw σ c2 [h0, h1, h2]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
+def l3 : Proof.Img σ c2 [h0, h1, h2]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r5 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f2)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
@@ -1510,15 +2210,18 @@ def l3 : Proof.Raw σ c2 [h0, h1, h2]
       rfl
       rfl
       rfl)
+    (hin := r5)
 /-- Line 6 (impE). -/
-def l6 : Proof.Raw σ c2 [h0, h1, h2]
-    .bot :=
-  .imp_elim l5 l3
+def l6 : Proof.Img σ c2 [h0, h1, h2]
+    .bot
+    r5 :=
+  .imp_elim (hin := r5) l5 l3
 /-- Line 7 (impI). -/
-def l7 : Proof.Raw σ c2 [h0, h1]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f2)
+def l7 : Proof.Img σ c2 [h0, h1]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)
+    r4 :=
+  .imp_intro (hin := r4)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [], [])])
         rfl
@@ -1543,29 +2246,34 @@ def l7 : Proof.Raw σ c2 [h0, h1]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r5
       l6)
 /-- Line 8 (gotoI). -/
-def l8 : Proof.Raw σ c1 [h0, h1]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l7
+def l8 : Proof.Img σ c1 [h0, h1]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
+    r3 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l7
 /-- Line 9 (nuI). -/
-def l9 : Proof.Raw σ c0 [h0, h1]
-    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))) :=
-  .nu_intro l8
+def l9 : Proof.Img σ c0 [h0, h1]
+    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
+    r2 :=
+  .nu_intro (hin := r2) l8
 /-- Line 10 (impE). -/
-def l10 : Proof.Raw σ c0 [h0, h1]
-    .bot :=
-  .imp_elim l1 l9
+def l10 : Proof.Img σ c0 [h0, h1]
+    .bot
+    r2 :=
+  .imp_elim (hin := r2) l1 l9
 /-- Line 11 (impI). -/
-def l11 : Proof.Raw σ c0 [h0]
+def l11 : Proof.Img σ c0 [h0]
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
         .bot)
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f1)
+      .bot)
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -1576,9 +2284,10 @@ def l11 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l10)
 /-- Line 12 (impI). -/
-def l12 : Proof.Raw σ c0 []
+def l12 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
       (.imp
@@ -1586,15 +2295,17 @@ def l12 : Proof.Raw σ c0 []
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
           .bot)
-        .bot)) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+        .bot))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l11)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -1607,7 +2318,7 @@ def theorem_ : Proof σ Ctx.root []
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
           .bot)
         .bot)) :=
-  l12
+  Proof.Img.toProof (H := []) (hin := r0) l12
 
 end WebExport.Ex9
 
@@ -1635,35 +2346,95 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) .bot
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def f1 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot))
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r2 : HypsIn (σ := σ) [h0, h1] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 12 (hyp). -/
-def l12 : Proof.Raw σ c0 [h0, h1]
-    (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) .bot) :=
+def l12 : Proof.Img σ c0 [h0, h1]
+    (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) .bot)
+    r2 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r2)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 6 (lem). -/
-def l6 : Proof.Raw σ c2 [h0, h1]
-    (.or (.atom (.R ⟨Sym.«p», rfl⟩)) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
-  .lem (σ := σ) (Γ := c2) (.atom (.R ⟨Sym.«p», rfl⟩))
+def l6 : Proof.Img σ c2 [h0, h1]
+    (.or (.atom (.R ⟨Sym.«p», rfl⟩)) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
+    r4 :=
+  .lem (σ := σ) (Γ := c2) (.atom (.R ⟨Sym.«p», rfl⟩)) (hin := r4)
 def f2 : WFF σ c2 :=
   .atom (.R ⟨Sym.«p», rfl⟩)
 def h2 : Hyp σ := ⟨c2, f2⟩
+theorem r5 : HypsIn (σ := σ) [h0, h1, h2] c2 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c2)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 7 (hyp). -/
-def l7 : Proof.Raw σ c2 [h0, h1, h2]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
+def l7 : Proof.Img σ c2 [h0, h1, h2]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r5 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f2)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
@@ -1672,13 +2443,53 @@ def l7 : Proof.Raw σ c2 [h0, h1, h2]
       rfl
       rfl
       rfl)
+    (hin := r5)
 def f3 : WFF σ c2 :=
   .imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot
 def h3 : Hyp σ := ⟨c2, f3⟩
+theorem r6 : HypsIn (σ := σ) [h0, h1, h3] c2 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c2)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
+theorem r7 : HypsIn (σ := σ) [h0, h1, h3] c1 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c1)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c1 [h0, h1, h3]
+def l2 : Proof.Img σ c1 [h0, h1, h3]
     (.nu [] ⟨_, rfl⟩
-      (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot))) :=
+      (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot)))
+    r7 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -1686,17 +2497,21 @@ def l2 : Proof.Raw σ c1 [h0, h1, h3]
       rfl
       rfl
       rfl)
+    (hin := r7)
 /-- Line 3 (nuE). -/
-def l3 : Proof.Raw σ c1 [h0, h1, h3]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot)) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l2
+def l3 : Proof.Img σ c1 [h0, h1, h3]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot))
+    r7 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r7) l2
 /-- Line 4 (gotoE). -/
-def l4 : Proof.Raw σ c2 [h0, h1, h3]
-    (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l3
+def l4 : Proof.Img σ c2 [h0, h1, h3]
+    (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot)
+    r6 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r7) l3
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h0, h1, h3]
-    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) :=
+def l1 : Proof.Img σ c2 [h0, h1, h3]
+    (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)
+    r6 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f3)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
@@ -1705,19 +2520,23 @@ def l1 : Proof.Raw σ c2 [h0, h1, h3]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 5 (impE). -/
-def l5 : Proof.Raw σ c2 [h0, h1, h3]
-    .bot :=
-  .imp_elim l4 l1
+def l5 : Proof.Img σ c2 [h0, h1, h3]
+    .bot
+    r6 :=
+  .imp_elim (hin := r6) l4 l1
 /-- Line 8 (botE). -/
-def l8 : Proof.Raw σ c2 [h0, h1, h3]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .bot_elim (Γ := c2) (Γ' := c2) rfl (.atom (.R ⟨Sym.«p», rfl⟩)) l5
+def l8 : Proof.Img σ c2 [h0, h1, h3]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r6 :=
+  .bot_elim (Γ := c2) (Γ' := c2) rfl (.atom (.R ⟨Sym.«p», rfl⟩)) (hin := r6) l5
 /-- Line 9 (orE). -/
-def l9 : Proof.Raw σ c2 [h0, h1]
-    (.atom (.R ⟨Sym.«p», rfl⟩)) :=
-  .or_elim l6
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f2)
+def l9 : Proof.Img σ c2 [h0, h1]
+    (.atom (.R ⟨Sym.«p», rfl⟩))
+    r4 :=
+  .or_elim (hin := r4) l6
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [], [])])
         rfl
@@ -1742,8 +2561,9 @@ def l9 : Proof.Raw σ c2 [h0, h1]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r5
       l7)
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f3)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [], [])])
         rfl
@@ -1768,27 +2588,32 @@ def l9 : Proof.Raw σ c2 [h0, h1]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r6
       l8)
 /-- Line 10 (gotoI). -/
-def l10 : Proof.Raw σ c1 [h0, h1]
-    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l9
+def l10 : Proof.Img σ c1 [h0, h1]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
+    r3 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l9
 /-- Line 11 (nuI). -/
-def l11 : Proof.Raw σ c0 [h0, h1]
-    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) :=
-  .nu_intro l10
+def l11 : Proof.Img σ c0 [h0, h1]
+    (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
+    r2 :=
+  .nu_intro (hin := r2) l10
 /-- Line 13 (impE). -/
-def l13 : Proof.Raw σ c0 [h0, h1]
-    .bot :=
-  .imp_elim l12 l11
+def l13 : Proof.Img σ c0 [h0, h1]
+    .bot
+    r2 :=
+  .imp_elim (hin := r2) l12 l11
 /-- Line 14 (impI). -/
-def l14 : Proof.Raw σ c0 [h0]
+def l14 : Proof.Img σ c0 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot)))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f1)
+      .bot)
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -1799,23 +2624,26 @@ def l14 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l13)
 /-- Line 15 (impI). -/
-def l15 : Proof.Raw σ c0 []
+def l15 : Proof.Img σ c0 []
     (.imp
       (.imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) .bot)
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot)))
-        .bot)) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+        .bot))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l14)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -1826,7 +2654,7 @@ def theorem_ : Proof σ Ctx.root []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot) .bot)))
         .bot)) :=
-  l15
+  Proof.Img.toProof (H := []) (hin := r0) l15
 
 end WebExport.Ex10
 
@@ -1865,14 +2693,25 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all .base .base
     (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
       (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def f1 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r2 : HypsIn (σ := σ) [h0, h1] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([], [.base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -1883,50 +2722,67 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
+      rfl)
 /-- Line 3 (var), a term. -/
 def l3 : Term σ c1.toView .base :=
   .var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0, h1]
+def l1 : Proof.Img σ c1 [h0, h1]
     (.all .base .base
       (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
-        (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
+        (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r3 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 4 (allE). -/
-def l4 : Proof.Raw σ c1 [h0, h1]
+def l4 : Proof.Img σ c1 [h0, h1]
     (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
-      (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .all_elim l3 l1
+      (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))))
+    r3 :=
+  .all_elim l3 (hin := r3) l1
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c1 [h0, h1]
-    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l2 : Proof.Img σ c1 [h0, h1]
+    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r3 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 5 (allE). -/
-def l5 : Proof.Raw σ c1 [h0, h1]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .all_elim l3 l2
+def l5 : Proof.Img σ c1 [h0, h1]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
+    r3 :=
+  .all_elim l3 (hin := r3) l2
 /-- Line 6 (impE). -/
-def l6 : Proof.Raw σ c1 [h0, h1]
-    (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .imp_elim l4 l5
+def l6 : Proof.Img σ c1 [h0, h1]
+    (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
+    r3 :=
+  .imp_elim (hin := r3) l4 l5
 /-- Line 7 (allI). -/
-def l7 : Proof.Raw σ c0 [h0, h1]
-    (.all .base .base (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .all_intro l6
+def l7 : Proof.Img σ c0 [h0, h1]
+    (.all .base .base (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r2 :=
+  .all_intro (hin := r2) l6
 /-- Line 8 (impI). -/
-def l8 : Proof.Raw σ c0 [h0]
+def l8 : Proof.Img σ c0 [h0]
     (.imp
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.all .base .base
-        (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f1)
+        (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -1937,9 +2793,10 @@ def l8 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l7)
 /-- Line 9 (impI). -/
-def l9 : Proof.Raw σ c0 []
+def l9 : Proof.Img σ c0 []
     (.imp
       (.all .base .base
         (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
@@ -1948,15 +2805,17 @@ def l9 : Proof.Raw σ c0 []
         (.all .base .base
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
         (.all .base .base
-          (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+          (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l8)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -1970,7 +2829,7 @@ def theorem_ : Proof σ Ctx.root []
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
         (.all .base .base
           (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  l9
+  Proof.Img.toProof (H := []) (hin := r0) l9
 
 end WebExport.Ex11
 
@@ -2009,6 +2868,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .ex .base .base
     (.all .base .base
@@ -2016,6 +2877,9 @@ def f0 : WFF σ c0 :=
         (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))
           (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([], [.base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -2026,6 +2890,10 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([], [.base, .base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -2047,6 +2915,18 @@ def f1 : WFF σ c2 :=
       (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))
         (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h1 : Hyp σ := ⟨c2, f1⟩
+theorem r3 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
+        (ps' := [([], [.base, .base], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])]) (ps' := [([], [.base, .base], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 5 (var), a term. -/
 def l5 : Term σ c2.toView .base :=
   .var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩
@@ -2054,11 +2934,12 @@ def l5 : Term σ c2.toView .base :=
 def l3 : Term σ c2.toView .base :=
   .var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c2 [h0, h1]
+def l2 : Proof.Img σ c2 [h0, h1]
     (.all .base .base
       (.atom
         (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))
-          (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+          (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r3 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
       (ps' := [([], [.base, .base], [])])
@@ -2066,38 +2947,44 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 4 (allE). -/
-def l4 : Proof.Raw σ c2 [h0, h1]
+def l4 : Proof.Img σ c2 [h0, h1]
     (.atom
       (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))
-        (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .all_elim l3 l2
+        (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
+    r3 :=
+  .all_elim l3 (hin := r3) l2
 /-- Line 6 (exI). -/
-def l6 : Proof.Raw σ c2 [h0, h1]
+def l6 : Proof.Img σ c2 [h0, h1]
     (.ex .base .base
       (.atom
         (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))
-          (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_intro l5 l4
+          (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))))
+    r3 :=
+  .ex_intro l5 (hin := r3) l4
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.ex .base .base
       (.all .base .base
         (.atom
           (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))
-            (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))) :=
+            (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩)))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 7 (exE). -/
-def l7 : Proof.Raw σ c1 [h0]
+def l7 : Proof.Img σ c1 [h0]
     (.ex .base .base
       (.atom
         (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))
-          (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_elim l1
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f1)
+          (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))))
+    r2 :=
+  .ex_elim (hin := r2) l1
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
         (ps' := [([], [.base, .base], [])])
         rfl
@@ -2114,17 +3001,19 @@ def l7 : Proof.Raw σ c1 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r3
       l6)
 /-- Line 8 (allI). -/
-def l8 : Proof.Raw σ c0 [h0]
+def l8 : Proof.Img σ c0 [h0]
     (.all .base .base
       (.ex .base .base
         (.atom
           (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))
-            (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .all_intro l7
+            (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r1 :=
+  .all_intro (hin := r1) l7
 /-- Line 9 (impI). -/
-def l9 : Proof.Raw σ c0 []
+def l9 : Proof.Img σ c0 []
     (.imp
       (.ex .base .base
         (.all .base .base
@@ -2135,15 +3024,17 @@ def l9 : Proof.Raw σ c0 []
         (.ex .base .base
           (.atom
             (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))
-              (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+              (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l8)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -2159,7 +3050,7 @@ def theorem_ : Proof σ Ctx.root []
           (.atom
             (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))
               (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  l9
+  Proof.Img.toProof (H := []) (hin := r0) l9
 
 end WebExport.Ex12
 
@@ -2198,35 +3089,45 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 2 (fn), a term. -/
 def l2 : Term σ c0.toView .base :=
   .func (.F ⟨Fun.«c», rfl⟩)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
-    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l1 : Proof.Img σ c0 [h0]
+    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r1)
 /-- Line 3 (allE). -/
-def l3 : Proof.Raw σ c0 [h0]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))) :=
-  .all_elim l2 l1
+def l3 : Proof.Img σ c0 [h0]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))
+    r1 :=
+  .all_elim l2 (hin := r1) l1
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c0 []
+def l4 : Proof.Img σ c0 []
     (.imp
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l3)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -2234,7 +3135,7 @@ def theorem_ : Proof σ Ctx.root []
     (.imp
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))) :=
-  l4
+  Proof.Img.toProof (H := []) (hin := r0) l4
 
 end WebExport.Ex13
 
@@ -2273,40 +3174,51 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 2 (fn), a term. -/
 def l2 : Term σ c0.toView .base :=
   .func (.F ⟨Fun.«c», rfl⟩)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
-    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l1 : Proof.Img σ c0 [h0]
+    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r1)
 /-- Line 3 (allE). -/
-def l3 : Proof.Raw σ c0 [h0]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))) :=
-  .all_elim l2 l1
+def l3 : Proof.Img σ c0 [h0]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))
+    r1 :=
+  .all_elim l2 (hin := r1) l1
 /-- Line 4 (exI). -/
-def l4 : Proof.Raw σ c0 [h0]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_intro l2 l3
+def l4 : Proof.Img σ c0 [h0]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r1 :=
+  .ex_intro l2 (hin := r1) l3
 /-- Line 5 (impI). -/
-def l5 : Proof.Raw σ c0 []
+def l5 : Proof.Img σ c0 []
     (.imp
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.ex .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l4)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -2315,7 +3227,7 @@ def theorem_ : Proof σ Ctx.root []
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.ex .base .base
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  l5
+  Proof.Img.toProof (H := []) (hin := r0) l5
 
 end WebExport.Ex14
 
@@ -2354,6 +3266,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [.base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -2364,6 +3278,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def c2 : Ctx :=
   Ctx.ofTO [([], [.base, .base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -2379,9 +3295,18 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [] c2 :=
+  HypsIn.nil c2
 def f0 : WFF σ c2 :=
   .eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)
 def h0 : Hyp σ := ⟨c2, f0⟩
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
+      (ps' := [([], [.base, .base], [])])
+      rfl
+      rfl
+      rfl)
 def p1 : WFF σ (c2.bind .base .base) :=
   .eq (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)
 def t0 : Term σ c2.toView .base :=
@@ -2389,8 +3314,9 @@ def t0 : Term σ c2.toView .base :=
 def t1 : Term σ c2.toView .base :=
   .var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h0]
-    (.eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)) :=
+def l1 : Proof.Img σ c2 [h0]
+    (.eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))
+    r3 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
       (ps' := [([], [.base, .base], [])])
@@ -2398,16 +3324,19 @@ def l1 : Proof.Raw σ c2 [h0]
       rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 2 (var), a term. -/
 def l2 : Term σ c2.toView .base :=
   .var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩
 /-- Line 3 (eqI). -/
-def l3 : Proof.Raw σ c2 []
-    (.eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)) :=
-  .eq_intro l2
+def l3 : Proof.Img σ c2 []
+    (.eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
+    r2 :=
+  .eq_intro l2 (hin := r2)
 /-- Line 4 (W). -/
-def l4 : Proof.Raw σ c2 [h0]
-    (.eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)) :=
+def l4 : Proof.Img σ c2 [h0]
+    (.eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
+    r3 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
       (ps' := [([], [.base, .base], [])])
@@ -2415,19 +3344,22 @@ def l4 : Proof.Raw σ c2 [h0]
       rfl
       rfl
       rfl)
-    (HypsIn.nil c2)
-    (Proof.Raw.supply (fun _ h => by cases h))
+    r2
+    (hinΓ' := r3)
+    (Proof.Img.supply (fun _ h => by cases h) (hin := r3))
     l3
 /-- Line 5 (eqE). -/
-def l5 : Proof.Raw σ c2 [h0]
-    (.eq (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)) :=
-  .eq_elim (φ := p1) t0 t1 l1 l4
+def l5 : Proof.Img σ c2 [h0]
+    (.eq (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
+    r3 :=
+  .eq_elim (φ := p1) t0 t1 (hin := r3) l1 l4
 /-- Line 6 (impI). -/
-def l6 : Proof.Raw σ c2 []
+def l6 : Proof.Img σ c2 []
     (.imp (.eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))
-      (.eq (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f0)
+      (.eq (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
+    r2 :=
+  .imp_intro (hin := r2)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
         (ps' := [([], [.base, .base], [])])
         rfl
@@ -2437,20 +3369,23 @@ def l6 : Proof.Raw σ c2 []
       rfl
       (HypsIn.nil c2)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r3
       l5)
 /-- Line 7 (allI). -/
-def l7 : Proof.Raw σ c1 []
+def l7 : Proof.Img σ c1 []
     (.all .base .base
       (.imp (.eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))
-        (.eq (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .all_intro l6
+        (.eq (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))))
+    r1 :=
+  .all_intro (hin := r1) l6
 /-- Line 8 (allI). -/
-def l8 : Proof.Raw σ c0 []
+def l8 : Proof.Img σ c0 []
     (.all .base .base
       (.all .base .base
         (.imp (.eq (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))
-          (.eq (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .all_intro l7
+          (.eq (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r0 :=
+  .all_intro (hin := r0) l7
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -2458,7 +3393,7 @@ def theorem_ : Proof σ Ctx.root []
       (.all .base .base
         (.imp (.eq (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))
           (.eq (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  l8
+  Proof.Img.toProof (H := []) (hin := r0) l8
 
 end WebExport.Ex15
 
@@ -2497,6 +3432,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2504,18 +3441,53 @@ def f0 : WFF σ c0 :=
         (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))
           (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def f1 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r2 : HypsIn (σ := σ) [h0, h1] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -2527,6 +3499,19 @@ def c3 : Ctx :=
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h1] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+        (ps' := [([0], [.base], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 7 (var), a term. -/
 def l7 : Term σ c3.toView .base :=
   .var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩
@@ -2541,13 +3526,27 @@ def c4 : Ctx :=
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r6 : HypsIn (σ := σ) [h0, h1] c4 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c4)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+        (ps' := [([0], [.base], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c4 [h0, h1]
+def l1 : Proof.Img σ c4 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all .base .base
           (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))
-            (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))))) :=
+            (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))))))
+    r6 :=
   .ax (Γ := c4) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
       (ps' := [([0], [.base], []), ([], [], [])])
@@ -2555,30 +3554,35 @@ def l1 : Proof.Raw σ c4 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 3 (nuE). -/
-def l3 : Proof.Raw σ c4 [h0, h1]
+def l3 : Proof.Img σ c4 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
         (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))
-          (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l1
+          (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r6 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r6) l1
 /-- Line 4 (gotoE). -/
-def l4 : Proof.Raw σ c3 [h0, h1]
+def l4 : Proof.Img σ c3 [h0, h1]
     (.all .base .base
       (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))
-        (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l3
+        (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r5 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r6) l3
 /-- Line 8 (allE). -/
-def l8 : Proof.Raw σ c3 [h0, h1]
+def l8 : Proof.Img σ c3 [h0, h1]
     (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
-      (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .all_elim l7 l4
+      (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))))
+    r5 :=
+  .all_elim l7 (hin := r5) l4
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c4 [h0, h1]
+def l2 : Proof.Img σ c4 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r6 :=
   .ax (Γ := c4) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
       (ps' := [([0], [.base], []), ([], [], [])])
@@ -2586,45 +3590,53 @@ def l2 : Proof.Raw σ c4 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 5 (nuE). -/
-def l5 : Proof.Raw σ c4 [h0, h1]
+def l5 : Proof.Img σ c4 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l2
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r6 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r6) l2
 /-- Line 6 (gotoE). -/
-def l6 : Proof.Raw σ c3 [h0, h1]
+def l6 : Proof.Img σ c3 [h0, h1]
     (.all .base .base
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r5 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r6) l5
 /-- Line 9 (allE). -/
-def l9 : Proof.Raw σ c3 [h0, h1]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .all_elim l7 l6
+def l9 : Proof.Img σ c3 [h0, h1]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
+    r5 :=
+  .all_elim l7 (hin := r5) l6
 /-- Line 10 (impE). -/
-def l10 : Proof.Raw σ c3 [h0, h1]
-    (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .imp_elim l8 l9
+def l10 : Proof.Img σ c3 [h0, h1]
+    (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
+    r5 :=
+  .imp_elim (hin := r5) l8 l9
 /-- Line 11 (allI). -/
-def l11 : Proof.Raw σ c2 [h0, h1]
+def l11 : Proof.Img σ c2 [h0, h1]
     (.all .base .base
-      (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .all_intro l10
+      (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r4 :=
+  .all_intro (hin := r4) l10
 /-- Line 12 (gotoI). -/
-def l12 : Proof.Raw σ c1 [h0, h1]
+def l12 : Proof.Img σ c1 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
-        (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l11
+        (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r3 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l11
 /-- Line 13 (nuI). -/
-def l13 : Proof.Raw σ c0 [h0, h1]
+def l13 : Proof.Img σ c0 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all .base .base
-          (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .nu_intro l12
+          (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r2 :=
+  .nu_intro (hin := r2) l12
 /-- Line 14 (impI). -/
-def l14 : Proof.Raw σ c0 [h0]
+def l14 : Proof.Img σ c0 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2633,9 +3645,10 @@ def l14 : Proof.Raw σ c0 [h0]
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
-            (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f1)
+            (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -2646,9 +3659,10 @@ def l14 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l13)
 /-- Line 15 (impI). -/
-def l15 : Proof.Raw σ c0 []
+def l15 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2663,15 +3677,17 @@ def l15 : Proof.Raw σ c0 []
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.all .base .base
-              (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+              (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l14)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -2691,7 +3707,7 @@ def theorem_ : Proof σ Ctx.root []
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.all .base .base
               (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))))) :=
-  l15
+  Proof.Img.toProof (H := []) (hin := r0) l15
 
 end WebExport.Ex16
 
@@ -2730,27 +3746,47 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 4 (fn), a term. -/
 def l4 : Term σ c2.toView .base :=
   .func (.F ⟨Fun.«c», rfl⟩)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [], [])])
@@ -2758,34 +3794,40 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (nuE). -/
-def l2 : Proof.Raw σ c1 [h0]
+def l2 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l1
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r2 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r2) l1
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c2 [h0]
+def l3 : Proof.Img σ c2 [h0]
     (.all .base .base
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r3 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l2
 /-- Line 5 (allE). -/
-def l5 : Proof.Raw σ c2 [h0]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))) :=
-  .all_elim l4 l3
+def l5 : Proof.Img σ c2 [h0]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))
+    r3 :=
+  .all_elim l4 (hin := r3) l3
 /-- Line 6 (gotoI). -/
-def l6 : Proof.Raw σ c1 [h0]
+def l6 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))
+    r2 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l5
 /-- Line 7 (nuI). -/
-def l7 : Proof.Raw σ c0 [h0]
+def l7 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))) :=
-  .nu_intro l6
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
+    r1 :=
+  .nu_intro (hin := r1) l6
 /-- Line 8 (impI). -/
-def l8 : Proof.Raw σ c0 []
+def l8 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2793,15 +3835,17 @@ def l8 : Proof.Raw σ c0 []
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l7)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -2814,7 +3858,7 @@ def theorem_ : Proof σ Ctx.root []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
-  l8
+  Proof.Img.toProof (H := []) (hin := r0) l8
 
 end WebExport.Ex17
 
@@ -2853,12 +3897,17 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -2872,6 +3921,13 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])] 1 [] (by decide) (by decide)
     (by decide)
@@ -2888,6 +3944,13 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])] 1 [0] (by decide) (by decide)
     (by decide)
@@ -2904,15 +3967,23 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0] c3 :=
+  HypsIn.cons (HypsIn.nil c3)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c3.toView .base :=
   .var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h0]
+def l1 : Proof.Img σ c2 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r3 :=
   .ax (Γ := c2) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -2920,43 +3991,49 @@ def l1 : Proof.Raw σ c2 [h0]
       rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 2 (nuE). -/
-def l2 : Proof.Raw σ c2 [h0]
+def l2 : Proof.Img σ c2 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l1
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r3 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r3) l1
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c3 [h0]
+def l3 : Proof.Img σ c3 [h0]
     (.all .base .base
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r4 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l2
 /-- Line 5 (allE). -/
-def l5 : Proof.Raw σ c3 [h0]
+def l5 : Proof.Img σ c3 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
-  .all_elim t0 l3
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
+    r4 :=
+  .all_elim t0 (hin := r4) l3
 /-- Line 6 (gotoI). -/
-def l6 : Proof.Raw σ c2 [h0]
+def l6 : Proof.Img σ c2 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r3 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l5
 /-- Line 7 (nuI). -/
-def l7 : Proof.Raw σ c1 [h0]
+def l7 : Proof.Img σ c1 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  .nu_intro l6
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r2 :=
+  .nu_intro (hin := r2) l6
 /-- Line 8 (allI). -/
-def l8 : Proof.Raw σ c0 [h0]
+def l8 : Proof.Img σ c0 [h0]
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -2964,10 +4041,11 @@ def l8 : Proof.Raw σ c0 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  .all_intro l7
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r1 :=
+  .all_intro (hin := r1) l7
 /-- Line 9 (impI). -/
-def l9 : Proof.Raw σ c0 []
+def l9 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2980,15 +4058,17 @@ def l9 : Proof.Raw σ c0 []
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l8)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -3006,7 +4086,7 @@ def theorem_ : Proof σ Ctx.root []
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  l9
+  Proof.Img.toProof (H := []) (hin := r0) l9
 
 end WebExport.Ex18
 
@@ -3045,6 +4125,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all (.nu (.at (.bnd 0) .base))
     (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -3055,10 +4137,13 @@ def f0 : WFF σ c0 :=
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView) (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -3066,18 +4151,21 @@ def l1 : Proof.Raw σ c0 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r1)
 /-- Line 5 (allE). -/
-def l5 : Proof.Raw σ c0 [h0]
+def l5 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))) :=
-  .all_elim t0 l1
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
+    r1 :=
+  .all_elim t0 (hin := r1) l1
 /-- Line 6 (impI). -/
-def l6 : Proof.Raw σ c0 []
+def l6 : Proof.Img σ c0 []
     (.imp
       (.all (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -3089,15 +4177,17 @@ def l6 : Proof.Raw σ c0 []
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l5)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -3114,7 +4204,7 @@ def theorem_ : Proof σ Ctx.root []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
-  l6
+  Proof.Img.toProof (H := []) (hin := r0) l6
 
 end WebExport.Ex19
 
@@ -3153,6 +4243,8 @@ scoped instance sys : ModalSys := { T := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -3166,6 +4258,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c1 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3174,14 +4268,22 @@ def f0 : WFF σ c1 :=
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
       (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -3189,23 +4291,26 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (nuE). -/
-def l2 : Proof.Raw σ c1 [h0]
+def l2 : Proof.Img σ c1 [h0]
     (.goto [] (.refl rfl ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
-            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) l1
+            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))
+    r2 :=
+  .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) (hin := r2) l1
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c1 [h0]
+def l3 : Proof.Img σ c1 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
-          ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))) :=
-  .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) l2
+          ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))
+    r2 :=
+  .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) (hin := r2) l2
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c1 []
+def l4 : Proof.Img σ c1 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3216,9 +4321,10 @@ def l4 : Proof.Raw σ c1 []
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
-            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
+            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
         rfl
@@ -3228,9 +4334,10 @@ def l4 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l3)
 /-- Line 5 (allI). -/
-def l5 : Proof.Raw σ c0 []
+def l5 : Proof.Img σ c0 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.imp
@@ -3243,8 +4350,9 @@ def l5 : Proof.Raw σ c0 []
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [])) (.at []))
-              ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  .all_intro l4
+              ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))))
+    r0 :=
+  .all_intro (hin := r0) l4
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -3261,7 +4369,7 @@ def theorem_ : Proof σ Ctx.root []
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  l5
+  Proof.Img.toProof (H := []) (hin := r0) l5
 
 end WebExport.Ex20
 
@@ -3300,12 +4408,17 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all (.prod .base .base) (View.wfTy_prod .base .base)
     (.atom
       (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))
         (.var (.step (.root ⟨[], .bnd 0⟩) .snd) ⟨rfl, ⟨_, rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([], [.base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -3316,33 +4429,41 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
+      rfl)
 def t0 : Term σ c1.toView (.prod .base .base) :=
   .pair (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.all (.prod .base .base) (View.wfTy_prod .base .base)
       (.atom
         (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))
-          (.var (.step (.root ⟨[], .bnd 0⟩) .snd) ⟨rfl, ⟨_, rfl⟩⟩)))) :=
+          (.var (.step (.root ⟨[], .bnd 0⟩) .snd) ⟨rfl, ⟨_, rfl⟩⟩))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (allE). -/
-def l2 : Proof.Raw σ c1 [h0]
+def l2 : Proof.Img σ c1 [h0]
     (.atom
       (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
-        (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .all_elim t0 l1
+        (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
+    r2 :=
+  .all_elim t0 (hin := r2) l1
 /-- Line 3 (allI). -/
-def l3 : Proof.Raw σ c0 [h0]
+def l3 : Proof.Img σ c0 [h0]
     (.all .base .base
       (.atom
         (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))
-          (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .all_intro l2
+          (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r1 :=
+  .all_intro (hin := r1) l2
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c0 []
+def l4 : Proof.Img σ c0 []
     (.imp
       (.all (.prod .base .base) (View.wfTy_prod .base .base)
         (.atom
@@ -3352,15 +4473,17 @@ def l4 : Proof.Raw σ c0 []
       (.all .base .base
         (.atom
           (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))
-            (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+            (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l3)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -3375,7 +4498,7 @@ def theorem_ : Proof σ Ctx.root []
         (.atom
           (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))
             (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  l4
+  Proof.Img.toProof (H := []) (hin := r0) l4
 
 end WebExport.Ex21
 
@@ -3414,15 +4537,34 @@ scoped instance sys : ModalSys := { B := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [(.at (.free []) .base)], []), ([], [], [])] 1 [0] (by decide) (by decide)
     (by decide)
@@ -3436,6 +4578,13 @@ def c3 : Ctx :=
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0] c3 :=
+  HypsIn.cons (HypsIn.nil c3)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [(.at (.free []) .base)], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([0], [(.at (.free []) .base)], []), ([], [], [])] 1 [] (by decide) (by decide)
     (by decide)
@@ -3449,11 +4598,19 @@ def c4 : Ctx :=
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0] c4 :=
+  HypsIn.cons (HypsIn.nil c4)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+      (ps' := [([0], [(.at (.free []) .base)], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c4.toView .base :=
   .var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c4 [h0]
-    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l1 : Proof.Img σ c4 [h0]
+    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r5 :=
   .ax (Γ := c4) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
       (ps' := [([0], [(.at (.free []) .base)], []), ([], [], [])])
@@ -3461,44 +4618,50 @@ def l1 : Proof.Raw σ c4 [h0]
       rfl
       rfl
       rfl)
+    (hin := r5)
 /-- Line 3 (allE). -/
-def l3 : Proof.Raw σ c4 [h0]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩))) :=
-  .all_elim t0 l1
+def l3 : Proof.Img σ c4 [h0]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩)))
+    r5 :=
+  .all_elim t0 (hin := r5) l1
 /-- Line 4 (gotoI). -/
-def l4 : Proof.Raw σ c3 [h0]
+def l4 : Proof.Img σ c3 [h0]
     (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
       (.atom
-        (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩)))) :=
-  .goto_intro (t := []) (ha := (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))) l3
+        (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩))))
+    r4 :=
+  .goto_intro (t := []) (ha := (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))) (hin := r4) l3
 /-- Line 5 (allI). -/
-def l5 : Proof.Raw σ c2 [h0]
+def l5 : Proof.Img σ c2 [h0]
     (.all (.at (.free []) .base) (View.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
       (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
         (.atom
-          (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))) :=
-  .all_intro l4
+          (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))
+    r3 :=
+  .all_intro (hin := r3) l4
 /-- Line 6 (gotoI). -/
-def l6 : Proof.Raw σ c1 [h0]
+def l6 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all (.at (.free []) .base) (View.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
         (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
-              (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
+              (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))))
+    r2 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l5
 /-- Line 7 (nuI). -/
-def l7 : Proof.Raw σ c0 [h0]
+def l7 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all (.at (.free []) .base) (View.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
           (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
-                (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))))) :=
-  .nu_intro l6
+                (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))))
+    r1 :=
+  .nu_intro (hin := r1) l6
 /-- Line 8 (impI). -/
-def l8 : Proof.Raw σ c0 []
+def l8 : Proof.Img σ c0 []
     (.imp
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.nu [] ⟨_, rfl⟩
@@ -3507,15 +4670,17 @@ def l8 : Proof.Raw σ c0 []
             (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
-                  (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+                  (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l7)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -3529,7 +4694,7 @@ def theorem_ : Proof σ Ctx.root []
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
                   (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))))) :=
-  l8
+  Proof.Img.toProof (H := []) (hin := r0) l8
 
 end WebExport.Ex22
 
@@ -3568,6 +4733,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .ex (.nu (.at (.bnd 0) .base))
     (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -3578,6 +4745,9 @@ def f0 : WFF σ c0 :=
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -3599,6 +4769,19 @@ def f1 : WFF σ c1 :=
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h1 : Hyp σ := ⟨c1, f1⟩
+theorem r2 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])] 1 [] (by decide) (by decide)
     (by decide)
@@ -3615,6 +4798,19 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])] 1 [0] (by decide) (by decide)
     (by decide)
@@ -3631,17 +4827,31 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h1] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c3.toView .base :=
   .var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c2 [h0, h1]
+def l2 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r3 :=
   .ax (Γ := c2) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
       (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -3649,40 +4859,46 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 3 (nuE). -/
-def l3 : Proof.Raw σ c2 [h0, h1]
+def l3 : Proof.Img σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l2
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r3 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r3) l2
 /-- Line 4 (gotoE). -/
-def l4 : Proof.Raw σ c3 [h0, h1]
+def l4 : Proof.Img σ c3 [h0, h1]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l3
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
+    r4 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l3
 /-- Line 5 (exI). -/
-def l5 : Proof.Raw σ c3 [h0, h1]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_intro t0 l4
+def l5 : Proof.Img σ c3 [h0, h1]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r4 :=
+  .ex_intro t0 (hin := r4) l4
 /-- Line 6 (gotoI). -/
-def l6 : Proof.Raw σ c2 [h0, h1]
+def l6 : Proof.Img σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.ex .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r3 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l5
 /-- Line 7 (nuI). -/
-def l7 : Proof.Raw σ c1 [h0, h1]
+def l7 : Proof.Img σ c1 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.ex .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .nu_intro l6
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r2 :=
+  .nu_intro (hin := r2) l6
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.ex (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -3690,18 +4906,21 @@ def l1 : Proof.Raw σ c0 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r1)
 /-- Line 8 (exE). -/
-def l8 : Proof.Raw σ c0 [h0]
+def l8 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.ex .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .ex_elim l1
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f1)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r1 :=
+  .ex_elim (hin := r1) l1
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
         rfl
@@ -3718,9 +4937,10 @@ def l8 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l7)
 /-- Line 9 (impI). -/
-def l9 : Proof.Raw σ c0 []
+def l9 : Proof.Img σ c0 []
     (.imp
       (.ex (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -3733,15 +4953,17 @@ def l9 : Proof.Raw σ c0 []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.ex .base .base
-            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l8)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -3759,7 +4981,7 @@ def theorem_ : Proof σ Ctx.root []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.ex .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))) :=
-  l9
+  Proof.Img.toProof (H := []) (hin := r0) l9
 
 end WebExport.Ex23
 
@@ -3798,6 +5020,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -3810,6 +5034,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c1 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -3828,6 +5054,13 @@ def f0 : WFF σ c1 :=
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def f1 : WFF σ c1 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3839,8 +5072,21 @@ def f1 : WFF σ c1 :=
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
         .bot))
 def h1 : Hyp σ := ⟨c1, f1⟩
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3856,7 +5102,8 @@ def l1 : Proof.Raw σ c1 [h0]
                     (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
             .bot)))
-      .bot) :=
+      .bot)
+    r2 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
       (ps' := [([], [(.dia .base)], [])])
@@ -3864,8 +5111,9 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 16 (W). -/
-def l16 : Proof.Raw σ c1 [h0, h1]
+def l16 : Proof.Img σ c1 [h0, h1]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3881,7 +5129,8 @@ def l16 : Proof.Raw σ c1 [h0, h1]
                     (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
             .bot)))
-      .bot) :=
+      .bot)
+    r3 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
       (ps' := [([], [(.dia .base)], [])])
@@ -3889,13 +5138,10 @@ def l16 : Proof.Raw σ c1 [h0, h1]
       rfl
       rfl
       rfl)
-    (HypsIn.cons (HypsIn.nil c1)
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩))
+    r2
+    (hinΓ' := r3)
+    (Proof.Img.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩)
+      (hin := r3))
     l1
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
@@ -3911,6 +5157,19 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -3925,6 +5184,19 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h1] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def f2 : WFF σ c3 :=
   .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.and
@@ -3937,8 +5209,46 @@ def f2 : WFF σ c3 :=
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
 def h2 : Hyp σ := ⟨c3, f2⟩
+theorem r6 : HypsIn (σ := σ) [h0, h1, h2] c3 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c3)
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r7 : HypsIn (σ := σ) [h0, h1, h2] c2 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c2)
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c2) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 9 (hyp). -/
-def l9 : Proof.Raw σ c2 [h0, h1, h2]
+def l9 : Proof.Img σ c2 [h0, h1, h2]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -3947,7 +5257,8 @@ def l9 : Proof.Raw σ c2 [h0, h1, h2]
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-          .bot))) :=
+          .bot)))
+    r7 :=
   .ax (Γ := c2) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -3955,8 +5266,9 @@ def l9 : Proof.Raw σ c2 [h0, h1, h2]
       rfl
       rfl
       rfl)
+    (hin := r7)
 /-- Line 10 (nuE). -/
-def l10 : Proof.Raw σ c2 [h0, h1, h2]
+def l10 : Proof.Img σ c2 [h0, h1, h2]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -3964,18 +5276,33 @@ def l10 : Proof.Raw σ c2 [h0, h1, h2]
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-        .bot)) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l9
+        .bot))
+    r7 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r7) l9
 /-- Line 11 (gotoE). -/
-def l11 : Proof.Raw σ c3 [h0, h1, h2]
+def l11 : Proof.Img σ c3 [h0, h1, h2]
     (.imp
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-      .bot) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l10
+      .bot)
+    r6 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r7) l10
+theorem r8 : HypsIn (σ := σ) [h0, h2] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
@@ -4007,6 +5334,40 @@ def f3 : WFF σ c4 :=
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 def h3 : Hyp σ := ⟨c4, f3⟩
+theorem r9 : HypsIn (σ := σ) [h0, h2, h3] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c4)
+        (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r10 : HypsIn (σ := σ) [h0, h3] c4 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c4)
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c5 : Ctx :=
   Ctx.ofTO
     [([0],
@@ -4035,8 +5396,30 @@ def c5 : Ctx :=
           (List.forall_mem_cons.mpr
             ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r11 : HypsIn (σ := σ) [h0, h3] c5 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c5)
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' :=
+          [([0],
+            [],
+            [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+           ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
+      (ps' :=
+        [([0],
+          [],
+          [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+         ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c5 [h0, h3]
+def l2 : Proof.Img σ c5 [h0, h3]
     (.and
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
@@ -4045,7 +5428,8 @@ def l2 : Proof.Raw σ c5 [h0, h3]
       (.atom
         (.eval (.R ⟨Sym.«Q», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r11 :=
   .ax (Γ := c5) (Γ' := c4) (ψ := f3) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c5)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -4058,28 +5442,34 @@ def l2 : Proof.Raw σ c5 [h0, h3]
       rfl
       rfl
       rfl)
+    (hin := r11)
 /-- Line 3 (andE1). -/
-def l3 : Proof.Raw σ c5 [h0, h3]
+def l3 : Proof.Img σ c5 [h0, h3]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
-  .and_elim1 l2
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
+    r11 :=
+  .and_elim1 (hin := r11) l2
 /-- Line 4 (opnI). -/
-def l4 : Proof.Raw σ c4 [h0, h3]
+def l4 : Proof.Img σ c4 [h0, h3]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
-  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩ l3
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r10 :=
+  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩
+    (hin := r10)
+    l3
 /-- Line 5 (W). -/
-def l5 : Proof.Raw σ c4 [h0, h2, h3]
+def l5 : Proof.Img σ c4 [h0, h2, h3]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r9 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -4088,28 +5478,18 @@ def l5 : Proof.Raw σ c4 [h0, h2, h3]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons (HypsIn.nil c4)
-        (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r10
+    (hinΓ' := r9)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
            ⟨(List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)),
-            (fun _ h => by cases h)⟩)⟩))
+            (fun _ h => by cases h)⟩)⟩)
+      (hin := r9))
     l4
 /-- Line 6 (hyp). -/
-def l6 : Proof.Raw σ c3 [h0, h2]
+def l6 : Proof.Img σ c3 [h0, h2]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.and
         (.atom
@@ -4119,7 +5499,8 @@ def l6 : Proof.Raw σ c3 [h0, h2]
         (.atom
           (.eval (.R ⟨Sym.«Q», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
+    r8 :=
   .ax (Γ := c3) (Γ' := c3) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -4127,15 +5508,17 @@ def l6 : Proof.Raw σ c3 [h0, h2]
       rfl
       rfl
       rfl)
+    (hin := r8)
 /-- Line 7 (opnE). -/
-def l7 : Proof.Raw σ c3 [h0, h2]
+def l7 : Proof.Img σ c3 [h0, h2]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
-  .opn_elim l6
-    (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f3)
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r8 :=
+  .opn_elim (hin := r8) l6
+    (Proof.Img.rehome (Γ := c4) (Δ := c4) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
         (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -4162,14 +5545,16 @@ def l7 : Proof.Raw σ c3 [h0, h2]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r9
       l5)
 /-- Line 8 (W). -/
-def l8 : Proof.Raw σ c3 [h0, h1, h2]
+def l8 : Proof.Img σ c3 [h0, h1, h2]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r6 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -4177,31 +5562,23 @@ def l8 : Proof.Raw σ c3 [h0, h1, h2]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons (HypsIn.nil c3)
-        (Ctx.in_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
-          (ps' := [([0], [], []), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r8
+    (hinΓ' := r6)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
            ⟨(List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)),
-            (fun _ h => by cases h)⟩)⟩))
+            (fun _ h => by cases h)⟩)⟩)
+      (hin := r6))
     l7
 /-- Line 12 (impE). -/
-def l12 : Proof.Raw σ c3 [h0, h1, h2]
-    .bot :=
-  .imp_elim l11 l8
+def l12 : Proof.Img σ c3 [h0, h1, h2]
+    .bot
+    r6 :=
+  .imp_elim (hin := r6) l11 l8
 /-- Line 13 (impI). -/
-def l13 : Proof.Raw σ c3 [h0, h1]
+def l13 : Proof.Img σ c3 [h0, h1]
     (.imp
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.and
@@ -4213,9 +5590,10 @@ def l13 : Proof.Raw σ c3 [h0, h1]
             (.eval (.R ⟨Sym.«Q», rfl⟩)
               (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c3) (Δ := c3) (ψ := f2)
+      .bot)
+    r5 :=
+  .imp_intro (hin := r5)
+    (Proof.Img.rehome (Γ := c3) (Δ := c3) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
         (ps' := [([0], [], []), ([], [(.dia .base)], [])])
         rfl
@@ -4240,9 +5618,10 @@ def l13 : Proof.Raw σ c3 [h0, h1]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r6
       l12)
 /-- Line 14 (gotoI). -/
-def l14 : Proof.Raw σ c2 [h0, h1]
+def l14 : Proof.Img σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -4255,10 +5634,11 @@ def l14 : Proof.Raw σ c2 [h0, h1]
               (.eval (.R ⟨Sym.«Q», rfl⟩)
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l13
+        .bot))
+    r4 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r4) l13
 /-- Line 15 (nuI). -/
-def l15 : Proof.Raw σ c1 [h0, h1]
+def l15 : Proof.Img σ c1 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -4272,14 +5652,16 @@ def l15 : Proof.Raw σ c1 [h0, h1]
                 (.eval (.R ⟨Sym.«Q», rfl⟩)
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
-          .bot))) :=
-  .nu_intro l14
+          .bot)))
+    r3 :=
+  .nu_intro (hin := r3) l14
 /-- Line 17 (impE). -/
-def l17 : Proof.Raw σ c1 [h0, h1]
-    .bot :=
-  .imp_elim l16 l15
+def l17 : Proof.Img σ c1 [h0, h1]
+    .bot
+    r3 :=
+  .imp_elim (hin := r3) l16 l15
 /-- Line 18 (impI). -/
-def l18 : Proof.Raw σ c1 [h0]
+def l18 : Proof.Img σ c1 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -4290,9 +5672,10 @@ def l18 : Proof.Raw σ c1 [h0]
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f1)
+      .bot)
+    r2 :=
+  .imp_intro (hin := r2)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -4309,9 +5692,10 @@ def l18 : Proof.Raw σ c1 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r3
       l17)
 /-- Line 19 (impI). -/
-def l19 : Proof.Raw σ c1 []
+def l19 : Proof.Img σ c1 []
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -4342,9 +5726,10 @@ def l19 : Proof.Raw σ c1 []
                     (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
-        .bot)) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
+        .bot))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -4354,9 +5739,10 @@ def l19 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l18)
 /-- Line 20 (allI). -/
-def l20 : Proof.Raw σ c0 []
+def l20 : Proof.Img σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.imp
@@ -4390,8 +5776,9 @@ def l20 : Proof.Raw σ c0 []
                         ⟨rfl,
                          ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
-          .bot))) :=
-  .all_intro l19
+          .bot)))
+    r0 :=
+  .all_intro (hin := r0) l19
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -4429,7 +5816,7 @@ def theorem_ : Proof σ Ctx.root []
                          ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))) :=
-  l20
+  Proof.Img.toProof (H := []) (hin := r0) l20
 
 end WebExport.Ex24
 
@@ -4468,6 +5855,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -4480,6 +5869,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c1 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -4493,8 +5884,15 @@ def f0 : WFF σ c1 :=
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 23 (lem). -/
-def l23 : Proof.Raw σ c1 [h0]
+def l23 : Proof.Img σ c1 [h0]
     (.or
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -4513,7 +5911,8 @@ def l23 : Proof.Raw σ c1 [h0]
                   (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
                 .bot)))
           .bot)
-        .bot)) :=
+        .bot))
+    r2 :=
   .lem (σ := σ) (Γ := c1)
     (.imp
       (.nu [] ⟨_, rfl⟩
@@ -4523,6 +5922,7 @@ def l23 : Proof.Raw σ c1 [h0]
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
       .bot)
+    (hin := r2)
 def f1 : WFF σ c0 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -4533,8 +5933,20 @@ def f1 : WFF σ c0 :=
           .bot)))
     .bot
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 24 (hyp). -/
-def l24 : Proof.Raw σ c1 [h0, h1]
+def l24 : Proof.Img σ c1 [h0, h1]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -4542,13 +5954,15 @@ def l24 : Proof.Raw σ c1 [h0, h1]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r3 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
       rfl)
+    (hin := r3)
 def f2 : WFF σ c0 :=
   .imp
     (.imp
@@ -4561,8 +5975,20 @@ def f2 : WFF σ c0 :=
       .bot)
     .bot
 def h2 : Hyp σ := ⟨c0, f2⟩
+theorem r4 : HypsIn (σ := σ) [h0, h2] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -4573,7 +5999,8 @@ def l1 : Proof.Raw σ c1 [h0]
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r2 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
       (ps' := [([], [(.dia .base)], [])])
@@ -4581,8 +6008,9 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 21 (W). -/
-def l21 : Proof.Raw σ c1 [h0, h2]
+def l21 : Proof.Img σ c1 [h0, h2]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -4593,7 +6021,8 @@ def l21 : Proof.Raw σ c1 [h0, h2]
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r4 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
       (ps' := [([], [(.dia .base)], [])])
@@ -4601,13 +6030,10 @@ def l21 : Proof.Raw σ c1 [h0, h2]
       rfl
       rfl
       rfl)
-    (HypsIn.cons (HypsIn.nil c1)
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩))
+    r2
+    (hinΓ' := r4)
+    (Proof.Img.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩)
+      (hin := r4))
     l1
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
@@ -4623,6 +6049,19 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h2] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -4637,6 +6076,19 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r6 : HypsIn (σ := σ) [h0, h2] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def f3 : WFF σ c3 :=
   .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.atom
@@ -4644,6 +6096,25 @@ def f3 : WFF σ c3 :=
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 def h3 : Hyp σ := ⟨c3, f3⟩
+theorem r7 : HypsIn (σ := σ) [h0, h2, h3] c3 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c3)
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
@@ -4670,6 +6141,54 @@ def f4 : WFF σ c4 :=
       (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
 def h4 : Hyp σ := ⟨c4, f4⟩
+theorem r8 : HypsIn (σ := σ) [h0, h2, h3, h4] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons (HypsIn.nil c4)
+          (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+            (ps :=
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+            (ps' :=
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r9 : HypsIn (σ := σ) [h0, h2, h4] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c4)
+        (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c5 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide)
@@ -4690,8 +6209,28 @@ def c5 : Ctx :=
       ⟨(List.forall_mem_cons.mpr
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r10 : HypsIn (σ := σ) [h0, h2, h4] c5 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c5)
+        (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 12 (hyp). -/
-def l12 : Proof.Raw σ c5 [h0, h2, h4]
+def l12 : Proof.Img σ c5 [h0, h2, h4]
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -4701,11 +6240,27 @@ def l12 : Proof.Raw σ c5 [h0, h2, h4]
                 (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))
               .bot)))
         .bot)
-      .bot) :=
+      .bot)
+    r10 :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
       (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
+      rfl
+      rfl
+      rfl)
+    (hin := r10)
+theorem r11 : HypsIn (σ := σ) [h0, h4] c5 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c5)
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl)
@@ -4717,14 +6272,55 @@ def f5 : WFF σ c0 :=
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
         .bot))
 def h5 : Hyp σ := ⟨c0, f5⟩
+theorem r12 : HypsIn (σ := σ) [h0, h4, h5] c5 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c5)
+        (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r13 : HypsIn (σ := σ) [h0, h4, h5] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c4)
+        (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 5 (hyp). -/
-def l5 : Proof.Raw σ c5 [h0, h4, h5]
+def l5 : Proof.Img σ c5 [h0, h4, h5]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.ex .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))
-          .bot))) :=
+          .bot)))
+    r12 :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f5)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
@@ -4733,29 +6329,47 @@ def l5 : Proof.Raw σ c5 [h0, h4, h5]
       rfl
       rfl
       rfl)
+    (hin := r12)
 /-- Line 6 (nuE). -/
-def l6 : Proof.Raw σ c5 [h0, h4, h5]
+def l6 : Proof.Img σ c5 [h0, h4, h5]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.ex .base .base
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
-        .bot)) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l5
+        .bot))
+    r12 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r12) l5
 /-- Line 7 (gotoE). -/
-def l7 : Proof.Raw σ c4 [h0, h4, h5]
+def l7 : Proof.Img σ c4 [h0, h4, h5]
     (.imp
       (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
-      .bot) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l6
+      .bot)
+    r13 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r12) l6
+theorem r14 : HypsIn (σ := σ) [h0, h4] c4 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c4)
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c4.toView .base :=
   .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c4 [h0, h4]
+def l2 : Proof.Img σ c4 [h0, h4]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
+    r14 :=
   .ax (Γ := c4) (Γ' := c4) (ψ := f4) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -4764,13 +6378,16 @@ def l2 : Proof.Raw σ c4 [h0, h4]
       rfl
       rfl
       rfl)
+    (hin := r14)
 /-- Line 3 (exI). -/
-def l3 : Proof.Raw σ c4 [h0, h4]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_intro t0 l2
+def l3 : Proof.Img σ c4 [h0, h4]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r14 :=
+  .ex_intro t0 (hin := r14) l2
 /-- Line 4 (W). -/
-def l4 : Proof.Raw σ c4 [h0, h4, h5]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l4 : Proof.Img σ c4 [h0, h4, h5]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r13 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -4779,35 +6396,27 @@ def l4 : Proof.Raw σ c4 [h0, h4, h5]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons (HypsIn.nil c4)
-        (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r14
+    (hinΓ' := r13)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
-           ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩)⟩))
+           ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩)⟩)
+      (hin := r13))
     l3
 /-- Line 8 (impE). -/
-def l8 : Proof.Raw σ c4 [h0, h4, h5]
-    .bot :=
-  .imp_elim l7 l4
+def l8 : Proof.Img σ c4 [h0, h4, h5]
+    .bot
+    r13 :=
+  .imp_elim (hin := r13) l7 l4
 /-- Line 9 (botE). -/
-def l9 : Proof.Raw σ c5 [h0, h4, h5]
-    .bot :=
-  .bot_elim (Γ := c5) (Γ' := c4) rfl .bot l8
+def l9 : Proof.Img σ c5 [h0, h4, h5]
+    .bot
+    r12 :=
+  .bot_elim (Γ := c5) (Γ' := c4) rfl .bot (hin := r12) l8
 /-- Line 10 (impI). -/
-def l10 : Proof.Raw σ c5 [h0, h4]
+def l10 : Proof.Img σ c5 [h0, h4]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -4815,9 +6424,10 @@ def l10 : Proof.Raw σ c5 [h0, h4]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c5) (Δ := c0) (ψ := f5)
+      .bot)
+    r11 :=
+  .imp_intro (hin := r11)
+    (Proof.Img.rehome (Γ := c5) (Δ := c0) (ψ := f5)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
         (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
@@ -4845,9 +6455,10 @@ def l10 : Proof.Raw σ c5 [h0, h4]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r12
       l9)
 /-- Line 11 (W). -/
-def l11 : Proof.Raw σ c5 [h0, h2, h4]
+def l11 : Proof.Img σ c5 [h0, h2, h4]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -4855,7 +6466,8 @@ def l11 : Proof.Raw σ c5 [h0, h2, h4]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r10 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c5) (Γ := c5)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -4864,37 +6476,30 @@ def l11 : Proof.Raw σ c5 [h0, h2, h4]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons (HypsIn.nil c5)
-        (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
-          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r11
+    (hinΓ' := r10)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
            ⟨(List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)),
-            (fun _ h => by cases h)⟩)⟩))
+            (fun _ h => by cases h)⟩)⟩)
+      (hin := r10))
     l10
 /-- Line 13 (impE). -/
-def l13 : Proof.Raw σ c5 [h0, h2, h4]
-    .bot :=
-  .imp_elim l12 l11
+def l13 : Proof.Img σ c5 [h0, h2, h4]
+    .bot
+    r10 :=
+  .imp_elim (hin := r10) l12 l11
 /-- Line 14 (botE). -/
-def l14 : Proof.Raw σ c4 [h0, h2, h4]
-    .bot :=
-  .bot_elim (Γ := c4) (Γ' := c5) rfl .bot l13
+def l14 : Proof.Img σ c4 [h0, h2, h4]
+    .bot
+    r9 :=
+  .bot_elim (Γ := c4) (Γ' := c5) rfl .bot (hin := r9) l13
 /-- Line 16 (W). -/
-def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
-    .bot :=
+def l16 : Proof.Img σ c4 [h0, h2, h3, h4]
+    .bot
+    r8 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -4903,28 +6508,9 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons
-        (HypsIn.cons (HypsIn.nil c4)
-          (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-            (ps :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-            (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-            rfl
-            rfl
-            rfl))
-        (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
-          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r9
+    (hinΓ' := r8)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
@@ -4932,15 +6518,17 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
             (List.forall_mem_cons.mpr
               ⟨(List.mem_cons_of_mem _
                  (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
-               (fun _ h => by cases h)⟩)⟩)⟩))
+               (fun _ h => by cases h)⟩)⟩)⟩)
+      (hin := r8))
     l14
 /-- Line 15 (hyp). -/
-def l15 : Proof.Raw σ c3 [h0, h2, h3]
+def l15 : Proof.Img σ c3 [h0, h2, h3]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r7 :=
   .ax (Γ := c3) (Γ' := c3) (ψ := f3)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
@@ -4949,11 +6537,13 @@ def l15 : Proof.Raw σ c3 [h0, h2, h3]
       rfl
       rfl
       rfl)
+    (hin := r7)
 /-- Line 17 (opnE). -/
-def l17 : Proof.Raw σ c3 [h0, h2, h3]
-    .bot :=
-  .opn_elim l15
-    (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f4)
+def l17 : Proof.Img σ c3 [h0, h2, h3]
+    .bot
+    r7 :=
+  .opn_elim (hin := r7) l15
+    (Proof.Img.rehome (Γ := c4) (Δ := c4) (ψ := f4)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
         (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -4989,18 +6579,20 @@ def l17 : Proof.Raw σ c3 [h0, h2, h3]
             (List.forall_mem_cons.mpr
               ⟨(Or.inr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
                (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)⟩)
+      r8
       l16)
 /-- Line 18 (impI). -/
-def l18 : Proof.Raw σ c3 [h0, h2]
+def l18 : Proof.Img σ c3 [h0, h2]
     (.imp
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c3) (Δ := c3) (ψ := f3)
+      .bot)
+    r6 :=
+  .imp_intro (hin := r6)
+    (Proof.Img.rehome (Γ := c3) (Δ := c3) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
         (ps' := [([0], [], []), ([], [(.dia .base)], [])])
         rfl
@@ -5025,9 +6617,10 @@ def l18 : Proof.Raw σ c3 [h0, h2]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r7
       l17)
 /-- Line 19 (gotoI). -/
-def l19 : Proof.Raw σ c2 [h0, h2]
+def l19 : Proof.Img σ c2 [h0, h2]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -5035,10 +6628,11 @@ def l19 : Proof.Raw σ c2 [h0, h2]
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l18
+        .bot))
+    r5 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r5) l18
 /-- Line 20 (nuI). -/
-def l20 : Proof.Raw σ c1 [h0, h2]
+def l20 : Proof.Img σ c1 [h0, h2]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -5047,14 +6641,16 @@ def l20 : Proof.Raw σ c1 [h0, h2]
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-          .bot))) :=
-  .nu_intro l19
+          .bot)))
+    r4 :=
+  .nu_intro (hin := r4) l19
 /-- Line 22 (impE). -/
-def l22 : Proof.Raw σ c1 [h0, h2]
-    .bot :=
-  .imp_elim l21 l20
+def l22 : Proof.Img σ c1 [h0, h2]
+    .bot
+    r4 :=
+  .imp_elim (hin := r4) l21 l20
 /-- Line 25 (botE). -/
-def l25 : Proof.Raw σ c1 [h0, h2]
+def l25 : Proof.Img σ c1 [h0, h2]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5062,7 +6658,8 @@ def l25 : Proof.Raw σ c1 [h0, h2]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r4 :=
   .bot_elim (Γ := c1) (Γ' := c1) rfl
     (.imp
       (.nu [] ⟨_, rfl⟩
@@ -5072,9 +6669,10 @@ def l25 : Proof.Raw σ c1 [h0, h2]
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
       .bot)
+    (hin := r4)
     l22
 /-- Line 26 (orE). -/
-def l26 : Proof.Raw σ c1 [h0]
+def l26 : Proof.Img σ c1 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5082,9 +6680,10 @@ def l26 : Proof.Raw σ c1 [h0]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
-  .or_elim l23
-    (Proof.Raw.rehome (Γ := c1) (Δ := c0) (ψ := f1)
+      .bot)
+    r2 :=
+  .or_elim (hin := r2) l23
+    (Proof.Img.rehome (Γ := c1) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -5101,8 +6700,9 @@ def l26 : Proof.Raw σ c1 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r3
       l24)
-    (Proof.Raw.rehome (Γ := c1) (Δ := c0) (ψ := f2)
+    (Proof.Img.rehome (Γ := c1) (Δ := c0) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -5119,9 +6719,10 @@ def l26 : Proof.Raw σ c1 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r4
       l25)
 /-- Line 27 (impI). -/
-def l27 : Proof.Raw σ c1 []
+def l27 : Proof.Img σ c1 []
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -5142,9 +6743,10 @@ def l27 : Proof.Raw σ c1 []
               (.ex .base .base
                 (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
               .bot)))
-        .bot)) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
+        .bot))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -5154,9 +6756,10 @@ def l27 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l26)
 /-- Line 28 (allI). -/
-def l28 : Proof.Raw σ c0 []
+def l28 : Proof.Img σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.imp
@@ -5179,8 +6782,9 @@ def l28 : Proof.Raw σ c0 []
                 (.ex .base .base
                   (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩))))
                 .bot)))
-          .bot))) :=
-  .all_intro l27
+          .bot)))
+    r0 :=
+  .all_intro (hin := r0) l27
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -5207,7 +6811,7 @@ def theorem_ : Proof σ Ctx.root []
                   (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩))))
                 .bot)))
           .bot))) :=
-  l28
+  Proof.Img.toProof (H := []) (hin := r0) l28
 
 end WebExport.Ex25
 
@@ -5246,12 +6850,17 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -5264,6 +6873,12 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def f1 : WFF σ c1 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -5279,8 +6894,20 @@ def f1 : WFF σ c1 :=
           .bot)))
     .bot
 def h1 : Hyp σ := ⟨c1, f1⟩
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c1 [h0, h1]
+def l2 : Proof.Img σ c1 [h0, h1]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5293,7 +6920,8 @@ def l2 : Proof.Raw σ c1 [h0, h1]
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
                 .bot))
             .bot)))
-      .bot) :=
+      .bot)
+    r3 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
       (ps' := [([], [(.dia .base)], [])])
@@ -5301,6 +6929,7 @@ def l2 : Proof.Raw σ c1 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r3)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -5315,6 +6944,19 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -5329,6 +6971,19 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h1] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def f2 : WFF σ c3 :=
   .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.imp
@@ -5338,6 +6993,25 @@ def f2 : WFF σ c3 :=
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
       .bot)
 def h2 : Hyp σ := ⟨c3, f2⟩
+theorem r6 : HypsIn (σ := σ) [h0, h1, h2] c3 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c3)
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
@@ -5366,14 +7040,63 @@ def f3 : WFF σ c4 :=
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
     .bot
 def h3 : Hyp σ := ⟨c4, f3⟩
+theorem r7 : HypsIn (σ := σ) [h0, h1, h2, h3] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons (HypsIn.nil c4)
+          (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+            (ps :=
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+            (ps' :=
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r8 : HypsIn (σ := σ) [h0, h1, h3] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c4)
+        (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 3 (hyp). -/
-def l3 : Proof.Raw σ c4 [h0, h1, h3]
+def l3 : Proof.Img σ c4 [h0, h1, h3]
     (.imp
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
-      .bot) :=
+      .bot)
+    r8 :=
   .ax (Γ := c4) (Γ' := c4) (ψ := f3)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
@@ -5383,6 +7106,7 @@ def l3 : Proof.Raw σ c4 [h0, h1, h3]
       rfl
       rfl
       rfl)
+    (hin := r8)
 def t0 : Term σ c4.toView .base :=
   .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
@@ -5406,12 +7130,33 @@ def c5 : Ctx :=
       ⟨(List.forall_mem_cons.mpr
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r9 : HypsIn (σ := σ) [h0, h1, h3] c5 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c5)
+        (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 4 (hyp). -/
-def l4 : Proof.Raw σ c5 [h0, h1, h3]
+def l4 : Proof.Img σ c5 [h0, h1, h3]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r9 :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
       (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -5419,31 +7164,37 @@ def l4 : Proof.Raw σ c5 [h0, h1, h3]
       rfl
       rfl
       rfl)
+    (hin := r9)
 /-- Line 5 (nuE). -/
-def l5 : Proof.Raw σ c5 [h0, h1, h3]
+def l5 : Proof.Img σ c5 [h0, h1, h3]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l4
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r9 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r9) l4
 /-- Line 6 (gotoE). -/
-def l6 : Proof.Raw σ c4 [h0, h1, h3]
+def l6 : Proof.Img σ c4 [h0, h1, h3]
     (.all .base .base
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l5
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r8 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r9) l5
 /-- Line 7 (allE). -/
-def l7 : Proof.Raw σ c4 [h0, h1, h3]
+def l7 : Proof.Img σ c4 [h0, h1, h3]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
-  .all_elim t0 l6
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
+    r8 :=
+  .all_elim t0 (hin := r8) l6
 /-- Line 8 (impE). -/
-def l8 : Proof.Raw σ c4 [h0, h1, h3]
-    .bot :=
-  .imp_elim l3 l7
+def l8 : Proof.Img σ c4 [h0, h1, h3]
+    .bot
+    r8 :=
+  .imp_elim (hin := r8) l3 l7
 /-- Line 10 (W). -/
-def l10 : Proof.Raw σ c4 [h0, h1, h2, h3]
-    .bot :=
+def l10 : Proof.Img σ c4 [h0, h1, h2, h3]
+    .bot
+    r7 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -5452,28 +7203,9 @@ def l10 : Proof.Raw σ c4 [h0, h1, h2, h3]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons
-        (HypsIn.cons (HypsIn.nil c4)
-          (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-            (ps :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-            (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-            rfl
-            rfl
-            rfl))
-        (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
-        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r8
+    (hinΓ' := r7)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
@@ -5481,17 +7213,19 @@ def l10 : Proof.Raw σ c4 [h0, h1, h2, h3]
             (List.forall_mem_cons.mpr
               ⟨(List.mem_cons_of_mem _
                  (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
-               (fun _ h => by cases h)⟩)⟩)⟩))
+               (fun _ h => by cases h)⟩)⟩)⟩)
+      (hin := r7))
     l8
 /-- Line 9 (hyp). -/
-def l9 : Proof.Raw σ c3 [h0, h1, h2]
+def l9 : Proof.Img σ c3 [h0, h1, h2]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.imp
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
-        .bot)) :=
+        .bot))
+    r6 :=
   .ax (Γ := c3) (Γ' := c3) (ψ := f2)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
@@ -5500,11 +7234,13 @@ def l9 : Proof.Raw σ c3 [h0, h1, h2]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 11 (opnE). -/
-def l11 : Proof.Raw σ c3 [h0, h1, h2]
-    .bot :=
-  .opn_elim l9
-    (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f3)
+def l11 : Proof.Img σ c3 [h0, h1, h2]
+    .bot
+    r6 :=
+  .opn_elim (hin := r6) l9
+    (Proof.Img.rehome (Γ := c4) (Δ := c4) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
         (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -5540,9 +7276,10 @@ def l11 : Proof.Raw σ c3 [h0, h1, h2]
             (List.forall_mem_cons.mpr
               ⟨(Or.inr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
                (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)⟩)
+      r7
       l10)
 /-- Line 12 (impI). -/
-def l12 : Proof.Raw σ c3 [h0, h1]
+def l12 : Proof.Img σ c3 [h0, h1]
     (.imp
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.imp
@@ -5551,9 +7288,10 @@ def l12 : Proof.Raw σ c3 [h0, h1]
               (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
           .bot))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c3) (Δ := c3) (ψ := f2)
+      .bot)
+    r5 :=
+  .imp_intro (hin := r5)
+    (Proof.Img.rehome (Γ := c3) (Δ := c3) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
         (ps' := [([0], [], []), ([], [(.dia .base)], [])])
         rfl
@@ -5578,9 +7316,10 @@ def l12 : Proof.Raw σ c3 [h0, h1]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r6
       l11)
 /-- Line 13 (gotoI). -/
-def l13 : Proof.Raw σ c2 [h0, h1]
+def l13 : Proof.Img σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -5590,10 +7329,11 @@ def l13 : Proof.Raw σ c2 [h0, h1]
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
             .bot))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l12
+        .bot))
+    r4 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r4) l12
 /-- Line 14 (nuI). -/
-def l14 : Proof.Raw σ c1 [h0, h1]
+def l14 : Proof.Img σ c1 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -5604,14 +7344,16 @@ def l14 : Proof.Raw σ c1 [h0, h1]
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
               .bot))
-          .bot))) :=
-  .nu_intro l13
+          .bot)))
+    r3 :=
+  .nu_intro (hin := r3) l13
 /-- Line 15 (impE). -/
-def l15 : Proof.Raw σ c1 [h0, h1]
-    .bot :=
-  .imp_elim l2 l14
+def l15 : Proof.Img σ c1 [h0, h1]
+    .bot
+    r3 :=
+  .imp_elim (hin := r3) l2 l14
 /-- Line 16 (impI). -/
-def l16 : Proof.Raw σ c1 [h0]
+def l16 : Proof.Img σ c1 [h0]
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -5627,9 +7369,10 @@ def l16 : Proof.Raw σ c1 [h0]
                   .bot))
               .bot)))
         .bot)
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f1)
+      .bot)
+    r2 :=
+  .imp_intro (hin := r2)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -5646,9 +7389,10 @@ def l16 : Proof.Raw σ c1 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r3
       l15)
 /-- Line 17 (allI). -/
-def l17 : Proof.Raw σ c0 [h0]
+def l17 : Proof.Img σ c0 [h0]
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.imp
@@ -5666,10 +7410,11 @@ def l17 : Proof.Raw σ c0 [h0]
                     .bot))
                 .bot)))
           .bot)
-        .bot)) :=
-  .all_intro l16
+        .bot))
+    r1 :=
+  .all_intro (hin := r1) l16
 /-- Line 18 (impI). -/
-def l18 : Proof.Raw σ c0 []
+def l18 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5692,15 +7437,17 @@ def l18 : Proof.Raw σ c0 []
                       .bot))
                   .bot)))
             .bot)
-          .bot))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+          .bot)))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l17)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -5728,7 +7475,7 @@ def theorem_ : Proof σ Ctx.root []
                   .bot)))
             .bot)
           .bot))) :=
-  l18
+  Proof.Img.toProof (H := []) (hin := r0) l18
 
 end WebExport.Ex26
 
@@ -5767,6 +7514,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -5779,6 +7528,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c1 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -5795,6 +7546,13 @@ def f0 : WFF σ c1 :=
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c1.toView (.dia .base) :=
   Term.diatm (V := c1.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.func
@@ -5802,7 +7560,7 @@ def t0 : Term σ c1.toView (.dia .base) :=
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5816,7 +7574,8 @@ def l1 : Proof.Raw σ c1 [h0]
                         ⟨rfl,
                          ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))
             .bot)))
-      .bot) :=
+      .bot)
+    r2 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
       (ps' := [([], [(.dia .base)], [])])
@@ -5824,8 +7583,9 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 5 (exI). -/
-def l5 : Proof.Raw σ c1 [h0]
+def l5 : Proof.Img σ c1 [h0]
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -5838,10 +7598,11 @@ def l5 : Proof.Raw σ c1 [h0]
                     (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
-        .bot)) :=
-  .ex_intro t0 l1
+        .bot))
+    r2 :=
+  .ex_intro t0 (hin := r2) l1
 /-- Line 6 (impI). -/
-def l6 : Proof.Raw σ c1 []
+def l6 : Proof.Img σ c1 []
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -5871,9 +7632,10 @@ def l6 : Proof.Raw σ c1 []
                         ⟨rfl,
                          ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
-          .bot))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
+          .bot)))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -5883,9 +7645,10 @@ def l6 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l5)
 /-- Line 7 (allI). -/
-def l7 : Proof.Raw σ c0 []
+def l7 : Proof.Img σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.imp
@@ -5922,8 +7685,9 @@ def l7 : Proof.Raw σ c0 []
                           ⟨rfl,
                            ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                   .bot)))
-            .bot)))) :=
-  .all_intro l6
+            .bot))))
+    r0 :=
+  .all_intro (hin := r0) l6
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -5964,7 +7728,7 @@ def theorem_ : Proof σ Ctx.root []
                            ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                   .bot)))
             .bot)))) :=
-  l7
+  Proof.Img.toProof (H := []) (hin := r0) l7
 
 end WebExport.Ex27
 
@@ -6003,6 +7767,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -6015,12 +7781,14 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def t0 : Term σ c1.toView (.dia .base) :=
   Term.diatm (V := c1.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
 /-- Line 1 (eqhRefl). -/
-def l1 : Proof.Raw σ c1 []
+def l1 : Proof.Img σ c1 []
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -6036,10 +7804,11 @@ def l1 : Proof.Raw σ c1 []
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))) :=
-  Proof.Raw.cast (WFF.eqH_size t0 t0) (Proof.Raw.eqH_refl _ t0)
+                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))
+    r1 :=
+  Proof.Img.cast (WFF.eqH_size t0 t0) (hin := r1) (Proof.Img.thm' (Proof.eqH_refl _ t0) r1)
 /-- Line 2 (allI). -/
-def l2 : Proof.Raw σ c0 []
+def l2 : Proof.Img σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6059,8 +7828,9 @@ def l2 : Proof.Raw σ c0 []
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
                   (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                     ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))) :=
-  .all_intro l1
+                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))))
+    r0 :=
+  .all_intro (hin := r0) l1
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -6084,7 +7854,7 @@ def theorem_ : Proof σ Ctx.root []
                   (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                     ⟨rfl,
                      ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))) :=
-  l2
+  Proof.Img.toProof (H := []) (hin := r0) l2
 
 end WebExport.Ex28
 
@@ -6123,6 +7893,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -6136,6 +7908,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def c2 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide)
     (by decide)
@@ -6158,6 +7932,8 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [] c2 :=
+  HypsIn.nil c2
 def f0 : WFF σ c2 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6167,6 +7943,14 @@ def f0 : WFF σ c2 :=
         (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c2, f0⟩
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c2)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def f1 : WFF σ c1 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6175,6 +7959,20 @@ def f1 : WFF σ c1 :=
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h1 : Hyp σ := ⟨c1, f1⟩
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c2)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c2.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c2.toView)
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6195,14 +7993,15 @@ def p2 : WFF σ
           (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h0, h1]
+def l1 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r4 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
       (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -6211,14 +8010,16 @@ def l1 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r4)
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c2 [h0, h1]
+def l2 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r4 :=
   .ax (Γ := c2) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
       (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -6226,17 +8027,21 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r4)
 /-- Line 3 (eqhE). -/
-def l3 : Proof.Raw σ c2 [h0, h1]
+def l3 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  Proof.Raw.leibniz (φ := p2) (t := t0) (s := t1) (Proof.Raw.cast (WFF.eqH_size t0 t1).symm l1) l2
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r4 :=
+  Proof.Img.leibniz (φ := p2) (t := t0) (s := t1) (hin := r4)
+    (Proof.Img.cast (WFF.eqH_size t0 t1).symm (hin := r4) l1)
+    l2
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c2 [h0]
+def l4 : Proof.Img σ c2 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6249,9 +8054,10 @@ def l4 : Proof.Raw σ c2 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c1) (ψ := f1)
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r3 :=
+  .imp_intro (hin := r3)
+    (Proof.Img.rehome (Γ := c2) (Δ := c1) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
         rfl
@@ -6269,9 +8075,10 @@ def l4 : Proof.Raw σ c2 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r4
       l3)
 /-- Line 5 (impI). -/
-def l5 : Proof.Raw σ c2 []
+def l5 : Proof.Img σ c2 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6292,9 +8099,10 @@ def l5 : Proof.Raw σ c2 []
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f0)
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))
+    r2 :=
+  .imp_intro (hin := r2)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
         (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -6305,9 +8113,10 @@ def l5 : Proof.Raw σ c2 []
       rfl
       (HypsIn.nil c2)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r3
       l4)
 /-- Line 6 (allI). -/
-def l6 : Proof.Raw σ c1 []
+def l6 : Proof.Img σ c1 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.imp
@@ -6330,10 +8139,11 @@ def l6 : Proof.Raw σ c1 []
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
                   (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))) :=
-  .all_intro l5
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))
+    r1 :=
+  .all_intro (hin := r1) l5
 /-- Line 7 (allI). -/
-def l7 : Proof.Raw σ c0 []
+def l7 : Proof.Img σ c0 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.all (.nu (.at (.bnd 0) .base))
@@ -6358,8 +8168,9 @@ def l7 : Proof.Raw σ c0 []
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
                     (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
-                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))) :=
-  .all_intro l6
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))))
+    r0 :=
+  .all_intro (hin := r0) l6
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -6388,7 +8199,7 @@ def theorem_ : Proof σ Ctx.root []
                   (.eval (.R ⟨Sym.«P», rfl⟩)
                     (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))) :=
-  l7
+  Proof.Img.toProof (H := []) (hin := r0) l7
 
 end WebExport.Ex29
 
@@ -6430,6 +8241,8 @@ scoped instance sys : ModalSys where
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all (.nu (.at (.bnd 0) .base))
     (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -6440,12 +8253,29 @@ def f0 : WFF σ c0 :=
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -6457,6 +8287,13 @@ def c3 : Ctx :=
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0] c3 :=
+  HypsIn.cons (HypsIn.nil c3)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -6468,6 +8305,13 @@ def c4 : Ctx :=
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0] c4 :=
+  HypsIn.cons (HypsIn.nil c4)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c5 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])] 1 [] (by decide) (by decide)
     (by decide)
@@ -6496,6 +8340,20 @@ def f1 : WFF σ c5 :=
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
       (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))
 def h1 : Hyp σ := ⟨c5, f1⟩
+theorem r6 : HypsIn (σ := σ) [h0, h1] c5 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c5)
+      (Ctx.in_of_ofTO (Δ := c5) (Γ := c5)
+        (ps := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c6 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])] 1 [0] (by decide)
     (by decide)
@@ -6518,6 +8376,20 @@ def c6 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r7 : HypsIn (σ := σ) [h0, h1] c6 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c6)
+      (Ctx.in_of_ofTO (Δ := c5) (Γ := c6)
+        (ps := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c6) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def p2 : WFF σ (c6.bind .base .base) :=
   .atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))
 def t0 : Term σ c6.toView .base :=
@@ -6526,12 +8398,13 @@ def t0 : Term σ c6.toView .base :=
 def t1 : Term σ c6.toView .base :=
   .var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩
 /-- Line 3 (hyp). -/
-def l3 : Proof.Raw σ c5 [h0, h1]
+def l3 : Proof.Img σ c5 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.eq
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-        (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
+        (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
+    r6 :=
   .ax (Γ := c5) (Γ' := c5) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c5) (Γ := c5)
       (ps := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -6540,20 +8413,22 @@ def l3 : Proof.Raw σ c5 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 4 (gotoE). -/
-def l4 : Proof.Raw σ c6 [h0, h1]
+def l4 : Proof.Img σ c6 [h0, h1]
     (.eq
       (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-      (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l3
+      (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))
+    r7 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r6) l3
 def t2 : Term σ c5.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c5.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 5 (hyp). -/
-def l5 : Proof.Raw σ c5 [h0, h1]
+def l5 : Proof.Img σ c5 [h0, h1]
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -6561,7 +8436,8 @@ def l5 : Proof.Raw σ c5 [h0, h1]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [1])) (.at [1]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r6 :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
       (ps' := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -6569,53 +8445,60 @@ def l5 : Proof.Raw σ c5 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 6 (allE). -/
-def l6 : Proof.Raw σ c5 [h0, h1]
+def l6 : Proof.Img σ c5 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  .all_elim t2 l5
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r6 :=
+  .all_elim t2 (hin := r6) l5
 /-- Line 7 (nuE). -/
-def l7 : Proof.Raw σ c5 [h0, h1]
+def l7 : Proof.Img σ c5 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l6
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r6 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r6) l6
 /-- Line 8 (gotoE). -/
-def l8 : Proof.Raw σ c6 [h0, h1]
+def l8 : Proof.Img σ c6 [h0, h1]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l7
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
+    r7 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r6) l7
 /-- Line 9 (eqE). -/
-def l9 : Proof.Raw σ c6 [h0, h1]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .eq_elim (φ := p2) t0 t1 l4 l8
+def l9 : Proof.Img σ c6 [h0, h1]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
+    r7 :=
+  .eq_elim (φ := p2) t0 t1 (hin := r7) l4 l8
 /-- Line 10 (gotoI). -/
-def l10 : Proof.Raw σ c5 [h0, h1]
+def l10 : Proof.Img σ c5 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l9
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))))
+    r6 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r6) l9
 def t3 : Term σ c4.toView (.at (.free [0]) .base) :=
   .atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)
 theorem hp1 : c4.tree.ArrowK .edge [] [0] :=
   ((.up ⟨_, rfl⟩ ⟨_, rfl⟩) : c4.tree.Arrow [] [0])
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [h0])
+  (Proof.Img.law (H := [h0])
      (.ontoBox (k := .edge) (B := (.at (.bnd 0) .base)) rfl hp1
        (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
-     .top_intro :
-    Proof.Raw σ c4 [h0] _)
+     (hin := r5)
+     (.top_intro (hin := r5)) :
+    Proof.Img σ c4 [h0] _ r5)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c4 [h0]
+def l1 : Proof.Img σ c4 [h0]
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -6623,24 +8506,27 @@ def l1 : Proof.Raw σ c4 [h0]
           (.eq
             (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) law1
+            (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))
+    r5 :=
+  Proof.Img.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) (hin := r5) law1
 /-- Line 2 (allE). -/
-def l2 : Proof.Raw σ c4 [h0]
+def l2 : Proof.Img σ c4 [h0]
     (.ex (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
-          (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .all_elim t3 l1
+          (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))))
+    r5 :=
+  .all_elim t3 (hin := r5) l1
 /-- Line 11 (exE). -/
-def l11 : Proof.Raw σ c4 [h0]
+def l11 : Proof.Img σ c4 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_elim l2
-    (Proof.Raw.rehome (Γ := c5) (Δ := c5) (ψ := f1)
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))))
+    r5 :=
+  .ex_elim (hin := r5) l2
+    (Proof.Img.rehome (Γ := c5) (Δ := c5) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c5) (Γ := c5)
         (ps := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([0], [.base], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -6658,31 +8544,36 @@ def l11 : Proof.Raw σ c4 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r6
       l10)
 /-- Line 12 (gotoE). -/
-def l12 : Proof.Raw σ c3 [h0]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l11
+def l12 : Proof.Img σ c3 [h0]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
+    r4 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r5) l11
 /-- Line 13 (allI). -/
-def l13 : Proof.Raw σ c2 [h0]
+def l13 : Proof.Img σ c2 [h0]
     (.all .base .base
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .all_intro l12
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r3 :=
+  .all_intro (hin := r3) l12
 /-- Line 14 (gotoI). -/
-def l14 : Proof.Raw σ c1 [h0]
+def l14 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l13
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r2 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l13
 /-- Line 15 (nuI). -/
-def l15 : Proof.Raw σ c0 [h0]
+def l15 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .nu_intro l14
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r1 :=
+  .nu_intro (hin := r1) l14
 /-- Line 16 (impI). -/
-def l16 : Proof.Raw σ c0 []
+def l16 : Proof.Img σ c0 []
     (.imp
       (.all (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -6695,15 +8586,17 @@ def l16 : Proof.Raw σ c0 []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
-            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l15)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -6721,7 +8614,7 @@ def theorem_ : Proof σ Ctx.root []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))) :=
-  l16
+  Proof.Img.toProof (H := []) (hin := r0) l16
 
 end WebExport.Ex30
 
@@ -6763,6 +8656,8 @@ scoped instance sys : ModalSys where
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -6776,6 +8671,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def c2 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide)
     (by decide)
@@ -6798,6 +8695,8 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [] c2 :=
+  HypsIn.nil c2
 def f0 : WFF σ c2 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -6809,6 +8708,14 @@ def f0 : WFF σ c2 :=
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
     .bot
 def h0 : Hyp σ := ⟨c2, f0⟩
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c2)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])] 1 []
     (by decide)
@@ -6834,6 +8741,14 @@ def c3 : Ctx :=
                 (fun _ h => by cases h)⟩)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0] c3 :=
+  HypsIn.cons (HypsIn.nil c3)
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c3)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])] 1 [0]
     (by decide)
@@ -6859,6 +8774,14 @@ def c4 : Ctx :=
                 (fun _ h => by cases h)⟩)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0] c4 :=
+  HypsIn.cons (HypsIn.nil c4)
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c4)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def f1 : WFF σ c4 :=
   .eq
     (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
@@ -6866,8 +8789,38 @@ def f1 : WFF σ c4 :=
     (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
 def h1 : Hyp σ := ⟨c4, f1⟩
+theorem r6 : HypsIn (σ := σ) [h0, h1] c4 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c4)
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+        (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c4)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
+theorem r7 : HypsIn (σ := σ) [h0, h1] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c3)
+        (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c3)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 4 (hyp). -/
-def l4 : Proof.Raw σ c3 [h0, h1]
+def l4 : Proof.Img σ c3 [h0, h1]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6876,7 +8829,8 @@ def l4 : Proof.Raw σ c3 [h0, h1]
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
             (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
-      .bot) :=
+      .bot)
+    r7 :=
   .ax (Γ := c3) (Γ' := c2) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c3)
       (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -6885,6 +8839,7 @@ def l4 : Proof.Raw σ c3 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r7)
 def t0 : Term σ c3.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c3.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6896,12 +8851,13 @@ def t1 : Term σ c3.toView (.nu (.at (.bnd 0) .base)) :=
       (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c4 [h0, h1]
+def l1 : Proof.Img σ c4 [h0, h1]
     (.eq
       (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
       (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)) :=
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
+    r6 :=
   .ax (Γ := c4) (Γ' := c4) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -6910,51 +8866,57 @@ def l1 : Proof.Raw σ c4 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 2 (gotoI). -/
-def l2 : Proof.Raw σ c3 [h0, h1]
+def l2 : Proof.Img σ c3 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.eq
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
         (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l1
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
+    r7 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r7) l1
 theorem hp1 : c3.tree.ArrowK .edge [] [0] :=
   ((.up ⟨_, rfl⟩ ⟨_, rfl⟩) : c3.tree.Arrow [] [0])
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (.box (k := .edge) rfl hp1 t0 t1)
-     (Proof.Raw.cast (by simp only [WFF.eqHNu, WFF.eqH_size]; rfl) l2) :
-    Proof.Raw σ c3 [h0, h1] _)
+  (Proof.Img.law (.box (k := .edge) rfl hp1 t0 t1) (hin := r7)
+     (Proof.Img.cast (by simp only [WFF.eqHNu, WFF.eqH_size]; rfl) (hin := r7) l2) :
+    Proof.Img σ c3 [h0, h1] _ r7)
 /-- Line 3 (lawInj). -/
-def l3 : Proof.Raw σ c3 [h0, h1]
+def l3 : Proof.Img σ c3 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  Proof.Raw.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) law1
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r7 :=
+  Proof.Img.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) (hin := r7) law1
 /-- Line 5 (impE). -/
-def l5 : Proof.Raw σ c3 [h0, h1]
-    .bot :=
-  .imp_elim l4 l3
+def l5 : Proof.Img σ c3 [h0, h1]
+    .bot
+    r7 :=
+  .imp_elim (hin := r7) l4 l3
 /-- Line 6 (botE). -/
-def l6 : Proof.Raw σ c4 [h0, h1]
-    .bot :=
-  .bot_elim (Γ := c4) (Γ' := c3) rfl .bot l5
+def l6 : Proof.Img σ c4 [h0, h1]
+    .bot
+    r6 :=
+  .bot_elim (Γ := c4) (Γ' := c3) rfl .bot (hin := r6) l5
 /-- Line 7 (impI). -/
-def l7 : Proof.Raw σ c4 [h0]
+def l7 : Proof.Img σ c4 [h0]
     (.imp
       (.eq
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
         (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f1)
+      .bot)
+    r5 :=
+  .imp_intro (hin := r5)
+    (Proof.Img.rehome (Γ := c4) (Δ := c4) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
         (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -6974,9 +8936,10 @@ def l7 : Proof.Raw σ c4 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r6
       l6)
 /-- Line 8 (gotoI). -/
-def l8 : Proof.Raw σ c3 [h0]
+def l8 : Proof.Img σ c3 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.eq
@@ -6984,10 +8947,11 @@ def l8 : Proof.Raw σ c3 [h0]
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l7
+        .bot))
+    r4 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r4) l7
 /-- Line 9 (nuI). -/
-def l9 : Proof.Raw σ c2 [h0]
+def l9 : Proof.Img σ c2 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -6996,10 +8960,11 @@ def l9 : Proof.Raw σ c2 [h0]
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
             (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
-          .bot))) :=
-  .nu_intro l8
+          .bot)))
+    r3 :=
+  .nu_intro (hin := r3) l8
 /-- Line 10 (impI). -/
-def l10 : Proof.Raw σ c2 []
+def l10 : Proof.Img σ c2 []
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -7018,9 +8983,10 @@ def l10 : Proof.Raw σ c2 []
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
               (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
-            .bot)))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f0)
+            .bot))))
+    r2 :=
+  .imp_intro (hin := r2)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
         (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -7031,9 +8997,10 @@ def l10 : Proof.Raw σ c2 []
       rfl
       (HypsIn.nil c2)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r3
       l9)
 /-- Line 11 (allI). -/
-def l11 : Proof.Raw σ c1 []
+def l11 : Proof.Img σ c1 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.imp
@@ -7054,10 +9021,11 @@ def l11 : Proof.Raw σ c1 []
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
-              .bot))))) :=
-  .all_intro l10
+              .bot)))))
+    r1 :=
+  .all_intro (hin := r1) l10
 /-- Line 12 (allI). -/
-def l12 : Proof.Raw σ c0 []
+def l12 : Proof.Img σ c0 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.all (.nu (.at (.bnd 0) .base))
@@ -7080,8 +9048,9 @@ def l12 : Proof.Raw σ c0 []
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
                   (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
-                .bot)))))) :=
-  .all_intro l11
+                .bot))))))
+    r0 :=
+  .all_intro (hin := r0) l11
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -7108,7 +9077,7 @@ def theorem_ : Proof σ Ctx.root []
                   (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
                 .bot)))))) :=
-  l12
+  Proof.Img.toProof (H := []) (hin := r0) l12
 
 end WebExport.Ex31
 
@@ -7150,6 +9119,8 @@ scoped instance sys : ModalSys where
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -7160,8 +9131,11 @@ def f0 : WFF σ c0 :=
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 32 (lem). -/
-def l32 : Proof.Raw σ c0 [h0]
+def l32 : Proof.Img σ c0 [h0]
     (.or
       (.ex (.dia .base) (View.wfTy_dia trivial .base)
         (.imp
@@ -7192,7 +9166,8 @@ def l32 : Proof.Raw σ c0 [h0]
                            ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                   .bot)))
             .bot))
-        .bot)) :=
+        .bot))
+    r1 :=
   .lem (σ := σ) (Γ := c0)
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
@@ -7207,6 +9182,7 @@ def l32 : Proof.Raw σ c0 [h0]
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot))
+    (hin := r1)
 def f1 : WFF σ c0 :=
   .ex (.dia .base) (View.wfTy_dia trivial .base)
     (.imp
@@ -7221,8 +9197,14 @@ def f1 : WFF σ c0 :=
             .bot)))
       .bot)
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r2 : HypsIn (σ := σ) [h0, h1] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 33 (hyp). -/
-def l33 : Proof.Raw σ c0 [h0, h1]
+def l33 : Proof.Img σ c0 [h0, h1]
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -7235,10 +9217,12 @@ def l33 : Proof.Raw σ c0 [h0, h1]
                     (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
-        .bot)) :=
+        .bot))
+    r2 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r2)
 def f2 : WFF σ c0 :=
   .imp
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
@@ -7256,8 +9240,14 @@ def f2 : WFF σ c0 :=
         .bot))
     .bot
 def h2 : Hyp σ := ⟨c0, f2⟩
+theorem r3 : HypsIn (σ := σ) [h0, h2] c0 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c0)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 /-- Line 27 (hyp). -/
-def l27 : Proof.Raw σ c0 [h0, h2]
+def l27 : Proof.Img σ c0 [h0, h2]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -7265,19 +9255,66 @@ def l27 : Proof.Raw σ c0 [h0, h2]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r3 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r3)
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0, h2] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h2] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def f3 : WFF σ c2 :=
   .ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h3 : Hyp σ := ⟨c2, f3⟩
+theorem r6 : HypsIn (σ := σ) [h0, h2, h3] c2 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c2)
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -7292,6 +9329,31 @@ def c3 : Ctx :=
 def f4 : WFF σ c3 :=
   .atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))
 def h4 : Hyp σ := ⟨c3, f4⟩
+theorem r7 : HypsIn (σ := σ) [h0, h2, h3, h4] c3 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons (HypsIn.nil c3)
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' := [([0], [.base], []), ([], [], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c3) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [.base], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+        (ps' := [([0], [.base], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -7303,6 +9365,31 @@ def c4 : Ctx :=
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r8 : HypsIn (σ := σ) [h0, h2, h3, h4] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons (HypsIn.nil c4)
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' := [([0], [.base], []), ([], [], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c4) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [.base], []), ([], [], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+        (ps' := [([0], [.base], []), ([], [], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [], [])])
+      rfl
+      rfl
+      rfl)
 def c5 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -7330,6 +9417,38 @@ def f5 : WFF σ c5 :=
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
         (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
 def h5 : Hyp σ := ⟨c5, f5⟩
+theorem r9 : HypsIn (σ := σ) [h0, h2, h3, h4, h5] c5 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons
+          (HypsIn.cons (HypsIn.nil c5)
+            (Ctx.in_of_ofTO (Δ := c5) (Γ := c5)
+              (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
+              (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+              rfl
+              rfl
+              rfl))
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c5) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c5) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+        (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c6 : Ctx :=
   Ctx.ofTO [([0], [.base], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -7349,6 +9468,38 @@ def c6 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r10 : HypsIn (σ := σ) [h0, h2, h3, h4, h5] c6 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons
+          (HypsIn.cons (HypsIn.nil c6)
+            (Ctx.in_of_ofTO (Δ := c5) (Γ := c6)
+              (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
+              (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+              rfl
+              rfl
+              rfl))
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c6) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c6) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c6) (ps := [([], [], [])])
+        (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c6) (ps := [([], [], [])])
+      (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c7 : Ctx :=
   Ctx.ofTO [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1
     [0]
@@ -7381,6 +9532,56 @@ def f6 : WFF σ c7 :=
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
     (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)
 def h6 : Hyp σ := ⟨c7, f6⟩
+theorem r11 : HypsIn (σ := σ) [h0, h2, h3, h4, h5, h6] c7 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons
+          (HypsIn.cons
+            (HypsIn.cons (HypsIn.nil c7)
+              (Ctx.in_of_ofTO (Δ := c7) (Γ := c7)
+                (ps :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                (ps' :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                rfl
+                rfl
+                rfl))
+            (Ctx.in_of_ofTO (Δ := c5) (Γ := c7)
+              (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
+              (ps' :=
+                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                 ([], [(.dia .base)], [])])
+              rfl
+              rfl
+              rfl))
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c7) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' :=
+              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+               ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c7) (ps := [([0], [], []), ([], [], [])])
+          (ps' :=
+            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
+        (ps' :=
+          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
+      (ps' :=
+        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c8 : Ctx :=
   Ctx.ofTO [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1
     []
@@ -7407,8 +9608,58 @@ def c8 : Ctx :=
       ⟨(List.forall_mem_cons.mpr
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r12 : HypsIn (σ := σ) [h0, h2, h3, h4, h5, h6] c8 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons
+          (HypsIn.cons
+            (HypsIn.cons (HypsIn.nil c8)
+              (Ctx.in_of_ofTO (Δ := c7) (Γ := c8)
+                (ps :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                (ps' :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                rfl
+                rfl
+                rfl))
+            (Ctx.in_of_ofTO (Δ := c5) (Γ := c8)
+              (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
+              (ps' :=
+                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                 ([], [(.dia .base)], [])])
+              rfl
+              rfl
+              rfl))
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c8) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' :=
+              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+               ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c8) (ps := [([0], [], []), ([], [], [])])
+          (ps' :=
+            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c8) (ps := [([], [], [])])
+        (ps' :=
+          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c8) (ps := [([], [], [])])
+      (ps' :=
+        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 16 (hyp). -/
-def l16 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
+def l16 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6]
     (.imp
       (.ex (.dia .base) (View.wfTy_dia trivial .base)
         (.imp
@@ -7424,7 +9675,8 @@ def l16 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
                          ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))
-      .bot) :=
+      .bot)
+    r12 :=
   .ax (Γ := c8) (Γ' := c0) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c8) (ps := [([], [], [])])
       (ps' :=
@@ -7433,6 +9685,7 @@ def l16 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
       rfl
       rfl
       rfl)
+    (hin := r12)
 def t0 : Term σ c8.toView (.dia .base) :=
   Term.diatm (V := c8.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
@@ -7460,8 +9713,124 @@ def f7 : WFF σ c9 :=
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
         .bot))
 def h7 : Hyp σ := ⟨c9, f7⟩
+theorem r13 : HypsIn (σ := σ) [h0, h2, h3, h4, h5, h6, h7] c8 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons
+          (HypsIn.cons
+            (HypsIn.cons
+              (HypsIn.cons (HypsIn.nil c8)
+                (Ctx.in_of_ofTO (Δ := c9) (Γ := c8) (ps := [([], [(.dia .base)], [])])
+                  (ps' :=
+                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                     ([], [(.dia .base)], [])])
+                  rfl
+                  rfl
+                  rfl))
+              (Ctx.in_of_ofTO (Δ := c7) (Γ := c8)
+                (ps :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                (ps' :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                rfl
+                rfl
+                rfl))
+            (Ctx.in_of_ofTO (Δ := c5) (Γ := c8)
+              (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
+              (ps' :=
+                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                 ([], [(.dia .base)], [])])
+              rfl
+              rfl
+              rfl))
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c8) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' :=
+              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+               ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c8) (ps := [([0], [], []), ([], [], [])])
+          (ps' :=
+            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c8) (ps := [([], [], [])])
+        (ps' :=
+          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c8) (ps := [([], [], [])])
+      (ps' :=
+        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r14 : HypsIn (σ := σ) [h0, h2, h3, h4, h5, h6, h7] c7 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons
+          (HypsIn.cons
+            (HypsIn.cons
+              (HypsIn.cons (HypsIn.nil c7)
+                (Ctx.in_of_ofTO (Δ := c9) (Γ := c7) (ps := [([], [(.dia .base)], [])])
+                  (ps' :=
+                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                     ([], [(.dia .base)], [])])
+                  rfl
+                  rfl
+                  rfl))
+              (Ctx.in_of_ofTO (Δ := c7) (Γ := c7)
+                (ps :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                (ps' :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                rfl
+                rfl
+                rfl))
+            (Ctx.in_of_ofTO (Δ := c5) (Γ := c7)
+              (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
+              (ps' :=
+                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                 ([], [(.dia .base)], [])])
+              rfl
+              rfl
+              rfl))
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c7) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' :=
+              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+               ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c7) (ps := [([0], [], []), ([], [], [])])
+          (ps' :=
+            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
+        (ps' :=
+          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
+      (ps' :=
+        [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 9 (hyp). -/
-def l9 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
+def l9 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6, h7]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -7470,7 +9839,8 @@ def l9 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-          .bot))) :=
+          .bot)))
+    r13 :=
   .ax (Γ := c8) (Γ' := c9) (ψ := f7)
     (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _
@@ -7484,8 +9854,9 @@ def l9 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
       rfl
       rfl
       rfl)
+    (hin := r13)
 /-- Line 10 (nuE). -/
-def l10 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
+def l10 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6, h7]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -7493,18 +9864,20 @@ def l10 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-        .bot)) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l9
+        .bot))
+    r13 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r13) l9
 /-- Line 11 (gotoE). -/
-def l11 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
+def l11 : Proof.Img σ c7 [h0, h2, h3, h4, h5, h6, h7]
     (.imp
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-      .bot) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l10
+      .bot)
+    r14 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r13) l10
 def c10 : Ctx :=
   Ctx.ofTO
     [([0],
@@ -7538,6 +9911,74 @@ def c10 : Ctx :=
           (List.forall_mem_cons.mpr
             ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r15 : HypsIn (σ := σ) [h0, h2, h3, h4, h5, h6] c10 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons
+          (HypsIn.cons
+            (HypsIn.cons (HypsIn.nil c10)
+              (Ctx.in_of_ofTO (Δ := c7) (Γ := c10)
+                (ps :=
+                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                (ps' :=
+                  [([0],
+                    [.base],
+                    [(.step (.root ⟨[], .free 0⟩) (.dia [0])),
+                     (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                   ([], [(.dia .base)], [])])
+                rfl
+                rfl
+                rfl))
+            (Ctx.in_of_ofTO (Δ := c5) (Γ := c10)
+              (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
+              (ps' :=
+                [([0],
+                  [.base],
+                  [(.step (.root ⟨[], .free 0⟩) (.dia [0])),
+                   (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+                 ([], [(.dia .base)], [])])
+              rfl
+              rfl
+              rfl))
+          (Ctx.in_of_ofTO (Δ := c3) (Γ := c10) (ps := [([0], [.base], []), ([], [], [])])
+            (ps' :=
+              [([0],
+                [.base],
+                [(.step (.root ⟨[], .free 0⟩) (.dia [0])),
+                 (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+               ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c2) (Γ := c10) (ps := [([0], [], []), ([], [], [])])
+          (ps' :=
+            [([0],
+              [.base],
+              [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+             ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c10) (ps := [([], [], [])])
+        (ps' :=
+          [([0],
+            [.base],
+            [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+           ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c10) (ps := [([], [], [])])
+      (ps' :=
+        [([0],
+          [.base],
+          [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+         ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def p8 : WFF σ (c10.bind .base .base) :=
   .atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))
 def t1 : Term σ c10.toView .base :=
@@ -7546,11 +9987,12 @@ def t2 : Term σ c10.toView .base :=
   .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 /-- Line 3 (hyp). -/
-def l3 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
+def l3 : Proof.Img σ c10 [h0, h2, h3, h4, h5, h6]
     (.eq
       (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
-      (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)) :=
+      (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))
+    r15 :=
   .ax (Γ := c10) (Γ' := c7) (ψ := f6)
     (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _
@@ -7567,16 +10009,19 @@ def l3 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
       rfl
       rfl
       rfl)
+    (hin := r15)
 /-- Line 4 (eqhSymm). -/
-def l4 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
+def l4 : Proof.Img σ c10 [h0, h2, h3, h4, h5, h6]
     (.eq (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)
       (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)) :=
-  Proof.Raw.cast (WFF.eqH_size t1 t2)
-    (Proof.Raw.eqH_symm (Proof.Raw.cast (WFF.eqH_size t2 t1).symm l3))
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
+    r15 :=
+  Proof.Img.cast (WFF.eqH_size t1 t2) (hin := r15)
+    (Proof.Img.eqH_symm (hin := r15) (Proof.Img.cast (WFF.eqH_size t2 t1).symm (hin := r15) l3))
 /-- Line 5 (hyp). -/
-def l5 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
+def l5 : Proof.Img σ c10 [h0, h2, h3, h4, h5, h6]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
+    r15 :=
   .ax (Γ := c10) (Γ' := c3) (ψ := f4)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c10) (ps := [([0], [.base], []), ([], [], [])])
@@ -7589,28 +10034,34 @@ def l5 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
       rfl
       rfl
       rfl)
+    (hin := r15)
 /-- Line 6 (eqE). -/
-def l6 : Proof.Raw σ c10 [h0, h2, h3, h4, h5, h6]
+def l6 : Proof.Img σ c10 [h0, h2, h3, h4, h5, h6]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
-  .eq_elim (φ := p8) t1 t2 l4 l5
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
+    r15 :=
+  .eq_elim (φ := p8) t1 t2 (hin := r15) l4 l5
 /-- Line 7 (opnI). -/
-def l7 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6]
+def l7 : Proof.Img σ c7 [h0, h2, h3, h4, h5, h6]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
-  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩ l6
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r11 :=
+  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩
+    (hin := r11)
+    l6
 /-- Line 8 (W). -/
-def l8 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
+def l8 : Proof.Img σ c7 [h0, h2, h3, h4, h5, h6, h7]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r14 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c7) (Γ := c7)
       (ps := [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -7620,57 +10071,9 @@ def l8 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons
-        (HypsIn.cons
-          (HypsIn.cons
-            (HypsIn.cons
-              (HypsIn.cons (HypsIn.nil c7)
-                (Ctx.in_of_ofTO (Δ := c7) (Γ := c7)
-                  (ps :=
-                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
-                     ([], [(.dia .base)], [])])
-                  (ps' :=
-                    [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
-                     ([], [(.dia .base)], [])])
-                  rfl
-                  rfl
-                  rfl))
-              (Ctx.in_of_ofTO (Δ := c5) (Γ := c7)
-                (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
-                (ps' :=
-                  [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
-                   ([], [(.dia .base)], [])])
-                rfl
-                rfl
-                rfl))
-            (Ctx.in_of_ofTO (Δ := c3) (Γ := c7) (ps := [([0], [.base], []), ([], [], [])])
-              (ps' :=
-                [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
-                 ([], [(.dia .base)], [])])
-              rfl
-              rfl
-              rfl))
-          (Ctx.in_of_ofTO (Δ := c2) (Γ := c7) (ps := [([0], [], []), ([], [], [])])
-            (ps' :=
-              [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
-               ([], [(.dia .base)], [])])
-            rfl
-            rfl
-            rfl))
-        (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
-          (ps' :=
-            [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c0) (Γ := c7) (ps := [([], [], [])])
-        (ps' :=
-          [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r11
+    (hinΓ' := r14)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
@@ -7690,18 +10093,21 @@ def l8 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
                             (List.mem_cons_of_mem _
                               (List.mem_cons_of_mem _
                                 (List.mem_cons_of_mem _ List.mem_cons_self))))),
-                        (fun _ h => by cases h)⟩)⟩)⟩)⟩)⟩)⟩))
+                        (fun _ h => by cases h)⟩)⟩)⟩)⟩)⟩)⟩)
+      (hin := r14))
     l7
 /-- Line 12 (impE). -/
-def l12 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6, h7]
-    .bot :=
-  .imp_elim l11 l8
+def l12 : Proof.Img σ c7 [h0, h2, h3, h4, h5, h6, h7]
+    .bot
+    r14 :=
+  .imp_elim (hin := r14) l11 l8
 /-- Line 13 (botE). -/
-def l13 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6, h7]
-    .bot :=
-  .bot_elim (Γ := c8) (Γ' := c7) rfl .bot l12
+def l13 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6, h7]
+    .bot
+    r13 :=
+  .bot_elim (Γ := c8) (Γ' := c7) rfl .bot (hin := r13) l12
 /-- Line 14 (impI). -/
-def l14 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
+def l14 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -7712,9 +10118,10 @@ def l14 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c8) (Δ := c9) (ψ := f7)
+      .bot)
+    r12 :=
+  .imp_intro (hin := r12)
+    (Proof.Img.rehome (Γ := c8) (Δ := c9) (ψ := f7)
       (Ctx.inc_of_ofTO (Δ := c9) (Γ := c8) (ps := [([], [(.dia .base)], [])])
         (ps' :=
           [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -7798,9 +10205,10 @@ def l14 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
                                   (List.mem_cons_of_mem _ List.mem_cons_self)))))),
                         (List.forall_mem_cons.mpr
                           ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)⟩)⟩)⟩)⟩)
+      r13
       l13)
 /-- Line 15 (exI). -/
-def l15 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
+def l15 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6]
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -7813,24 +10221,28 @@ def l15 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
                     (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [1]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
-        .bot)) :=
-  .ex_intro t0 l14
+        .bot))
+    r12 :=
+  .ex_intro t0 (hin := r12) l14
 /-- Line 17 (impE). -/
-def l17 : Proof.Raw σ c8 [h0, h2, h3, h4, h5, h6]
-    .bot :=
-  .imp_elim l16 l15
+def l17 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6]
+    .bot
+    r12 :=
+  .imp_elim (hin := r12) l16 l15
 /-- Line 18 (botE). -/
-def l18 : Proof.Raw σ c7 [h0, h2, h3, h4, h5, h6]
-    .bot :=
-  .bot_elim (Γ := c7) (Γ' := c8) rfl .bot l17
+def l18 : Proof.Img σ c7 [h0, h2, h3, h4, h5, h6]
+    .bot
+    r11 :=
+  .bot_elim (Γ := c7) (Γ' := c8) rfl .bot (hin := r11) l17
 /-- Line 19 (hyp). -/
-def l19 : Proof.Raw σ c5 [h0, h2, h3, h4, h5]
+def l19 : Proof.Img σ c5 [h0, h2, h3, h4, h5]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.eq
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
-          (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))) :=
+          (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))))
+    r9 :=
   .ax (Γ := c5) (Γ' := c5) (ψ := f5)
     (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
@@ -7840,19 +10252,22 @@ def l19 : Proof.Raw σ c5 [h0, h2, h3, h4, h5]
       rfl
       rfl
       rfl)
+    (hin := r9)
 /-- Line 20 (gotoE). -/
-def l20 : Proof.Raw σ c6 [h0, h2, h3, h4, h5]
+def l20 : Proof.Img σ c6 [h0, h2, h3, h4, h5]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.eq
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
-        (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l19
+        (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
+    r10 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r9) l19
 /-- Line 21 (opnE). -/
-def l21 : Proof.Raw σ c6 [h0, h2, h3, h4, h5]
-    .bot :=
-  .opn_elim l20
-    (Proof.Raw.rehome (Γ := c7) (Δ := c7) (ψ := f6)
+def l21 : Proof.Img σ c6 [h0, h2, h3, h4, h5]
+    .bot
+    r10 :=
+  .opn_elim (hin := r10) l20
+    (Proof.Img.rehome (Γ := c7) (Δ := c7) (ψ := f6)
       (Ctx.inc_of_ofTO (Δ := c7) (Γ := c7)
         (ps :=
           [([0], [.base], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -7919,24 +10334,27 @@ def l21 : Proof.Raw σ c6 [h0, h2, h3, h4, h5]
                          (List.mem_cons_of_mem _
                            (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))),
                      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)⟩)⟩)⟩)
+      r11
       l18)
 /-- Line 22 (botE). -/
-def l22 : Proof.Raw σ c5 [h0, h2, h3, h4, h5]
-    .bot :=
-  .bot_elim (Γ := c5) (Γ' := c6) rfl .bot l21
+def l22 : Proof.Img σ c5 [h0, h2, h3, h4, h5]
+    .bot
+    r9 :=
+  .bot_elim (Γ := c5) (Γ' := c6) rfl .bot (hin := r9) l21
 def t3 : Term σ c4.toView (.at (.free [0]) .base) :=
   .atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)
 theorem hp1 : c4.tree.ArrowK .edge [] [0] :=
   ((.up ⟨_, rfl⟩ ⟨_, rfl⟩) : c4.tree.Arrow [] [0])
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [h0, h2, h3, h4])
+  (Proof.Img.law (H := [h0, h2, h3, h4])
      (.ontoDia (k := .edge) (A := .base) rfl hp1 (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
        (View.wfTy_dia trivial .base))
-     .top_intro :
-    Proof.Raw σ c4 [h0, h2, h3, h4] _)
+     (hin := r8)
+     (.top_intro (hin := r8)) :
+    Proof.Img σ c4 [h0, h2, h3, h4] _ r8)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c4 [h0, h2, h3, h4]
+def l1 : Proof.Img σ c4 [h0, h2, h3, h4]
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.dia .base) (View.wfTy_dia trivial .base)
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -7944,23 +10362,26 @@ def l1 : Proof.Raw σ c4 [h0, h2, h3, h4]
             (.eq
               (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) law1
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩))))))
+    r8 :=
+  Proof.Img.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) (hin := r8) law1
 /-- Line 2 (allE). -/
-def l2 : Proof.Raw σ c4 [h0, h2, h3, h4]
+def l2 : Proof.Img σ c4 [h0, h2, h3, h4]
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.eq
             (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
-            (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))))) :=
-  .all_elim t3 l1
+            (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))))
+    r8 :=
+  .all_elim t3 (hin := r8) l1
 /-- Line 23 (exE). -/
-def l23 : Proof.Raw σ c4 [h0, h2, h3, h4]
-    .bot :=
-  .ex_elim l2
-    (Proof.Raw.rehome (Γ := c5) (Δ := c5) (ψ := f5)
+def l23 : Proof.Img σ c4 [h0, h2, h3, h4]
+    .bot
+    r8 :=
+  .ex_elim (hin := r8) l2
+    (Proof.Img.rehome (Γ := c5) (Δ := c5) (ψ := f5)
       (Ctx.inc_of_ofTO (Δ := c5) (Γ := c5) (ps := [([0], [.base], []), ([], [(.dia .base)], [])])
         (ps' := [([0], [.base], []), ([], [(.dia .base)], [])])
         rfl
@@ -8003,14 +10424,17 @@ def l23 : Proof.Raw σ c4 [h0, h2, h3, h4]
                     (List.mem_cons_of_mem _
                       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))),
                   (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)⟩)⟩)
+      r9
       l22)
 /-- Line 24 (botE). -/
-def l24 : Proof.Raw σ c3 [h0, h2, h3, h4]
-    .bot :=
-  .bot_elim (Γ := c3) (Γ' := c4) rfl .bot l23
+def l24 : Proof.Img σ c3 [h0, h2, h3, h4]
+    .bot
+    r7 :=
+  .bot_elim (Γ := c3) (Γ' := c4) rfl .bot (hin := r7) l23
 /-- Line 25 (hyp). -/
-def l25 : Proof.Raw σ c2 [h0, h2, h3]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l25 : Proof.Img σ c2 [h0, h2, h3]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r6 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f3)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
@@ -8019,11 +10443,13 @@ def l25 : Proof.Raw σ c2 [h0, h2, h3]
       rfl
       rfl
       rfl)
+    (hin := r6)
 /-- Line 26 (exE). -/
-def l26 : Proof.Raw σ c2 [h0, h2, h3]
-    .bot :=
-  .ex_elim l25
-    (Proof.Raw.rehome (Γ := c3) (Δ := c3) (ψ := f4)
+def l26 : Proof.Img σ c2 [h0, h2, h3]
+    .bot
+    r6 :=
+  .ex_elim (hin := r6) l25
+    (Proof.Img.rehome (Γ := c3) (Δ := c3) (ψ := f4)
       (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [.base], []), ([], [], [])])
         (ps' := [([0], [.base], []), ([], [], [])])
         rfl
@@ -8056,14 +10482,16 @@ def l26 : Proof.Raw σ c2 [h0, h2, h3]
             (List.forall_mem_cons.mpr
               ⟨(Or.inr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
                (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)⟩)
+      r7
       l24)
 /-- Line 28 (impI). -/
-def l28 : Proof.Raw σ c2 [h0, h2]
+def l28 : Proof.Img σ c2 [h0, h2]
     (.imp
       (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f3)
+      .bot)
+    r5 :=
+  .imp_intro (hin := r5)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [], [])])
         rfl
@@ -8088,30 +10516,34 @@ def l28 : Proof.Raw σ c2 [h0, h2]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r6
       l26)
 /-- Line 29 (gotoI). -/
-def l29 : Proof.Raw σ c1 [h0, h2]
+def l29 : Proof.Img σ c1 [h0, h2]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.ex .base .base
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l28
+        .bot))
+    r4 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r4) l28
 /-- Line 30 (nuI). -/
-def l30 : Proof.Raw σ c0 [h0, h2]
+def l30 : Proof.Img σ c0 [h0, h2]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.ex .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
-          .bot))) :=
-  .nu_intro l29
+          .bot)))
+    r3 :=
+  .nu_intro (hin := r3) l29
 /-- Line 31 (impE). -/
-def l31 : Proof.Raw σ c0 [h0, h2]
-    .bot :=
-  .imp_elim l27 l30
+def l31 : Proof.Img σ c0 [h0, h2]
+    .bot
+    r3 :=
+  .imp_elim (hin := r3) l27 l30
 /-- Line 34 (botE). -/
-def l34 : Proof.Raw σ c0 [h0, h2]
+def l34 : Proof.Img σ c0 [h0, h2]
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -8124,7 +10556,8 @@ def l34 : Proof.Raw σ c0 [h0, h2]
                     (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
-        .bot)) :=
+        .bot))
+    r3 :=
   .bot_elim (Γ := c0) (Γ' := c0) rfl
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
@@ -8139,9 +10572,10 @@ def l34 : Proof.Raw σ c0 [h0, h2]
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
         .bot))
+    (hin := r3)
     l31
 /-- Line 35 (orE). -/
-def l35 : Proof.Raw σ c0 [h0]
+def l35 : Proof.Img σ c0 [h0]
     (.ex (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -8154,9 +10588,10 @@ def l35 : Proof.Raw σ c0 [h0]
                     (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
               .bot)))
-        .bot)) :=
-  .or_elim l32
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f1)
+        .bot))
+    r1 :=
+  .or_elim (hin := r1) l32
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -8167,8 +10602,9 @@ def l35 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r2
       l33)
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f2)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
@@ -8179,9 +10615,10 @@ def l35 : Proof.Raw σ c0 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r3
       l34)
 /-- Line 36 (impI). -/
-def l36 : Proof.Raw σ c0 []
+def l36 : Proof.Img σ c0 []
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -8204,15 +10641,17 @@ def l36 : Proof.Raw σ c0 []
                         ⟨rfl,
                          ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
-          .bot))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+          .bot)))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l35)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -8240,7 +10679,7 @@ def theorem_ : Proof σ Ctx.root []
                          ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
                 .bot)))
           .bot))) :=
-  l36
+  Proof.Img.toProof (H := []) (hin := r0) l36
 
 end WebExport.Ex32
 
@@ -8279,6 +10718,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [.base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -8289,6 +10730,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def c2 : Ctx :=
   Ctx.ofTO [([], [.base, .base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -8304,15 +10747,45 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [] c2 :=
+  HypsIn.nil c2
 def f0 : WFF σ c1 :=
   .atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [.base], [])])
+      (ps' := [([], [.base, .base], [])])
+      rfl
+      rfl
+      rfl)
 def f1 : WFF σ c2 :=
   .atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))
 def h1 : Hyp σ := ⟨c2, f1⟩
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
+        (ps' := [([], [.base, .base], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [.base], [])])
+      (ps' := [([], [.base, .base], [])])
+      rfl
+      rfl
+      rfl)
+theorem r5 : HypsIn (σ := σ) [h1] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
+      (ps' := [([], [.base, .base], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h1]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))) :=
+def l1 : Proof.Img σ c2 [h1]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)))
+    r5 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f1) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
       (ps' := [([], [.base, .base], [])])
@@ -8320,9 +10793,11 @@ def l1 : Proof.Raw σ c2 [h1]
       rfl
       rfl
       rfl)
+    (hin := r5)
 /-- Line 2 (W). -/
-def l2 : Proof.Raw σ c2 [h0, h1]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))) :=
+def l2 : Proof.Img σ c2 [h0, h1]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)))
+    r4 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
       (ps' := [([], [.base, .base], [])])
@@ -8330,22 +10805,20 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
-    (HypsIn.cons (HypsIn.nil c2)
-      (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
-        (ps' := [([], [.base, .base], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r5
+    (hinΓ' := r4)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
-        ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩))
+        ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩)
+      (hin := r4))
     l1
 /-- Line 3 (impI). -/
-def l3 : Proof.Raw σ c2 [h0]
+def l3 : Proof.Img σ c2 [h0]
     (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)))
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f1)
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))))
+    r3 :=
+  .imp_intro (hin := r3)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) (ps := [([], [.base, .base], [])])
         (ps' := [([], [.base, .base], [])])
         rfl
@@ -8362,14 +10835,16 @@ def l3 : Proof.Raw σ c2 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r4
       l2)
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c2 []
+def l4 : Proof.Img σ c2 []
     (.imp (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
       (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)))
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c1) (ψ := f0)
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)))))
+    r2 :=
+  .imp_intro (hin := r2)
+    (Proof.Img.rehome (Γ := c2) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [.base], [])])
         (ps' := [([], [.base, .base], [])])
         rfl
@@ -8379,22 +10854,25 @@ def l4 : Proof.Raw σ c2 []
       rfl
       (HypsIn.nil c2)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r3
       l3)
 /-- Line 5 (allI). -/
-def l5 : Proof.Raw σ c1 []
+def l5 : Proof.Img σ c1 []
     (.all .base .base
       (.imp (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
         (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .all_intro l4
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r1 :=
+  .all_intro (hin := r1) l4
 /-- Line 6 (allI). -/
-def l6 : Proof.Raw σ c0 []
+def l6 : Proof.Img σ c0 []
     (.all .base .base
       (.all .base .base
         (.imp (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
           (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩)))
-            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))))) :=
-  .all_intro l5
+            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩)))))))
+    r0 :=
+  .all_intro (hin := r0) l5
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -8403,7 +10881,7 @@ def theorem_ : Proof σ Ctx.root []
         (.imp (.atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
           (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩)))
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))))) :=
-  l6
+  Proof.Img.toProof (H := []) (hin := r0) l6
 
 end WebExport.Check0
 
@@ -8442,6 +10920,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [.base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -8452,9 +10932,15 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
+      rfl)
 /-- Line 2 (fn), a term. -/
 def l2 : Term σ c1.toView .base :=
   .func (.F ⟨Fun.«c», rfl⟩)
@@ -8462,27 +10948,31 @@ def l2 : Term σ c1.toView .base :=
 def l3 : Term σ c1.toView .base :=
   .func (.eval (.F ⟨Fun.«f», rfl⟩) l2)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
-    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l1 : Proof.Img σ c1 [h0]
+    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 5 (allE). -/
-def l5 : Proof.Raw σ c1 [h0]
+def l5 : Proof.Img σ c1 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))) :=
-  .all_elim l3 l1
+        (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
+    r2 :=
+  .all_elim l3 (hin := r2) l1
 /-- Line 6 (impI). -/
-def l6 : Proof.Raw σ c1 []
+def l6 : Proof.Img σ c1 []
     (.imp
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
-          (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c0) (ψ := f0)
+          (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl
         rfl
         rfl
@@ -8490,17 +10980,19 @@ def l6 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l5)
 /-- Line 7 (allI). -/
-def l7 : Proof.Raw σ c0 []
+def l7 : Proof.Img σ c0 []
     (.all .base .base
       (.imp
         (.all .base .base
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
-            (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))))) :=
-  .all_intro l6
+            (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))))
+    r0 :=
+  .all_intro (hin := r0) l6
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -8511,7 +11003,7 @@ def theorem_ : Proof σ Ctx.root []
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))))) :=
-  l7
+  Proof.Img.toProof (H := []) (hin := r0) l7
 
 end WebExport.Check1
 
@@ -8550,6 +11042,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [.base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -8560,26 +11054,30 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def t0 : Term σ c1.toView .base :=
   .func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
 /-- Line 1 (eqI). -/
-def l1 : Proof.Raw σ c1 []
+def l1 : Proof.Img σ c1 []
     (.eq (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
-      (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))) :=
-  .eq_intro t0
+      (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))))
+    r1 :=
+  .eq_intro t0 (hin := r1)
 /-- Line 2 (allI). -/
-def l2 : Proof.Raw σ c0 []
+def l2 : Proof.Img σ c0 []
     (.all .base .base
       (.eq (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
-        (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .all_intro l1
+        (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r0 :=
+  .all_intro (hin := r0) l1
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.all .base .base
       (.eq (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
         (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  l2
+  Proof.Img.toProof (H := []) (hin := r0) l2
 
 end WebExport.Check2
 
@@ -8641,12 +11139,26 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([0], [], []), ([], [], [])])
+        (ps' := [([0], [], []), ([], [.base], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [.base], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 2 (var), a term. -/
 def l2 : Term σ c2.toView .base :=
   .var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h0, h1]
-    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l1 : Proof.Img σ c2 [h0, h1]
+    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r0 :=
   .ax (Γ := c2) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [.base], [])])
@@ -8654,10 +11166,12 @@ def l1 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r0)
 /-- Line 3 (allE). -/
-def l3 : Proof.Raw σ c2 [h0, h1]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  .all_elim l2 l1
+def l3 : Proof.Img σ c2 [h0, h1]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))
+    r0 :=
+  .all_elim l2 (hin := r0) l1
 def g0 : WFF σ c2 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 /-- Hypothesis 1, at node 0. -/
@@ -8684,38 +11198,60 @@ def a1 : HypAt σ c2 := ⟨[0], c3.here, g1⟩
 /-- ⭐Line 3, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c2 [a0, a1]
     (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))) :=
-  Proof.Raw.reseat (Γ := c2) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [a1.toHyp])
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
-      (ps' := [([0], [], []), ([], [.base], [])])
-      rfl
-      rfl
-      rfl
-      rfl)
-    (Ctx.atPos_in _ _ _)
-    rfl
-    (HypsIn.cons (HypsIn.nil c2) (Ctx.atPos_in _ _ _))
-    (List.forall_mem_cons.mpr
-      ⟨(Or.inr List.mem_cons_self),
-       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
-    (Proof.Raw.reseat (Γ := c2) (Δ := c1) (ψ := f1) (φ := a1.fml) (H := [h0])
-      (Ctx.inc_of_ofTO (Δ := c1) (Γ := c3) (ps := [([0], [], []), ([], [], [])])
+  Proof.Img.toProof (H := [a0, a1]) (hin := HypsIn.toHyp _)
+    (Proof.Img.reseat (Γ := c2) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [a1.toHyp])
+      (Ctx.inc_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
         (ps' := [([0], [], []), ([], [.base], [])])
         rfl
         rfl
         rfl
         rfl)
-      (Ctx.atPos_in _ _ _)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c2) (ps := [([0], [], []), ([], [.base], [])])
+        (ps' := [([0], [], []), ([], [.base], [])])
+        rfl
+        rfl
+        rfl)
       rfl
-      (HypsIn.cons (HypsIn.nil c2)
-        (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (HypsIn.cons (HypsIn.nil c2) (HypAt.toHyp_in _))
+      (List.forall_mem_cons.mpr
+        ⟨(Or.inr List.mem_cons_self),
+         (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      (HypsIn.cons
+        (HypsIn.cons (HypsIn.nil c2)
+          (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+            (ps' := [([0], [], []), ([], [.base], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c2) (ps := [([0], [], []), ([], [.base], [])])
           (ps' := [([0], [], []), ([], [.base], [])])
           rfl
           rfl
           rfl))
-      (List.forall_mem_cons.mpr
-        ⟨(Or.inr List.mem_cons_self),
-         (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
-      l3)
+      (Proof.Img.reseat (Γ := c2) (Δ := c1) (ψ := f1) (φ := a1.fml) (H := [h0])
+        (Ctx.inc_of_ofTO (Δ := c1) (Γ := c3) (ps := [([0], [], []), ([], [], [])])
+          (ps' := [([0], [], []), ([], [.base], [])])
+          rfl
+          rfl
+          rfl
+          rfl)
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c2) (ps := [([0], [], []), ([], [.base], [])])
+          (ps' := [([0], [], []), ([], [.base], [])])
+          rfl
+          rfl
+          rfl)
+        rfl
+        (HypsIn.cons (HypsIn.nil c2)
+          (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+            (ps' := [([0], [], []), ([], [.base], [])])
+            rfl
+            rfl
+            rfl))
+        (List.forall_mem_cons.mpr
+          ⟨(Or.inr List.mem_cons_self),
+           (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+        r0
+        l3))
 
 end WebExport.Check3
 
@@ -8756,23 +11292,29 @@ def c0 : Ctx :=
   Ctx.ofTO [([1], [], []), ([0], [], []), ([], [], [])] 2 [] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([1], [], []), ([0], [], []), ([], [], [])] 2 [1] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 /-- Line 1 (topI). -/
-def l1 : Proof.Raw σ c1 []
-    .top :=
-  .top_intro
+def l1 : Proof.Img σ c1 []
+    .top
+    r1 :=
+  .top_intro (hin := r1)
 /-- Line 2 (gotoI). -/
-def l2 : Proof.Raw σ c0 []
-    (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .top) :=
-  .goto_intro (t := [1]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l1
+def l2 : Proof.Img σ c0 []
+    (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .top)
+    r0 :=
+  .goto_intro (t := [1]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r0) l1
 
 /-- ⭐Line 2, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
     (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .top) :=
-  l2
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l2
 
 end WebExport.Check4
 
@@ -8811,6 +11353,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [.base], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -8821,36 +11365,47 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
+      rfl)
 def t0 : Term σ c1.toView .base :=
   .func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
-    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l1 : Proof.Img σ c1 [h0]
+    (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (allE). -/
-def l2 : Proof.Raw σ c1 [h0]
+def l2 : Proof.Img σ c1 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
-        (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))))) :=
-  .all_elim t0 l1
+        (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)))))
+    r2 :=
+  .all_elim t0 (hin := r2) l1
 /-- Line 3 (exI). -/
-def l3 : Proof.Raw σ c1 [h0]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_intro t0 l2
+def l3 : Proof.Img σ c1 [h0]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r2 :=
+  .ex_intro t0 (hin := r2) l2
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c1 []
+def l4 : Proof.Img σ c1 []
     (.imp
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.ex .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c0) (ψ := f0)
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [.base], [])]) rfl
         rfl
         rfl
@@ -8858,16 +11413,18 @@ def l4 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l3)
 /-- Line 5 (allI). -/
-def l5 : Proof.Raw σ c0 []
+def l5 : Proof.Img σ c0 []
     (.all .base .base
       (.imp
         (.all .base .base
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))
         (.ex .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩)))))) :=
-  .all_intro l4
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))))
+    r0 :=
+  .all_intro (hin := r0) l4
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -8877,7 +11434,7 @@ def theorem_ : Proof σ Ctx.root []
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))
         (.ex .base .base
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩)))))) :=
-  l5
+  Proof.Img.toProof (H := []) (hin := r0) l5
 
 end WebExport.Check5
 
@@ -8916,12 +11473,17 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -8935,6 +11497,13 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])] 1 [] (by decide) (by decide)
     (by decide)
@@ -8951,6 +11520,13 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])] 1 [0] (by decide) (by decide)
     (by decide)
@@ -8967,15 +11543,23 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r4 : HypsIn (σ := σ) [h0] c3 :=
+  HypsIn.cons (HypsIn.nil c3)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c3.toView .base :=
   .var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h0]
+def l1 : Proof.Img σ c2 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.all .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r3 :=
   .ax (Γ := c2) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
       (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -8983,43 +11567,49 @@ def l1 : Proof.Raw σ c2 [h0]
       rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 2 (nuE). -/
-def l2 : Proof.Raw σ c2 [h0]
+def l2 : Proof.Img σ c2 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.all .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l1
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r3 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r3) l1
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c3 [h0]
+def l3 : Proof.Img σ c3 [h0]
     (.all .base .base
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r4 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l2
 /-- Line 4 (allE). -/
-def l4 : Proof.Raw σ c3 [h0]
+def l4 : Proof.Img σ c3 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
-  .all_elim t0 l3
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
+    r4 :=
+  .all_elim t0 (hin := r4) l3
 /-- Line 5 (gotoI). -/
-def l5 : Proof.Raw σ c2 [h0]
+def l5 : Proof.Img σ c2 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r3 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l4
 /-- Line 6 (nuI). -/
-def l6 : Proof.Raw σ c1 [h0]
+def l6 : Proof.Img σ c1 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  .nu_intro l5
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r2 :=
+  .nu_intro (hin := r2) l5
 /-- Line 7 (allI). -/
-def l7 : Proof.Raw σ c0 [h0]
+def l7 : Proof.Img σ c0 [h0]
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -9027,10 +11617,11 @@ def l7 : Proof.Raw σ c0 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  .all_intro l6
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r1 :=
+  .all_intro (hin := r1) l6
 /-- Line 8 (impI). -/
-def l8 : Proof.Raw σ c0 []
+def l8 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9043,15 +11634,17 @@ def l8 : Proof.Raw σ c0 []
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l7)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -9069,7 +11662,7 @@ def theorem_ : Proof σ Ctx.root []
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  l8
+  Proof.Img.toProof (H := []) (hin := r0) l8
 
 end WebExport.Check6
 
@@ -9108,6 +11701,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all (.nu (.at (.bnd 0) .base))
     (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -9118,10 +11713,13 @@ def f0 : WFF σ c0 :=
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView) (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -9129,18 +11727,21 @@ def l1 : Proof.Raw σ c0 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r1)
 /-- Line 5 (allE). -/
-def l5 : Proof.Raw σ c0 [h0]
+def l5 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))) :=
-  .all_elim t0 l1
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
+    r1 :=
+  .all_elim t0 (hin := r1) l1
 /-- Line 6 (impI). -/
-def l6 : Proof.Raw σ c0 []
+def l6 : Proof.Img σ c0 []
     (.imp
       (.all (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -9152,15 +11753,17 @@ def l6 : Proof.Raw σ c0 []
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l5)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -9177,7 +11780,7 @@ def theorem_ : Proof σ Ctx.root []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
-  l6
+  Proof.Img.toProof (H := []) (hin := r0) l6
 
 end WebExport.Check7
 
@@ -9216,6 +11819,8 @@ scoped instance sys : ModalSys := { T := true }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -9229,6 +11834,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c1 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9237,14 +11844,22 @@ def f0 : WFF σ c1 :=
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
       (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -9252,23 +11867,26 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (nuE). -/
-def l2 : Proof.Raw σ c1 [h0]
+def l2 : Proof.Img σ c1 [h0]
     (.goto [] (.refl rfl ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
-            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) l1
+            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))
+    r2 :=
+  .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) (hin := r2) l1
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c1 [h0]
+def l3 : Proof.Img σ c1 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
-          ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))) :=
-  .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) l2
+          ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))
+    r2 :=
+  .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) (hin := r2) l2
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c1 []
+def l4 : Proof.Img σ c1 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9279,9 +11897,10 @@ def l4 : Proof.Raw σ c1 []
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [])) (.at []))
-            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
+            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
         rfl
@@ -9291,9 +11910,10 @@ def l4 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l3)
 /-- Line 5 (allI). -/
-def l5 : Proof.Raw σ c0 []
+def l5 : Proof.Img σ c0 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.imp
@@ -9306,8 +11926,9 @@ def l5 : Proof.Raw σ c0 []
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [])) (.at []))
-              ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  .all_intro l4
+              ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))))
+    r0 :=
+  .all_intro (hin := r0) l4
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -9324,7 +11945,7 @@ def theorem_ : Proof σ Ctx.root []
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  l5
+  Proof.Img.toProof (H := []) (hin := r0) l5
 
 end WebExport.Check8
 
@@ -9363,6 +11984,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all (.nu (.at (.bnd 0) .base))
     (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -9373,6 +11996,9 @@ def f0 : WFF σ c0 :=
             (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -9386,13 +12012,20 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c1.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c1.toView)
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -9400,7 +12033,8 @@ def l1 : Proof.Raw σ c1 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
       (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -9408,17 +12042,19 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (allE). -/
-def l2 : Proof.Raw σ c1 [h0]
+def l2 : Proof.Img σ c1 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  .all_elim t0 l1
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r2 :=
+  .all_elim t0 (hin := r2) l1
 /-- Line 3 (allI). -/
-def l3 : Proof.Raw σ c0 [h0]
+def l3 : Proof.Img σ c0 [h0]
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -9426,10 +12062,11 @@ def l3 : Proof.Raw σ c0 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  .all_intro l2
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r1 :=
+  .all_intro (hin := r1) l2
 /-- Line 4 (impI). -/
-def l4 : Proof.Raw σ c0 []
+def l4 : Proof.Img σ c0 []
     (.imp
       (.all (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -9446,15 +12083,17 @@ def l4 : Proof.Raw σ c0 []
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l3)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -9476,7 +12115,7 @@ def theorem_ : Proof σ Ctx.root []
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  l4
+  Proof.Img.toProof (H := []) (hin := r0) l4
 
 end WebExport.Check9
 
@@ -9515,39 +12154,49 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .all (.prod .base .base) (View.wfTy_prod .base .base)
     (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def t0 : Term σ c0.toView (.prod .base .base) :=
   .pair (.func (.F ⟨Fun.«c», rfl⟩)) (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.all (.prod .base .base) (View.wfTy_prod .base .base)
       (.atom
-        (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩)))) :=
+        (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r1)
 /-- Line 2 (allE). -/
-def l2 : Proof.Raw σ c0 [h0]
-    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))) :=
-  .all_elim t0 l1
+def l2 : Proof.Img σ c0 [h0]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))
+    r1 :=
+  .all_elim t0 (hin := r1) l1
 /-- Line 3 (impI). -/
-def l3 : Proof.Raw σ c0 []
+def l3 : Proof.Img σ c0 []
     (.imp
       (.all (.prod .base .base) (View.wfTy_prod .base .base)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))))
-      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l2)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -9557,7 +12206,7 @@ def theorem_ : Proof σ Ctx.root []
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))))
       (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))) :=
-  l3
+  Proof.Img.toProof (H := []) (hin := r0) l3
 
 end WebExport.Check10
 
@@ -9596,23 +12245,30 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl)
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView) (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))) :=
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
+    (hin := r1)
 /-- Line 2 (exI). -/
-def l2 : Proof.Raw σ c0 [h0]
+def l2 : Proof.Img σ c0 [h0]
     (.ex (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.nu [] ⟨_, rfl⟩
@@ -9620,10 +12276,11 @@ def l2 : Proof.Raw σ c0 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  .ex_intro t0 l1
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r1 :=
+  .ex_intro t0 (hin := r1) l1
 /-- Line 3 (impI). -/
-def l3 : Proof.Raw σ c0 []
+def l3 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9635,15 +12292,17 @@ def l3 : Proof.Raw σ c0 []
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl
         rfl
         rfl)
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l2)
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
@@ -9660,7 +12319,7 @@ def theorem_ : Proof σ Ctx.root []
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  l3
+  Proof.Img.toProof (H := []) (hin := r0) l3
 
 end WebExport.Check11
 
@@ -9718,14 +12377,22 @@ def f0 : WFF σ c0 :=
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r0 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r0 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
       (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
@@ -9733,6 +12400,7 @@ def l1 : Proof.Raw σ c0 [h0]
       rfl
       rfl
       rfl)
+    (hin := r0)
 def g0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9751,18 +12419,24 @@ def result : Proof σ c0 [a0]
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
-      (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+  Proof.Img.toProof (H := [a0]) (hin := HypsIn.toHyp _)
+    (Proof.Img.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
+      (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl
+        rfl)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl)
       rfl
-      rfl
-      rfl
-      rfl)
-    (Ctx.atPos_in _ _ _)
-    rfl
-    (HypsIn.nil c0)
-    (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
-    l1
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r0
+      l1)
 
 end WebExport.Check12
 
@@ -9802,6 +12476,8 @@ scoped instance sys : ModalSys := { }
 def c0 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -9816,6 +12492,8 @@ def c1 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c1 :=
   .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9824,6 +12502,13 @@ def f0 : WFF σ c1 :=
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide)
@@ -9851,6 +12536,20 @@ def f1 : WFF σ c2 :=
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 def h1 : Hyp σ := ⟨c2, f1⟩
+theorem r3 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c2)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
@@ -9871,16 +12570,31 @@ def c3 : Ctx :=
       ⟨(List.forall_mem_cons.mpr
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r4 : HypsIn (σ := σ) [h0, h1] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c2) (Γ := c3)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c3.toView .base :=
   .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c2 [h0, h1]
+def l2 : Proof.Img σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r3 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -9889,31 +12603,36 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r3)
 /-- Line 3 (gotoE). -/
-def l3 : Proof.Raw σ c3 [h0, h1]
+def l3 : Proof.Img σ c3 [h0, h1]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
+    r4 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l2
 /-- Line 4 (exI). -/
-def l4 : Proof.Raw σ c3 [h0, h1]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_intro t0 l3
+def l4 : Proof.Img σ c3 [h0, h1]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r4 :=
+  .ex_intro t0 (hin := r4) l3
 /-- Line 5 (gotoI). -/
-def l5 : Proof.Raw σ c2 [h0, h1]
+def l5 : Proof.Img σ c2 [h0, h1]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.ex .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r3 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r3) l4
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
+    r2 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([0], [], []), ([], [(.dia .base)], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -9921,13 +12640,15 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 6 (opnE). -/
-def l6 : Proof.Raw σ c1 [h0]
+def l6 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.ex .base .base
-        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
-  .opn_elim l1
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f1)
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+    r2 :=
+  .opn_elim (hin := r2) l1
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
         (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -9945,9 +12666,10 @@ def l6 : Proof.Raw σ c1 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r3
       l5)
 /-- Line 7 (impI). -/
-def l7 : Proof.Raw σ c1 []
+def l7 : Proof.Img σ c1 []
     (.imp
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9957,9 +12679,10 @@ def l7 : Proof.Raw σ c1 []
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.ex .base .base
-          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([0], [], []), ([], [(.dia .base)], [])])
         (ps' := [([0], [], []), ([], [(.dia .base)], [])])
         rfl
@@ -9969,9 +12692,10 @@ def l7 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l6)
 /-- Line 8 (allI). -/
-def l8 : Proof.Raw σ c0 []
+def l8 : Proof.Img σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -9982,8 +12706,9 @@ def l8 : Proof.Raw σ c0 []
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.ex .base .base
-            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩))))))) :=
-  .all_intro l7
+            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩)))))))
+    r0 :=
+  .all_intro (hin := r0) l7
 
 /-- ⭐Line 8, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
@@ -9998,7 +12723,7 @@ def result : Proof σ c0 []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.ex .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩))))))) :=
-  l8
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l8
 
 end WebExport.Check13
 
@@ -10081,6 +12806,22 @@ def c1 : Ctx :=
       ⟨(List.forall_mem_cons.mpr
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r0 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1)
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0)
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c2 : Ctx :=
   Ctx.ofTO
     [([0],
@@ -10109,12 +12850,25 @@ def c2 : Ctx :=
           (List.forall_mem_cons.mpr
             ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r2 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c2)
+      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      (ps' :=
+        [([0],
+          [],
+          [(.step (.root ⟨[], .free 0⟩) (.dia [0])), (.step (.root ⟨[], .free 0⟩) (.dia [0]))]),
+         ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h0]
+def l1 : Proof.Img σ c2 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
+    r2 :=
   .ax (Γ := c2) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c2)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -10127,23 +12881,28 @@ def l1 : Proof.Raw σ c2 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (opnI). -/
-def l2 : Proof.Raw σ c0 [h0]
+def l2 : Proof.Img σ c0 [h0]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
-  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩ l1
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r1 :=
+  .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩
+    (hin := r1)
+    l1
 /-- Line 3 (gotoI). -/
-def l3 : Proof.Raw σ c1 [h0]
+def l3 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
+    r0 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r0) l2
 def g0 : WFF σ c0 :=
   .atom
     (.eval (.R ⟨Sym.«P», rfl⟩)
@@ -10160,19 +12919,26 @@ def result : Proof σ c1 [a0]
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
-  Proof.Raw.reseat (Γ := c1) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
-      (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+  Proof.Img.toProof (H := [a0]) (hin := HypsIn.toHyp _)
+    (Proof.Img.reseat (Γ := c1) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
+      (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl
+        rfl)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl)
       rfl
-      rfl
-      rfl
-      rfl)
-    (Ctx.atPos_in _ _ _)
-    rfl
-    (HypsIn.nil c1)
-    (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
-    l3
+      (HypsIn.nil c1)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r0
+      l3)
 
 end WebExport.Check14
 
@@ -10212,6 +12978,8 @@ scoped instance sys : ModalSys := { }
 def c0 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -10226,21 +12994,31 @@ def c1 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c0 :=
   .all (.dia .base) (View.wfTy_dia trivial .base)
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩ .top))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c1.toView (.dia .base) :=
   Term.diatm (V := c1.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-          .top))) :=
+          .top)))
+    r2 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -10248,14 +13026,16 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 2 (allE). -/
-def l2 : Proof.Raw σ c1 [h0]
+def l2 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-        .top)) :=
-  .all_elim t0 l1
+        .top))
+    r2 :=
+  .all_elim t0 (hin := r2) l1
 /-- Line 3 (impI). -/
-def l3 : Proof.Raw σ c1 []
+def l3 : Proof.Img σ c1 []
     (.imp
       (.all (.dia .base) (View.wfTy_dia trivial .base)
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10263,9 +13043,10 @@ def l3 : Proof.Raw σ c1 []
             .top)))
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-          .top))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c0) (ψ := f0)
+          .top)))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [(.dia .base)], [])])
         rfl
@@ -10275,9 +13056,10 @@ def l3 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l2)
 /-- Line 4 (allI). -/
-def l4 : Proof.Raw σ c0 []
+def l4 : Proof.Img σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.all (.dia .base) (View.wfTy_dia trivial .base)
@@ -10286,8 +13068,9 @@ def l4 : Proof.Raw σ c0 []
               .top)))
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
-            .top)))) :=
-  .all_intro l3
+            .top))))
+    r0 :=
+  .all_intro (hin := r0) l3
 
 /-- ⭐Line 4, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
@@ -10300,7 +13083,7 @@ def result : Proof σ c0 []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             .top)))) :=
-  l4
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l4
 
 end WebExport.Check15
 
@@ -10351,6 +13134,8 @@ def c0 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
@@ -10363,6 +13148,13 @@ def f0 : WFF σ c1 :=
             (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r1 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c0) (ps := [([0], [], []), ([], [], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c0.toView (.dia .base) :=
   Term.diatm (V := c0.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.func
@@ -10370,14 +13162,15 @@ def t0 : Term σ c0.toView (.dia .base) :=
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.root ⟨[], .bnd 0⟩) (.dia [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))) :=
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))
+    r1 :=
   .ax (Γ := c0) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c0) (ps := [([0], [], []), ([], [], [])])
       (ps' := [([0], [], []), ([], [(.dia .base)], [])])
@@ -10385,8 +13178,9 @@ def l1 : Proof.Raw σ c0 [h0]
       rfl
       rfl
       rfl)
+    (hin := r1)
 /-- Line 2 (allE). -/
-def l2 : Proof.Raw σ c0 [h0]
+def l2 : Proof.Img σ c0 [h0]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
@@ -10395,10 +13189,11 @@ def l2 : Proof.Raw σ c0 [h0]
               (.eval (.F ⟨Fun.«f», rfl⟩)
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))) :=
-  .all_elim t0 l1
+                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))
+    r1 :=
+  .all_elim t0 (hin := r1) l1
 /-- Line 6 (allE). -/
-def l6 : Proof.Raw σ c0 [h0]
+def l6 : Proof.Img σ c0 [h0]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
@@ -10407,10 +13202,11 @@ def l6 : Proof.Raw σ c0 [h0]
               (.eval (.F ⟨Fun.«f», rfl⟩)
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl,
-                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))) :=
-  .all_elim t0 l1
+                   ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))
+    r1 :=
+  .all_elim t0 (hin := r1) l1
 /-- Line 7 (andI). -/
-def l7 : Proof.Raw σ c0 [h0]
+def l7 : Proof.Img σ c0 [h0]
     (.and
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10428,10 +13224,11 @@ def l7 : Proof.Raw σ c0 [h0]
                 (.eval (.F ⟨Fun.«f», rfl⟩)
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl,
-                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))) :=
-  .and_intro l2 l6
+                     ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))))
+    r1 :=
+  .and_intro (hin := r1) l2 l6
 /-- Line 8 (impI). -/
-def l8 : Proof.Raw σ c0 []
+def l8 : Proof.Img σ c0 []
     (.imp
       (.all (.dia .base) (View.wfTy_dia trivial .base)
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -10464,9 +13261,10 @@ def l8 : Proof.Raw σ c0 []
                         rfl,
                         _,
                         rfl,
-                        List.mem_cons_self⟩⟩))))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c0) (Δ := c1) (ψ := f0)
+                        List.mem_cons_self⟩⟩)))))))))
+    r0 :=
+  .imp_intro (hin := r0)
+    (Proof.Img.rehome (Γ := c0) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c0) (ps := [([0], [], []), ([], [], [])])
         (ps' := [([0], [], []), ([], [(.dia .base)], [])])
         rfl
@@ -10476,6 +13274,7 @@ def l8 : Proof.Raw σ c0 []
       rfl
       (HypsIn.nil c0)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r1
       l7)
 
 /-- ⭐Line 8, in its own context, from its hypotheses at places of its tree. -/
@@ -10513,7 +13312,7 @@ def result : Proof σ c0 []
                         _,
                         rfl,
                         List.mem_cons_self⟩⟩))))))))) :=
-  l8
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l8
 
 end WebExport.Check16
 
@@ -10552,6 +13351,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -10564,6 +13365,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def f0 : WFF σ c1 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -10577,8 +13380,15 @@ def f0 : WFF σ c1 :=
           .bot)))
     .bot
 def h0 : Hyp σ := ⟨c1, f0⟩
+theorem r2 : HypsIn (σ := σ) [h0] c1 :=
+  HypsIn.cons (HypsIn.nil c1)
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 23 (lem). -/
-def l23 : Proof.Raw σ c1 [h0]
+def l23 : Proof.Img σ c1 [h0]
     (.or
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -10597,7 +13407,8 @@ def l23 : Proof.Raw σ c1 [h0]
                   (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
                 .bot)))
           .bot)
-        .bot)) :=
+        .bot))
+    r2 :=
   .lem (σ := σ) (Γ := c1)
     (.imp
       (.nu [] ⟨_, rfl⟩
@@ -10607,6 +13418,7 @@ def l23 : Proof.Raw σ c1 [h0]
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
       .bot)
+    (hin := r2)
 def f1 : WFF σ c0 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -10617,8 +13429,20 @@ def f1 : WFF σ c0 :=
           .bot)))
     .bot
 def h1 : Hyp σ := ⟨c0, f1⟩
+theorem r3 : HypsIn (σ := σ) [h0, h1] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 24 (hyp). -/
-def l24 : Proof.Raw σ c1 [h0, h1]
+def l24 : Proof.Img σ c1 [h0, h1]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10626,13 +13450,15 @@ def l24 : Proof.Raw σ c1 [h0, h1]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r3 :=
   .ax (Γ := c1) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [(.dia .base)], [])])
       rfl
       rfl
       rfl
       rfl)
+    (hin := r3)
 def f2 : WFF σ c0 :=
   .imp
     (.imp
@@ -10645,8 +13471,20 @@ def f2 : WFF σ c0 :=
       .bot)
     .bot
 def h2 : Hyp σ := ⟨c0, f2⟩
+theorem r4 : HypsIn (σ := σ) [h0, h2] c1 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c1)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])]) (ps' := [([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c1 [h0]
+def l1 : Proof.Img σ c1 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10657,7 +13495,8 @@ def l1 : Proof.Raw σ c1 [h0]
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r2 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
       (ps' := [([], [(.dia .base)], [])])
@@ -10665,8 +13504,9 @@ def l1 : Proof.Raw σ c1 [h0]
       rfl
       rfl
       rfl)
+    (hin := r2)
 /-- Line 21 (W). -/
-def l21 : Proof.Raw σ c1 [h0, h2]
+def l21 : Proof.Img σ c1 [h0, h2]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10677,7 +13517,8 @@ def l21 : Proof.Raw σ c1 [h0, h2]
                   (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r4 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
       (ps' := [([], [(.dia .base)], [])])
@@ -10685,13 +13526,10 @@ def l21 : Proof.Raw σ c1 [h0, h2]
       rfl
       rfl
       rfl)
-    (HypsIn.cons (HypsIn.nil c1)
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩))
+    r2
+    (hinΓ' := r4)
+    (Proof.Img.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩)
+      (hin := r4))
     l1
 def c2 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
@@ -10707,6 +13545,19 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r5 : HypsIn (σ := σ) [h0, h2] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c2) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c3 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -10721,6 +13572,19 @@ def c3 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
+theorem r6 : HypsIn (σ := σ) [h0, h2] c3 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c3)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def f3 : WFF σ c3 :=
   .opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
     (.atom
@@ -10728,6 +13592,25 @@ def f3 : WFF σ c3 :=
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
 def h3 : Hyp σ := ⟨c3, f3⟩
+theorem r7 : HypsIn (σ := σ) [h0, h2, h3] c3 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c3)
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c3) (ps := [([], [], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c3) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c4 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide)
@@ -10754,6 +13637,54 @@ def f4 : WFF σ c4 :=
       (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
 def h4 : Hyp σ := ⟨c4, f4⟩
+theorem r8 : HypsIn (σ := σ) [h0, h2, h3, h4] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons
+        (HypsIn.cons (HypsIn.nil c4)
+          (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+            (ps :=
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+            (ps' :=
+              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+            rfl
+            rfl
+            rfl))
+        (Ctx.in_of_ofTO (Δ := c3) (Γ := c4) (ps := [([0], [], []), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r9 : HypsIn (σ := σ) [h0, h2, h4] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c4)
+        (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def c5 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide)
@@ -10774,8 +13705,28 @@ def c5 : Ctx :=
       ⟨(List.forall_mem_cons.mpr
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
+theorem r10 : HypsIn (σ := σ) [h0, h2, h4] c5 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c5)
+        (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
+          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 12 (hyp). -/
-def l12 : Proof.Raw σ c5 [h0, h2, h4]
+def l12 : Proof.Img σ c5 [h0, h2, h4]
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -10785,11 +13736,27 @@ def l12 : Proof.Raw σ c5 [h0, h2, h4]
                 (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))
               .bot)))
         .bot)
-      .bot) :=
+      .bot)
+    r10 :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f2) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
       (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
+      rfl
+      rfl
+      rfl)
+    (hin := r10)
+theorem r11 : HypsIn (σ := σ) [h0, h4] c5 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c5)
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
       rfl
       rfl
       rfl)
@@ -10801,14 +13768,55 @@ def f5 : WFF σ c0 :=
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
         .bot))
 def h5 : Hyp σ := ⟨c0, f5⟩
+theorem r12 : HypsIn (σ := σ) [h0, h4, h5] c5 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c5)
+        (Ctx.in_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
+theorem r13 : HypsIn (σ := σ) [h0, h4, h5] c4 :=
+  HypsIn.cons
+    (HypsIn.cons
+      (HypsIn.cons (HypsIn.nil c4)
+        (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
+          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+          rfl
+          rfl
+          rfl))
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 /-- Line 5 (hyp). -/
-def l5 : Proof.Raw σ c5 [h0, h4, h5]
+def l5 : Proof.Img σ c5 [h0, h4, h5]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
           (.ex .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))
-          .bot))) :=
+          .bot)))
+    r12 :=
   .ax (Γ := c5) (Γ' := c0) (ψ := f5)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
@@ -10817,29 +13825,47 @@ def l5 : Proof.Raw σ c5 [h0, h4, h5]
       rfl
       rfl
       rfl)
+    (hin := r12)
 /-- Line 6 (nuE). -/
-def l6 : Proof.Raw σ c5 [h0, h4, h5]
+def l6 : Proof.Img σ c5 [h0, h4, h5]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.ex .base .base
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
-        .bot)) :=
-  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l5
+        .bot))
+    r12 :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (hin := r12) l5
 /-- Line 7 (gotoE). -/
-def l7 : Proof.Raw σ c4 [h0, h4, h5]
+def l7 : Proof.Img σ c4 [h0, h4, h5]
     (.imp
       (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
-      .bot) :=
-  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l6
+      .bot)
+    r13 :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r12) l6
+theorem r14 : HypsIn (σ := σ) [h0, h4] c4 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c4)
+      (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
+        (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
+      (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c4.toView .base :=
   .var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c4 [h0, h4]
+def l2 : Proof.Img σ c4 [h0, h4]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))) :=
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
+    r14 :=
   .ax (Γ := c4) (Γ' := c4) (ψ := f4) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -10848,13 +13874,16 @@ def l2 : Proof.Raw σ c4 [h0, h4]
       rfl
       rfl
       rfl)
+    (hin := r14)
 /-- Line 3 (exI). -/
-def l3 : Proof.Raw σ c4 [h0, h4]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
-  .ex_intro t0 l2
+def l3 : Proof.Img σ c4 [h0, h4]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r14 :=
+  .ex_intro t0 (hin := r14) l2
 /-- Line 4 (W). -/
-def l4 : Proof.Raw σ c4 [h0, h4, h5]
-    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+def l4 : Proof.Img σ c4 [h0, h4, h5]
+    (.ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
+    r13 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -10863,35 +13892,27 @@ def l4 : Proof.Raw σ c4 [h0, h4, h5]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons (HypsIn.nil c4)
-        (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r14
+    (hinΓ' := r13)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
-           ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩)⟩))
+           ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩)⟩)
+      (hin := r13))
     l3
 /-- Line 8 (impE). -/
-def l8 : Proof.Raw σ c4 [h0, h4, h5]
-    .bot :=
-  .imp_elim l7 l4
+def l8 : Proof.Img σ c4 [h0, h4, h5]
+    .bot
+    r13 :=
+  .imp_elim (hin := r13) l7 l4
 /-- Line 9 (botE). -/
-def l9 : Proof.Raw σ c5 [h0, h4, h5]
-    .bot :=
-  .bot_elim (Γ := c5) (Γ' := c4) rfl .bot l8
+def l9 : Proof.Img σ c5 [h0, h4, h5]
+    .bot
+    r12 :=
+  .bot_elim (Γ := c5) (Γ' := c4) rfl .bot (hin := r12) l8
 /-- Line 10 (impI). -/
-def l10 : Proof.Raw σ c5 [h0, h4]
+def l10 : Proof.Img σ c5 [h0, h4]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10899,9 +13920,10 @@ def l10 : Proof.Raw σ c5 [h0, h4]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c5) (Δ := c0) (ψ := f5)
+      .bot)
+    r11 :=
+  .imp_intro (hin := r11)
+    (Proof.Img.rehome (Γ := c5) (Δ := c0) (ψ := f5)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c5) (ps := [([], [], [])])
         (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         rfl
@@ -10929,9 +13951,10 @@ def l10 : Proof.Raw σ c5 [h0, h4]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r12
       l9)
 /-- Line 11 (W). -/
-def l11 : Proof.Raw σ c5 [h0, h2, h4]
+def l11 : Proof.Img σ c5 [h0, h2, h4]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10939,7 +13962,8 @@ def l11 : Proof.Raw σ c5 [h0, h2, h4]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r10 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c5) (Γ := c5)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -10948,37 +13972,30 @@ def l11 : Proof.Raw σ c5 [h0, h2, h4]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons (HypsIn.nil c5)
-        (Ctx.in_of_ofTO (Δ := c4) (Γ := c5)
-          (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c5) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r11
+    (hinΓ' := r10)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
            ⟨(List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)),
-            (fun _ h => by cases h)⟩)⟩))
+            (fun _ h => by cases h)⟩)⟩)
+      (hin := r10))
     l10
 /-- Line 13 (impE). -/
-def l13 : Proof.Raw σ c5 [h0, h2, h4]
-    .bot :=
-  .imp_elim l12 l11
+def l13 : Proof.Img σ c5 [h0, h2, h4]
+    .bot
+    r10 :=
+  .imp_elim (hin := r10) l12 l11
 /-- Line 14 (botE). -/
-def l14 : Proof.Raw σ c4 [h0, h2, h4]
-    .bot :=
-  .bot_elim (Γ := c4) (Γ' := c5) rfl .bot l13
+def l14 : Proof.Img σ c4 [h0, h2, h4]
+    .bot
+    r9 :=
+  .bot_elim (Γ := c4) (Γ' := c5) rfl .bot (hin := r9) l13
 /-- Line 16 (W). -/
-def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
-    .bot :=
+def l16 : Proof.Img σ c4 [h0, h2, h3, h4]
+    .bot
+    r8 :=
   .use
     (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
       (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -10987,28 +14004,9 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
       rfl
       rfl
       rfl)
-    (HypsIn.cons
-      (HypsIn.cons
-        (HypsIn.cons (HypsIn.nil c4)
-          (Ctx.in_of_ofTO (Δ := c4) (Γ := c4)
-            (ps :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-            (ps' :=
-              [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-            rfl
-            rfl
-            rfl))
-        (Ctx.in_of_ofTO (Δ := c0) (Γ := c4) (ps := [([], [], [])])
-          (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-          rfl
-          rfl
-          rfl))
-      (Ctx.in_of_ofTO (Δ := c1) (Γ := c4) (ps := [([], [(.dia .base)], [])])
-        (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
-        rfl
-        rfl
-        rfl))
-    (Proof.Raw.supply
+    r9
+    (hinΓ' := r8)
+    (Proof.Img.supply
       (List.forall_mem_cons.mpr
         ⟨List.mem_cons_self,
          (List.forall_mem_cons.mpr
@@ -11016,15 +14014,17 @@ def l16 : Proof.Raw σ c4 [h0, h2, h3, h4]
             (List.forall_mem_cons.mpr
               ⟨(List.mem_cons_of_mem _
                  (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
-               (fun _ h => by cases h)⟩)⟩)⟩))
+               (fun _ h => by cases h)⟩)⟩)⟩)
+      (hin := r8))
     l14
 /-- Line 15 (hyp). -/
-def l15 : Proof.Raw σ c3 [h0, h2, h3]
+def l15 : Proof.Img σ c3 [h0, h2, h3]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
           (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
+    r7 :=
   .ax (Γ := c3) (Γ' := c3) (ψ := f3)
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
     (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
@@ -11033,11 +14033,13 @@ def l15 : Proof.Raw σ c3 [h0, h2, h3]
       rfl
       rfl
       rfl)
+    (hin := r7)
 /-- Line 17 (opnE). -/
-def l17 : Proof.Raw σ c3 [h0, h2, h3]
-    .bot :=
-  .opn_elim l15
-    (Proof.Raw.rehome (Γ := c4) (Δ := c4) (ψ := f4)
+def l17 : Proof.Img σ c3 [h0, h2, h3]
+    .bot
+    r7 :=
+  .opn_elim (hin := r7) l15
+    (Proof.Img.rehome (Γ := c4) (Δ := c4) (ψ := f4)
       (Ctx.inc_of_ofTO (Δ := c4) (Γ := c4)
         (ps := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
         (ps' := [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])])
@@ -11073,18 +14075,20 @@ def l17 : Proof.Raw σ c3 [h0, h2, h3]
             (List.forall_mem_cons.mpr
               ⟨(Or.inr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))),
                (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)⟩)
+      r8
       l16)
 /-- Line 18 (impI). -/
-def l18 : Proof.Raw σ c3 [h0, h2]
+def l18 : Proof.Img σ c3 [h0, h2]
     (.imp
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-      .bot) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c3) (Δ := c3) (ψ := f3)
+      .bot)
+    r6 :=
+  .imp_intro (hin := r6)
+    (Proof.Img.rehome (Γ := c3) (Δ := c3) (ψ := f3)
       (Ctx.inc_of_ofTO (Δ := c3) (Γ := c3) (ps := [([0], [], []), ([], [(.dia .base)], [])])
         (ps' := [([0], [], []), ([], [(.dia .base)], [])])
         rfl
@@ -11109,9 +14113,10 @@ def l18 : Proof.Raw σ c3 [h0, h2]
          (List.forall_mem_cons.mpr
            ⟨(Or.inr (List.mem_cons_of_mem _ List.mem_cons_self)),
             (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)⟩)
+      r7
       l17)
 /-- Line 19 (gotoI). -/
-def l19 : Proof.Raw σ c2 [h0, h2]
+def l19 : Proof.Img σ c2 [h0, h2]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.imp
         (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -11119,10 +14124,11 @@ def l19 : Proof.Raw σ c2 [h0, h2]
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-        .bot)) :=
-  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l18
+        .bot))
+    r5 :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r5) l18
 /-- Line 20 (nuI). -/
-def l20 : Proof.Raw σ c1 [h0, h2]
+def l20 : Proof.Img σ c1 [h0, h2]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -11131,14 +14137,16 @@ def l20 : Proof.Raw σ c1 [h0, h2]
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))
-          .bot))) :=
-  .nu_intro l19
+          .bot)))
+    r4 :=
+  .nu_intro (hin := r4) l19
 /-- Line 22 (impE). -/
-def l22 : Proof.Raw σ c1 [h0, h2]
-    .bot :=
-  .imp_elim l21 l20
+def l22 : Proof.Img σ c1 [h0, h2]
+    .bot
+    r4 :=
+  .imp_elim (hin := r4) l21 l20
 /-- Line 25 (botE). -/
-def l25 : Proof.Raw σ c1 [h0, h2]
+def l25 : Proof.Img σ c1 [h0, h2]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11146,7 +14154,8 @@ def l25 : Proof.Raw σ c1 [h0, h2]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
+      .bot)
+    r4 :=
   .bot_elim (Γ := c1) (Γ' := c1) rfl
     (.imp
       (.nu [] ⟨_, rfl⟩
@@ -11156,9 +14165,10 @@ def l25 : Proof.Raw σ c1 [h0, h2]
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
       .bot)
+    (hin := r4)
     l22
 /-- Line 26 (orE). -/
-def l26 : Proof.Raw σ c1 [h0]
+def l26 : Proof.Img σ c1 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11166,9 +14176,10 @@ def l26 : Proof.Raw σ c1 [h0]
             (.ex .base .base
               (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
             .bot)))
-      .bot) :=
-  .or_elim l23
-    (Proof.Raw.rehome (Γ := c1) (Δ := c0) (ψ := f1)
+      .bot)
+    r2 :=
+  .or_elim (hin := r2) l23
+    (Proof.Img.rehome (Γ := c1) (Δ := c0) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -11185,8 +14196,9 @@ def l26 : Proof.Raw σ c1 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r3
       l24)
-    (Proof.Raw.rehome (Γ := c1) (Δ := c0) (ψ := f2)
+    (Proof.Img.rehome (Γ := c1) (Δ := c0) (ψ := f2)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) (ps := [([], [], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -11203,9 +14215,10 @@ def l26 : Proof.Raw σ c1 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r4
       l25)
 /-- Line 27 (impI). -/
-def l27 : Proof.Raw σ c1 []
+def l27 : Proof.Img σ c1 []
     (.imp
       (.imp
         (.nu [] ⟨_, rfl⟩
@@ -11226,9 +14239,10 @@ def l27 : Proof.Raw σ c1 []
               (.ex .base .base
                 (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
               .bot)))
-        .bot)) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
+        .bot))
+    r1 :=
+  .imp_intro (hin := r1)
+    (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) (ps := [([], [(.dia .base)], [])])
         (ps' := [([], [(.dia .base)], [])])
         rfl
@@ -11238,9 +14252,10 @@ def l27 : Proof.Raw σ c1 []
       rfl
       (HypsIn.nil c1)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r2
       l26)
 /-- Line 28 (allI). -/
-def l28 : Proof.Raw σ c0 []
+def l28 : Proof.Img σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.imp
         (.imp
@@ -11263,8 +14278,9 @@ def l28 : Proof.Raw σ c0 []
                 (.ex .base .base
                   (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩))))
                 .bot)))
-          .bot))) :=
-  .all_intro l27
+          .bot)))
+    r0 :=
+  .all_intro (hin := r0) l27
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -11291,7 +14307,7 @@ def theorem_ : Proof σ Ctx.root []
                   (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 1⟩) ⟨rfl, rfl⟩))))
                 .bot)))
           .bot))) :=
-  l28
+  Proof.Img.toProof (H := []) (hin := r0) l28
 
 end WebExport.Check17
 
@@ -11330,6 +14346,8 @@ scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 def c1 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -11343,6 +14361,8 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r1 : HypsIn (σ := σ) [] c1 :=
+  HypsIn.nil c1
 def c2 : Ctx :=
   Ctx.ofTO [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])] 0 [] (by decide)
     (by decide)
@@ -11365,6 +14385,8 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩)⟩),
        (fun _ h => by cases h)⟩)
     (noOpenings rfl)
+theorem r2 : HypsIn (σ := σ) [] c2 :=
+  HypsIn.nil c2
 def f0 : WFF σ c2 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11374,6 +14396,14 @@ def f0 : WFF σ c2 :=
         (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c2, f0⟩
+theorem r3 : HypsIn (σ := σ) [h0] c2 :=
+  HypsIn.cons (HypsIn.nil c2)
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c2)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def f1 : WFF σ c1 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11382,6 +14412,20 @@ def f1 : WFF σ c1 :=
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h1 : Hyp σ := ⟨c1, f1⟩
+theorem r4 : HypsIn (σ := σ) [h0, h1] c2 :=
+  HypsIn.cons
+    (HypsIn.cons (HypsIn.nil c2)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl))
+    (Ctx.in_of_ofTO (Δ := c2) (Γ := c2)
+      (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c2.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c2.toView)
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11402,25 +14446,26 @@ def p2 : WFF σ
           (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 /-- Line 4 (eqhRefl). -/
-def l4 : Proof.Raw σ c2 [h0, h1]
+def l4 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  Proof.Raw.cast (WFF.eqH_size t0 t0)
-    (Proof.Raw.addHyps (Proof.Raw.eqH_refl _ t0) (fun _ h => by cases h))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r4 :=
+  Proof.Img.cast (WFF.eqH_size t0 t0) (hin := r4) (Proof.Img.thm' (Proof.eqH_refl _ t0) r4)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c2 [h0, h1]
+def l1 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r4 :=
   .ax (Γ := c2) (Γ' := c2) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
       (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -11429,26 +14474,29 @@ def l1 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r4)
 /-- Line 5 (eqhTrans). -/
-def l5 : Proof.Raw σ c2 [h0, h1]
+def l5 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  Proof.Raw.cast (WFF.eqH_size t0 t1)
-    (Proof.Raw.eqH_trans (Proof.Raw.cast (WFF.eqH_size t0 t0).symm l4)
-      (Proof.Raw.cast (WFF.eqH_size t0 t1).symm l1))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r4 :=
+  Proof.Img.cast (WFF.eqH_size t0 t1) (hin := r4)
+    (Proof.Img.eqH_trans (hin := r4) (Proof.Img.cast (WFF.eqH_size t0 t0).symm (hin := r4) l4)
+      (Proof.Img.cast (WFF.eqH_size t0 t1).symm (hin := r4) l1))
 /-- Line 2 (hyp). -/
-def l2 : Proof.Raw σ c2 [h0, h1]
+def l2 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r4 :=
   .ax (Γ := c2) (Γ' := c1) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
       (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -11456,17 +14504,21 @@ def l2 : Proof.Raw σ c2 [h0, h1]
       rfl
       rfl
       rfl)
+    (hin := r4)
 /-- Line 6 (eqhE). -/
-def l6 : Proof.Raw σ c2 [h0, h1]
+def l6 : Proof.Img σ c2 [h0, h1]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩)
             (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
-  Proof.Raw.leibniz (φ := p2) (t := t0) (s := t1) (Proof.Raw.cast (WFF.eqH_size t0 t1).symm l5) l2
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+    r4 :=
+  Proof.Img.leibniz (φ := p2) (t := t0) (s := t1) (hin := r4)
+    (Proof.Img.cast (WFF.eqH_size t0 t1).symm (hin := r4) l5)
+    l2
 /-- Line 7 (impI). -/
-def l7 : Proof.Raw σ c2 [h0]
+def l7 : Proof.Img σ c2 [h0]
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11479,9 +14531,10 @@ def l7 : Proof.Raw σ c2 [h0]
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c1) (ψ := f1)
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r3 :=
+  .imp_intro (hin := r3)
+    (Proof.Img.rehome (Γ := c2) (Δ := c1) (ψ := f1)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c2) (ps := [([], [(.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
         rfl
@@ -11499,9 +14552,10 @@ def l7 : Proof.Raw σ c2 [h0]
       (List.forall_mem_cons.mpr
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
+      r4
       l6)
 /-- Line 8 (impI). -/
-def l8 : Proof.Raw σ c2 []
+def l8 : Proof.Img σ c2 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11522,9 +14576,10 @@ def l8 : Proof.Raw σ c2 []
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
-  .imp_intro
-    (Proof.Raw.rehome (Γ := c2) (Δ := c2) (ψ := f0)
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))
+    r2 :=
+  .imp_intro (hin := r2)
+    (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2)
         (ps := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
         (ps' := [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -11535,9 +14590,10 @@ def l8 : Proof.Raw σ c2 []
       rfl
       (HypsIn.nil c2)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r3
       l7)
 /-- Line 9 (allI). -/
-def l9 : Proof.Raw σ c1 []
+def l9 : Proof.Img σ c1 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.imp
@@ -11560,10 +14616,11 @@ def l9 : Proof.Raw σ c1 []
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
                   (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
-                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))) :=
-  .all_intro l8
+                    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))
+    r1 :=
+  .all_intro (hin := r1) l8
 /-- Line 10 (allI). -/
-def l10 : Proof.Raw σ c0 []
+def l10 : Proof.Img σ c0 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.all (.nu (.at (.bnd 0) .base))
@@ -11588,8 +14645,9 @@ def l10 : Proof.Raw σ c0 []
                 (.atom
                   (.eval (.R ⟨Sym.«P», rfl⟩)
                     (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
-                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))) :=
-  .all_intro l9
+                      ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))))))
+    r0 :=
+  .all_intro (hin := r0) l9
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -11618,7 +14676,7 @@ def theorem_ : Proof σ Ctx.root []
                   (.eval (.R ⟨Sym.«P», rfl⟩)
                     (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
                       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))) :=
-  l10
+  Proof.Img.toProof (H := []) (hin := r0) l10
 
 end WebExport.Check18
 
@@ -11661,17 +14719,20 @@ scoped instance sys : ModalSys where
 def c0 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 theorem hp1 : c0.tree.ArrowK .edge [] [0] :=
   ((.up ⟨_, rfl⟩ ⟨_, rfl⟩) : c0.tree.Arrow [] [0])
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.ontoDia (k := .edge) (A := .base) rfl hp1 (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
        (View.wfTy_dia trivial .base))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.dia .base) (View.wfTy_dia trivial .base)
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11679,8 +14740,9 @@ def l1 : Proof.Raw σ c0 []
             (.eq
               (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) law1
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩))))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
@@ -11692,7 +14754,7 @@ def result : Proof σ c0 []
               (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
               (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l1
 
 end WebExport.Check19
 
@@ -11735,18 +14797,21 @@ scoped instance sys : ModalSys where
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 theorem hp1 : c0.tree.ArrowK .loop [] [] :=
   ⟨rfl, rfl, (.refl rfl ⟨_, rfl⟩)⟩
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.ontoBox (k := .loop) (B := (.at (.bnd 0) .base)) rfl hp1
        (View.wfTy_at (.refl rfl ⟨_, rfl⟩) .base)
        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.all (.at (.free []) .base) (View.wfTy_at (.refl rfl ⟨_, rfl⟩) .base)
       (.ex (.nu (.at (.bnd 0) .base))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
@@ -11754,8 +14819,9 @@ def l1 : Proof.Raw σ c0 []
           (.eq
             (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)
-            (.var (.step (.root ⟨[], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) law1
+            (.var (.step (.root ⟨[], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -11767,7 +14833,7 @@ def theorem_ : Proof σ Ctx.root []
             (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [])) (.at []))
               ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)
             (.var (.step (.root ⟨[], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := r0) l1
 
 end WebExport.Check20
 
@@ -11811,17 +14877,20 @@ scoped instance sys : ModalSys where
 def c0 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 theorem hp1 : c0.tree.ArrowK .conv [] [0] :=
   ⟨rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))⟩
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.ontoDia (k := .conv) (A := .base) rfl hp1 (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
        (View.wfTy_dia trivial .base))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.all (.at (.free [0]) .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
       (.ex (.dia .base) (View.wfTy_dia trivial .base)
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -11829,8 +14898,9 @@ def l1 : Proof.Raw σ c0 []
             (.eq
               (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
-              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) law1
+              (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩))))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
@@ -11842,7 +14912,7 @@ def result : Proof σ c0 []
               (.var (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
               (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l1
 
 end WebExport.Check21
 
@@ -11885,15 +14955,18 @@ scoped instance sys : ModalSys where
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.ontoBoxD rfl rfl (B := (.at (.bnd 0) .base)) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.imp
@@ -11907,8 +14980,9 @@ def l1 : Proof.Raw σ c0 []
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
                   (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))
           .bot))
-      .bot) :=
-  Proof.Raw.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) law1
+      .bot)
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -11926,7 +15000,7 @@ def theorem_ : Proof σ Ctx.root []
                   (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))
           .bot))
       .bot) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := r0) l1
 
 end WebExport.Check22
 
@@ -11969,15 +15043,18 @@ scoped instance sys : ModalSys where
 
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.injDiaD rfl rfl (A := .base) (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
        (View.wfTy_dia trivial .base))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.imp
@@ -12029,8 +15106,9 @@ def l1 : Proof.Raw σ c0 []
                                 rfl,
                                 (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))))
           .bot))
-      .bot) :=
-  Proof.Raw.cast (by simp only [WFF.injDia, WFF.eqH_size, Term.eta_size]; rfl) law1
+      .bot)
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.injDia, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
@@ -12086,7 +15164,7 @@ def theorem_ : Proof σ Ctx.root []
                                 (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))))
           .bot))
       .bot) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := r0) l1
 
 end WebExport.Check23
 
@@ -12131,19 +15209,22 @@ def c0 : Ctx :=
   Ctx.ofTO [([1, 0], [], []), ([0], [], []), ([], [], [])] 2 [] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 theorem hp1 : c0.tree.LiftK .comp [] [1, 0] :=
   ⟨rfl, (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))⟩
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.ontoLiftB rfl hp1 (A := .base)
        (View.wfTy_at (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
          (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.all (.at (.free [1, 0]) (.nu (.at (.bnd 0) .base)))
       (View.wfTy_at (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
         (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
@@ -12164,8 +15245,9 @@ def l1 : Proof.Raw σ c0 []
               (.var
                 (.step (.step (.step (.root ⟨[], .bnd 0⟩) (.at [1, 0])) (.app [2, 1, 0]))
                   (.at [2, 1, 0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoLiftB, WFF.eqH_size, Term.eta_size]; rfl) law1
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.ontoLiftB, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
@@ -12190,7 +15272,7 @@ def result : Proof σ c0 []
                 (.step (.step (.step (.root ⟨[], .bnd 0⟩) (.at [1, 0])) (.app [2, 1, 0]))
                   (.at [2, 1, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l1
 
 end WebExport.Check24
 
@@ -12234,18 +15316,21 @@ scoped instance sys : ModalSys where
 def c0 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 theorem hp1 : c0.tree.LiftK .comp [] [0] :=
   ⟨rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩)⟩
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.ontoLiftD rfl hp1 (A := .base)
        (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (View.wfTy_dia trivial .base))
        (View.wfTy_dia trivial .base))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.all (.at (.free [0]) (.dia .base))
       (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (View.wfTy_dia trivial .base))
       (.ex (.dia .base) (View.wfTy_dia trivial .base)
@@ -12289,8 +15374,9 @@ def l1 : Proof.Raw σ c0 []
                         rfl,
                         _,
                         rfl,
-                        (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoLiftD, WFF.eqH_size, Term.eta_size]; rfl) law1
+                        (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩)))))))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.ontoLiftD, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
@@ -12338,7 +15424,7 @@ def result : Proof σ c0 []
                         _,
                         rfl,
                         (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l1
 
 end WebExport.Check25
 
@@ -12383,22 +15469,25 @@ def c0 : Ctx :=
   Ctx.ofTO [([1, 0], [], []), ([0], [], []), ([], [], [])] 2 [0] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 theorem hp1 : c0.tree.LiftK .eucl [0] [0] :=
   ⟨rfl, (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))⟩
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.ontoLiftBE rfl hp1 (A := .base)
        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
        (View.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
          (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
            (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 set_option maxHeartbeats 800000 in
 -- a binder type formed through a Euclidean arrow: slow to compare
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.all (.nu (.at (.bnd 0) .base))
       (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
       (.ex (.at (.free [0]) (.nu (.at (.bnd 0) .base)))
@@ -12412,8 +15501,9 @@ def l1 : Proof.Raw σ c0 []
                 (.step (.step (.step (.root ⟨[0], .bnd 1⟩) (.at [0])) (.app [2, 0])) (.at [2, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
               (.var (.step (.step (.root ⟨[0], .bnd 0⟩) (.app [2, 0])) (.at [2, 0]))
-                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoLiftBE, WFF.eqH_size, Term.eta_size]; rfl) law1
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.ontoLiftBE, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 set_option maxHeartbeats 800000 in
 -- a binder type formed through a Euclidean arrow: slow to compare
@@ -12433,7 +15523,7 @@ def result : Proof σ c0 []
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
               (.var (.step (.step (.root ⟨[0], .bnd 0⟩) (.app [2, 0])) (.at [2, 0]))
                 ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l1
 
 end WebExport.Check26
 
@@ -12478,20 +15568,23 @@ def c0 : Ctx :=
   Ctx.ofTO [([1, 0], [], []), ([0], [], []), ([], [], [])] 2 [0] (by decide) (by decide) (by decide)
     (noEntries rfl)
     (noOpenings rfl)
+theorem r0 : HypsIn (σ := σ) [] c0 :=
+  HypsIn.nil c0
 theorem hp1 : c0.tree.LiftK .eucl [0] [0] :=
   ⟨rfl, (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))⟩
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (H := [])
+  (Proof.Img.law (H := [])
      (.ontoLiftDE rfl hp1 (A := .base) (View.wfTy_dia trivial .base)
        (View.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
          (View.wfTy_dia trivial .base)))
-     .top_intro :
-    Proof.Raw σ c0 [] _)
+     (hin := r0)
+     (.top_intro (hin := r0)) :
+    Proof.Img σ c0 [] _ r0)
 set_option maxHeartbeats 800000 in
 -- a binder type formed through a Euclidean arrow: slow to compare
 /-- Line 1 (law). -/
-def l1 : Proof.Raw σ c0 []
+def l1 : Proof.Img σ c0 []
     (.all (.dia .base) (View.wfTy_dia trivial .base)
       (.ex (.at (.free [0]) (.dia .base))
         (View.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
@@ -12521,8 +15614,9 @@ def l1 : Proof.Raw σ c0 []
                         rfl,
                         _,
                         rfl,
-                        (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))) :=
-  Proof.Raw.cast (by simp only [WFF.ontoLiftDE, WFF.eqH_size, Term.eta_size]; rfl) law1
+                        (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩)))))))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.ontoLiftDE, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
 set_option maxHeartbeats 800000 in
 -- a binder type formed through a Euclidean arrow: slow to compare
@@ -12558,7 +15652,7 @@ def result : Proof σ c0 []
                         _,
                         rfl,
                         (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))))) :=
-  l1
+  Proof.Img.toProof (H := []) (hin := HypsIn.toHyp _) l1
 
 end WebExport.Check27
 
@@ -12631,6 +15725,14 @@ def f0 : WFF σ c0 :=
       (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r0 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0)
+      (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -12642,13 +15744,14 @@ def t1 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
       (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.eq
         (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
         (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [0])) (.at [0]))
-          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))
+    r0 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
       (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -12657,23 +15760,25 @@ def l1 : Proof.Raw σ c0 [h0]
       rfl
       rfl
       rfl)
+    (hin := r0)
 theorem hp1 : c0.tree.ArrowK .edge [] [0] :=
   ((.up ⟨_, rfl⟩ ⟨_, rfl⟩) : c0.tree.Arrow [] [0])
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (.box (k := .edge) rfl hp1 t0 t1)
-     (Proof.Raw.cast (by simp only [WFF.eqHNu, WFF.eqH_size]; rfl) l1) :
-    Proof.Raw σ c0 [h0] _)
+  (Proof.Img.law (.box (k := .edge) rfl hp1 t0 t1) (hin := r0)
+     (Proof.Img.cast (by simp only [WFF.eqHNu, WFF.eqH_size]; rfl) (hin := r0) l1) :
+    Proof.Img σ c0 [h0] _ r0)
 /-- Line 2 (lawInj). -/
-def l2 : Proof.Raw σ c0 [h0]
+def l2 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  Proof.Raw.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) law1
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 def g0 : WFF σ c0 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
     (.eq
@@ -12693,19 +15798,26 @@ def result : Proof σ c0 [a0]
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
-      (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
-      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+  Proof.Img.toProof (H := [a0]) (hin := HypsIn.toHyp _)
+    (Proof.Img.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
+      (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
+        (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl
+        rfl)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0)
+        (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl)
       rfl
-      rfl
-      rfl
-      rfl)
-    (Ctx.atPos_in _ _ _)
-    rfl
-    (HypsIn.nil c0)
-    (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
-    l2
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r0
+      l2)
 
 end WebExport.Check28
 
@@ -12783,6 +15895,14 @@ def f0 : WFF σ c0 :=
               rfl,
               (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r0 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0)
+      (ps := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
+      (ps' := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c0.toView (.dia .base) :=
   Term.diatm (V := c0.toView) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
@@ -12792,7 +15912,7 @@ def t1 : Term σ c0.toView (.dia .base) :=
     (.var (.step (.root ⟨[], .free 1⟩) (.dia [1]))
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.opn (.step (.root ⟨[], .free 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -12807,7 +15927,8 @@ def l1 : Proof.Raw σ c0 [h0]
                 rfl,
                 _,
                 rfl,
-                (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))) :=
+                (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩)))))
+    r0 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
       (ps := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
@@ -12816,15 +15937,16 @@ def l1 : Proof.Raw σ c0 [h0]
       rfl
       rfl
       rfl)
+    (hin := r0)
 theorem hp1 : c0.tree.ArrowK .edge [] [0] :=
   ((.up ⟨_, rfl⟩ ⟨_, rfl⟩) : c0.tree.Arrow [] [0])
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (.dia (k := .edge) rfl hp1 t0 t1)
-     (Proof.Raw.cast (by simp only [WFF.eqHDiaBoth, WFF.eqH_size]; rfl) l1) :
-    Proof.Raw σ c0 [h0] _)
+  (Proof.Img.law (.dia (k := .edge) rfl hp1 t0 t1) (hin := r0)
+     (Proof.Img.cast (by simp only [WFF.eqHDiaBoth, WFF.eqH_size]; rfl) (hin := r0) l1) :
+    Proof.Img σ c0 [h0] _ r0)
 /-- Line 2 (lawInj). -/
-def l2 : Proof.Raw σ c0 [h0]
+def l2 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.imp
@@ -12846,8 +15968,9 @@ def l2 : Proof.Raw σ c0 [h0]
                     rfl,
                     _,
                     rfl,
-                    (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))) :=
-  Proof.Raw.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) law1
+                    (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩)))))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 def g0 : WFF σ c0 :=
   .goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
@@ -12891,19 +16014,26 @@ def result : Proof σ c0 [a0]
                     _,
                     rfl,
                     (List.mem_cons_of_mem _ List.mem_cons_self)⟩⟩))))))) :=
-  Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
-      (ps := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
-      (ps' := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
+  Proof.Img.toProof (H := [a0]) (hin := HypsIn.toHyp _)
+    (Proof.Img.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
+      (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
+        (ps := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
+        rfl
+        rfl
+        rfl
+        rfl)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0)
+        (ps := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
+        (ps' := [([0], [], []), ([], [(.dia .base), (.dia .base)], [])])
+        rfl
+        rfl
+        rfl)
       rfl
-      rfl
-      rfl
-      rfl)
-    (Ctx.atPos_in _ _ _)
-    rfl
-    (HypsIn.nil c0)
-    (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
-    l2
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r0
+      l2)
 
 end WebExport.Check29
 
@@ -12983,6 +16113,14 @@ def f0 : WFF σ c0 :=
             (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
             rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
+theorem r0 : HypsIn (σ := σ) [h0] c0 :=
+  HypsIn.cons (HypsIn.nil c0)
+    (Ctx.in_of_ofTO (Δ := c0) (Γ := c0)
+      (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+      rfl
+      rfl
+      rfl)
 def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0.toView)
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -12994,7 +16132,7 @@ def t1 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
       (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
 /-- Line 1 (hyp). -/
-def l1 : Proof.Raw σ c0 [h0]
+def l1 : Proof.Img σ c0 [h0]
     (.nu [0] ⟨_, rfl⟩
       (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
         (.eq
@@ -13009,7 +16147,8 @@ def l1 : Proof.Raw σ c0 [h0]
              ⟨_,
               rfl,
               (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩)),
-              rfl⟩⟩)))) :=
+              rfl⟩⟩))))
+    r0 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
       (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
@@ -13018,23 +16157,25 @@ def l1 : Proof.Raw σ c0 [h0]
       rfl
       rfl
       rfl)
+    (hin := r0)
 theorem hp1 : c0.tree.LiftK .comp [] [0] :=
   ⟨rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩)⟩
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
-  (Proof.Raw.law (.liftB (k := .comp) rfl hp1 t0 t1)
-     (Proof.Raw.cast (by simp only [WFF.eqHNu, WFF.eqH_size]; rfl) l1) :
-    Proof.Raw σ c0 [h0] _)
+  (Proof.Img.law (.liftB (k := .comp) rfl hp1 t0 t1) (hin := r0)
+     (Proof.Img.cast (by simp only [WFF.eqHNu, WFF.eqH_size]; rfl) (hin := r0) l1) :
+    Proof.Img σ c0 [h0] _ r0)
 /-- Line 2 (lawInj). -/
-def l2 : Proof.Raw σ c0 [h0]
+def l2 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
-            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  Proof.Raw.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) law1
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+    r0 :=
+  Proof.Img.cast (by simp only [WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 def g0 : WFF σ c0 :=
   .nu [0] ⟨_, rfl⟩
     (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
@@ -13060,18 +16201,25 @@ def result : Proof σ c0 [a0]
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)
           (.var (.step (.step (.root ⟨[], .free 1⟩) (.app [1])) (.at [1]))
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
-  Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
-      (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
-      (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+  Proof.Img.toProof (H := [a0]) (hin := HypsIn.toHyp _)
+    (Proof.Img.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
+      (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0)
+        (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl
+        rfl)
+      (Ctx.in_of_ofTO (Δ := c0) (Γ := c0)
+        (ps := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        (ps' := [([0], [], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))], [])])
+        rfl
+        rfl
+        rfl)
       rfl
-      rfl
-      rfl
-      rfl)
-    (Ctx.atPos_in _ _ _)
-    rfl
-    (HypsIn.nil c0)
-    (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
-    l2
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      r0
+      l2)
 
 end WebExport.Check30

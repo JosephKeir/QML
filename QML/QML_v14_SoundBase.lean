@@ -34,19 +34,24 @@ theorem Env.Fits.anti {η : Env M} {L L' : Tree} (h : η.Fits L') (hle : L.Le L'
   ⟨fun p b hp hb => h.up p b (hle.sk.has _ hp) (hle.sk.has _ hb),
     fun r T hr => h.decl r T (hle.entry hr), fun y hy => h.opened y (hle.opened hy)⟩
 
-/-- Hypotheses within a tree, in an agreeing environment. -/
-theorem hyps_agree {H : List (Hyp σ)} {L : Tree} (hin : ∀ x ∈ H, x.1.tree.Le L) {η η' : Env M}
-    (ag : Env.Agree L η η') (hH : ∀ x ∈ H, sat η x.2) : ∀ x ∈ H, sat η' x.2 := fun x hx =>
-  (sat_agree x.2 (ag.anti (hin x hx))).mp (hH x hx)
+/-- A hypothesis carried into a larger context means what it did. -/
+theorem sat_hypWk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (x : HypOn σ Γ.board) (η : Env M) :
+    sat η (x.wk h).fml ↔ sat η x.fml :=
+  sat_wk (h.at x.pos x.has) x.fml η
 
-theorem hyps_cons {H : List (Hyp σ)} {L L' : Tree} (hin : ∀ x ∈ H, x.1.tree.Le L) (hL : L.Le L')
-    {y : Hyp σ} (hy : y.1.tree.Le L') : ∀ x ∈ y :: H, x.1.tree.Le L' := fun x hx => by
-  rcases List.mem_cons.mp hx with rfl | hx
-  · exact hy
-  · exact (hin x hx).trans hL
+/-- Hypotheses carried into a larger context hold where they did. -/
+theorem sat_hypsWk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {H : List (HypOn σ Γ.board)} {η : Env M}
+    (hH : ∀ x ∈ H, sat η x.fml) : ∀ x ∈ H.map (HypOn.wk h), sat η x.fml := fun x hx => by
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+  exact (sat_hypWk h y η).mpr (hH y hy)
 
-theorem sat_cons {H : List (Hyp σ)} {η : Env M} {y : Hyp σ} (hy : sat η y.2)
-    (hH : ∀ x ∈ H, sat η x.2) : ∀ x ∈ y :: H, sat η x.2 := fun x hx => by
+/-- Hypotheses on a board, in an environment agreeing on its tree. -/
+theorem hyps_agree {B : Board} {H : List (HypOn σ B)} {η η' : Env M} (ag : Env.Agree B.tree η η')
+    (hH : ∀ x ∈ H, sat η x.fml) : ∀ x ∈ H, sat η' x.fml := fun x hx =>
+  (sat_agree x.fml ag).mp (hH x hx)
+
+theorem sat_cons {B : Board} {H : List (HypOn σ B)} {η : Env M} {y : HypOn σ B}
+    (hy : sat η y.fml) (hH : ∀ x ∈ H, sat η x.fml) : ∀ x ∈ y :: H, sat η x.fml := fun x hx => by
   rcases List.mem_cons.mp hx with rfl | hx
   · exact hy
   · exact hH x hx

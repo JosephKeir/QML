@@ -553,10 +553,9 @@ theorem Derives.usubst {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} (h : 
 theorem Proof.usubst {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ} (p : Proof σ Γ H φ) :
     Nonempty (Proof σ Γ (H.map (HypAt.usubst ψ)) (WFF.usubst ψ φ)) := by
   obtain ⟨H', hH', ⟨q⟩⟩ := Derives.usubst ψ (S := {x | x ∈ H}) ⟨H, fun _ h => h, ⟨p⟩⟩
-  refine ⟨Proof.Raw.addHyps q fun x hx => ?_⟩
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-  obtain ⟨z, hz, rfl⟩ := hH' y hy
-  exact List.mem_map_of_mem (List.mem_map_of_mem hz)
+  refine ⟨Pf.addHyps q fun x hx => ?_⟩
+  obtain ⟨z, hz, rfl⟩ := hH' x hx
+  exact List.mem_map_of_mem hz
 
 /-- ⭐**The theorems of every system are closed under uniform substitution.** -/
 theorem Proof.usubst_thm {Γ : Ctx} {φ : WFF σ Γ} (p : Proof σ Γ [] φ) :

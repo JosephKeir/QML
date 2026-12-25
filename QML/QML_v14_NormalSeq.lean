@@ -214,7 +214,7 @@ def toNormal : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der.Raw σ false C Δ �
       have hx : Γ.In C := hΔ _ h
       have hd : (Γ.goto t ha).In C := Ctx.goto_in hx t ha
       discharge (x := ⟨Γ.goto t ha, φ⟩) (Ctx.In.refl C)
-        (NSupply.ofLocal [⟨Γ, .goto t ha φ⟩] (Proof.Raw.in_one ⟨Tree.Le.refl _, rfl⟩)
+        (NSupply.ofLocal [⟨Γ, .goto t ha φ⟩] (Proof.Img.in_one ⟨Tree.Le.refl _, rfl⟩)
           (fun y hm => by rw [List.mem_singleton.mp hm]; exact memL h)
           (.goto_elim (Neutral.Raw.hyp (List.mem_singleton_self _))))
         (toNormal d (HypsIn.cons (hx := hd) hΔ) hΘ)
@@ -255,19 +255,19 @@ theorem Der.Raw.mem_neg_last {H : List (Hyp σ)} {a y : Hyp σ} (hy : y ∈ H ++
     rw [h]
     exact List.mem_cons_self
 
-/-- ⭐⭐**Normalisation, raw**: a proof whose hypotheses lie within its tree has a normal proof,
-    computably: cut elimination (`Der.Raw.cutElimD`), the translation (`Der.Raw.toNormal`), then
-    reductio on the conclusion. -/
-def Proof.Raw.normalD {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (p : Proof.Raw σ Γ H φ)
-    (hH : HypsIn H Γ) : Normal.Raw σ Γ H φ :=
-  have hφ := Proof.Raw.in_one (x := ⟨Γ, φ⟩) (Ctx.In.refl Γ)
-  .raa rfl ((Der.Raw.toNormal (Der.Raw.cutElimD (p.toDerD hH) hH hφ) hH hφ).addHyps
+/-- ⭐⭐**Normalisation, from hypotheses at their own contexts**: a normal proof, computably: cut
+    elimination (`Der.Raw.cutElimD`), the translation (`Der.Raw.toNormal`), then reductio on the
+    conclusion. -/
+def Proof.Img.normalD {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} {hH : HypsIn H Γ}
+    (p : Proof.Img σ Γ H φ hH) : Normal.Raw σ Γ H φ :=
+  have hφ := Proof.Img.in_one (x := ⟨Γ, φ⟩) (Ctx.In.refl Γ)
+  .raa rfl ((Der.Raw.toNormal (Der.Raw.cutElimD p.toDerD hH hφ) hH hφ).addHyps
     fun _ hy => Der.Raw.mem_neg_last hy)
 
 /-- ⭐⭐**Normalisation**: every proof has a normal proof, computably. -/
 def Proof.normalD {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ} (p : Proof σ Γ H φ) :
     Proof.Normal σ Γ H φ :=
-  Proof.Raw.normalD p (HypsIn.toHyp H)
+  p.toImg.normalD
 
 /-- ⭐⭐**Every proof has a normal proof.** -/
 theorem Proof.normal {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ} (p : Proof σ Γ H φ) :

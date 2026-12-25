@@ -304,7 +304,7 @@ theorem d_law (H : Henk g S) {n : ℕ} {p : Pos} (hw : (g.L n).Has p)
         sat (env H) (φ.move (nu_moves hinK (g.cx n p hw).here ha)) := by
   have hl := Grow.cx_lim (g := g) hw
   exact serD_succ H (Ctx.place_in _ _ hw) ((truth H hl (WFF.serD _ φ)).mpr
-    (Holds.map (Holds.top hl) (.law hL (Proof.Raw.hyp List.mem_cons_self))))
+    (Holds.map (Holds.top hl) (.law hL (Proof.Img.hyp List.mem_cons_self))))
 
 /-- ⭐**The canonical model satisfies the strong laws' conditions** (`Model.Laws`). -/
 theorem laws (H : Henk g S) : (model g S H).Laws := by
@@ -321,7 +321,7 @@ theorem laws (H : Henk g S) : (model g S H).Laws := by
     have hT' : (g.cx n _ hw).toView.WfTy ((B.ren (fun r => (ws r).1) 1).inst 0 v.1) :=
       Tree.WfTy.inst_arrow (V := (g.cx n _ hw).toView) hB' hKN.arrow
     have hsat := (truth H hl (WFF.ontoBox (σ := σ) _ hKN.arrow hT' hB')).mpr
-      (Holds.map (Holds.top hl) (.law (.ontoBox hs hKN hT' hB') (Proof.Raw.hyp List.mem_cons_self)))
+      (Holds.map (Holds.top hl) (.law (.ontoBox hs hKN hT' hB') (Proof.Img.hyp List.mem_cons_self)))
     refine Model.box_transfer (G₁ := (env H).semB (env H).ρ₀
         (B.ren (fun r => (ws r).1) 1))
       (G₂ := SemTy.ofTyK ws 1 B)
@@ -337,7 +337,7 @@ theorem laws (H : Henk g S) : (model g S H).Laws := by
         (.at (.free v.1) ((A.ren (fun r => (ws r).1) 1).inst 0 v.1)) :=
       .at hKN.arrow (Tree.WfTy.inst_arrow_dia (V := (g.cx n _ hw).toView) hA' hKN.arrow)
     have hsat := (truth H hl (WFF.ontoDia (σ := σ) _ hKN.arrow hT' hA')).mpr
-      (Holds.map (Holds.top hl) (.law (.ontoDia hs hKN hT' hA') (Proof.Raw.hyp List.mem_cons_self)))
+      (Holds.map (Holds.top hl) (.law (.ontoDia hs hKN hT' hA') (Proof.Img.hyp List.mem_cons_self)))
     refine Model.dia_transfer (G₁ := (env H).semB (env H).ρ₀
         (A.ren (fun r => (ws r).1) 1))
       (G₂ := SemTy.ofTyK ws 1 A)
@@ -355,7 +355,7 @@ theorem laws (H : Henk g S) : (model g S H).Laws := by
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth H hl (WFF.ontoLiftB (σ := σ) (g.cx n _ hw) hl' hT' hB')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftB (Γ := g.cx n _ hw) hs hl' hT' hB')
-        (Proof.Raw.hyp List.mem_cons_self)))
+        (Proof.Img.hyp List.mem_cons_self)))
     refine Model.liftB_transfer
       (F₁ := (env H).semB (env H).ρ₀
         (A.ren (fun r => (ws r).1) 1))
@@ -375,7 +375,7 @@ theorem laws (H : Henk g S) : (model g S H).Laws := by
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth H hl (WFF.ontoLiftD (σ := σ) (g.cx n _ hw) hl' hT' hA')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftD (Γ := g.cx n _ hw) hs hl' hT' hA')
-        (Proof.Raw.hyp List.mem_cons_self)))
+        (Proof.Img.hyp List.mem_cons_self)))
     refine Model.liftD_transfer'
       (G₁ := (env H).semB (env H).ρ₀
         (A.ren (fun r => (ws r).1) 1))
@@ -395,7 +395,7 @@ theorem laws (H : Henk g S) : (model g S H).Laws := by
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth H hl (WFF.ontoLiftBE (σ := σ) (g.cx n _ hw) hl' hT' hU')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftBE (Γ := g.cx n _ hw) hs hl' hT' hU')
-        (Proof.Raw.hyp List.mem_cons_self)))
+        (Proof.Img.hyp List.mem_cons_self)))
     refine Model.liftB_transfer
       (F₁ := (env H).semB (env H).ρ₀
         (A.ren (fun r => (ws r).1) 1))
@@ -415,7 +415,7 @@ theorem laws (H : Henk g S) : (model g S H).Laws := by
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth H hl (WFF.ontoLiftDE (σ := σ) (g.cx n _ hw) hl' hT' hU')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftDE (Γ := g.cx n _ hw) hs hl' hT' hU')
-        (Proof.Raw.hyp List.mem_cons_self)))
+        (Proof.Img.hyp List.mem_cons_self)))
     refine Model.liftD_transfer'
       (G₁ := (env H).semB (env H).ρ₀
         (A.ren (fun r => (ws r).1) 1))

@@ -22,15 +22,16 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐**No contradiction from the set**, in the tree of `C`. -/
 def Cons (C : Ctx) (T : Set (Hyp σ)) : Prop :=
-  ∀ H : List (Hyp σ), (∀ x ∈ H, x ∈ T) → HypsIn H C → IsEmpty (Proof.Raw σ C H .bot)
+  ∀ H : List (Hyp σ), (∀ x ∈ H, x ∈ T) → ∀ hin : HypsIn H C, IsEmpty (Proof.Img σ C H .bot hin)
 
 /-- One more hypothesis keeps consistency, when it gives no contradiction with the rest. -/
-theorem Cons.of_insert {C : Ctx} {T : Set (Hyp σ)} {x : Hyp σ} (_ : x.1.In C)
-    (h : ∀ H : List (Hyp σ), (∀ y ∈ H, y ∈ T) → HypsIn H C → Proof.Raw σ C (x :: H) .bot → False) :
+theorem Cons.of_insert {C : Ctx} {T : Set (Hyp σ)} {x : Hyp σ} (hx : x.1.In C)
+    (h : ∀ H : List (Hyp σ), (∀ y ∈ H, y ∈ T) → ∀ hin : HypsIn H C,
+      Proof.Img σ C (x :: H) .bot (hin.cons hx) → False) :
     Cons C (insert x T) := fun H hH hin => ⟨fun p => by
   classical
   refine h (H.filter (· ≠ x)) (fun y hy => ?_) (fun y hy => hin y (List.mem_of_mem_filter hy))
-    (p.addHyps fun y hy => ?_)
+    (p.addHyps (fun y hy => ?_) _)
   · have hne : y ≠ x := by simpa using (List.mem_filter.mp hy).2
     exact (Set.mem_insert_iff.mp (hH y (List.mem_of_mem_filter hy))).resolve_left hne
   · by_cases e : y = x
@@ -40,7 +41,8 @@ theorem Cons.of_insert {C : Ctx} {T : Set (Hyp σ)} {x : Hyp σ} (_ : x.1.In C)
 /-- An inconsistent extension gives a contradiction from the hypothesis and finitely many others. -/
 theorem Cons.not_insert {C : Ctx} {T : Set (Hyp σ)} {x : Hyp σ} (hx : x.1.In C)
     (h : ¬ Cons C (insert x T)) :
-    ∃ H : List (Hyp σ), (∀ y ∈ H, y ∈ T) ∧ HypsIn H C ∧ Nonempty (Proof.Raw σ C (x :: H) .bot) := by
+    ∃ H : List (Hyp σ), (∀ y ∈ H, y ∈ T) ∧ ∃ hin : HypsIn H C,
+      Nonempty (Proof.Img σ C (x :: H) .bot (hin.cons hx)) := by
   by_contra hn
   exact h (Cons.of_insert hx fun H hH hin p => hn ⟨H, hH, hin, ⟨p⟩⟩)
 
@@ -75,8 +77,14 @@ theorem Ext.in {s s' : Stage Γ₀ σ} (h : s.Ext s') : s.C.In s'.C := ⟨h.tree
 
 /-- A contradiction at a context of the stage's tree is one at the stage. -/
 theorem absurd {D : Ctx} (hD : D.tree = s.C.tree) {H : List (Hyp σ)} (hH : ∀ y ∈ H, y ∈ s.T)
-    (p : Proof.Raw σ D H .bot) : False :=
-  (s.cons H hH fun y hy => s.sub y (hH y hy)).false (.bot_elim hD .bot p)
+    {hin : HypsIn H D} (p : Proof.Img σ D H .bot hin) : False :=
+  (s.cons H hH _).false (Pf.bot_elim _ .bot
+    (Pf.cast (Hyps.img_up H hin (Ctx.In.of_tree hD.symm)) rfl (Pf.up (Ctx.In.of_tree hD.symm) p)))
+
+/-- The stage's hypotheses lie in a context of its tree. -/
+theorem hin_of {D : Ctx} (hD : D.tree = s.C.tree) {H : List (Hyp σ)} (hH : ∀ y ∈ H, y ∈ s.T) :
+    HypsIn H D :=
+  fun y hy => (s.sub y (hH y hy)).trans (Ctx.In.of_tree hD)
 
 /-- A hypothesis that keeps consistency. -/
 def add (x : Hyp σ) (hx : x.1.In s.C) (h : Cons s.C (insert x s.T)) : Stage Γ₀ σ where
@@ -111,11 +119,13 @@ def exWit {T : Ty} {hT : D.toView.WfTy T} {ψ : WFF σ (D.bind T hT)}
   T := insert ⟨D.addEntry T hT, ψ.instFresh⟩ s.T
   sub y hy := (Set.mem_insert_iff.mp hy).elim (fun e => e ▸ .refl _)
     (s.sub_grow hD (D.inc_addEntry T hT) y)
-  cons := Cons.of_insert (.refl _) fun H hH _ p => s.absurd hD (fun y hy => by
+  cons := Cons.of_insert (.refl _) fun H hH _ p =>
+    have hin : HypsIn (⟨D, .ex T hT ψ⟩ :: H) D := (s.hin_of hD hH).cons (.refl D)
+    s.absurd hD (hin := hin) (fun y hy => by
       rcases List.mem_cons.mp hy with rfl | hy
       · exact hm
       · exact hH y hy)
-    (.ex_elim (Proof.Raw.hyp List.mem_cons_self) (p.addHyps fun y hy => by
+    (.ex_elim (Proof.Img.hyp List.mem_cons_self hin) (p.addHyps fun y hy => by
       rcases List.mem_cons.mp hy with rfl | hy
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy)))
@@ -133,11 +143,13 @@ def opnWit {y : Addr} {hy : ∃ X, D.tree.Wit y X} {ψ : WFF σ (D.openW y hy)}
   T := insert ⟨D.openW y hy, ψ⟩ s.T
   sub z hz := (Set.mem_insert_iff.mp hz).elim (fun e => e ▸ .refl _)
     (s.sub_grow hD (D.inc_openW y hy) z)
-  cons := Cons.of_insert (.refl _) fun H hH _ p => s.absurd hD (fun z hz => by
+  cons := Cons.of_insert (.refl _) fun H hH _ p =>
+    have hin : HypsIn (⟨D, .opn y hy ψ⟩ :: H) D := (s.hin_of hD hH).cons (.refl D)
+    s.absurd hD (hin := hin) (fun z hz => by
       rcases List.mem_cons.mp hz with rfl | hz
       · exact hm
       · exact hH z hz)
-    (.opn_elim (Proof.Raw.hyp List.mem_cons_self) (p.addHyps fun z hz => by
+    (.opn_elim (Proof.Img.hyp List.mem_cons_self hin) (p.addHyps fun z hz => by
       rcases List.mem_cons.mp hz with rfl | hz
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hz)))
@@ -155,11 +167,14 @@ def nuWit {m : Pos} {hm : D.tree.Has m} {ψ : WFF σ (D.nu m hm)}
   T := insert ⟨D.nu m hm, ψ.neg⟩ s.T
   sub z hz := (Set.mem_insert_iff.mp hz).elim (fun e => e ▸ .refl _)
     (s.sub_grow hD (D.inc_nu m hm) z)
-  cons := Cons.of_insert (.refl _) fun H hH _ p => s.absurd hD (fun z hz => by
+  cons := Cons.of_insert (.refl _) fun H hH hin₀ p =>
+    have hin : HypsIn (⟨D, (WFF.nu m hm ψ).neg⟩ :: H) D := (s.hin_of hD hH).cons (.refl D)
+    s.absurd hD (hin := hin) (fun z hz => by
       rcases List.mem_cons.mp hz with rfl | hz
       · exact h
       · exact hH z hz)
-    (.imp_elim (Proof.Raw.hyp List.mem_cons_self) (.nu_intro (Proof.Raw.lift (Proof.Raw.raa p))))
+    (.imp_elim (Proof.Img.hyp List.mem_cons_self hin)
+      (.nu_intro (Proof.Img.lift (Proof.Img.raa (hin := hin₀) p))))
 
 theorem ext_nuWit {m : Pos} {hm : D.tree.Has m} {ψ : WFF σ (D.nu m hm)}
     (h : ⟨D, (WFF.nu m hm ψ).neg⟩ ∈ s.T) : s.Ext (s.nuWit hD h) :=

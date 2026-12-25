@@ -1557,9 +1557,9 @@ theorem map {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ 
 end Der.Raw
 
 /-- `¬∀φ ⊢ ∃¬φ`: the body at the fresh root, η-expanded, is an instance of the weakened body. -/
-def Proof.Raw.ex_neg_of_not_all {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+def Proof.Img.ex_neg_of_not_all {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) :
-    Proof.Raw σ Γ [⟨Γ, (WFF.all T hT φ).neg⟩] (.ex T hT φ.neg) := by
+    Proof.Img σ Γ [⟨Γ, (WFF.all T hT φ).neg⟩] (.ex T hT φ.neg) := by
   have hT' : Γ.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
     rw [Ty.move_id]; exact hT
   have eL : (Γ.addEntry _ hT').tree = (Γ.addEntry T hT).tree := by
@@ -1581,14 +1581,14 @@ def Proof.Raw.ex_neg_of_not_all {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
       split_ifs with h
       · subst h; rfl
       · rfl) _
-  refine Proof.Raw.raa (.imp_elim (Proof.Raw.hyp (List.mem_cons_of_mem _ List.mem_cons_self))
-    (.all_intro ((Proof.Raw.instEta_iff φ _).1 (Proof.Raw.raa ?_))))
+  refine Proof.Img.raa (.imp_elim (Proof.Img.hyp (List.mem_cons_of_mem _ List.mem_cons_self))
+    (.all_intro ((Proof.Img.instEta_iff φ _).1 (Proof.Img.raa ?_))))
   refine .bot_elim (Γ' := Γ.addEntry _ hT') eL .bot ?_
   refine .imp_elim (φ := WFF.ex _ hT'' ((φ.neg).move N))
     (.ax (Γ' := Γ) (ψ := (WFF.ex T hT φ.neg).neg)
       (List.mem_cons_of_mem _ List.mem_cons_self) inc') ?_
   refine .ex_intro (Term.freshEta Γ _ hT') ?_
-  refine Proof.Raw.cast ?_
+  refine Proof.Img.cast ?_
       (.ax (Γ' := Γ.addEntry T hT) (ψ := φ.instEta.neg) List.mem_cons_self incE)
   change (WFF.move incE.moves φ.instEta).neg = ((φ.move N).inst _).neg
   rw [← e', e]

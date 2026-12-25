@@ -16,9 +16,8 @@ A term's body enters the formula along the identity (`Term.wkTo`): a term's own 
 formula's `ν` add the same layer.
 
 The definition is in `QML_v14_EqHDef` (before natural deduction, whose injectivity rule states
-`≡`).  `Proof.Raw.eqH_refl`: reflexivity, with the derived rule `Proof.Raw.opn_of` (a `◇⁰_y` fact
-opens
-`y` for another).
+`≡`).  `Proof.eqH_refl`: reflexivity, with the derived rule `Pf.opn_of` (a `◇⁰_y` fact opens `y`
+for another).
 -/
 
 namespace V14
@@ -31,15 +30,18 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐**`◇⁰_y` from another `◇⁰_y` fact**: the content, present for one formula, is present for
     another. -/
-def Proof.Raw.opn_of {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
-    {ψ φ : WFF σ (Γ.openW y hy)} (hin : HypsIn H Γ) (p : Proof.Raw σ Γ H (.opn y hy ψ))
-    (q : Proof.Raw σ (Γ.openW y hy) H φ) : Proof.Raw σ Γ H (.opn y hy φ) := by
-  have hin' : HypsIn H (Γ.openW y hy) := fun x hx => (hin x hx).trans (Γ.inc_openW y hy).in
-  have ho : (Γ.openW y hy).tree.Opened (y.move (fun p => p) (fun r => r.name)) := by
+def Pf.opn_of {B : Board} {p : Pos} {hp : B.tree.Has p} {H : List (HypOn σ B)} {y : Addr}
+    {hy : ∃ X, B.tree.Wit y X} {ψ φ : WFF σ ((B.at p hp).openW y hy)}
+    (q : Pf σ B p hp H (.opn y hy ψ))
+    (r : Proof σ ((B.at p hp).openW y hy) (H.map (HypOn.wk ((B.at p hp).inc_openW y hy))) φ) :
+    Pf σ B p hp H (.opn y hy φ) := by
+  have ho : ((B.at p hp).openW y hy).tree.Opened (y.move (fun p => p) (fun r => r.name)) := by
     rw [Addr.move_id]
     exact hy.elim fun _ hX => hX.opened_openW
-  exact .opn_elim p (Proof.Raw.lift (.opn_intro ho (Proof.Raw.weakTo (Ctx.inc_openW _ _ _) hin' q)))
+  exact .opn_elim q (Pf.lift (.opn_intro ho ((Proof.wk (Ctx.inc_openW _ _ _) r).addHyps
+    fun _ h => h)))
 
+/-- ⭐**Reflexivity of `≡`.** -/
 theorem HypsIn.pair {Γ : Ctx} {φ ψ : WFF σ Γ} : HypsIn [⟨Γ, φ⟩, ⟨Γ, ψ⟩] Γ := fun x hx => by
   rcases List.mem_cons.mp hx with rfl | hx
   · exact .refl _
@@ -47,20 +49,19 @@ theorem HypsIn.pair {Γ : Ctx} {φ ψ : WFF σ Γ} : HypsIn [⟨Γ, φ⟩, ⟨Γ
   · exact .refl _
   cases hx
 
-/-- ⭐**Reflexivity of `≡`.** -/
-def Proof.Raw.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) →
-    Proof.Raw σ Γ [] (WFF.eqH T t t)
-  | .base, _, t => Proof.Raw.cast (by rw [WFF.eqH]) (.eq_intro t)
-  | .unit, _, _ => Proof.Raw.cast (by rw [WFF.eqH]) .top_intro
+def Proof.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) →
+    Proof σ Γ [] (WFF.eqH T t t)
+  | .base, _, t => Pf.cast rfl (by rw [WFF.eqH]) (.eq_intro t)
+  | .unit, _, _ => Pf.cast rfl (by rw [WFF.eqH]) .top_intro
   | .prod A B, _, .pair t₁ t₂ =>
-      Proof.Raw.cast (by rw [WFF.eqH])
-          (.and_intro (Proof.Raw.eqH_refl A t₁) (Proof.Raw.eqH_refl B t₂))
-  | .nu B, Γ, t => Proof.Raw.cast (by rw [WFF.eqH])
-      (.nu_intro (Proof.Raw.eqH_refl (B.inst 0 Γ.toView.c)
+      Pf.cast rfl (by rw [WFF.eqH])
+          (.and_intro (Proof.eqH_refl A t₁) (Proof.eqH_refl B t₂))
+  | .nu B, Γ, t => Pf.cast rfl (by rw [WFF.eqH])
+      (.nu_intro (Proof.eqH_refl (B.inst 0 Γ.toView.c)
       (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
         (Tree.Le.refl _) t.nuBody)))
-  | .at _ A, _, .atm _ _ u => Proof.Raw.cast (by rw [WFF.eqH])
-      (.goto_intro (Proof.Raw.eqH_refl A u))
+  | .at _ A, Γ, .atm _ ha u => Pf.cast rfl (by rw [WFF.eqH]; rfl)
+      (.goto_intro (Proof.eqH_refl A (Γ := Γ.goto _ ha) u))
   | .dia A, Γ, t => by
       rw [WFF.eqH]
       have hx := t.diaHeld_ty
@@ -69,11 +70,10 @@ def Proof.Raw.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) �
         obtain ⟨_, hX⟩ := Γ.wit_cont hx
         exact hX.opened_openW
       refine .nu_intro
-          (.goto_intro (.imp_intro (.or_elim (Proof.Raw.hyp List.mem_cons_self) ?_ ?_)))
+          (.goto_intro (.imp_intro (.or_elim (Pf.hyp List.mem_cons_self) ?_ ?_)))
       all_goals
-        refine Proof.Raw.opn_of HypsIn.pair (Proof.Raw.hyp List.mem_cons_self)
-          (.opn_intro ho ?_)
-        exact (Proof.Raw.eqH_refl (A.inst 0 Γ.toView.c) _).addHyps fun _ h => by cases h
+        refine Pf.opn_of (Pf.hyp List.mem_cons_self) (.opn_intro ho ?_)
+        exact (Proof.eqH_refl (A.inst 0 Γ.toView.c) _).addHyps fun _ h => by cases h
   termination_by T => T.size
   decreasing_by
     all_goals simp only [Ty.size, Ty.size_inst]

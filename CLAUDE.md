@@ -32,8 +32,10 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
   - Generalisation on constants (`QML_v14_GenConst`, `Proof.genConst`), semantically: base
     constants at the root of the context's tree, T and B off (the scope is forced).
   - **Proofs** (`Proof`, `Der`) take hypotheses at places of the conclusion's tree (`HypAt`), so
-    every term is a real proof; `Proof.Raw`/`Der.Raw` (hypotheses at their own contexts) are the
-    internal types the rules and lemmas work on (plan §8 item 8).
+    every term is a real proof (plan §8 item 8).  Natural deduction is one type, `Pf` (a board,
+    a place on it, hypotheses at places of the board); `Proof` is `Pf` at a context, and
+    `Proof.Img` (`QML_v14_ProofImg`) reads hypotheses at their own contexts onto the board, for the
+    metatheory (plan §7.2s).  `Der.Raw` (the sequents) and `Normal.Raw` stay internal.
   - **Craig** (`QML_v14_CraigMain`: `Der.craig`, `Proof.craig`): unconditional for the weak
     systems; with any strong law on, the focus must reach every place of the context's tree (a
     restriction accepted by the user, `docs/v14-plan.md` §7.2k).

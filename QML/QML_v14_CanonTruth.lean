@@ -8,7 +8,7 @@ satisfied by the canonical environment just when it holds there (`Canon.truth`),
 the formula's size.  Atoms and `≡` are the values of terms (`Rel.interp_canon`,
 `Term.interp_canon`); the connectives are the limit's being consistent and complete; `ν_m`, `◇⁰`
 and `∃` use the Henkin conditions (`Henk.nu`, `Henk.opn`, `Henk.ex`), read at a later stage, and
-`∀` goes through `∃¬` (`Proof.Raw.ex_neg_of_not_all`).  Instantiation needs the model full:
+`∀` goes through `∃¬` (`Proof.Img.ex_neg_of_not_all`).  Instantiation needs the model full:
 `Model.Closed.full` of `Canon.closed`.
 -/
 
@@ -116,10 +116,9 @@ theorem nu_moves {Δ : Ctx} {K : ℕ} (hin : Δ.In (g.C K)) {m : Pos} (hm : Δ.t
 theorem holds_body {Δ : Ctx} {m : Pos} {hm : Δ.tree.Has m} {φ : WFF σ (Δ.nu m hm)}
     (h : Holds g S ⟨Δ, .nu m hm φ⟩) {K : ℕ} (hin : Δ.In (g.C K)) {l : Pos}
     (ha : (g.L K).Arrow m l) : Holds g S ⟨Δ.on (g.C K) hin, φ.move (nu_moves hin hm ha)⟩ := by
-  refine Holds.cut (lim_on hin) (fun x hx => by
-      rw [List.mem_singleton.mp hx]; exact ⟨hin.tree, hin.sd⟩)
+  refine Holds.cut (lim_on hin) (hin := Proof.Img.in_one ⟨hin.tree, hin.sd⟩)
     (fun x hx => by rw [List.mem_singleton.mp hx]; exact h)
-    (Proof.Raw.cast ?_ (Proof.Raw.nu_elim (Γ := Δ.on (g.C K) hin) (m := m) ha
+    (Proof.Img.cast ?_ (Proof.Img.nu_elim (Γ := Δ.on (g.C K) hin) (m := m) ha
       (.ax (Γ' := Δ) (ψ := .nu m hm φ) List.mem_cons_self (Ctx.inc_on hin))))
   refine eq_of_heq (WFF.move_move _ _ _ rfl (fun p hp => ?_) (fun _ _ => rfl) φ)
   by_cases e : p = Δ.newAt m
@@ -249,9 +248,9 @@ theorem truth_opn {Δ : Ctx} (hl : Δ.Lim g) {y : Addr} {hy : ∃ X, Δ.tree.Wit
       exact Tree.Le.openW_into (hinK.tree.trans (Tree.le_openW _ y))
         ((Tree.le_openW _ y).opened ho)
     have hc := Holds.cut (lim_on hinK) (H₀ := [⟨Δ.openW y hy, φ⟩])
-      (fun x hx => by rw [List.mem_singleton.mp hx]; exact ⟨hinW.tree, hinW.sd⟩)
+      (hin := Proof.Img.in_one ⟨hinW.tree, hinW.sd⟩)
       (fun x hx => by rw [List.mem_singleton.mp hx]; exact hφ')
-      (Proof.Raw.opn_intro (Γ := Δ.on (g.C (max n K)) hinK) (hy := hy') ho'
+      (Proof.Img.opn_intro (Γ := Δ.on (g.C (max n K)) hinK) (hy := hy') ho'
         (.ax List.mem_cons_self incW))
     exact (Holds.wk_iff (Ctx.inc_on hinK) (lim_on hinK) (φ := .opn y hy φ)).mp hc
   · intro h
@@ -281,7 +280,7 @@ theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
     have h1 := (sat_bind_wk (env H) inc (wfTy_on hinm hT) φ _).mpr hx
     have h2 := (sat_inst hM (Γ := Δ.on (g.C m) hinm) (env_fits H m) _ t ht).mpr h1
     have h3 := (ih _ (by rw [WFF.sz_inst, WFF.sz_move]; exact hφ) (lim_on hinm)).mp h2
-    exact h3.map (.ex_intro t (Proof.Raw.hyp List.mem_cons_self))
+    exact h3.map (.ex_intro t (Proof.Img.hyp List.mem_cons_self))
   · intro h
     obtain ⟨k', hx, hk⟩ := H.ex h
     have hk' := hk _ _ _ rfl
@@ -306,7 +305,7 @@ theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
   · intro hs
     by_contra hn
     have hneg := (H.comp Δ hl _).resolve_left hn
-    obtain ⟨k', hx, hk⟩ := H.ex (hneg.map (Proof.Raw.ex_neg_of_not_all φ))
+    obtain ⟨k', hx, hk⟩ := H.ex (hneg.map (Proof.Img.ex_neg_of_not_all φ))
     have hk' := hk _ _ _ rfl
     have hl₂ := hk'.lim
     refine (Holds.neg_iff H.cons H.comp hl₂
@@ -324,7 +323,7 @@ theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
     obtain ⟨m, hinm, t, ht⟩ := term_of_obj H hin hT x
     have inc := Ctx.inc_on hinm
     have h2 := ((Holds.wk_iff inc (lim_on hinm)).mpr h).map
-      (.all_elim t (Proof.Raw.hyp List.mem_cons_self))
+      (.all_elim t (Proof.Img.hyp List.mem_cons_self))
     have h3 := (ih _ (by rw [WFF.sz_inst, WFF.sz_move]; exact hφ) (lim_on hinm)).mpr h2
     exact (sat_bind_wk (env H) inc (wfTy_on hinm hT) φ _).mp
       ((sat_inst hM (Γ := Δ.on (g.C m) hinm) (env_fits H m) _ t ht).mp h3)

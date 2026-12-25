@@ -609,3 +609,14 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   (with that proof replaced by an opaque one it is instant).  For now the exporter raises
   `maxHeartbeats` to 800000 on such declarations (`slowCheck` in `web/src/export/lean.ts`); the fix is for the exporter to state such proofs once, as
   theorems (as it does for `LiftK` facts, `hpN`).
+* **`Der.Raw` and `Normal.Raw` onto boards (V14, 2026-12-25; plan §7.2s).**  Natural deduction is
+  one board-indexed type (`Pf`, `Proof.Img`); the tree sequents (`Der.Raw`) and the normal proofs
+  (`Neutral.Raw`/`Normal.Raw`) still take hypotheses at their own contexts, behind public
+  `Der`/`Proof.Normal` over `HypAt`.  Board-indexed versions (as `Pf`) would drop the `HypsIn`
+  bookkeeping of `toND`, `toNormal`, `cutElimD` and Craig; large (SeqCut, NormalSub, Craig*), and
+  nothing is wrong with them as they are.
+* **Readings in the web export (V14, 2026-12-25; plan §7.2s).**  Each exported line states its
+  hypotheses' reading as a theorem (`rN : HypsIn [hs] c`, one per context and list), a chain of
+  `Ctx.in_of_ofTO`; `QML_v14_WebExamples` grew from about 13,000 to 16,200 lines.  A lemma reading
+  a whole list on one tree at once (all the hypotheses' contexts on prefixes of the same position
+  list) would make each reading one line.

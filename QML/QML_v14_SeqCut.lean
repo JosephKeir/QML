@@ -1079,8 +1079,7 @@ end Der.Raw
 
 /-- ⭐⭐⭐**Natural deduction proofs have cut-free tree-sequent derivations.** -/
 def Proof.cutFreeD {Γ : Ctx} {φ : WFF σ Γ} (p : Proof σ Γ [] φ) : Der σ false Γ [] [.here φ] :=
-  Der.Raw.cutElimD (p.toDerD fun _ h => by cases h) (fun _ h => by cases h)
-    (Proof.Raw.in_one (Ctx.In.refl Γ))
+  Der.Raw.cutElimD (Pf.toDerD p) (fun _ h => by cases h) (Proof.Img.in_one (Ctx.In.refl Γ))
 
 /-- Natural deduction proofs have cut-free tree-sequent derivations, inside a proof. -/
 theorem Proof.cutFree {Γ : Ctx} {φ : WFF σ Γ} (p : Proof σ Γ [] φ) :

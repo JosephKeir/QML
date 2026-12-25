@@ -276,13 +276,12 @@ theorem Der.Raw.claim {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ false C 
 /-! ## Stage A: one-place contexts -/
 
 /-- ⭐⭐⭐**Linear proofs, Stage A, with hypotheses at the root.** -/
-theorem Proof.Raw.linear {Γ : Ctx} {H : List (WFF σ Γ)} {φ : WFF σ Γ}
+theorem Proof.Img.linear {Γ : Ctx} {H : List (WFF σ Γ)} {φ : WFF σ Γ}
     (hroot : ∀ q, Γ.tree.Has q → q = []) (hf : Γ.focus = []) (hS : Γ.tree.StkRoots)
-    (hH : ∀ ψ ∈ H, ψ.Stk) (hφ : φ.Stk) (p : Proof.Raw σ Γ (H.map fun ψ => ⟨Γ, ψ⟩) φ) :
+    (hH : ∀ ψ ∈ H, ψ.Stk) (hφ : φ.Stk) {hin : HypsIn (H.map fun ψ => (⟨Γ, ψ⟩ : Hyp σ)) Γ}
+    (p : Proof.Img σ Γ (H.map fun ψ => ⟨Γ, ψ⟩) φ hin) :
     LinPr Γ (H.map fun ψ => ⟨Γ, ψ⟩) φ := by
-  have hin : HypsIn (H.map fun ψ => (⟨Γ, ψ⟩ : Hyp σ)) Γ := fun x hx => by
-    obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx; exact Ctx.In.refl Γ
-  obtain ⟨d⟩ := Proof.Raw.toDer p hin
+  obtain ⟨d⟩ := Proof.Img.toDer p
   obtain ⟨d⟩ := Der.Raw.cutElim d hin (fun x hx => by
     obtain rfl := List.mem_singleton.mp hx; exact Ctx.In.refl Γ)
   have hL := Tree.linear_of_root hroot
@@ -315,16 +314,17 @@ theorem Proof.linear_hyps {Γ : Ctx} {H : List (WFF σ Γ)} {φ : WFF σ Γ}
     (hroot : ∀ q, Γ.tree.Has q → q = []) (hf : Γ.focus = []) (hS : Γ.tree.StkRoots)
     (hH : ∀ ψ ∈ H, ψ.Stk) (hφ : φ.Stk) (p : Proof σ Γ (H.map HypAt.here) φ) :
     LinPr Γ (H.map fun ψ => ⟨Γ, ψ⟩) φ := by
-  have e : (H.map HypAt.here).map HypAt.toHyp = H.map fun ψ => (⟨Γ, ψ⟩ : Hyp σ) := by
+  have e : (H.map HypAt.here).map HypOn.toHyp = H.map fun ψ => (⟨Γ, ψ⟩ : Hyp σ) := by
     rw [List.map_map]; rfl
-  exact Proof.Raw.linear hB h5 hN hroot hf hS hH hφ (e ▸ p)
+  exact Proof.Img.linear hB h5 hN hroot hf hS hH hφ
+    (p.toImg.addHyps (fun x hx => e ▸ hx) (e ▸ HypsIn.toHyp _))
 
 /-- ⭐⭐⭐**Linear proofs, Stage A**: for the weak systems without B and 5, a stacked theorem at a
     one-place context with stacked roots has a proof all of whose contexts are linear. -/
 theorem Proof.linear {Γ : Ctx} {φ : WFF σ Γ} (hroot : ∀ q, Γ.tree.Has q → q = [])
     (hf : Γ.focus = []) (hS : Γ.tree.StkRoots) (hφ : φ.Stk) (p : Proof σ Γ [] φ) :
     LinPr Γ [] φ :=
-  Proof.Raw.linear (H := []) hB h5 hN hroot hf hS (fun _ h => by cases h) hφ p
+  Proof.Img.linear (H := []) hB h5 hN hroot hf hS (fun _ h => by cases h) hφ p.toImg
 
 end Main
 

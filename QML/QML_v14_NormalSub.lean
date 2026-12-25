@@ -685,9 +685,9 @@ theorem Der.Raw.toNormal_good : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.R
 
 /-! ## Every proof has a normal proof with the subformula property -/
 
-/-- The subformula property of normalisation, raw. -/
-theorem Proof.Raw.normalD_good {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
-    (p : Proof.Raw σ Γ H φ) (hH : HypsIn H Γ) : (p.normalD hH).AllP (NGood H [⟨Γ, φ⟩]) :=
+/-- The subformula property of normalisation, from hypotheses at their own contexts. -/
+theorem Proof.Img.normalD_good {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} {hH : HypsIn H Γ}
+    (p : Proof.Img σ Γ H φ hH) : p.normalD.AllP (NGood H [⟨Γ, φ⟩]) :=
   ⟨NGood.ofSub (SubOf.memR List.mem_cons_self),
     Normal.Raw.allP_addHyps _ (Der.Raw.toNormal_good _ _ _)⟩
 
@@ -695,8 +695,8 @@ theorem Proof.Raw.normalD_good {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
     subformula up to instances of a hypothesis, of the conclusion or of a seed, `⊥`, or the
     negation of one; computably (`Proof.normalD`). -/
 theorem Proof.normal_subformula {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ}
-    (p : Proof σ Γ H φ) : (p.normalD).AllP (NGood (H.map HypAt.toHyp) [⟨Γ, φ⟩]) :=
-  Proof.Raw.normalD_good p (HypsIn.toHyp H)
+    (p : Proof σ Γ H φ) : (p.normalD).AllP (NGood (H.map HypOn.toHyp) [⟨Γ, φ⟩]) :=
+  p.toImg.normalD_good
 
 /-! ## Analytic in relation symbols -/
 
@@ -722,7 +722,7 @@ theorem NGood.occ {Δ Θ : List (Hyp σ)} {z : Hyp σ} (h : NGood Δ Θ z) {r : 
 /-- ⭐⭐**Normal proofs are analytic in relation symbols**: every relation symbol of a formula of
     the normal proof `Proof.normalD` gives occurs in a hypothesis or in the conclusion. -/
 theorem Proof.normal_occ {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ} (p : Proof σ Γ H φ) :
-    p.normalD.AllP fun z => ∀ r, z.2.Occ r → Hyps.Occ r (H.map HypAt.toHyp ++ [⟨Γ, φ⟩]) :=
+    p.normalD.AllP fun z => ∀ r, z.2.Occ r → Hyps.Occ r (H.map HypOn.toHyp ++ [⟨Γ, φ⟩]) :=
   Normal.Raw.allP_mono (fun _ h _ ho => NGood.occ h ho) p.normal_subformula
 
 end V14

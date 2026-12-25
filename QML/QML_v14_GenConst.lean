@@ -452,8 +452,9 @@ theorem Proof.genConst (hT : ModalSys.T = false) (hB : ModalSys.B = false) {Γ :
     (hψ : ψ.Avoids f) (p : Proof σ Γ H (ψ.inst (.func (.F ⟨f, hf⟩)))) :
     Nonempty (Proof σ Γ H (.all .base hb ψ)) := by
   by_contra hn
-  have hc : Cons Γ (insert ⟨Γ, (WFF.all .base hb ψ).neg⟩ {x | x ∈ H.map HypAt.toHyp}) :=
-    Cons.of_insert (Ctx.In.refl Γ) fun H₀ hH₀ _ q => hn ⟨(Proof.Raw.raa q).addHyps hH₀⟩
+  have hc : Cons Γ (insert ⟨Γ, (WFF.all .base hb ψ).neg⟩ {x | x ∈ H.map HypOn.toHyp}) :=
+    Cons.of_insert (Ctx.In.refl Γ) fun H₀ hH₀ hin q =>
+      hn ⟨((Proof.Img.raa (hin := hin) q).addHyps hH₀ (HypsIn.toHyp H)).toProof⟩
   obtain ⟨M, hM, hO, η, hη, hsat, hroot⟩ := exists_model_focus (fun x hx =>
     (Set.mem_insert_iff.mp hx).elim (fun e => e ▸ Ctx.In.refl Γ) (HypsIn.toHyp H x)) hc
   have hw₀ : ∀ v, ¬ M.frame.R v (η.world Γ.focus) := fun v hv => by

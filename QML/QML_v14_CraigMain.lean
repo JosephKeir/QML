@@ -298,17 +298,17 @@ def Der.craigD {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (HypAt σ �
     (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂))
     (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.ReachD Γ.focus x.pos)
     (hall : ModalSys.HasLaw → ∀ q, Γ.tree.Has q → Γ.tree.ReachD Γ.focus q) :
-    Σ χ : WFF σ Γ, Itp Γ Γ.focus Γ.here (Δ₁.map HypAt.toHyp) (Θ₁.map HypAt.toHyp)
-      (Δ₂.map HypAt.toHyp) (Θ₂.map HypAt.toHyp) χ := by
-  have d' : Der.Raw σ k Γ (Δ₁.map HypAt.toHyp ++ Δ₂.map HypAt.toHyp)
-      (Θ₁.map HypAt.toHyp ++ Θ₂.map HypAt.toHyp) := by
+    Σ χ : WFF σ Γ, Itp Γ Γ.focus Γ.here (Δ₁.map HypOn.toHyp) (Θ₁.map HypOn.toHyp)
+      (Δ₂.map HypOn.toHyp) (Θ₂.map HypOn.toHyp) χ := by
+  have d' : Der.Raw σ k Γ (Δ₁.map HypOn.toHyp ++ Δ₂.map HypOn.toHyp)
+      (Θ₁.map HypOn.toHyp ++ Θ₂.map HypOn.toHyp) := by
     rw [← List.map_append, ← List.map_append]
     exact d
   refine Der.Raw.craigD d' (by rw [← List.map_append]; exact HypsIn.toHyp _)
     (by rw [← List.map_append]; exact HypsIn.toHyp _) (fun x hx => ?_) hall
-  have hx' : x ∈ (Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂)).map HypAt.toHyp := by
+  have hx' : x ∈ (Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂)).map HypOn.toHyp := by
     simp only [List.map_append]; exact hx
-  have y := List.memMapD HypAt.toHyp _ hx'
+  have y := List.memMapD HypOn.toHyp _ hx'
   rw [← y.2.2]
   exact hr y.1 y.2.1
 
@@ -324,15 +324,16 @@ theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (HypAt �
     (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂))
     (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.pos)
     (hall : ModalSys.HasLaw → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
-    ∃ χ : WFF σ Γ, Nonempty (Itp Γ Γ.focus Γ.here (Δ₁.map HypAt.toHyp) (Θ₁.map HypAt.toHyp)
-      (Δ₂.map HypAt.toHyp) (Θ₂.map HypAt.toHyp) χ) :=
+    ∃ χ : WFF σ Γ, Nonempty (Itp Γ Γ.focus Γ.here (Δ₁.map HypOn.toHyp) (Θ₁.map HypOn.toHyp)
+      (Δ₂.map HypOn.toHyp) (Θ₂.map HypOn.toHyp) χ) :=
   let c := Der.craigD d (fun x hx => Classical.choice (Tree.ReachD.nonempty (hr x hx)))
     fun hi q hq => Classical.choice (Tree.ReachD.nonempty (hall hi q hq))
   ⟨c.1, ⟨c.2⟩⟩
 
 /-- A derivation of `φ` from nothing, as a natural deduction proof (`Der.nd_iff`). -/
 def Der.Raw.toProof {Γ : Ctx} {φ : WFF σ Γ} (d : Der σ true Γ [] [.here φ]) : Proof σ Γ [] φ :=
-  Proof.Raw.posTree rfl (d.toND (fun _ h => by cases h) (Proof.Raw.in_one (Ctx.In.refl Γ)))
+  Proof.Img.posTree rfl HypsIn.empty
+    (d.toND (fun _ h => by cases h) (Proof.Img.in_one (Ctx.In.refl Γ)))
 
 /-- ⭐⭐**Craig interpolation**, as an algorithm (`Proof.craig`): from a proof of `φ → ψ`, the
     interpolant and the proofs of `φ → χ` and `χ → ψ`, the chains to every place given when a
@@ -342,19 +343,19 @@ def Proof.craigD {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Proof σ Γ [] (φ.imp ψ))
     Σ' χ : WFF σ Γ, Proof σ Γ [] (φ.imp χ) ×' Proof σ Γ [] (χ.imp ψ) ×'
       (∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r) := by
   have hx := Ctx.In.refl Γ
-  have d : Der.Raw σ true Γ [] [⟨Γ, φ.imp ψ⟩] := p.toDerD fun _ h => by cases h
+  have d : Der.Raw σ true Γ [] [⟨Γ, φ.imp ψ⟩] := Pf.toDerD p
   have d₁ := Der.Raw.wknD (Δ' := [⟨Γ, φ⟩]) (Θ' := [⟨Γ, φ.imp ψ⟩, ⟨Γ, ψ⟩]) d
     (fun _ h => by cases h)
     (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
-    (Proof.Raw.in_one hx)
-    ((Proof.Raw.in_one hx).cons hx)
+    (Proof.Img.in_one hx)
+    ((Proof.Img.in_one hx).cons hx)
   have dI₁ := Der.Raw.axSameD (k := true) (C := Γ) (Δ := [⟨Γ, φ.imp ψ⟩, ⟨Γ, φ⟩])
     (Θ := [⟨Γ, φ⟩, ⟨Γ, ψ⟩]) (List.mem_cons_of_mem _ List.mem_cons_self) List.mem_cons_self hx
   have dI₂ := Der.Raw.axSameD (k := true) (C := Γ) (Δ := [⟨Γ, ψ⟩, ⟨Γ, φ.imp ψ⟩, ⟨Γ, φ⟩])
     (Θ := [⟨Γ, ψ⟩]) List.mem_cons_self List.mem_cons_self hx
   have dc : Der.Raw σ true Γ ([⟨Γ, φ⟩] ++ []) ([] ++ [⟨Γ, ψ⟩]) :=
     .cut (Γ := Γ) rfl hx d₁ (.impL List.mem_cons_self dI₁ dI₂)
-  obtain ⟨χ, I⟩ := Der.Raw.craigD dc (Proof.Raw.in_one hx) (Proof.Raw.in_one hx)
+  obtain ⟨χ, I⟩ := Der.Raw.craigD dc (Proof.Img.in_one hx) (Proof.Img.in_one hx)
     (fun x hx => by
       have e : x.1 = Γ := by
         simp only [List.append_nil, List.nil_append, List.mem_append, List.mem_cons,
@@ -366,11 +367,11 @@ def Proof.craigD {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Proof σ Γ [] (φ.imp ψ))
   · exact Der.Raw.wknD (Δ' := [⟨Γ, φ⟩]) (Θ' := [⟨Γ, χ⟩, ⟨Γ, φ.imp χ⟩]) I.right
       (List.Subset.refl _)
       (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
-      (Proof.Raw.in_one hx) ((Proof.Raw.in_one hx).cons hx)
+      (Proof.Img.in_one hx) ((Proof.Img.in_one hx).cons hx)
   · exact Der.Raw.wknD (Δ' := [⟨Γ, χ⟩]) (Θ' := [⟨Γ, ψ⟩, ⟨Γ, χ.imp ψ⟩]) I.left
       (List.Subset.refl _)
       (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
-      (Proof.Raw.in_one hx) ((Proof.Raw.in_one hx).cons hx)
+      (Proof.Img.in_one hx) ((Proof.Img.in_one hx).cons hx)
   · obtain ⟨⟨y, hy, hyo⟩, ⟨z, hz, hzo⟩⟩ := I.occ r ho
     simp only [List.append_nil, List.nil_append, List.mem_cons, List.mem_nil_iff,
       or_false] at hy hz

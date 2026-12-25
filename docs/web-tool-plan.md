@@ -178,6 +178,12 @@ Each stage lifts the stage check and adds rule modules. The data types stay as t
 ## 6. Open items
 
 * **Lean export.** Done: §8 step 3. It writes a Lean file whose `Proof` term `lake` checks.
+  * 2026-12-25 (`docs/v14-plan.md` §7.2s): `Proof.Raw` is retired, so every line is a
+    `Proof.Img σ c [hs] φ rN`, its hypotheses' reading a theorem of its own (`rN : HypsIn [hs] c`,
+    one per context and list) passed to each rule as `(hin := rN)`; `reseat`/`rehome` are
+    `Proof.Img.reseat`/`rehome`, `≡`'s rules `Proof.eqH_refl` (by `Proof.Img.thm'`),
+    `Proof.Img.eqH_symm`, `eqH_trans`, `leibniz`, `law`.  The `Proof.Raw` names below are the
+    record of how it was built.
   * Positions must be renumbered to Lean's `bd` order. Every tree in a derivation is built by
     `Ctx.nu` in some order, so numbering by first appearance should match; this needs checking.
     Failing that, renumber through maps (`QML_v14_SeqMap`).

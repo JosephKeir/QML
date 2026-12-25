@@ -99,7 +99,7 @@ theorem cons {x : Hyp σ} {φ : WFF σ Γ} (hin : HypsIn H Γ) (h : LinPr Γ H �
     LinPr Γ (x :: H) φ :=
   addHyps hin (fun _ hy => List.mem_cons_of_mem _ hy) h
 
-/-- ⭐**`ν`, read up its own new branch** (as `Proof.Raw.nu_up`), at the top of the path. -/
+/-- ⭐**`ν`, read up its own new branch** (as `Proof.Img.nu_up`), at the top of the path. -/
 theorem nu_up {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} (ht : Γ.tree.Top m)
     (hin : HypsIn H Γ) (p : LinPr Γ H (.nu m hm φ)) : LinPr (Γ.nu m hm) H φ := by
   have hL : (Γ.nu m hm).tree.Linear := p.lin.add_top ht _
@@ -190,7 +190,7 @@ theorem ctxCast {Γ' : Ctx} {φ : WFF σ Γ} {φ' : WFF σ Γ'} (e : Γ = Γ') (
   exact h.cast (eq_of_heq hφ)
 
 /-- ⭐**`∀` at the fresh entry** (A1): a `∀` gives its body at a fresh root of the focus, as
-    `Proof.Raw.ex_neg_of_not_all`. -/
+    `Proof.Img.ex_neg_of_not_all`. -/
 theorem inst_fresh {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
     (hin : HypsIn H Γ) (h : LinPr Γ H (.all T hT φ)) :
     LinPr (Γ.addEntry T hT) H φ.instFresh := by

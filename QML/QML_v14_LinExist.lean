@@ -368,15 +368,15 @@ include hB h5 hN
     from hypotheses at places of a linear tree (strips stacked, roots stacked; bound slots only at
     the root, branch numbers increasing along the path, openings in dependency order) has a proof
     all of whose contexts are linear. -/
-theorem Proof.Raw.linear_tree {Γ : Ctx} {Δ : List (Hyp σ)} {φ : WFF σ Γ}
+theorem Proof.Img.linear_tree {Γ : Ctx} {Δ : List (Hyp σ)} {φ : WFF σ Γ}
     (hL : Γ.tree.Linear) (hS : Γ.tree.StkRoots) (hR : Γ.tree.SlotsAtRoot) (hI : Γ.tree.Incr)
     (hO : Γ.tree.OpenOrd) (hΔ : HypsIn Δ Γ) (hsΔ : ∀ x ∈ Δ, x.strip.2.Stk) (hφ : φ.Stk)
-    (p : Proof.Raw σ Γ Δ φ) : LinPr Γ Δ φ := by
+    (p : Proof.Img σ Γ Δ φ hΔ) : LinPr Γ Δ φ := by
   have hΘ : HypsIn [⟨Γ, φ⟩] Γ := fun x hx => by
     obtain rfl := List.mem_singleton.mp hx; exact Ctx.In.refl Γ
   have hsΘ : ∀ x ∈ [(⟨Γ, φ⟩ : Hyp σ)], (Hyp.strip x).2.Stk := fun x hx => by
     obtain rfl := List.mem_singleton.mp hx; exact WFF.stk_strip hφ
-  obtain ⟨d⟩ := Proof.Raw.toDer p hΔ
+  obtain ⟨d⟩ := Proof.Img.toDer p
   obtain ⟨d⟩ := Der.Raw.cutElim d hΔ hΘ
   have E : ExOK Γ Δ [⟨Γ, φ⟩] := ⟨hS, hΔ, hΘ, hsΔ, hsΘ, hI, hO, hR⟩
   have hc := Der.Raw.claim hB h5 hN d ⟨hΔ, hΘ, hS, hsΔ, hsΘ⟩
@@ -399,10 +399,10 @@ theorem Proof.Raw.linear_tree {Γ : Ctx} {Δ : List (Hyp σ)} {φ : WFF σ Γ}
 theorem Proof.linear_tree {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ}
     (hL : Γ.tree.Linear) (hS : Γ.tree.StkRoots) (hR : Γ.tree.SlotsAtRoot) (hI : Γ.tree.Incr)
     (hO : Γ.tree.OpenOrd) (hH : ∀ x ∈ H, x.fml.Stk) (hφ : φ.Stk) (p : Proof σ Γ H φ) :
-    LinPr Γ (H.map HypAt.toHyp) φ :=
-  Proof.Raw.linear_tree hB h5 hN hL hS hR hI hO (HypsIn.toHyp H) (fun x hx => by
+    LinPr Γ (H.map HypOn.toHyp) φ :=
+  Proof.Img.linear_tree hB h5 hN hL hS hR hI hO (HypsIn.toHyp H) (fun x hx => by
     obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    exact WFF.stk_strip (hH y hy)) hφ p
+    exact WFF.stk_strip (hH y hy)) hφ p.toImg
 
 end Main
 

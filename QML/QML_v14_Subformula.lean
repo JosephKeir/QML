@@ -365,7 +365,7 @@ theorem Der.Raw.occ_end {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ false 
 /-- ⭐⭐**The subformula property**: every hypothesis of a cut-free derivation is a subformula up
     to instances of a formula of its end sequent, or of a seed. -/
 theorem Der.subformula {C : Ctx} {Δ Θ : List (HypAt σ C)} (d : Der σ false C Δ Θ) {z : Hyp σ}
-    (hz : d.Mem z) : SubOf (Δ.map HypAt.toHyp) (Θ.map HypAt.toHyp) z :=
+    (hz : d.Mem z) : SubOf (Δ.map HypOn.toHyp) (Θ.map HypOn.toHyp) z :=
   Der.Raw.subformula d hz
 
 /-- ⭐⭐**The subformula property for natural deduction**: a provable formula has a cut-free
