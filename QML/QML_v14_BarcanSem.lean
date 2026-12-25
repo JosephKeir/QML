@@ -23,8 +23,8 @@ every object at every successor (`Model.sat_bfBox_of`, strong surjective K for n
 comprehension), so with strong surjective T and strong surjective 4 or 5 for necessary objects
 (`Proof.bfBox_of_comp`, `bfBox_of_eucl`).
 
-⚠ The S4/S5 theorems carry write-up §11.4's caveat as a hypothesis: the type well formed at
-`□`'s branch as well as at the focus; the S5 ones also take the arrow back from `□`'s branch.
+The S4/S5 theorems need no condition on the type (write-up §11.4's caveat is discharged:
+`Tree.WfTy.dia_far`, `box_far`); the S5 ones take the arrow back from `□`'s branch.
 -/
 
 namespace V14
@@ -378,12 +378,16 @@ theorem Proof.bfDiaB (hB : ModalSys.B = true) (hs : ModalSys.onto .dia .conv = t
 
 /-- ⭐**The possibilist Barcan form in S4-like systems**: a theorem of T and 4 with strong
     surjective T and strong surjective 4 for possible objects (`onto dia loop`, `onto dia comp`),
-    for `◇A` well formed at `□`'s branch as well as here (the caveat of write-up §11.4). -/
+    for every `◇A` well formed here. -/
 theorem Proof.bfDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
     (hl : ModalSys.onto .dia .loop = true) (hc : ModalSys.onto .dia .comp = true) (Γ : Ctx)
-    {A : Ty} (hA : Γ.toView.WfTy (.dia A)) (hA' : (Γ.nu Γ.focus Γ.here).tree.WfTy Γ.bx (.dia A))
+    {A : Ty} (hA : Γ.toView.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
+  have hA' := Tree.WfTy.dia_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
+    (Γ.arrow_nu Γ.focus Γ.here).has.2
+    (fun b' f hb' => (Γ.arrow_nu Γ.focus Γ.here).up_comp h4 b' f hb')
+    (hA.mono (Γ.inc_nu _ Γ.here).tree)
   completeness fun _ hM hO η hη => Model.sat_bfDia_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here false hv
     Model.naming_of_push hA
@@ -393,14 +397,18 @@ theorem Proof.bfDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
 
 /-- ⭐**The possibilist Barcan form in S5-like systems**: a theorem of T and 5 with strong
     surjective T and strong surjective 5 for possible objects (`onto dia loop`, `onto dia eucl`),
-    where `□`'s branch returns to the focus and `◇A` is well formed there too. -/
+    where `□`'s branch returns to the focus. -/
 theorem Proof.bfDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
     (hl : ModalSys.onto .dia .loop = true) (he : ModalSys.onto .dia .eucl = true) (Γ : Ctx)
     {A : Ty} (hA : Γ.toView.WfTy (.dia A))
     (hb : (Γ.nu Γ.focus Γ.here).tree.Arrow Γ.bx Γ.focus)
-    (hA' : (Γ.nu Γ.focus Γ.here).tree.WfTy Γ.bx (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
+  have hA' := Tree.WfTy.dia_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
+    (Γ.arrow_nu Γ.focus Γ.here).has.2
+    (fun b' f hb' => hb.up_eucl h5 ((Γ.nu Γ.focus Γ.here).thawed _ (Γ.nu Γ.focus Γ.here).here)
+      b' f hb')
+    (hA.mono (Γ.inc_nu _ Γ.here).tree)
   completeness fun _ hM hO η hη => Model.sat_bfDia_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here false hv
     Model.naming_of_push hA
@@ -410,12 +418,16 @@ theorem Proof.bfDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true
 
 /-- ⭐**The Barcan form for necessary objects in S4-like systems**: a theorem of T and 4 with
     strong surjective T and strong surjective 4 for necessary objects (`onto box loop`, `onto box
-    comp`), for `□A` well formed at `□`'s branch as well as here (write-up §11.4's caveat). -/
+    comp`), for every `□A` well formed here. -/
 theorem Proof.bfBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
     (hl : ModalSys.onto .box .loop = true) (hc : ModalSys.onto .box .comp = true) (Γ : Ctx)
-    {A : Ty} (hA : Γ.toView.WfTy A.boxT) (hA' : (Γ.nu Γ.focus Γ.here).tree.WfTy Γ.bx A.boxT)
+    {A : Ty} (hA : Γ.toView.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfBox Γ hA φ)) :=
+  have hA' := Tree.WfTy.box_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
+    (Γ.arrow_nu Γ.focus Γ.here).has.2
+    (fun b' f hb' => (Γ.arrow_nu Γ.focus Γ.here).up_comp h4 b' f hb')
+    (hA.mono (Γ.inc_nu _ Γ.here).tree)
   completeness fun _ hM hO η hη => Model.sat_bfBox_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here false hv
     Model.compr_of_push hA
@@ -425,13 +437,17 @@ theorem Proof.bfBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
 
 /-- ⭐**The Barcan form for necessary objects in S5-like systems**: a theorem of T and 5 with
     strong surjective T and strong surjective 5 for necessary objects (`onto box loop`, `onto box
-    eucl`), where `□`'s branch returns to the focus and `□A` is well formed there too. -/
+    eucl`), where `□`'s branch returns to the focus. -/
 theorem Proof.bfBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
     (hl : ModalSys.onto .box .loop = true) (he : ModalSys.onto .box .eucl = true) (Γ : Ctx)
     {A : Ty} (hA : Γ.toView.WfTy A.boxT) (hb : (Γ.nu Γ.focus Γ.here).tree.Arrow Γ.bx Γ.focus)
-    (hA' : (Γ.nu Γ.focus Γ.here).tree.WfTy Γ.bx A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfBox Γ hA φ)) :=
+  have hA' := Tree.WfTy.box_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
+    (Γ.arrow_nu Γ.focus Γ.here).has.2
+    (fun b' f hb' => hb.up_eucl h5 ((Γ.nu Γ.focus Γ.here).thawed _ (Γ.nu Γ.focus Γ.here).here)
+      b' f hb')
+    (hA.mono (Γ.inc_nu _ Γ.here).tree)
   completeness fun _ hM hO η hη => Model.sat_bfBox_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here false hv
     Model.compr_of_push hA

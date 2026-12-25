@@ -52,8 +52,9 @@ successors, `t` among them (T again): along the comp pair `(s, t)` under 4
 (`Model.Laws.dia_of_eucl`).  So strong surjective K for possible objects at that arrow is a theorem
 (`Proof.ontoDia_of_comp`, `ontoDia_of_eucl`).  The same for strong surjective K for necessary
 objects at the types `□A = ν.@▢0 A`, which have lifts (`Model.Laws.box_of_comp`, `box_of_eucl`,
-`Proof.ontoBox_of_comp`, `ontoBox_of_eucl`).  ⚠ The type is read at both ends, so these take it well
-formed at `t` as well as at `s` (a condition on the type, not the context). -/
+`Proof.ontoBox_of_comp`, `ontoBox_of_eucl`).  The type is read at both ends; well formed at `s`,
+it is well formed at `t` (`Tree.WfTy.dia_far`, `box_far`: its own fresh branch at `s` sent to one
+at `t`, which `s` reaches by 4, or by 5 with `t → s`), so the theorems need no condition on it. -/
 
 namespace V14
 
@@ -334,55 +335,139 @@ theorem Model.Laws.box_of_eucl (hO : M.Laws) (hTr : ModalSys.T = true)
   obtain ⟨n, hn⟩ := hO.liftBE he (V.at t ht) A ws hws (s := V.focus) ⟨h5, hb⟩ hB' (.at hb hB) q
   exact ⟨n, fun h => (hn _ hr h).trans (hq hr)⟩
 
+/-! ## The far end: a type well formed at the focus is well formed one arrow on -/
+
+/-- ⭐**A content type at a fresh branch of `s`, at a fresh branch of `t`**, given that `s`
+    reaches every fresh branch of `t`. -/
+theorem Tree.WfTy.fresh_far {L : Tree} {bd : ℕ} (hg : L.Good bd) {s t : Pos} (hs : L.Has s)
+    (ht : L.Has t) {b' : ℕ} (hb' : L.FreshB b') (f : Bool)
+    (hup : (L.add (b' :: t) f).Arrow s (b' :: t)) {A : Ty}
+    (hsA : A.Supp L.Has L.HasRoot 1)
+    (h : (L.add (bd :: s) f).WfTy (bd :: s) (A.inst 0 (bd :: s))) :
+    (L.add (b' :: t) f).WfTy (b' :: t) (A.inst 0 (b' :: t)) := by
+  have hc : ¬ L.Has (bd :: s) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
+  have hc' : ¬ L.Has (b' :: t) := fun h' => hb' _ h' List.mem_cons_self
+  have hold : ∀ q, L.Has q → upd (fun p => p) (bd :: s) (b' :: t) q = q := fun q hq =>
+    upd_ne fun e => hc (e ▸ hq)
+  have hle' := Tree.le_add hc' f
+  have hm : Tree.PosMap (upd (fun p => p) (bd :: s) (b' :: t)) (L.add (bd :: s) f)
+      (L.add (b' :: t) f) := by
+    refine ⟨fun q hq => ?_, fun q hq => ?_, fun q b hq hqb => ?_⟩
+    · rcases Tree.has_add hq with rfl | hq
+      · rw [upd_self]
+        exact ⟨Layer.new f, if_pos rfl⟩
+      · rw [hold q hq]
+        exact hle'.sk.has _ hq
+    · obtain ⟨ℓ, hℓ, hfz⟩ := hq
+      rw [Tree.at_add] at hℓ
+      split_ifs at hℓ with e
+      · subst e
+        cases hℓ
+        rw [upd_self]
+        exact ⟨Layer.new f, if_pos rfl, hfz⟩
+      · rw [hold q ⟨ℓ, hℓ⟩]
+        exact hle'.sk.free _ ⟨ℓ, hℓ, hfz⟩
+    · rcases Tree.has_add hqb with e | hqb
+      · obtain ⟨rfl, rfl⟩ := List.cons.inj e
+        rw [upd_self, hold _ hs]
+        exact hup
+      · rcases Tree.has_add hq with rfl | hq
+        · exact absurd (hg.boxes _ hqb bd (List.mem_cons_of_mem _ List.mem_cons_self))
+            (Nat.lt_irrefl _)
+        · rw [hold _ hqb, hold _ hq]
+          exact hle'.sk.arrow (.up hq hqb)
+  have h' := h.map (ν := fun r => r.name) hm (hg.addB hs (Nat.le_refl _) f) (hg.addF ht hb' f)
+    ⟨Layer.new f, if_pos rfl⟩
+  rw [upd_self, Ty.inst_move, upd_self, Ty.move_fix hold hsA] at h'
+  exact h'
+
+/-- `◇A` at `s` is `◇A` at `t`, when `s` reaches `t`'s fresh branches. -/
+theorem Tree.WfTy.dia_far {L : Tree} {bd : ℕ} (hg : L.Good bd) {s t : Pos} (hs : L.Has s)
+    (ht : L.Has t) (hup : ∀ b' f, L.FreshB b' → (L.add (b' :: t) f).Arrow s (b' :: t))
+    {A : Ty} (hA : L.WfTy s (.dia A)) : L.WfTy t (.dia A) :=
+  .dia fun b' hb' f => Tree.WfTy.fresh_far hg hs ht hb' f (hup b' f hb') (hA.supp hg hs)
+    (hA.dia_inv bd (hg.freshB (Nat.le_refl _)) f)
+
+/-- `□A` at `s` is `□A` at `t`, when `s` reaches `t`'s fresh branches. -/
+theorem Tree.WfTy.box_far {L : Tree} {bd : ℕ} (hg : L.Good bd) {s t : Pos} (hs : L.Has s)
+    (ht : L.Has t) (hup : ∀ b' f, L.FreshB b' → (L.add (b' :: t) f).Arrow s (b' :: t))
+    {A : Ty} (hA : L.WfTy s A.boxT) : L.WfTy t A.boxT := by
+  refine .nu fun b' hb' f => ?_
+  have hc' : ¬ L.Has (b' :: t) := fun h' => hb' _ h' List.mem_cons_self
+  have hin := Tree.WfTy.at_inv (hA.nu_inv bd (hg.freshB (Nat.le_refl _)) f)
+  exact .at (.up ((Tree.le_add hc' f).sk.has _ ht) ⟨Layer.new f, if_pos rfl⟩)
+    (Tree.WfTy.fresh_far hg hs ht hb' f (hup b' f hb') (hA.supp hg hs).2 hin.2)
+
+/-- Under 4, `s → t` reaches `t`'s fresh branches. -/
+theorem Tree.Arrow.up_comp (h4 : ModalSys.Four = true) {L : Tree} {s t : Pos}
+    (ha : L.Arrow s t) (b' : ℕ) (f : Bool) (hb' : L.FreshB b') :
+    (L.add (b' :: t) f).Arrow s (b' :: t) :=
+  have hc' : ¬ L.Has (b' :: t) := fun h' => hb' _ h' List.mem_cons_self
+  .trans h4 ((Tree.le_add hc' f).sk.arrow ha)
+    (.up ((Tree.le_add hc' f).sk.has _ ha.has.2) ⟨Layer.new f, if_pos rfl⟩)
+
+/-- Under 5, `t → s` reaches `t`'s fresh branches from `s`, `s` thawed (the frozen rule's
+    premise: a Euclidean step lands at a free place). -/
+theorem Tree.Arrow.up_eucl (h5 : ModalSys.Five = true) {L : Tree} {s t : Pos}
+    (hb : L.Arrow t s) (hs : L.Free s) (b' : ℕ) (f : Bool) (hb' : L.FreshB b') :
+    (L.add (b' :: t) f).Arrow s (b' :: t) :=
+  have hc' : ¬ L.Has (b' :: t) := fun h' => hb' _ h' List.mem_cons_self
+  .eucl h5 ((Tree.le_add hc' f).sk.free _ hs) ((Tree.le_add hc' f).sk.arrow hb)
+    (.up ((Tree.le_add hc' f).sk.has _ hb.has.1) ⟨Layer.new f, if_pos rfl⟩)
+
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
 
 /-- ⭐**Strong surjective K for possible objects (naming) is a theorem of strong surjective T with
     strong surjective 4** (T, 4, `onto dia
-    loop`, `onto dia comp`), at every arrow `s → t` of the tree, for types well formed at `t` as
-    well as at `s`. -/
+    loop`, `onto dia comp`), at every arrow `s → t` of the tree (the type, well formed at `s`, is
+    well formed at `t`: `Tree.WfTy.dia_far`). -/
 theorem Proof.ontoDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
     (hl : ModalSys.onto .dia .loop = true) (hc : ModalSys.onto .dia .comp = true) {A : Ty}
     {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
-    (hA : Γ.toView.WfTy (.dia A)) (hA' : Γ.tree.WfTy t (.dia A)) :
+    (hA : Γ.toView.WfTy (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
+  have hA' := Tree.WfTy.dia_far Γ.good Γ.here ha.has.2
+    (fun b' f hb' => ha.up_comp h4 b' f hb') hA
   completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
     (hO.dia_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA ha hA')
 
 /-- ⭐**Strong surjective K for possible objects (naming) is a theorem of strong surjective T with
     strong surjective 5** (T, 5, `onto dia
-    loop`, `onto dia eucl`), at every arrow `s → t` of the tree whose converse is one too, for types
-    well formed at `t` as well as at `s`. -/
+    loop`, `onto dia eucl`), at every arrow `s → t` of the tree whose converse is one too. -/
 theorem Proof.ontoDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
     (hl : ModalSys.onto .dia .loop = true) (he : ModalSys.onto .dia .eucl = true) {A : Ty}
     {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hb : Γ.tree.Arrow t Γ.focus)
-    (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A))
-    (hA' : Γ.tree.WfTy t (.dia A)) :
+    (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
+  have hA' := Tree.WfTy.dia_far Γ.good Γ.here ha.has.2
+    (fun b' f hb' => hb.up_eucl h5 (Γ.thawed _ Γ.here) b' f hb') hA
   completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
     (hO.dia_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hb hA')
 
 /-- ⭐**Strong surjective K for necessary objects (comprehension) at `□A` is a theorem of strong
     surjective T with strong surjective 4**, for
-    necessary objects (T, 4, `onto box loop`, `onto box comp`), at every arrow `s → t`, for `□A`
-    well formed at `t` as well. -/
+    necessary objects (T, 4, `onto box loop`, `onto box comp`), at every arrow `s → t`. -/
 theorem Proof.ontoBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
     (hl : ModalSys.onto .box .loop = true) (hc : ModalSys.onto .box .comp = true) {A : Ty}
     {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy ((Ty.at (.bnd 0) A).inst 0 t))
-    (hB : Γ.toView.WfTy A.boxT) (hB' : Γ.tree.WfTy t A.boxT) :
+    (hB : Γ.toView.WfTy A.boxT) :
     Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
+  have hB' := Tree.WfTy.box_far Γ.good Γ.here ha.has.2
+    (fun b' f hb' => ha.up_comp h4 b' f hb') hB
   completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
     (hO.box_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB ha hB')
 
 /-- ⭐**Strong surjective K for necessary objects (comprehension) at `□A` is a theorem of strong
     surjective T with strong surjective 5**, for
     necessary objects (T, 5, `onto box loop`, `onto box eucl`), at every arrow `s → t` whose
-    converse is one too, for `□A` well formed at `t` as well. -/
+    converse is one too. -/
 theorem Proof.ontoBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
     (hl : ModalSys.onto .box .loop = true) (he : ModalSys.onto .box .eucl = true) {A : Ty}
     {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hb : Γ.tree.Arrow t Γ.focus)
-    (hT : Γ.toView.WfTy ((Ty.at (.bnd 0) A).inst 0 t)) (hB : Γ.toView.WfTy A.boxT)
-    (hB' : Γ.tree.WfTy t A.boxT) :
+    (hT : Γ.toView.WfTy ((Ty.at (.bnd 0) A).inst 0 t)) (hB : Γ.toView.WfTy A.boxT) :
     Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
+  have hB' := Tree.WfTy.box_far Γ.good Γ.here ha.has.2
+    (fun b' f hb' => hb.up_eucl h5 (Γ.thawed _ Γ.here) b' f hb') hB
   completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
     (hO.box_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB hb hB')
 

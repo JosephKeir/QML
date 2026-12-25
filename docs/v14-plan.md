@@ -1541,7 +1541,8 @@ Written up in `docs/writeup-notes.md` §11.  Summary:
   D); not from the lift rows.
 * **Open:**
   * *(Resolved, §7.2m.)*  Lift pairs stay gated by 4/5, as every strong law is gated by its axiom.
-  * The forward argument needs types well formed at both ends.  Expected in S4/S5; to check.
+  * The forward argument needs types well formed at both ends.  *(Holds in S4/S5: `Tree.WfTy.dia_far`,
+    `box_far`, 2026-12-24.)*
   * None of this is checked in Lean.  Semantic lemmas over `Model.Onto` would confirm the
     implications, and completeness turns them into derivability.
 
@@ -2196,8 +2197,11 @@ In order.
      sending `s`'s fresh branch to `t`'s (a position map by 4).  With 5 (no B), `A` may name places
      that `s` reaches, and `t`'s fresh branch reaches them by a Euclidean step at `t`, which needs
      `t` thawed (`Free`): a frozen `t` may be a real exception.
-     *Left open (user, 2026-12-17: hedge and move on).  The write-up states the S4/S5 claims for
-     types well formed at both ends; discharging it is `docs/v12-metatheory-todo.md` §9 item 9.*
+     *Left open (user, 2026-12-17: hedge and move on).*  *Discharged (2026-12-24): the near end is a
+     context's focus, so it is thawed, and the Euclidean step goes through; `Tree.WfTy.fresh_far`
+     (the map `s`'s fresh branch ↦ `t`'s, `Tree.WfTy.map`), `dia_far`, `box_far`, with the arrows
+     `Tree.Arrow.up_comp` (4) and `up_eucl` (5), in `QML_v14_FlagMap`.  The hypothesis is gone from
+     the eight theorems.*
    * **Barcan:** which flag combinations give which Barcan forms (for necessary objects, both directions;
      the possibilist form; the converse forms, expected theorems of K).  *Done semantically (2026-12-17), new
      module `QML_v14_BarcanSem` (in `TOP14`; metatheory).  The possible-object forms are now formulas
@@ -2210,8 +2214,8 @@ In order.
      `bfDiaB` (B with strong surjective B for possible objects), `bfDia_of_comp`, `bfDia_of_eucl`
      (T and 4 / T and 5 with strong surjective T and strong surjective 4 / 5 for possible objects);
      `Proof.bfBox_of_comp`, `bfBox_of_eucl` (the same for necessary objects).  The
-     S4/S5 ones take the both-ends caveat as a hypothesis (at `□`'s branch), the S5 ones also the
-     arrow back.  Not done: the converse (the form gives the row back) and the dual forms.*
+     S5 ones take the arrow back (the both-ends caveat, once a hypothesis, discharged 2026-12-24).
+     Not done: the converse (the form gives the row back) and the dual forms.*
      *Closed (user, 2026-12-22): the Barcan work is done; the remaining forms are not needed.  The
      converse Barcan form is an easy theorem of K (`Proof.cbfBox` below; it can be proved in the
      web tool).*

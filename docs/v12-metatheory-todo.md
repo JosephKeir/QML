@@ -814,7 +814,9 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
      defines `◇_x := ◇◇⁰_{x.dia}`).
    * **Where the root does not suffice** (first-order): B and 5 without 4, and strong 4, need `∃ⁱ`/`□ₖ` in
      interpolants; completeness still holds at the root.
-9. **The both-ends caveat of the S4/S5 flag map** *(V14, 2026-12-17; left open, user: hedge and move on)*.
+9. **The both-ends caveat of the S4/S5 flag map** *(V14, 2026-12-17; DONE 2026-12-24: the hypothesis is
+   discharged by `Tree.WfTy.dia_far`, `box_far` in `QML_v14_FlagMap` and dropped from the eight theorems;
+   the near end is a context's focus, hence thawed, so 5 is no exception)*.  Was:
    `Proof.ontoDia_of_comp`/`_of_eucl`, `ontoBox_of_comp`/`_of_eucl` (`QML_v14_FlagMap`) and
    `Proof.bfDia_of_comp`/`_of_eucl`, `bfBox_of_comp`/`_of_eucl` (`QML_v14_BarcanSem`) take the type well
    formed at the arrow's far end as a hypothesis.  Paper (plan §8 item 1): without B and 5 a `◇A` content

@@ -406,17 +406,18 @@ K.**
 * The same for necessary objects (`onto box loop` with `onto box comp`, or with `onto box eucl` under 5),
   but only at the types `□A = ν.@▢0 A` that have lifts.  A general `ν.B` holds its values where it is held,
   so its value map is not reached this way.  This is a partial redundancy, not a flag implication.
-* *Caveat.*  The argument reads the type at both ends, so it needs the type well formed at `t` as well as
-  at `s`.  This is expected to hold in S4 and S5, where a fresh successor reaches what its parent's other
-  successors reach.  To check.
-* *Checked in Lean (2026-12-17, `QML_v14_FlagMap`), with the caveat as a hypothesis:* at an arrow `s → t`
-  of the tree, for the type well formed at `t` too, strong surjective K for possible objects (naming) is a
+* *The far end.*  The argument reads the type at both ends, so it needs the type well formed at `t` as
+  well as at `s`.  This holds in S4 and S5, where a fresh successor of `t` reaches what a fresh successor
+  of `s` reaches: by 4 (`s → t → t'`), or by 5 (`t → s` and `t → t'` give `s → t'`).  Checked in Lean
+  (2026-12-24, `Tree.WfTy.dia_far`, `box_far`), so the caveat is no condition.
+* *Checked in Lean (2026-12-17, `QML_v14_FlagMap`; the caveat discharged 2026-12-24):* at an arrow `s → t`
+  of the tree, strong surjective K for possible objects (naming) is a
   theorem of T and 4 with strong surjective T and strong surjective 4 for possible objects (`onto dia loop`,
   `onto dia comp`; `Proof.ontoDia_of_comp`), and of T and 5 with strong surjective T and strong surjective 5
   for possible objects (`onto dia loop`, `onto dia eucl`) given the converse arrow `t → s`
   (`Proof.ontoDia_of_eucl`); strong surjective K for necessary objects (comprehension) at `□A` likewise
-  (`Proof.ontoBox_of_comp`, `ontoBox_of_eucl`).  Whether the caveat is automatic is not yet checked.
-* *For the write-up.*  In S4 and S5, for types well formed at both ends of the arrow, the cube's strong
+  (`Proof.ontoBox_of_comp`, `ontoBox_of_eucl`).
+* *For the write-up.*  In S4 and S5 the cube's strong
   surjective forms already give K's, which lies outside the cube: strong surjective T with strong surjective 4 (or 5) gives strong surjective K for possible objects
   (naming), and for necessary objects at `□A` (comprehension).
 
@@ -478,11 +479,9 @@ ways (§11):
 * *Strong surjective B is Barcan under B.*  With B on, every arrow is one of B's value pairs, so B's row and
   K's row say the same.  Strong surjective B for necessary objects gives their Barcan form; for possible objects, the
   possibilist form.  This is §3's split, found again.
-* *In S4 and S5, strong surjective T with strong surjective 4 or 5 gives Barcan,* for types well formed
-  at both ends: together they give
-  the possibilist form at every type, and the necessary-object form at the `□A` types.  The type must be
-  well formed at both ends of the pair (§11.4; checked in Lean with that as a hypothesis; whether it is
-  automatic is left open, `docs/v12-metatheory-todo.md` §9 item 9).
+* *In S4 and S5, strong surjective T with strong surjective 4 or 5 gives Barcan:* together they give
+  the possibilist form at every type, and the necessary-object form at the `□A` types (checked in Lean;
+  §11.4's both-ends condition holds automatically, `Tree.WfTy.dia_far`, `box_far`).
 
 So "Barcan separated from the cube" (memory note on the cube and Barcan) holds for the weak cube and for
 strong surjective T, 4 and 5 taken alone.  It does not hold for strong surjective B, nor for strong
@@ -506,8 +505,8 @@ and by completeness (`QML_v14_BarcanSem`).
     objects: `Proof.bfDia_of_eucl`.
 * In models, each Barcan form holds wherever the matching K map is onto at every successor
   (`Model.sat_bfBox_of`, `Model.sat_bfDia_of`).
-* The S4/S5 theorems take §11.4's caveat as a hypothesis (the type well formed at `□`'s branch); the
-  S5 ones also take the arrow back from `□`'s branch to the focus.
+* The S4/S5 theorems need no condition on the type (§11.4's caveat is discharged); the S5 ones take
+  the arrow back from `□`'s branch to the focus.
 * Not done: the converse direction ("the form with a parameter at the successor gives the row back"),
   and the dual forms (`◇∃x:A φ → ∃y:□A ◇φ(y's value)`), which follow propositionally from `bfBox` at
   `¬φ`.
