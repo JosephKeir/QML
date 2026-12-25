@@ -103,7 +103,7 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
       simp only [Term.interp]
       rw [hx', e]
       refine Model.nuVal_eq M x fun v hv => ?_
-      rw [Term.interp_eta (η.push V.c v) _ (V := V.child) _ _ _ (hη.push V.good V.here true hv)]
+      rw [Term.interp_eta (η.push V.c v) _ (V := V.child) _ _ _ (hη.push V.good V.here hv)]
       have hv' : (η.push V.c v).world V.c = v := if_pos rfl
       change ((η.push V.c v).get w).bind _ = _
       rw [← (Env.Agree.push_self η (V.not_has_bd V.focus) v).get hs, hx', Option.bind_some]
@@ -148,7 +148,7 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
       · have hsome : ((η.push V.c v).get (V.contC w)).isSome := by
           rw [key, dif_pos hv]; rfl
         rw [Term.interp_eta (η.push V.c v) _ (V := V.diaBody w ⟨A, hw⟩) _ _ _
-          ((hη.push V.good V.here true (M.ext_R x hv)).openW hsome), key,
+          ((hη.push V.good V.here (M.ext_R x hv)).openW hsome), key,
           dif_pos hv]
   termination_by T => T.size
   decreasing_by

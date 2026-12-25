@@ -74,11 +74,10 @@ describe('the composer, possible objects', () => {
   it('diatm on the palette: o written out in full as a term line', () => {
     const d = page();
     add(d, 'topI', [], { focus: '0', 'vars@0': 'o: <>base' });
-    const v = add(d, 'var', [], { ctx: 'L0', nodes: 'f0', focus: '1', 'open@1': 'o', name: 'o{1}' });
-    expect(v.frozen).toEqual([1]);
+    add(d, 'var', [], { ctx: 'L0', nodes: 'n0', focus: '1', 'open@1': 'o', name: 'o{1}' });
     expect(problem(d, 'diaT', [2])).toBe('');
     expect(txt(add(d, 'diaT', [2]))).toBe('◇_o o⦃▢0⦄ : ◇ι');
-    const t1 = add(d, 'fn', [], { ctx: 'L0', nodes: 'f0', focus: '2', f: 'c' });
+    const t1 = add(d, 'fn', [], { ctx: 'L0', nodes: 'n0', focus: '2', f: 'c' });
     expect(problem(d, 'diaT', [4])).toMatch('needs one content opened at the focus');
     expect(t1.tree).toEqual([0, 2]);
     expect(good(d)).toBe(true);

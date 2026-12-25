@@ -87,7 +87,7 @@ variable {C : Ctx} {Δ Θ : List (Hyp σ)}
     stages. -/
 def ChildOK (C : Ctx) (Δ Θ : List (Hyp σ)) (q : Pos) : Prop :=
   ∀ c, C.tree.Has (c :: q) → ∀ P' : Ctx, PathOK C P' → P'.focus = c :: q →
-    P'.tree.at P'.focus = some (Layer.new false) → ∃ ψ, Packs C Δ Θ P' ψ
+    P'.tree.at P'.focus = some (Layer.new) → ∃ ψ, Packs C Δ Θ P' ψ
 
 omit hB h5 in
 /-- A packed context is good for a child's branch number. -/
@@ -128,7 +128,7 @@ theorem Packs.exists_body (E : ExOK C Δ Θ) {P : Ctx} (hP : PathOK C P)
         have hc := hcs c List.mem_cons_self
         have hb := hP.good_kid E.incr hc
         obtain ⟨ψ, hψ⟩ := ih c hc _ (hP.boxCtx hl c hb) rfl (by
-          change (P.tree.add (c :: P.focus) false).at (c :: P.focus) = _
+          change (P.tree.add (c :: P.focus)).at (c :: P.focus) = _
           rw [Tree.at_add, if_pos rfl])
         obtain ⟨bs, hbs⟩ := ihc fun c' hc' => hcs c' (List.mem_cons_of_mem _ hc')
         exact ⟨_, .cons hb hψ hbs⟩
@@ -241,9 +241,6 @@ theorem ChildOK.of_height (E : ExOK C Δ Θ) : ∀ (n : ℕ) (q : Pos),
   | n + 1, q, hn, c, hc, P', hP', hf, e1 => by
       obtain ⟨ℓC, e2⟩ := hc
       have hsl : ℓC.slots = [] := E.slots _ (Tree.mem_of_at e2) (List.cons_ne_nil _ _)
-      obtain ⟨ℓ', e', hfr⟩ := C.thawed _ ⟨ℓC, e2⟩
-      rw [e2] at e'
-      obtain rfl := Option.some.inj e'
       have ih := ChildOK.of_height E n (c :: q) (fun r hr => by
         have := hn r hr
         simp only [List.length_cons]
@@ -335,10 +332,6 @@ def Ctx.rootCtx (C : Ctx) (hg : C.tree.rootPart.Good C.bd) : Ctx where
   here := by
     obtain ⟨ℓ, h⟩ := C.good.root
     exact ⟨ℓ, by rw [Tree.at_rootPart, if_pos rfl]; exact h⟩
-  thawed := fun p hp => by
-    obtain rfl := Tree.rootPart_has hp
-    obtain ⟨ℓ, h, hf⟩ := C.thawed [] C.good.root
-    exact ⟨ℓ, by rw [Tree.at_rootPart, if_pos rfl]; exact h, hf⟩
 
 omit hB h5 in
 theorem Ctx.rootCtx_at (C : Ctx) (hg : C.tree.rootPart.Good C.bd) :

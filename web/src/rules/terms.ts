@@ -1,16 +1,16 @@
 /**
  * The term-line rules (plan §9.4, §10.4): Lean's `Term` constructors.  A term line `⊢ t : A` stands
- * in a view (a tree, its variables, and its frozen nodes) at a focus, with no hypotheses.
+ * in a view (a tree, its variables, and its openings) at a focus, with no hypotheses.
  * * `var` (`Term.var`, `Term.eta`): an address visible at the focus, of any type.
  * * `fn` (`Term.func`, through `Func.eval`): a function symbol on term lines of type ι.
  * * `()` (`Term.unit`), `pair` (`Term.pair`).
  * * `at` (`Term.atm`): a term formed at `t`, seen from a node `s` with an arrow `s → t`: `@t A`.
- * * `nu` (`Term.nutm`): a term formed with a frozen leaf `c` of the focus, closed over `c`: `ν.B`.
- * * `diatm` (`Term.diatm`, stage 4a): a term formed at a frozen leaf `c` of `s` with `x⦃c⦄` opened,
+ * * `nu` (`Term.nutm`): a term formed with a leaf `c` of the focus, closed over `c`: `ν.B`.
+ * * `diatm` (`Term.diatm`, stage 4a): a term formed at a leaf `c` of `s` with `x⦃c⦄` opened,
  *   `x : ◇X` held at `s`: `◇_x u : ◇A`, `c` and the opening closed.
  * `Wt`, weakening a term line, is in `weaken.ts`.
  */
-import { extras, frozenOf, openedOf, placeOf, sameView, sortOpened, type TermJudgement } from '../core/line';
+import { extras, openedOf, placeOf, sameView, sortOpened, type TermJudgement } from '../core/line';
 import { funcArity } from '../core/signature';
 import { BASE, closeTerm, closeTy, deepEqual, fvar, tyNodes, type Addr, type Term } from '../core/syntax';
 import { printAddr } from '../notation/print';
@@ -21,13 +21,12 @@ import { termType, type Place } from '../core/wf';
 import type { Env } from '../core/env';
 import { checkCtx, fail, need, type Rule } from './rule';
 
-/** A start line's view (a term line has no hypotheses); `frozen`: its frozen nodes; `opened`: its
- *  opened contents. */
-export interface ViewParams { tree: Tree; focus: number; vars: string[]; frozen?: number[]; opened?: Addr[] }
+/** A start line's view (a term line has no hypotheses); `opened`: its opened contents. */
+export interface ViewParams { tree: Tree; focus: number; vars: string[]; opened?: Addr[] }
 
 function startView(env: Env, p: Partial<ViewParams>) {
   const tree = sortNodes(need(p.tree, 'tree')), focus = need(p.focus, 'focus'), vars = sortVars(need(p.vars, 'variables'));
-  const P = { tree, vars, ...extras(sortNodes(p.frozen ?? []), sortOpened(p.opened ?? [])) };
+  const P = { tree, vars, ...extras(sortOpened(p.opened ?? [])) };
   checkCtx(env, P, []);
   if (!tree.includes(focus)) fail(`node ${focus} is not in the tree`);
   return { ...P, focus };
@@ -51,7 +50,7 @@ function oneView(ts: TermJudgement[]) {
 const viewOf = (t: TermJudgement) => ({ ...placeOf(t), focus: t.focus });
 const ctext = (y: Addr) => printAddr(y, { abbrev: true, html: false });
 
-/** Why the frozen leaf `c` of a term line cannot be closed: a variable lives at it or its type
+/** Why the leaf `c` of a term line cannot be closed: a variable lives at it or its type
  *  mentions it, or an opening other than `allowed` mentions it. */
 function closeProblem(env: Env, u: TermJudgement, c: number, allowed?: Addr): string {
   const x = u.vars.find((v) => env.vars[v]?.node === c || (env.vars[v] && tyNodes(env.vars[v].ty).has(c)));
@@ -119,7 +118,7 @@ export const atT: Rule<{ source: number }, TermJudgement> = {
   apply(env, _prem, p, [u]) {
     const s = need(p.source, 'source'), t = u.focus;
     if (!u.tree.includes(s)) fail(`node ${s} is not in the tree`);
-    const why = arrowWhy(u.tree, env.reg, env.sys, s, t, new Set(frozenOf(u)));
+    const why = arrowWhy(u.tree, env.reg, env.sys, s, t);
     if (!why) fail(`no arrow ${s} → ${t} in this system`);
     return { ...viewOf(u), focus: s, term: { k: 'atm', t: { free: t }, b: u.term },
       ty: { k: 'at', w: { free: t }, a: u.ty } };
@@ -128,17 +127,16 @@ export const atT: Rule<{ source: number }, TermJudgement> = {
 
 export const nuT: Rule<{ leaf: number }, TermJudgement> = {
   id: 'nuT', name: 'nutm', group: 'Terms', premises: 0, terms: () => 1, lean: 'Term.nutm',
-  summary: 'From ⊢ u : B with a frozen leaf c, a child of the focus (the term\'s own branch): ⊢ ν. u : ν.B, ' +
+  summary: 'From ⊢ u : B with a leaf c, a child of the focus (the term\'s own branch): ⊢ ν. u : ν.B, ' +
     'c closed (c becomes ▢0). □c is ν. @▢0 c.',
   apply(env, _prem, p, [u]) {
-    const c = need(p.leaf, 'leaf'), fz = frozenOf(u);
+    const c = need(p.leaf, 'leaf');
     if (!leavesOf(u.tree, env.reg).includes(c)) fail(`${c} is not a leaf of the tree (other than the root)`);
     if (env.reg[c] !== u.focus) fail(`${c} is not a child of the focus ${u.focus}`);
-    if (!fz.includes(c)) fail(`${c} is not frozen: a term's own branch is (weaken with it frozen)`);
     const why = closeProblem(env, u, c);
     if (why) fail(why);
     const view = { tree: u.tree.filter((n) => n !== c), vars: u.vars, focus: u.focus,
-      ...extras(fz.filter((n) => n !== c), openedOf(u)) };
+      ...extras(openedOf(u)) };
     return { ...view, term: { k: 'nutm', b: closeTerm(u.term, c) }, ty: { k: 'nu', b: closeTy(u.ty, c) },
       note: [`closing ${c}`] };
   },
@@ -146,13 +144,12 @@ export const nuT: Rule<{ leaf: number }, TermJudgement> = {
 
 export const diaT: Rule<Record<string, never>, TermJudgement> = {
   id: 'diaT', name: 'diatm', group: 'Terms', premises: 0, terms: () => 1, lean: 'Term.diatm',
-  summary: 'From ⊢ u : A focused at a frozen leaf c of s, with x⦃c⦄ opened (x : ◇X held at s): ⊢ ◇_x u : ◇A ' +
+  summary: 'From ⊢ u : A focused at a leaf c of s, with x⦃c⦄ opened (x : ◇X held at s): ⊢ ◇_x u : ◇A ' +
     'at s, c and the opening closed (c becomes ▢0). A possible object present where x is, with content u.',
   apply(env, _prem, _p, [u]) {
-    const c = u.focus, s = env.reg[c], fz = frozenOf(u);
+    const c = u.focus, s = env.reg[c];
     if (s === null || s === undefined) fail('the focus is the root: diatm closes the focus, a leaf above it');
     if (!leavesOf(u.tree, env.reg).includes(c)) fail(`the focus ${c} is not a leaf of the tree`);
-    if (!fz.includes(c)) fail(`${c} is not frozen: a term's own branch is (weaken with it frozen)`);
     const at = openedOf(u).filter((y) => {
       const st = y.steps[y.steps.length - 1];
       return st?.k === 'dia' && 'free' in st.w && st.w.free === c;
@@ -162,7 +159,7 @@ export const diaT: Rule<Record<string, never>, TermJudgement> = {
     const why = closeProblem(env, u, c, at[0]);
     if (why) fail(why);
     const view = { tree: u.tree.filter((n) => n !== c), vars: u.vars, focus: s,
-      ...extras(fz.filter((n) => n !== c), openedOf(u).filter((y) => !deepEqual(y, at[0]))) };
+      ...extras(openedOf(u).filter((y) => !deepEqual(y, at[0]))) };
     const term: Term = { k: 'diatm', x, b: closeTerm(u.term, c) };
     const ty = typed(env, term, view);
     return { ...view, term, ty, note: [`closing ${c} and ${ctext(at[0])}`] };

@@ -3,13 +3,12 @@
  * the move a rule made is drawn as an arrow over them: straight along an edge or wherever the
  * segment is clear of other nodes, curved otherwise, and a loop for T.  The picture's box is
  * computed from what is drawn, so nothing is cut off.  In the context builder the nodes can be
- * clicked (`pick`), the one chosen ringed (`ring`).  A term line's frozen nodes (a term's own
- * branch) are drawn dashed (`frozen`).
+ * clicked (`pick`), the one chosen ringed (`ring`).
  */
 import type { Registry, Tree } from '../core/tree';
 
 export function treeSvg(nodes: Tree, par: Registry, focus: number, arrow?: [number, number],
-  o: { pick?: boolean; ring?: number; frozen?: number[] } = {}): string {
+  o: { pick?: boolean; ring?: number } = {}): string {
   const kids: Record<number, number[]> = {};
   nodes.forEach((n) => { kids[n] = []; });
   nodes.forEach((n) => {
@@ -86,7 +85,7 @@ export function treeSvg(nodes: Tree, par: Registry, focus: number, arrow?: [numb
     s += `<polygon class="head" points="0,0 -8,-4 -8,4" transform="translate(${hx},${hy}) rotate(${ang})"/>`;
   }
   for (const n of nodes) {
-    const f = (n === focus ? ' foc' : '') + (o.frozen?.includes(n) ? ' frz' : ''), g = o.pick ? ` data-atnode="${n}"` : '';
+    const f = n === focus ? ' foc' : '', g = o.pick ? ` data-atnode="${n}"` : '';
     if (o.ring === n) s += `<circle class="ring" cx="${X(n)}" cy="${Y(n)}" r="${r + 4}"/>`;
     s += `<circle class="node${f}${o.pick ? ' pick' : ''}" cx="${X(n)}" cy="${Y(n)}" r="${r}"${g}/>`;
     s += `<text class="${f}${o.pick ? ' pick' : ''}" x="${X(n)}" y="${Y(n)}"${g}>${n}</text>`;

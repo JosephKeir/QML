@@ -169,14 +169,14 @@ theorem Acc.trans (h4 : ModalSys.Four = true) {a b c : Pos} (h₁ : Acc g a b) (
     (arrow_of_le (Nat.le_max_right _ _) h₂)⟩
 
 theorem Acc.symm (hB : ModalSys.B = true) {a b : Pos} (h : Acc g a b) : Acc g b a :=
-  h.elim fun n h => ⟨n, .symm hB ((g.C n).thawed _ h.has.2) h⟩
+  h.elim fun n h => ⟨n, .symm hB h⟩
 
 theorem Acc.eucl (h5 : ModalSys.Five = true) {a b c : Pos} (h₁ : Acc g a b) (h₂ : Acc g a c) :
     Acc g b c := by
   obtain ⟨n, h₁⟩ := h₁
   obtain ⟨m, h₂⟩ := h₂
   have h₁' := arrow_of_le (Nat.le_max_left n m) h₁
-  exact ⟨max n m, .eucl h5 ((g.C _).thawed _ h₁'.has.2) h₁'
+  exact ⟨max n m, .eucl h5 h₁'
     (arrow_of_le (Nat.le_max_right _ _) h₂)⟩
 
 /-- ⭐**D: every world has a successor**: `¬ν_m ⊥` is a theorem (`Proof.Raw.not_nu_bot`), so it

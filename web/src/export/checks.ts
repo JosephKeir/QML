@@ -85,10 +85,10 @@ export function exportChecks(): ExportCheck[] {
   add(e1, 'nuI', [5], { leaf: 1 });
   add(e1, 'allI', [6], { x: 'y' });
   add(e1, 'impI', [7], { fml: G('[]all u P(u)') });
-  // ∀E at □c, built as term lines: c at a frozen leaf, atm, nutm.
+  // ∀E at □c, built as term lines: c at a leaf, atm, nutm.
   const e2 = mk({}, { 0: null, 1: 0 });
   add(e2, 'hyp', [], { tree: [0], focus: 0, vars: [], hyps: [], fml: G('all y:[]base []P(y_#0)') });
-  add(e2, 'fn', [], { f: 'c', tree: [0, 1], focus: 1, vars: [], frozen: [1] });
+  add(e2, 'fn', [], { f: 'c', tree: [0, 1], focus: 1, vars: [] });
   add(e2, 'atT', [2], { source: 0 });
   add(e2, 'nuT', [3], { leaf: 1 });
   add(e2, 'allE', [1, 4]);
@@ -142,12 +142,12 @@ export function exportChecks(): ExportCheck[] {
   add(g3, 'allE', [1], { term: tm('o') });
   add(g3, 'impI', [2], { fml: F3 });
   add(g3, 'allI', [3], { x: 'o' });
-  // ∀E at a diatm typed, and at one built as term lines (a frozen leaf with o's content opened).
+  // ∀E at a diatm typed, and at one built as term lines (a leaf with o's content opened).
   const g4 = mk({ o: [0, '<>base'] }, { 0: null, 1: 0, 2: 0 });
   const F4 = G('all p:<>base <>0_{p{1}} @1 P(p{1})');
   add(g4, 'hyp', [], { tree: [0, 1], focus: 0, vars: ['o'], hyps: [], fml: F4 });
   add(g4, 'allE', [1], { term: tm('<>_o f(o{#0})') });
-  const tv = { tree: [0, 1, 2], focus: 2, vars: ['o'], frozen: [2], opened: [cont('o', 2)] };
+  const tv = { tree: [0, 1, 2], focus: 2, vars: ['o'], opened: [cont('o', 2)] };
   add(g4, 'var', [], { ...tv, addr: cont('o', 2) });
   add(g4, 'fn', [3], { f: 'f' });
   add(g4, 'diaT', [4]);
@@ -201,7 +201,7 @@ export function exportChecks(): ExportCheck[] {
     { name: 'an open line: @2 ⊤ at node 0 of the tree 0, 1, 2', d: d5 },
     { name: '∀v (∀u P(u) → ∃u P(u)), by ∀E and ∃I at the typed term f(y)', d: d6 },
     { name: 'stage 3: converse Barcan for necessary objects, □∀x P(x) → ∀y:□ι □P(y_▢0)', d: e1 },
-    { name: 'stage 3: ∀E at □c built as term lines (c at a frozen leaf, atm, nutm)', d: e2 },
+    { name: 'stage 3: ∀E at □c built as term lines (c at a leaf, atm, nutm)', d: e2 },
     { name: 'stage 3, T: ∀y:□ι (□P(y_▢0) → P(y_0))', d: e3 },
     { name: 'stage 3: ∀E at a variable of type □ι, written η-long', d: e4 },
     { name: 'stage 3: ∀E at a pair, read through .1', d: e5 },

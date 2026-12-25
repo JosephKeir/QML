@@ -58,7 +58,7 @@ theorem Layer.Moves.trans_le {ρ : Pos → Pos} {ν : Root → Name} {p : Pos} {
     (h : ℓ.Moves ρ ν p ℓ') (h' : ℓ'.Le ℓ'') : ℓ.Moves ρ ν p ℓ'' :=
   ⟨fun n T hn => (h.entries n T hn).imp fun _ hm => ⟨hm.1, prefix_getElem? h'.entries hm.2⟩,
     fun d T hd => h'.slots d _ (h.slots d T hd),
-    fun y hy => h'.opened _ (h.opened y hy), fun hf => h'.frozen (h.frozen hf)⟩
+    fun y hy => h'.opened _ (h.opened y hy)⟩
 
 /-- An opened content where it lives. -/
 theorem Tree.opened_openW_self {L : Tree} {y : Addr} {p : Pos} (hp : L.Has p)
@@ -84,13 +84,13 @@ theorem of_le (h : L.Le L') : Tree.Moves (fun p => p) L L' (fun r => r.name) :=
   ⟨fun p ℓ hp => (h p ℓ hp).imp fun _ h => ⟨h.1,
       ⟨fun n T hn => ⟨n, rfl, by rw [Ty.move_id]; exact prefix_getElem? h.2.entries hn⟩,
         fun d T hd => by rw [Ty.move_id]; exact h.2.slots d T hd,
-        fun y hy => by rw [Addr.move_id]; exact h.2.opened y hy, h.2.frozen⟩⟩,
+        fun y hy => by rw [Addr.move_id]; exact h.2.opened y hy⟩⟩,
     fun p b hp hb => .up (h.sk.has p hp) (h.sk.has _ hb), fun _ _ => rfl⟩
 
 /-- ⭐**`ν`'s graft**: a new branch at `m` goes to `l`, one move from where `m` goes. -/
 theorem graft (h : Tree.Moves ρ L L' ν) {bd : ℕ} (hg : L.Good bd) {m : Pos} (hm : L.Has m)
-    {f : Bool} {l : Pos} (ha : L'.Arrow (ρ m) l) (hf : f = false → L'.Free l) :
-    Tree.Moves (upd ρ (bd :: m) l) (L.add (bd :: m) f) L' ν := by
+    {l : Pos} (ha : L'.Arrow (ρ m) l) :
+    Tree.Moves (upd ρ (bd :: m) l) (L.add (bd :: m)) L' ν := by
   have hc : ¬ L.Has (bd :: m) := fun h' => Nat.lt_irrefl _ (hg.boxes _ h' _ List.mem_cons_self)
   have hold : ∀ q, L.Has q → upd ρ (bd :: m) l q = ρ q := fun q hq =>
     upd_ne fun (e : q = bd :: m) => hc (e ▸ hq)
@@ -101,12 +101,8 @@ theorem graft (h : Tree.Moves ρ L L' ν) {bd : ℕ} (hg : L.Good bd) {m : Pos} 
       cases hq
       rw [upd_self]
       obtain ⟨ℓ', hℓ'⟩ := ha.has.2
-      refine ⟨ℓ', hℓ', fun _ _ h => (by cases h), fun _ _ h => (by cases h),
-        fun _ h => (by cases h), fun hf' => ?_⟩
-      obtain ⟨ℓ'', h'', hfr⟩ := hf hf'
-      rw [hℓ'] at h''
-      cases h''
-      exact hfr
+      exact ⟨ℓ', hℓ', fun _ _ h => (by cases h), fun _ _ h => (by cases h),
+        fun _ h => (by cases h)⟩
     · obtain ⟨ℓ', hℓ', hmv⟩ := h.layer q ℓ hq
       rw [hold q ⟨ℓ, hq⟩]
       exact ⟨ℓ', hℓ', layer_congr hg (fun q hq => (hold q hq).symm) hq hmv⟩
@@ -138,13 +134,13 @@ theorem openW_into (h : Tree.Moves ρ L L' ν) (y : Addr) (hy : L'.Opened (y.mov
           obtain ⟨ℓ', hℓ', hm⟩ := h.layer _ ℓ₀ hℓ
           have e : ℓ' = ℓy := Option.some.inj (hℓ'.symm.trans hℓy)
           subst e
-          refine ⟨ℓ', hℓ', hm.entries, hm.slots, fun z hz => ?_, hm.frozen⟩
+          refine ⟨ℓ', hℓ', hm.entries, hm.slots, fun z hz => ?_⟩
           simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
           rcases hz with hz | rfl
           · exact hm.opened z hz
           · exact hmem
     · exact h.layer q' ℓ hq'
-  · have hs := (Tree.sk_modify (Layer.openF y) (fun _ => rfl) L y.pos).2
+  · have hs := (Tree.sk_modify (Layer.openF y) L y.pos).2
     exact h.up q' b (hs.has _ h₁) (hs.has _ h₂)
 
 end Tree.Moves
@@ -281,7 +277,7 @@ theorem TmFits.app {V : View} {B₀ : Ty} (t : Term σ V.child B₀) {f : Pos �
   · change p = upd f V.c l V.focus
     rw [upd_ne hne]
     exact h.focus
-  · exact h.moves.graft V.good V.here (h.focus ▸ ha) (fun e => by cases e)
+  · exact h.moves.graft V.good V.here (h.focus ▸ ha)
   · rw [ty_graft (Term.suppTy t), ← Ty.nu.inj h.ty]
 
 theorem Fits.app (h : e.Fits L p (.nu B)) {l : Pos} (ha : L.Arrow p l) :
@@ -336,7 +332,7 @@ theorem TmFits.dia {V : View} {A₀ : Ty} {x : Addr} (hx : ∃ X, V.Ty x (.dia X
   refine ⟨rfl, hz, ?_, ?_, ?_⟩
   · change l = upd f V.c l V.c
     rw [upd_self]
-  · refine ((h.moves.graft V.good V.here (h.focus ▸ ha) (fun e => by cases e)).trans_le
+  · refine ((h.moves.graft V.good V.here (h.focus ▸ ha)).trans_le
       (Tree.le_openW L _)).openW_into (V.contC x) ?_
     have hc : (V.contC x).move (upd f V.c l) ν =
         (x.move f ν).step (.dia l) := by

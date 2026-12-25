@@ -16,7 +16,7 @@ export interface CtxParams { tree: Tree; focus: number; vars?: string[]; hyps: H
 
 /** The context of a start line, checked: tree, variables, openings. */
 export function startPlace(p: Partial<CtxParams>): { tree: Tree; vars: string[]; opened?: Addr[] } {
-  return { tree: sortNodes(need(p.tree, 'tree')), vars: sortVars(p.vars ?? []), ...extras([], sortOpened(p.opened ?? [])) };
+  return { tree: sortNodes(need(p.tree, 'tree')), vars: sortVars(p.vars ?? []), ...extras(sortOpened(p.opened ?? [])) };
 }
 
 export const hyp: Rule<CtxParams & { fml: WFF }> = {

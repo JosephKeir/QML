@@ -54,7 +54,7 @@ theorem View.Moves.graftC {W W' : View} {ρ : Pos → Pos} {ν : Root → Name} 
     change W'.focus = upd ρ W.c (ρ l) W.focus
     rw [upd_ne (W.ne_newAt W.here W.focus)]
     exact M.focus,
-    M.tree.graft W.good W.here (M.focus ▸ ha') (fun e => by cases e)⟩
+    M.tree.graft W.good W.here (M.focus ▸ ha')⟩
 
 /-- ⭐**Grafting commutes with moves.** -/
 theorem Term.graft_move {W W' : View} {ρ : Pos → Pos} {ν : Root → Name} (M : W.Moves ρ W' ν)
@@ -94,34 +94,30 @@ def GT.castT {L : Tree} {bd : ℕ} {hg : L.Good bd} {p : Pos} {T T' : Ty} (e : T
 
 /-! ## Realising combinators -/
 
-/-- ⭐**A tree carried into another by `f`**: positions to positions, free ones to free ones, going
-    up a branch to a move.  Every move then goes to a move (`Tree.Arrow.map`). -/
+/-- ⭐**A tree carried into another by `f`**: positions to positions, going up a branch to a
+    move.  Every move then goes to a move (`Tree.Arrow.map`). -/
 structure TreeMap (L L' : Tree) (f : WRef → Pos) : Prop where
   has : ∀ p, L.Has p → L'.Has (f (.free p))
-  free : ∀ p, L.Free p → L'.Free (f (.free p))
   up : ∀ p b, L.Has p → L.Has (b :: p) → L'.Arrow (f (.free p)) (f (.free (b :: p)))
 
 theorem TreeMap.arrowW {L L' : Tree} {f : WRef → Pos} (h : TreeMap L L' f) :
     ∀ {a b : WRef}, L.ArrowW a b → L'.Arrow (f a) (f b)
-  | .free _, .free _, ha => ha.map (ρ := fun p => f (.free p)) h.has h.free h.up
+  | .free _, .free _, ha => ha.map (ρ := fun p => f (.free p)) h.has h.up
   | .free _, .bnd _, ha => ha.elim
   | .bnd _, _, ha => ha.elim
 
 /-- ⭐**Under a binder**: the binder's world goes to a successor `c'` of `x`'s image. -/
 theorem TreeMap.add {L L' L'' : Tree} {f : WRef → Pos} (h : TreeMap L L' f) {c : Pos} {x : WRef}
     (hn : Comb.NewAt L c x) (hs : L'.Sk L'') {c' : Pos} (hc : L''.Has c')
-    (ha : L''.Arrow (f x) c') : TreeMap (L.add c true) L'' (RefPos.upd f c c') := by
+    (ha : L''.Arrow (f x) c') : TreeMap (L.add c) L'' (RefPos.upd f c c') := by
   have old : ∀ p, p ≠ c → RefPos.upd f c c' (.free p) = f (.free p) := fun p e =>
     if_neg fun e' => e (by injection e')
   have new : RefPos.upd f c c' (.free c) = c' := if_pos rfl
-  refine ⟨fun p hp => ?_, fun p hp => ?_, fun p b hp hb => ?_⟩
+  refine ⟨fun p hp => ?_, fun p b hp hb => ?_⟩
   · by_cases e : p = c
     · subst e; rw [new]; exact hc
     · rw [old p e]
       exact hs.has _ (h.has p ((Tree.has_add hp).resolve_left e))
-  · obtain ⟨e, hp⟩ := Tree.free_of_add hp
-    rw [old p e]
-    exact hs.free _ (h.free p hp)
   · obtain ⟨⟨b₀, p₀, rfl, rfl⟩, hn⟩ := hn
     have hpc : p ≠ b₀ :: p₀ := fun e => by
       subst e
@@ -396,10 +392,10 @@ theorem realises_nuLam {c : Pos} {P : Comb σ} {E B : Ty} (hE : E.Avoids c)
       exact (V.at (f x) hp).child_has_c
     · rw [RefPos.upd, if_neg e]
       exact hle.sk.has _ (hf r (hr.resolve_right e))
-  have harr' : TreeMap (Arr.add c true) (V.at (f x) hp).child.tree
+  have harr' : TreeMap (Arr.add c) (V.at (f x) hp).child.tree
       (RefPos.upd f c (V.bd :: f x)) :=
     harr.add hnew hle.sk (V.at (f x) hp).child_has_c (V.at (f x) hp).arrow_child
-  obtain ⟨Gb, hGb⟩ := ih (Arr.add c true) x (RefSet.add Rel c) (V.at (f x) hp).child
+  obtain ⟨Gb, hGb⟩ := ih (Arr.add c) x (RefSet.add Rel c) (V.at (f x) hp).child
     (RefPos.upd f c (V.bd :: f x)) hOkP hPW (hA.mono fun _ h => Or.inl h) (Or.inl hx) hf' harr'
     (GT.castP hfx.symm (GT.castT (Ty.ren_avoid f c _ 0 E hE).symm
       (GT.wk (hg' := (V.at (f x) hp).child.good) hle G)))
@@ -431,7 +427,7 @@ theorem realises_nuLam {c : Pos} {P : Comb σ} {E B : Ty} (hE : E.Avoids c)
   obtain ⟨m, hnm, ham⟩ := Acc.at_stage (g := g) hv n
   have hpm : (g.L m).Has (ρ (f x)) := Grow.has_up hnm hpn
   have N'' : Tree.Moves (upd ρ (V.bd :: f x) v.1) (V.at (f x) hp).child.tree (g.L m) ν :=
-    (stage_moves hnm N).graft V.good hp ham (fun e => by cases e)
+    (stage_moves hnm N).graft V.good hp ham
   have hws' : ∀ r, RefSet.add Rel c r → RefMap.upd ws c v r =
       wd g (upd ρ (V.bd :: f x) v.1 (RefPos.upd f c (V.bd :: f x) r)) := by
     intro r hr
@@ -459,7 +455,7 @@ theorem realises_nuLam {c : Pos} {P : Comb σ} {E B : Ty} (hE : E.Avoids c)
     ⟨(upd_ne (ρ := fun q => q) (b := v.1)
       ((stageAt g n _ hpn).ne_newAt (stageAt g n _ hpn).here _)).symm,
       (Grow.cx_inc hnm hpn hpm).moves.view.tree.graft (stageAt g n _ hpn).good
-        (stageAt g n _ hpn).here ham (fun e => by cases e)⟩
+        (stageAt g n _ hpn).here ham⟩
   refine (tob_move_pos (upd_ne (V.ne_newAt hp (f x))) _ M₃ _).trans
     ((tob_heq rfl (eTyL v.1).symm ?_).trans
       (tob_eq _ ((csem_inst v _).trans (congrArg (SemTy.inst 0 v) hF))))
@@ -593,7 +589,7 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
       exact hleC.sk.has _ (V.at (f x) hp).child_has_c
     · rw [RefPos.upd, if_neg e]
       exact hleW.sk.has _ (hf r (hr.resolve_right e))
-  have harr' : TreeMap (Arr.add c true) ((V.at (f x) hp).diaBody t.diaHeld t.diaHeld_ty).tree
+  have harr' : TreeMap (Arr.add c) ((V.at (f x) hp).diaBody t.diaHeld t.diaHeld_ty).tree
       (RefPos.upd f c (V.bd :: f x)) :=
     harr.add hnew hleW.sk (hleC.sk.has _ (V.at (f x) hp).child_has_c)
       (hleC.sk.arrow (V.at (f x) hp).arrow_child)
@@ -616,7 +612,7 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
   have hinW : (Ty.prod (.at x E) (A.instW 0 (.free c))).Within (RefSet.add Rel c) 0 :=
     ⟨⟨WRef.within_zero.mpr (Or.inl hx), hEW.mono fun _ h => Or.inl h⟩,
       Ty.within_instW (WRef.within_zero.mpr (Or.inr rfl)) (hAW.mono fun _ h => Or.inl h)⟩
-  obtain ⟨Gb, hGb⟩ := ih (Arr.add c true) (.free c) (RefSet.add Rel c) W f' hOkP hPW
+  obtain ⟨Gb, hGb⟩ := ih (Arr.add c) (.free c) (RefSet.add Rel c) W f' hOkP hPW
     hinW (Or.inr rfl) hf' harr' Gin
   have hs := Ty.Spine.ren (fun _ _ hab _ _ => harr'.arrowW hab) hsp hBW (Or.inr rfl)
   have hs₁ := Eq.mp (congrArg (fun q => Ty.SpineL _ q _) hfc) hs
@@ -678,7 +674,7 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
     rw [View.contC_move_upd (V := V.at (f x) hp) hXd, ← Term.diaHeld_move M t]
     exact hoK
   have N'' : Tree.Moves (upd ρ (V.bd :: f x) v.1) W.tree (g.L K) ν :=
-    ((stage_moves hnK N).graft V.good hp haK (fun e => by cases e)).openW_into _ hoC
+    ((stage_moves hnK N).graft V.good hp haK).openW_into _ hoC
   have Mo : W.Moves (upd ρ (V.bd :: f x) v.1) (stageAt g K v.1 hvK) ν :=
     ⟨(upd_self _ _ _).symm, N''⟩
   have hagree : ∀ q, (V.at (f x) hp).child.tree.Has q →
@@ -924,8 +920,6 @@ theorem closed (H : Henk g S) : Model.Closed (model g S H) := by
   have hle : nT ≤ max n₁ n₂ := (Nat.le_max_right _ _).trans (Nat.le_max_left _ _)
   have hTM : TreeMap Arr (g.L (max n₁ n₂)) (fun r => (ws r).1) :=
     ⟨fun p hp => Grow.has_up hle (hnT p (Tree.mem_of_has hp)).1,
-      fun p hp => (g.C (max n₁ n₂)).thawed _
-        (Grow.has_up hle (hnT p (Tree.mem_of_has (Tree.Free.has hp))).1),
       fun p b hp hb => arrow_of_le hle
         ((hnT p (Tree.mem_of_has hp)).2 _ (Tree.mem_of_has hb) b rfl hp hb)⟩
   obtain ⟨G, eG⟩ := hn₂ (max n₁ n₂) (Nat.le_max_right _ _) hR (hR x hx)

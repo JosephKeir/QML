@@ -22,31 +22,31 @@ variable [ModalSys]
 /-! ## Moves into a new branch -/
 
 /-- ⭐**Going up a new branch is a move.** -/
-theorem View.arrow_addChild (V : View) (m : Pos) (hm : V.tree.Has m) (f : Bool) :
-    (V.addChild m hm f).tree.Arrow m (V.newAt m) :=
-  .up ((Tree.le_add (V.not_has_bd _) f).sk.has _ hm) ⟨Layer.new f, if_pos rfl⟩
+theorem View.arrow_addChild (V : View) (m : Pos) (hm : V.tree.Has m) :
+    (V.addChild m hm).tree.Arrow m (V.newAt m) :=
+  .up ((Tree.le_add (V.not_has_bd _)).sk.has _ hm) ⟨Layer.new, if_pos rfl⟩
 
 /-- ⭐**A possible object held at `m` has a possible content up a new branch of `m`.** -/
-theorem View.wit_addChild (V : View) (m : Pos) (hm : V.tree.Has m) (f : Bool) {x : Addr}
+theorem View.wit_addChild (V : View) (m : Pos) (hm : V.tree.Has m) {x : Addr}
     {X : V14.Ty} (hx : V.tree.Ref x (.dia X)) (hp : x.pos = m) :
-    (V.addChild m hm f).tree.Wit (.step x (.dia (V.newAt m))) (X.inst 0 (V.newAt m)) := by
-  refine ⟨X, (Tree.le_add (V.not_has_bd _) f).ref hx, ?_, rfl⟩
+    (V.addChild m hm).tree.Wit (.step x (.dia (V.newAt m))) (X.inst 0 (V.newAt m)) := by
+  refine ⟨X, (Tree.le_add (V.not_has_bd _)).ref hx, ?_, rfl⟩
   change Tree.Arrow _ x.pos _
   rw [hp]
-  exact V.arrow_addChild m hm f
+  exact V.arrow_addChild m hm
 
 namespace Ctx
 
 /-- `ν_m`'s new branch is one move from `m`. -/
 theorem arrow_nu (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) : (Γ.nu m hm).tree.Arrow m (Γ.newAt m) :=
-  Γ.toView.arrow_addChild m hm false
+  Γ.toView.arrow_addChild m hm
 
 /-- The possible content, up `ν`'s new branch at the focus, of a possible object held here. -/
 abbrev cont (Γ : Ctx) (x : Addr) : Addr := .step x (.dia (Γ.newAt Γ.focus))
 
 theorem wit_cont (Γ : Ctx) {x : Addr} (hx : ∃ X, Γ.toView.Ty x (.dia X)) :
     ∃ X, (Γ.nu Γ.focus Γ.here).tree.Wit (Γ.cont x) X :=
-  hx.elim fun _ h => ⟨_, Γ.toView.wit_addChild _ Γ.here false h.2 h.1⟩
+  hx.elim fun _ h => ⟨_, Γ.toView.wit_addChild _ Γ.here h.2 h.1⟩
 
 end Ctx
 

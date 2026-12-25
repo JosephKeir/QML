@@ -8,7 +8,7 @@
  */
 import type { Env } from '../core/env';
 import {
-  contentNode, frozenOf, isTermLine, openedOf, sameCtx, sameView, sortOpened, unionHyps, type FormulaLine, type Hyp,
+  contentNode, isTermLine, openedOf, sameCtx, sameView, sortOpened, unionHyps, type FormulaLine, type Hyp,
   type Line, type TermLine,
 } from '../core/line';
 import type { Signature } from '../core/signature';
@@ -30,8 +30,6 @@ import { AXIOM_INFO, strongRows, type Axiom, type Kind, type Law } from '../core
 export interface CtxField {
   key: 'context'; kind: 'context'; label: string; start: boolean; hyps: boolean;
   base: Tree; baseVars: string[]; baseHyps: Hyp[]; baseFocus: number;
-  /** A term line's view: frozen nodes may be added (a term's own branch). */
-  terms: boolean; baseFrozen: number[];
   /** The premise's openings (W). */
   baseOpened: Addr[];
 }
@@ -105,9 +103,9 @@ export function rowsOn(env: Env, which: 'law' | 'lawInj'): [string, string][] {
 
 /** The nodes that make a row's pair with the focus `f` (Lean `ArrowK`, `LiftK`; the rule checks
  *  again): K and 4 an arrow `f → t`, B both ways, 5 `t → f` (inj) or `f → s` (onto). */
-export function pairNodes(env: Env, reg: Registry, tree: Tree, f: number, law: Law, kind: Kind,
-  frozen: number[] = []): [string, string][] {
-  const A = arrows(tree, reg, env.sys, new Set(frozen)), has = (p: number, q: number) => A.has(`${p},${q}`);
+export function pairNodes(env: Env, reg: Registry, tree: Tree, f: number, law: Law,
+  kind: Kind): [string, string][] {
+  const A = arrows(tree, reg, env.sys), has = (p: number, q: number) => A.has(`${p},${q}`);
   const out: [string, string][] = [];
   for (const t of tree) {
     if ((kind === 'edge' || kind === 'comp' || (kind === 'eucl' && law === 'onto')) && has(f, t))
@@ -158,11 +156,11 @@ export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
     return 'the term lines must have the same tree, variables and focus: weaken one (W)';
   if (id === 'atT' && !atSources(env, terms[0]).length) return 'no node has an arrow to the term line\'s focus';
   if (id === 'nuT' && !nuLeaves(env, terms[0]).length)
-    return 'needs a frozen leaf above the focus: weaken the term line (W), adding a new frozen child';
+    return 'needs a leaf above the focus: weaken the term line (W), adding a new child';
   if (id === 'diaT') {
     const T = terms[0];
-    if (!frozenOf(T).includes(T.focus) || !leavesOf(T.tree, env.reg).includes(T.focus))
-      return 'needs the focus at a frozen leaf (the term\'s own branch)';
+    if (env.reg[T.focus] === null || !leavesOf(T.tree, env.reg).includes(T.focus))
+      return 'needs the focus at a leaf (the term\'s own branch)';
     if (openedAt(T, T.focus).length !== 1) return `needs one content opened at the focus ${T.focus}, x⦃${T.focus}⦄`;
   }
   if (id === 'opnI' && !openedOf(sel[0]).length) return 'needs a content opened in the line\'s context (W opens one)';
@@ -187,62 +185,58 @@ export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
 const nodeOpt = (n: number): [string, string] => [String(n), String(n)];
 
 /** A node added to the context being built: new (a child of `parent`, registered with the line), or
- *  one other lines already use; frozen (a term line's own branch) or not. */
-export interface AddedNode { node: number; parent: number; fresh: boolean; frozen: boolean }
+ *  one other lines already use. */
+export interface AddedNode { node: number; parent: number; fresh: boolean }
 
 /** The context being built, from the choices so far (`ch.ctx`: a line whose context is copied;
- *  `ch.nodes`: the nodes added, in order, `n3` a new child of 3, `f3` a new frozen child of 3 (term
- *  lines only), `o4` node 4 as other lines have it). */
+ *  `ch.nodes`: the nodes added, in order, `n3` a new child of 3, `o4` node 4 as other lines
+ *  have it). */
 export interface CtxModel {
-  like: Line | null; tree: Tree; regAdd: Registry; added: AddedNode[]; frozen: number[];
+  like: Line | null; tree: Tree; regAdd: Registry; added: AddedNode[];
   /** What “add” can add next: a new child of any node, or a used node whose parent is there. */
   addOpts: [string, string][];
 }
 
-export function ctxModel(env: Env, lines: Line[], ch: Record<string, string>, base: Tree,
-  o: { terms?: boolean; baseFrozen?: number[] } = {}): CtxModel {
+export function ctxModel(env: Env, lines: Line[], ch: Record<string, string>, base: Tree): CtxModel {
   const like = ch.ctx && ch.ctx !== 'none' ? lines[+ch.ctx.slice(1)] ?? null : null;
   let tree = sortNodes([...base, ...(like ? like.tree : [])]);
-  const frozen = new Set([...(o.baseFrozen ?? []), ...(o.terms && like ? frozenOf(like) : [])]);
   const regAdd: Registry = {}, added: AddedNode[] = [];
   let next = nextNode(env.reg);
   for (const it of (ch.nodes ?? '').split(',').filter(Boolean)) {
-    const m = /^([nfo])(\d+)$/.exec(it);
+    const m = /^([no])(\d+)$/.exec(it);
     if (!m) continue;
     const k = +m[2];
-    if (m[1] === 'n' || m[1] === 'f') {
-      if (!tree.includes(k) || (m[1] === 'f' && !o.terms)) continue;
+    if (m[1] === 'n') {
+      if (!tree.includes(k)) continue;
       regAdd[next] = k;
-      added.push({ node: next, parent: k, fresh: true, frozen: m[1] === 'f' });
-      if (m[1] === 'f') frozen.add(next);
+      added.push({ node: next, parent: k, fresh: true });
       tree = sortNodes([...tree, next++]);
     } else {
       const p = env.reg[k];
       if (!(k in env.reg) || p === null || tree.includes(k) || !tree.includes(p)) continue;
-      added.push({ node: k, parent: p, fresh: false, frozen: false });
+      added.push({ node: k, parent: p, fresh: false });
       tree = sortNodes([...tree, k]);
     }
   }
   const used = registered(env.reg).filter((n) => !tree.includes(n) && env.reg[n] !== null && tree.includes(env.reg[n]!));
   const addOpts: [string, string][] = [
     ...tree.map((p): [string, string] => [`n${p}`, `a new child of ${p} (node ${next})`]),
-    ...(o.terms ? tree.map((p): [string, string] => [`f${p}`, `a new frozen child of ${p} (node ${next}), a term's own branch`]) : []),
     ...used.map((n): [string, string] => {
       const k = lines.findIndex((L) => L.tree.includes(n));
       return [`o${n}`, `node ${n}, child of ${env.reg[n]}${k >= 0 ? ` (as in line ${k + 1})` : ''}`];
     }),
   ];
-  return { like, tree, regAdd, added, addOpts, frozen: sortNodes([...frozen].filter((n) => tree.includes(n))) };
+  return { like, tree, regAdd, added, addOpts };
 }
 
 /** The model for a context field. */
 export const ctxModelFor = (env: Env, lines: Line[], ch: Record<string, string>, f: CtxField): CtxModel =>
-  ctxModel(env, lines, ch, f.base, { terms: f.terms, baseFrozen: f.baseFrozen });
+  ctxModel(env, lines, ch, f.base);
 
 function ctxField(start: boolean, hyps: boolean, base: Tree = [0], baseVars: string[] = [], baseHyps: Hyp[] = [],
-  baseFocus = 0, terms = false, baseFrozen: number[] = [], baseOpened: Addr[] = []): CtxField {
+  baseFocus = 0, baseOpened: Addr[] = []): CtxField {
   return { key: 'context', kind: 'context', label: start ? 'context' : 'grow the context', start, hyps, base,
-    baseVars, baseHyps, baseFocus, terms, baseFrozen, baseOpened };
+    baseVars, baseHyps, baseFocus, baseOpened };
 }
 
 const ctext = (y: Addr) => printAddr(y, { abbrev: true, html: false });
@@ -263,12 +257,12 @@ export function parseOpening(text: string, n: number, sig?: Signature): Addr {
 
 /** A term line's sources for `at`: nodes with an arrow to its focus. */
 export function atSources(env: Env, T: TermLine): number[] {
-  const A = arrows(T.tree, env.reg, env.sys, new Set(frozenOf(T)));
+  const A = arrows(T.tree, env.reg, env.sys);
   return T.tree.filter((s) => A.has(`${s},${T.focus}`));
 }
-/** A term line's leaves `nu` can close: frozen leaves, children of the focus. */
+/** A term line's leaves `nu` can close: leaves, children of the focus. */
 export const nuLeaves = (env: Env, T: TermLine): number[] =>
-  leavesOf(T.tree, env.reg).filter((c) => frozenOf(T).includes(c) && env.reg[c] === T.focus);
+  leavesOf(T.tree, env.reg).filter((c) => env.reg[c] === T.focus);
 
 /** One entry of a variables field: `y` (of type ι) or `y: type`. */
 /** A node's variable declarations, `y, z: []base, w`: a type is shared by the untyped names just
@@ -300,17 +294,17 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
   switch (id) {
     case 'var':
       return [{ key: 'name', label: 'variable or address (a new name is declared at the focus)', kind: 'name' },
-        ctxField(true, false, [0], [], [], 0, true)];
-    case 'unit': return [ctxField(true, false, [0], [], [], 0, true)];
+        ctxField(true, false)];
+    case 'unit': return [ctxField(true, false)];
     case 'pair': return [];
     case 'atT': return [{ key: 'source', label: 'from', kind: 'select',
       options: atSources(env, terms[0]).map((s2): [string, string] => [String(s2), `${s2}  (${s2} → ${terms[0].focus})`]) }];
-    case 'nuT': return [{ key: 'leaf', label: 'close the frozen leaf', kind: 'select',
+    case 'nuT': return [{ key: 'leaf', label: 'close the leaf', kind: 'select',
       options: nuLeaves(env, terms[0]).map(nodeOpt) }];
     case 'fn': {
       const fs: Field[] = [{ key: 'f', label: 'function symbol', kind: 'select', options: env.sig.funcs
         .filter((f) => f.arity === terms.length).map((f): [string, string] => [f.name, `${f.name} /${f.arity}`]) }];
-      return terms.length ? fs : [...fs, ctxField(true, false, [0], [], [], 0, true)];
+      return terms.length ? fs : [...fs, ctxField(true, false)];
     }
     case 'allI': return [{ key: 'x', label: 'generalise', kind: 'select',
       options: generalisable(env, L).map((x): [string, string] => [x, x]) }];
@@ -332,7 +326,7 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
       if (kind !== 'ser' && kind !== 'loop') {
         const M = ctxModel(env, _lines, ch, [0]), f = ch.focus !== undefined ? +ch.focus : 0;
         fs.push({ key: 'other', label: kind === 'eucl' ? 'the pair\'s first place s' : 'the pair\'s other node t',
-          kind: 'select', options: pairNodes(env, { ...env.reg, ...M.regAdd }, M.tree, f, law, kind, M.frozen) });
+          kind: 'select', options: pairNodes(env, { ...env.reg, ...M.regAdd }, M.tree, f, law, kind) });
       }
       fs.push({ key: 'ty', label: half === 'box'
         ? 'the type of the necessary objects (ν.B; □A for 4 and 5)' : 'the type of the possible objects (◇A)', kind: 'ty' });
@@ -346,7 +340,7 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
       const { kind } = rowOf(key);
       if (kind !== 'loop') {
         fs.push({ key: 'other', label: 'the pair\'s other node t', kind: 'select',
-          options: pairNodes(env, env.reg, L.tree, L.focus, 'inj', kind, frozenOf(L)) });
+          options: pairNodes(env, env.reg, L.tree, L.focus, 'inj', kind) });
       }
       fs.push({ key: 'fml', label: 'the conclusion x ≡ y', kind: 'fml' });
       return fs;
@@ -356,9 +350,9 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
       { key: 'fml', label: `formula assumed and concluded, at the focus (node ${ch.focus ?? 0})`, kind: 'fml' }];
     case 'topI': return [ctxField(true, true)];
     case 'lem': return [ctxField(true, true), { key: 'fml', label: `φ, at the focus (node ${ch.focus ?? 0})`, kind: 'fml' }];
-    case 'W': return terms.length ? [ctxField(false, false, terms[0].tree, terms[0].vars, [], terms[0].focus, true,
-      frozenOf(terms[0]), openedOf(terms[0]))]
-      : [ctxField(false, true, L.tree, L.vars, L.hyps, L.focus, false, [], openedOf(L))];
+    case 'W': return terms.length
+      ? [ctxField(false, false, terms[0].tree, terms[0].vars, [], terms[0].focus, openedOf(terms[0]))]
+      : [ctxField(false, true, L.tree, L.vars, L.hyps, L.focus, openedOf(L))];
     case 'opnI': return [{ key: 'y', label: 'the content', kind: 'select',
       options: openedOf(L).map((y, k): [string, string] => [String(k), ctext(y)]) }];
     case 'diaXI': {
@@ -457,8 +451,8 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
   /** The context built: the base (and a copied line's), the nodes added, the focus, and each node's
    *  variables and hypotheses (`vars@n`, `hyps@n`). */
   const ctx = (base: Tree, baseVars: string[], baseHyps: Hyp[], start: boolean, withHyps: boolean,
-    terms = false, baseFrozen: number[] = [], baseOpened: Addr[] = []) => {
-    const M = ctxModel(env, lines, ch, base, { terms, baseFrozen });
+    baseOpened: Addr[] = []) => {
+    const M = ctxModel(env, lines, ch, base);
     Object.assign(regAdd, M.regAdd);
     let focus: number | null = null;
     if (start) {
@@ -482,10 +476,8 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     if (withHyps) for (const n of M.tree) more.push(...parseHypsAt(ch[`hyps@${n}`], n, env.sig, varsNow()));
     const likeHyps = M.like && !isTermLine(M.like) ? M.like.hyps : [];
     return { tree: M.tree, focus, vars: sortVars([...new Set(vars)]), hyps: unionHyps(baseHyps, likeHyps, more),
-      frozen: M.frozen, opened: sortOpened(opened) };
+      opened: sortOpened(opened) };
   };
-  const fz = (c: { frozen: number[]; opened: Addr[] }) =>
-    ({ ...(c.frozen.length ? { frozen: c.frozen } : {}), ...(c.opened.length ? { opened: c.opened } : {}) });
   const op = (c: { opened: Addr[] }) => (c.opened.length ? { opened: c.opened } : {});
   const fml = (at: number) => parseAt(ch.fml ?? '', at, env.sig, varsNow());
   const L = sel.find((x) => !isTermLine(x)) as FormulaLine;
@@ -493,7 +485,7 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
   const done = (params: Record<string, unknown>): Resolved => ({ params, regAdd, varAdd });
   switch (id) {
     case 'var': {
-      const c = ctx([0], [], [], true, false, true);
+      const c = ctx([0], [], [], true, false);
       if (c.focus === null) throw new Error('choose a focus');
       const text = (ch.name ?? '').trim();
       if (!text) throw new Error('type a variable (y, or y: type to declare one) or an address (y_1, p.2)');
@@ -501,32 +493,32 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
         const { name, ty } = parseVarDecl(text);
         if (declare(name, c.focus, text.includes(':') ? ty : undefined) !== c.focus)
           throw new Error(`${name} lives at node ${known(name)!.node} (a line uses it there), not at the focus`);
-        return done({ tree: c.tree, focus: c.focus, vars: sortVars([...c.vars, name]), ...fz(c), name });
+        return done({ tree: c.tree, focus: c.focus, vars: sortVars([...c.vars, name]), ...op(c), name });
       }
       const t = parseTerm(text, env.sig);
       if (t.k !== 'var' || !('free' in t.v.root)) throw new Error('var takes a variable or an address from one (y_1, p.2)');
       const root = t.v.root.free;
       if (!c.vars.includes(root) && !known(root)) throw new Error(`${root} is not a declared variable: declare it at its node first`);
-      return done({ tree: c.tree, focus: c.focus, vars: sortVars([...c.vars, root]), ...fz(c), addr: t.v });
+      return done({ tree: c.tree, focus: c.focus, vars: sortVars([...c.vars, root]), ...op(c), addr: t.v });
     }
     case 'unit': {
-      const c = ctx([0], [], [], true, false, true);
+      const c = ctx([0], [], [], true, false);
       if (c.focus === null) throw new Error('choose a focus');
-      return done({ tree: c.tree, focus: c.focus, vars: c.vars, ...fz(c) });
+      return done({ tree: c.tree, focus: c.focus, vars: c.vars, ...op(c) });
     }
     case 'pair': return done({});
     case 'atT':
       if (ch.source === undefined) throw new Error('no node has an arrow to the term line\'s focus');
       return done({ source: +ch.source });
     case 'nuT':
-      if (ch.leaf === undefined) throw new Error('no frozen leaf above the focus: weaken the term line (W) with a new frozen child');
+      if (ch.leaf === undefined) throw new Error('no leaf above the focus: weaken the term line (W) with a new child');
       return done({ leaf: +ch.leaf });
     case 'fn': {
       if (ch.f === undefined) throw new Error('no function symbol fits');
       if (terms.length) return done({ f: ch.f });
-      const c = ctx([0], [], [], true, false, true);
+      const c = ctx([0], [], [], true, false);
       if (c.focus === null) throw new Error('choose a focus');
-      return done({ f: ch.f, tree: c.tree, focus: c.focus, vars: c.vars, ...fz(c) });
+      return done({ f: ch.f, tree: c.tree, focus: c.focus, vars: c.vars, ...op(c) });
     }
     case 'allI':
       if (ch.x === undefined) throw new Error('no variable to generalise');
@@ -577,10 +569,10 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     }
     case 'W': {
       if (terms.length) {
-        const c = ctx(terms[0].tree, terms[0].vars, [], false, false, true, frozenOf(terms[0]), openedOf(terms[0]));
-        return done({ tree: c.tree, vars: c.vars, frozen: c.frozen, opened: c.opened });
+        const c = ctx(terms[0].tree, terms[0].vars, [], false, false, openedOf(terms[0]));
+        return done({ tree: c.tree, vars: c.vars, opened: c.opened });
       }
-      const c = ctx(L.tree, L.vars, L.hyps, false, true, false, [], openedOf(L));
+      const c = ctx(L.tree, L.vars, L.hyps, false, true, openedOf(L));
       return done({ tree: c.tree, vars: c.vars, hyps: c.hyps, opened: c.opened });
     }
     case 'opnI':

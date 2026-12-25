@@ -58,7 +58,7 @@ theorem inc_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : Γ.Inc (Γ.ad
   ⟨Γ.le_addEntry T hT, rfl, (Tree.nextSlot_modify (f := Layer.addE T) (fun _ => rfl) _ _).symm⟩
 
 theorem inc_nu (Δ : Ctx) (m : Pos) (hm : Δ.tree.Has m) : Δ.Inc (Δ.nu m hm) :=
-  ⟨Tree.le_add (Δ.toView.not_has_bd m) false, rfl, rfl⟩
+  ⟨Tree.le_add (Δ.toView.not_has_bd m), rfl, rfl⟩
 
 theorem inc_openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) : Γ.Inc (Γ.openW y hy) :=
   ⟨Tree.le_openW Γ.tree y, rfl, (Tree.nextSlot_openW _ _).symm⟩
@@ -67,7 +67,7 @@ theorem inc_openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) : Γ.Inc (
 theorem nuE (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) {l : Pos} (ha : Γ.tree.Arrow m l) :
     (Γ.nu m hm).Moves (upd (fun p => p) (Γ.newAt m) l) Γ (fun r => r.name) := by
   refine ⟨⟨?_, (Tree.Moves.of_le (Tree.Le.refl Γ.tree)).graft Γ.good hm ha
-    (fun _ => Γ.thawed l ha.has.2)⟩, rfl⟩
+   ⟩, rfl⟩
   change Γ.focus = upd (fun p => p) (Γ.newAt m) l Γ.focus
   rw [upd_ne (Γ.toView.ne_newAt Γ.here m)]
 
@@ -77,15 +77,14 @@ theorem liftE (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) {t : Pos} (ht : Γ.tree.
     (Γ.nu m hm).Moves (upd (fun p => p) (Γ.newAt m) (Γ.newAt t)) (Γ.nu t ht)
       (fun r => r.name) := by
   refine ⟨⟨?_, (Tree.Moves.of_le (Γ.inc_nu t ht).tree).graft Γ.good hm ha
-    (fun _ => (Γ.nu t ht).thawed _ ha.has.2)⟩, rfl⟩
+   ⟩, rfl⟩
   change Γ.focus = upd (fun p => p) (Γ.newAt m) (Γ.newAt t) Γ.focus
   rw [upd_ne (Γ.toView.ne_newAt Γ.here m)]
 
 /-- ⭐**A lift pair's new branch is one move from the focus.** -/
 theorem liftArrow (Γ : Ctx) {k : Kind} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) :
     (Γ.nu t hl.has).tree.Arrow Γ.focus (Γ.newAt t) :=
-  Tree.LiftK.succ ((Γ.nu t hl.has).thawed _ ((Γ.inc_nu t hl.has).tree.sk.has _ Γ.here))
-    ((Γ.inc_nu t hl.has).tree.sk.liftK hl) (Γ.arrow_nu t hl.has)
+  Tree.LiftK.succ ((Γ.inc_nu t hl.has).tree.sk.liftK hl) (Γ.arrow_nu t hl.has)
 
 /-- ⭐**The tree of `Δ` is within that of `Γ`.** -/
 structure In (Δ Γ : Ctx) : Prop where
@@ -102,15 +101,14 @@ theorem Inc.in {Γ Γ' : Ctx} (h : Γ.Inc Γ') : Γ.In Γ' := ⟨h.tree, h.sd⟩
 /-- ⭐**The focus of `Δ`, in the tree of `Γ`.** -/
 def on (Δ Γ : Ctx) (h : Δ.In Γ) : Ctx where
   toView := ⟨Γ.tree, Γ.bd, Δ.focus, Γ.good, h.tree.sk.has _ Δ.here⟩
-  thawed := Γ.thawed
 
 theorem inc_on {Δ Γ : Ctx} (h : Δ.In Γ) : Δ.Inc (Δ.on Γ h) := ⟨h.tree, rfl, h.sd⟩
 
 /-- Contexts with the same focus have the same place on a tree. -/
 theorem on_focus {Γ Γ' C : Ctx} (hx : Γ.In C) (hx' : Γ'.In C) (e : Γ.focus = Γ'.focus) :
     Γ.on C hx = Γ'.on C hx' := by
-  obtain ⟨⟨L, b, f, g, h⟩, th⟩ := Γ
-  obtain ⟨⟨L', b', f', g', h'⟩, th'⟩ := Γ'
+  obtain ⟨⟨L, b, f, g, h⟩⟩ := Γ
+  obtain ⟨⟨L', b', f', g', h'⟩⟩ := Γ'
   dsimp only at e
   subst e
   rfl
@@ -159,7 +157,7 @@ def WFF.ontoLiftB (Γ : Ctx) {k : Kind} {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k
   have hX : (Γ.liftNu hl hT hB).tree.WfTy ((Γ.bind₂ hT hB).newAt t)
       (A.inst 0 ((Γ.bind₂ hT hB).newAt t)) :=
     (Tree.WfTy.at_inv ((Tree.WfTy.at_inv (hT.mono (Γ.le_bind₂ hT hB))).2.nu_inv _
-      ((Γ.bind₂ hT hB).toView.good.freshB (Nat.le_refl _)) false)).2
+      ((Γ.bind₂ hT hB).toView.good.freshB (Nat.le_refl _)))).2
   .all _ hT (.ex _ _ (.nu t hl₂.has (.goto _ hu (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hB).newAt t))
     (Term.eta _ (.step (.step (Γ.slotO hT) (.app ((Γ.bind₂ hT hB).newAt t)))
         (.at ((Γ.bind₂ hT hB).newAt t)))
@@ -200,7 +198,7 @@ def WFF.ontoLiftD (Γ : Ctx) {k : Kind} {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k
       |>.openW (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t))).WfTy ((Γ.bind₂ hT hA).newAt t)
       (A.inst 0 ((Γ.bind₂ hT hA).newAt t)) :=
     (((Tree.WfTy.at_inv (hT.mono (Γ.le_bind₂ hT hA))).2.dia_inv _
-      ((Γ.bind₂ hT hA).toView.good.freshB (Nat.le_refl _)) false)).mono hle
+      ((Γ.bind₂ hT hA).toView.good.freshB (Nat.le_refl _)))).mono hle
   .all _ hT (.ex _ _ (.nu t hl₂.has (.goto _ hu
     (.imp (.or (.opn _ ⟨_, hO⟩ .top) (.opn _ ⟨_, hN⟩ .top))
       (.opn _ ⟨_, hO⟩ (.opn _ ⟨_, hN'⟩ (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hA).newAt t))
@@ -224,9 +222,7 @@ theorem Ctx.liftKE_bind₂ (Γ : Ctx) {k : Kind} {T U : Ty} {s : Pos}
 /-- ⭐**A lift pair's first place sees the focus's new branch.** -/
 theorem Ctx.liftArrowE (Γ : Ctx) {k : Kind} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) :
     (Γ.nu Γ.focus Γ.here).tree.Arrow s (Γ.newAt Γ.focus) :=
-  Tree.LiftK.succ ((Γ.nu Γ.focus Γ.here).thawed _
-      ((Γ.inc_nu Γ.focus Γ.here).tree.sk.has _ hl.has₁))
-    ((Γ.inc_nu Γ.focus Γ.here).tree.sk.liftK hl) (Γ.arrow_nu Γ.focus Γ.here)
+  Tree.LiftK.succ ((Γ.inc_nu Γ.focus Γ.here).tree.sk.liftK hl) (Γ.arrow_nu Γ.focus Γ.here)
 
 /-- ⭐**The backward lift onto law for `□A`** (step 5c, strong 5's lift), at a lift pair
     `(s, Γ.focus)` with `s` one move on: every `□A` object here is the lift of one at `s`,
@@ -239,7 +235,7 @@ def WFF.ontoLiftBE (Γ : Ctx) {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK 
   have hX : ((Γ.bind₂ hT hU).nu _ (Γ.bind₂ hT hU).here).tree.WfTy
       ((Γ.bind₂ hT hU).newAt Γ.focus) (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus)) :=
     (Tree.WfTy.at_inv ((hT.mono (Γ.le_bind₂ hT hU)).nu_inv _
-      ((Γ.bind₂ hT hU).toView.good.freshB (Nat.le_refl _)) false)).2
+      ((Γ.bind₂ hT hU).toView.good.freshB (Nat.le_refl _)))).2
   .all _ hT (.ex _ _ (.nu _ (Γ.bind₂ hT hU).here (.goto _ hu
     (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus))
     (Term.eta _ (.step (.step (.step (Γ.slotO hT) (.at s))
@@ -280,7 +276,7 @@ def WFF.ontoLiftDE (Γ : Ctx) {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK 
       |>.openW (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus))).WfTy
       ((Γ.bind₂ hT hU).newAt Γ.focus) (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus)) :=
     ((hT.mono (Γ.le_bind₂ hT hU)).dia_inv _
-      ((Γ.bind₂ hT hU).toView.good.freshB (Nat.le_refl _)) false).mono hle
+      ((Γ.bind₂ hT hU).toView.good.freshB (Nat.le_refl _))).mono hle
   .all _ hT (.ex _ _ (.nu _ (Γ.bind₂ hT hU).here (.goto _ hu
     (.imp (.or (.opn _ ⟨_, hO⟩ .top) (.opn _ ⟨_, hN⟩ .top))
       (.opn _ ⟨_, hO⟩ (.opn _ ⟨_, hN'⟩ (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus))
@@ -522,7 +518,6 @@ inductive Proof.Raw (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ �
 /-- ⭐**`Γ`'s tree with the focus at `p`.** -/
 def Ctx.atPos (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : Ctx where
   toView := ⟨Γ.tree, Γ.bd, p, Γ.good, hp⟩
-  thawed := Γ.thawed
 
 theorem Ctx.atPos_in (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : (Γ.atPos p hp).In Γ :=
   ⟨Tree.Le.refl _, rfl⟩

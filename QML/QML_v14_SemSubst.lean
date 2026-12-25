@@ -137,9 +137,9 @@ theorem SubE.toTerm_val {η : Env M} {W : View} {e : SubE σ} (hη : η.Fits W.t
 /-! ## Modal β in values -/
 
 /-- A term's new branch, sent to the end of a move. -/
-theorem Env.pull_upd (V : View) (η : Env M) (ρ : Pos → Pos) (ν : Root → Name) (f : Bool)
+theorem Env.pull_upd (V : View) (η : Env M) (ρ : Pos → Pos) (ν : Root → Name)
     (l : Pos) :
-    Env.Agree (V.tree.add V.c f) (η.pull (upd ρ V.c l) ν) ((η.pull ρ ν).push V.c (η.world l)) := by
+    Env.Agree (V.tree.add V.c) (η.pull (upd ρ V.c l) ν) ((η.pull ρ ν).push V.c (η.world l)) := by
   refine ⟨fun p _ => ?_, fun r hr => ?_⟩
   · simp only [Env.pull, Env.push]
     by_cases e : p = V.c
@@ -226,7 +226,7 @@ theorem SubE.val_app {e : SubE σ} {B : Ty} (he : e.Fits L p (.nu B)) {l : Pos}
       simp only [SubE.projTm, SubE.val]
       rw [hn', hno, Option.bind_some,
         M.stepObj_app η.world n l hR]
-      exact (Term.interp_agree t (Env.pull_upd V η f ν true l)).trans (hspec _ hR)
+      exact (Term.interp_agree t (Env.pull_upd V η f ν l)).trans (hspec _ hR)
     all_goals exact absurd h.ty (fun e => by cases e)
   cases e with
   | ren w => rfl
@@ -286,7 +286,7 @@ theorem SubE.val_dia {e : SubE σ} {A : Ty} (he : e.Fits L p (.dia A)) {l : Pos}
         simp only [Addr.move, Step.move, upd_self]
         rw [Addr.move_congr (ρ' := f) (ν' := ν) (fun q hq => hold q hq)
           (fun r hr => ⟨hold _ hr.has, rfl⟩) hs]
-      have ag := Env.pull_upd V η f ν true l
+      have ag := Env.pull_upd V η f ν l
       have hsc := (V.child.good.wit' (View.wit_contC ⟨hxp, hxr⟩)).1
       have hg : η.get ((x.move f ν).step (.dia l)) =
           ((η.pull f ν).push V.c (η.world l)).get (V.contC x) := by
@@ -412,8 +412,8 @@ theorem Subst.env_fits (hM : M.Full) {θ : Subst σ} {L₀ L : Tree} {bd₀ bd :
 
 /-- ⭐**Into a new branch**: substituting, then pushing, is pushing, then substituting. -/
 theorem Subst.env_push {θ : Subst σ} {L₀ L : Tree} (hθ : θ.Ok L₀ L) {bd : ℕ} (hg : L.Good bd)
-    {c : Pos} (hc₀ : ¬ L₀.Has c) (hc : ¬ L.Has c) (η : Env M) (f : Bool) (v : M.frame.W) :
-    Env.Agree (L₀.add c f) (θ.env (η.push c v)) ((θ.env η).push c v) := by
+    {c : Pos} (hc₀ : ¬ L₀.Has c) (hc : ¬ L.Has c) (η : Env M) (v : M.frame.W) :
+    Env.Agree (L₀.add c) (θ.env (η.push c v)) ((θ.env η).push c v) := by
   have ag := Env.Agree.push_self η hc v
   refine ⟨fun _ _ => rfl, fun r hr => ?_⟩
   obtain ⟨T, hT⟩ := Tree.hasRoot_add hr
@@ -422,11 +422,11 @@ theorem Subst.env_push {θ : Subst σ} {L₀ L : Tree} (hθ : θ.Ok L₀ L) {bd 
   exact (SubE.val_agree hg ag (Or.inl (hθ.decl r T hT))).symm
 
 /-- Into a term's own new branch. -/
-theorem Subst.On.env_push {θ : Subst σ} {V W : View} (h : θ.On V W) (η : Env M) (f : Bool)
+theorem Subst.On.env_push {θ : Subst σ} {V W : View} (h : θ.On V W) (η : Env M)
     (v : M.frame.W) :
-    Env.Agree (V.tree.add V.c f) (θ.env (η.push W.c v)) ((θ.env η).push V.c v) := by
+    Env.Agree (V.tree.add V.c) (θ.env (η.push W.c v)) ((θ.env η).push V.c v) := by
   rw [h.c]
-  exact Subst.env_push h.ok W.good (V.not_has_bd _) h.not_has_c η f v
+  exact Subst.env_push h.ok W.good (V.not_has_bd _) h.not_has_c η v
 
 /-- ⭐**Under a binder**: the slot's object in both. -/
 theorem Subst.env_set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (η : Env M) (T : Ty)
@@ -506,9 +506,9 @@ mutual
         refine Model.nuVal_congr' ?_ (fun v hv => ?_)
         · rw [h.c]
           rfl
-        · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
+        · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here hv
           rw [Term.interp_subst hM h.child hη₁ t]
-          exact Term.interp_agree t (h.env_push η true v)
+          exact Term.interp_agree t (h.env_push η v)
     | _, .atm t ha u => by
         simp only [Term.subst, Term.interp]
         rw [Term.interp_subst hM (h.at t ha.has.2 rfl (h.arrow ha).has.2) hη u, Subst.env_world,
@@ -524,8 +524,8 @@ mutual
         have key : ∀ v, M.frame.R (η.world W.focus) v →
             ((η.push W.c v).get (W.contC (θ.at x).held)).isSome =
               (((θ.env η).push V.c v).get (V.contC x)).isSome := fun v hv => by
-          have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
-          have ag := h.env_push η true v
+          have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here hv
+          have ag := h.env_push η v
           rw [← hwit, ← Env.get_congr ag.world ag.root hy,
             Subst.env_get_wit hM hη₁ h.child.ok V.child.good W.child.good (View.wit_contC hX)]
           exact (SubE.val_isSome hM hη₁ hfw).symm
@@ -538,11 +538,11 @@ mutual
         · rw [h.c]
           rfl
         · rw [key v hv]
-        · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
+        · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here hv
           have hs : ((η.push W.c v).get (W.contC (θ.at x).held)).isSome := by
             exact hE
           rw [Term.interp_subst hM (h.diaBody hx (h.held hx)) (hη₁.openW hs) u]
-          exact Term.interp_agree u ((h.env_push η true v).openW (V.contC x))
+          exact Term.interp_agree u ((h.env_push η v).openW (V.contC x))
 end
 
 theorem Rel.interp_subst (hM : M.Full) {θ : Subst σ} {V W : View} (h : θ.On V W) {η : Env M}
@@ -589,14 +589,14 @@ theorem sat_subst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {θ : Subst σ
         change Δ.bd :: m = Γ.bd :: m
         rw [h.view.bd]
       have hc : ¬ Δ.tree.Has (Γ.toView.newAt m) := by rw [← e]; exact Δ.toView.not_has_bd m
-      have ag : ∀ v, Env.Agree (Γ.tree.add (Γ.toView.newAt m) false)
+      have ag : ∀ v, Env.Agree (Γ.tree.add (Γ.toView.newAt m))
           (θ.env (η.push (Δ.toView.newAt m) v)) ((θ.env η).push (Γ.toView.newAt m) v) :=
         fun v => by
           rw [e]
-          exact Subst.env_push h.view.ok Δ.good (Γ.toView.not_has_bd m) hc η false v
+          exact Subst.env_push h.view.ok Δ.good (Γ.toView.not_has_bd m) hc η v
       simp only [WFF.subst, sat]
       exact forall_congr' fun v => imp_congr_right fun hv =>
-        (sat_subst hM φ (h.nu m hm hm') (hη.push Δ.good hm' false hv)).trans
+        (sat_subst hM φ (h.nu m hm hm') (hη.push Δ.good hm' hv)).trans
           (sat_agree φ (ag v))
   | _, .goto t ha φ, _, _, h, _, hη => by
       simp only [WFF.subst, sat]

@@ -931,7 +931,6 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
 /-- ⭐**A place of the tree**: the context `C` focused at `p`. -/
 def Ctx.place (C : Ctx) (p : Pos) (hp : C.tree.Has p) : Ctx where
   toView := ⟨C.tree, C.bd, p, C.good, hp⟩
-  thawed := C.thawed
 
 theorem Ctx.place_in (C : Ctx) (p : Pos) (hp : C.tree.Has p) : (C.place p hp).In C :=
   ⟨.refl _, rfl⟩

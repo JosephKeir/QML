@@ -93,7 +93,7 @@ describe('◇⁰ in and out', () => {
 describe('diatm', () => {
   it('builds ◇_o o⦃▢0⦄ (o written out in full) and ◇_o c', () => {
     const d = deriv({ o: [0, '<>base'] });
-    const v = { tree: [0, 1], focus: 1, vars: ['o'], frozen: [1], opened: [cont('o', 1)] };
+    const v = { tree: [0, 1], focus: 1, vars: ['o'], opened: [cont('o', 1)] };
     const a = add(d, 'var', [], { ...v, addr: cont('o', 1) });
     expect(printTy(T(d, a).ty, { abbrev: true, html: false })).toBe('ι');
     const b = add(d, 'diaT', [a]);
@@ -101,18 +101,15 @@ describe('diatm', () => {
     expect(T(d, b).ty).toEqual(parseTy('<>base'));
     expect(T(d, b)).toMatchObject({ tree: [0], focus: 0 });
     expect(T(d, b).opened).toBeUndefined();
-    expect(T(d, b).frozen).toBeUndefined();
     const c = add(d, 'fn', [], { ...v, f: 'c' });
     const e = add(d, 'diaT', [c]);
     expect(printTerm(T(d, e).term, { abbrev: true, html: false })).toBe('◇_o c');
     expect(allGood(d)).toBe(true);
   });
-  it('needs exactly the object\'s content opened at a frozen leaf', () => {
+  it('needs exactly the object\'s content opened at the leaf', () => {
     const d = deriv({ o: [0, '<>base'] });
-    const a = add(d, 'fn', [], { tree: [0, 1], focus: 1, vars: ['o'], frozen: [1], f: 'c' });
+    const a = add(d, 'fn', [], { tree: [0, 1], focus: 1, vars: ['o'], f: 'c' });
     expect(tryAdd(d, 'diaT', [a])).toThrow('one content must be opened at 1');
-    const b = add(d, 'fn', [], { tree: [0, 1], focus: 1, vars: ['o'], opened: [cont('o', 1)], f: 'c' });
-    expect(tryAdd(d, 'diaT', [b])).toThrow('not frozen');
   });
   it('∀E at a diatm term: the content lands on the held object\'s', () => {
     const d = deriv({ o: [0, '<>base'] });

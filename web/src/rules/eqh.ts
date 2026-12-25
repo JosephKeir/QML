@@ -9,7 +9,7 @@
  */
 import { abstractEq, asEqH, eqH, EqHError, named } from '../core/eqh';
 import { LawError, lawInstance } from '../core/laws';
-import { frozenOf, placeOf, sameHyps, sameView, type Judgement } from '../core/line';
+import { placeOf, sameHyps, sameView, type Judgement } from '../core/line';
 import type { Env } from '../core/env';
 import { deepEqual, type Term, type Ty, type WFF } from '../core/syntax';
 import type { Axiom, Half, Kind, Law } from '../core/system';
@@ -62,7 +62,6 @@ export const eqhRefl: Rule<Partial<EqHReflStart>> = {
       }
       return { ...P, focus, hyps, concl: eqHAt(ty, p.term, p.term, focus) };
     }
-    if (frozenOf(t).length) fail('the term line has frozen nodes (a term\'s own branch): close them first');
     return { ...placeOf(t), focus: t.focus, hyps: [], concl: eqHAt(t.ty, t.term, t.term, t.focus) };
   },
 };
@@ -140,9 +139,9 @@ function rowOn(env: Env, law: Law, half: Half, kind: Kind): void {
  * `f → t`; T the loop `t = f`; B arrows both ways; 4 an arrow `f → t`; 5 an arrow `t → f`, or, for
  * its onto rows (the pair `(s, f)`), `f → s`.
  */
-function pairOk(env: Env, L: { tree: number[]; frozen?: number[] }, law: Law, kind: Kind, f: number, t: number): void {
+function pairOk(env: Env, L: { tree: number[] }, law: Law, kind: Kind, f: number, t: number): void {
   if (!L.tree.includes(t)) fail(`node ${t} is not in the tree`);
-  const A = arrows(L.tree, env.reg, env.sys, new Set(L.frozen ?? []));
+  const A = arrows(L.tree, env.reg, env.sys);
   const has = (p: number, q: number) => A.has(`${p},${q}`);
   switch (kind) {
     case 'edge': case 'comp':

@@ -433,9 +433,9 @@ theorem Env.Fits.arrow {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L
   induction ha with
   | up hp hb => exact h.up _ _ hp hb
   | refl hT _ => exact M.frame.refl hT _
-  | symm hB _ _ ih => exact M.frame.symm hB ih
+  | symm hB _ ih => exact M.frame.symm hB ih
   | trans h4 _ _ i₁ i₂ => exact M.frame.trans h4 i₁ i₂
-  | eucl h5 _ _ _ i₁ i₂ => exact M.frame.eucl h5 i₁ i₂
+  | eucl h5 _ _ i₁ i₂ => exact M.frame.eucl h5 i₁ i₂
 
 /-- ⭐**A map of positions sending moves to arrows sends value pairs to value pairs.** -/
 theorem Frame.RelK.of_arrowK {F : Frame.{u} σ} {L : Tree} {f : V14.Pos → F.W}

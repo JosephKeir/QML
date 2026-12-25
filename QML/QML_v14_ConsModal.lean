@@ -255,7 +255,7 @@ mutual
         · rfl
         rename_i hn
         refine absurd ⟨PUnit.unit, fun v hv => ?_⟩ hn
-        have hf := hη.push V.good V.here true hv
+        have hf := hη.push V.good V.here hv
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_kripke t _ hf)
         obtain ⟨x, rfl⟩ := Term.interp_typed t hf ho
         change Term.interp _ t = _
@@ -286,7 +286,7 @@ mutual
         rename_i hn
         refine absurd ⟨PUnit.unit, fun v => ⟨fun h => ⟨h, present v h⟩, fun h => h.1⟩,
           fun v hv => ?_⟩ hn
-        have hf := (hη.push V.good V.here true (v := v) hv).openW (y := V.contC x)
+        have hf := (hη.push V.good V.here (v := v) hv).openW (y := V.contC x)
           (present v hv)
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_kripke u _ hf)
         obtain ⟨y, rfl⟩ := Term.interp_typed u hf ho

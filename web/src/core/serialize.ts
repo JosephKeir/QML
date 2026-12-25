@@ -49,7 +49,8 @@ export function fromJSON(text: string): Derivation {
     const l = (v1 ? { ...(L as object), vars: [] } : L) as Record<string, unknown>;
     if (!Array.isArray(l.tree) || !l.tree.every(isNat) || !isNat(l.focus)) bad(`${at}: tree or focus`);
     if (!Array.isArray(l.vars) || !l.vars.every((x) => typeof x === 'string')) bad(`${at}: variables`);
-    if (l.frozen !== undefined && (!Array.isArray(l.frozen) || !l.frozen.every(isNat))) bad(`${at}: frozen nodes`);
+    // Files saved before the frozen rule was dropped (2026-12-25) may mark frozen nodes: ignored.
+    if ('frozen' in l) delete l.frozen;
     if (l.opened !== undefined && (!Array.isArray(l.opened) || !l.opened.every((y) => isObj(y) && isObj(y.root) &&
       Array.isArray(y.steps)))) bad(`${at}: opened contents`);
     if ('term' in l) {

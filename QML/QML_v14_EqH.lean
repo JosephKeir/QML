@@ -12,8 +12,8 @@ recursion on the type, reading each term through its introduction form (terms ar
   `□((◇⁰_{x.dia ▢0} ⊤ ∨ ◇⁰_{x'.dia ▢0} ⊤) → ◇⁰_{x.dia ▢0} ◇⁰_{x'.dia ▢0} (u ≡ v))`: at every
   successor, either content is present only if both are, and then they are `≡`.
 
-A term's own branch is frozen and a formula's is not; a frozen layer is included in a thawed one,
-so a term's body enters the formula along the identity (`Term.wkTo`).
+A term's body enters the formula along the identity (`Term.wkTo`): a term's own branch and a
+formula's `ν` add the same layer.
 
 The definition is in `QML_v14_EqHDef` (before natural deduction, whose injectivity rule states
 `≡`).  `Proof.Raw.eqH_refl`: reflexivity, with the derived rule `Proof.Raw.opn_of` (a `◇⁰_y` fact
@@ -58,7 +58,7 @@ def Proof.Raw.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) �
   | .nu B, Γ, t => Proof.Raw.cast (by rw [WFF.eqH])
       (.nu_intro (Proof.Raw.eqH_refl (B.inst 0 Γ.toView.c)
       (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-        (Tree.le_add_thaw _ _) t.nuBody)))
+        (Tree.Le.refl _) t.nuBody)))
   | .at _ A, _, .atm _ _ u => Proof.Raw.cast (by rw [WFF.eqH])
       (.goto_intro (Proof.Raw.eqH_refl A u))
   | .dia A, Γ, t => by

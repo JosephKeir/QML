@@ -83,18 +83,18 @@ theorem wfTy {A : Ty} (h : A.Stk) : ∀ {L : Tree} {p : Pos}, L.Has p → L.WfTy
   | prod _ _ ih₁ ih₂ => intro _ _ hp; exact .prod (ih₁ hp) (ih₂ hp)
   | @box A h ih =>
       intro L p hp
-      refine .nu fun b hb f => ?_
+      refine .nu fun b hb => ?_
       have hn : ¬ L.Has (b :: p) := fun h' => hb _ h' List.mem_cons_self
-      have hc : (L.add (b :: p) f).Has (b :: p) := ⟨_, if_pos rfl⟩
+      have hc : (L.add (b :: p)).Has (b :: p) := ⟨_, if_pos rfl⟩
       have e : (Ty.at (.bnd 0) (A.shift 0)).inst 0 (b :: p) = .at (.free (b :: p)) A := by
         simp only [Ty.inst, WRef.inst, h.shift_eq, h.closed.2]
         rfl
       rw [e]
-      exact .at (.up ((Tree.le_add hn f).sk.has _ hp) hc) (ih hc)
+      exact .at (.up ((Tree.le_add hn).sk.has _ hp) hc) (ih hc)
   | dia h ih =>
       intro L p hp
-      refine .dia fun b hb f => ?_
-      change (L.add (b :: p) f).WfTy (b :: p) ((Ty.shift 0 _).inst 0 (b :: p))
+      refine .dia fun b hb => ?_
+      change (L.add (b :: p)).WfTy (b :: p) ((Ty.shift 0 _).inst 0 (b :: p))
       rw [h.shift_eq, h.closed.2]
       exact ih ⟨_, if_pos rfl⟩
 
@@ -109,7 +109,7 @@ namespace Tree.StkRoots
 
 variable {L : Tree}
 
-theorem add (h : L.StkRoots) (p : Pos) (f : Bool) : (L.add p f).StkRoots :=
+theorem add (h : L.StkRoots) (p : Pos) : (L.add p).StkRoots :=
   fun _ _ hr => h _ _ (Tree.entry_add hr)
 
 theorem openW (h : L.StkRoots) (y : Addr) : (L.openW y).StkRoots :=
@@ -283,7 +283,7 @@ mutual
         ⟨Term.within_of t hS hR hf hT.1, Term.within_of s hS hR hf hT.2⟩
     | V, _, .nutm t, hS, hR, hf, hT =>
         have hc : ¬ R V.c := hR.not_new hf (V.not_has_bd _)
-        Term.within_of t (hS.add _ _) (hR.mono fun _ => V.tree_child.sk.has _) hf
+        Term.within_of t (hS.add _) (hR.mono fun _ => V.tree_child.sk.has _) hf
           (Ty.Supp.of_abst hc hT)
     | _, _, .atm _ _ u, hS, hR, _, hT => ⟨hT.1, Term.within_of u hS hR hT.1 hT.2⟩
     | V, _, .diatm x hx _ u, hS, hR, hf, hT =>
@@ -292,7 +292,7 @@ mutual
           obtain ⟨X, hxp, hxr⟩ := hx
           exact (Addr.chain_dia hB h5 hS hxr).avoid hR (hxp ▸ hf)
         ⟨hx', Ty.Supp.of_abst hc hT,
-          Term.within_of u ((hS.add _ _).openW _)
+          Term.within_of u ((hS.add _).openW _)
             (hR.mono fun _ h => Tree.has_modify_iff.mpr (V.tree_child.sk.has _ h)) hc
             (Ty.Supp.of_abst hc hT)⟩
 end
@@ -350,7 +350,7 @@ theorem WFF.within_of {R : Pos → Prop} : {Γ : Ctx} → (φ : WFF σ Γ) → �
       have hc : ¬ R t := by
         rw [h.2.1]
         exact hR.not_new hm' (Γ.toView.not_has_bd _)
-      exact ⟨hm', hc, WFF.within_of ψ h.2.2 (hS.add _ _)
+      exact ⟨hm', hc, WFF.within_of ψ h.2.2 (hS.add _)
         (hR.mono fun _ => (Γ.inc_nu _ hm).tree.sk.has _) hc⟩
   | _, .opn y hy φ, h, hS, hR, hf =>
       ⟨hy.elim fun _ hX => (Addr.chain_wit hB h5 hS hX).avoid hR (h.1 ▸ hf),

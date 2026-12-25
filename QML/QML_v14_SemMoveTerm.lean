@@ -45,8 +45,8 @@ theorem semB1 (h : Along ρ ν P Q η η') {T : Ty} (hT : T.Supp P Q 1) :
 
 /-- ⭐**Into a new branch**, sent to the same world on both sides. -/
 theorem push {L L' : Tree} (h : Along ρ ν L.Has L.HasRoot η η') {c c' : Pos} (hc : ¬ L.Has c)
-    (hc' : ¬ L'.Has c') (hm : ∀ q, L.Has q → L'.Has (ρ q)) (f : Bool) (v : M.frame.W) :
-    Along (upd ρ c c') ν (L.add c f).Has (L.add c f).HasRoot (η.push c v) (η'.push c' v) := by
+    (hc' : ¬ L'.Has c') (hm : ∀ q, L.Has q → L'.Has (ρ q)) (v : M.frame.W) :
+    Along (upd ρ c c') ν (L.add c).Has (L.add c).HasRoot (η.push c v) (η'.push c' v) := by
   have hne : ∀ q, L.Has q → ρ q ≠ c' := fun q hq (e : ρ q = c') => hc' (e ▸ hm q hq)
   have hold : ∀ q, L.Has q → upd ρ c c' q = ρ q := fun q hq =>
     upd_ne fun (e : q = c) => hc (e ▸ hq)
@@ -69,7 +69,7 @@ theorem set {Γ Γ' : Ctx} (hm : Γ.Moves ρ Γ' ν) (h : Along ρ ν Γ.tree.Ha
     Along ρ ν (Γ.bind T hT).tree.Has (Γ.bind T hT).tree.HasRoot
       (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) (η'.set ⟨Γ'.focus, .bnd Γ'.sd⟩ o) := by
   refine ⟨fun q hq => h.world q ?_, fun r hr => ?_⟩
-  · exact (Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => rfl) _ _).2.has q hq
+  · exact (Tree.sk_modify (Layer.bindF Γ.sd T) _ _).2.has q hq
   · simp only [Env.set]
     rcases Ctx.hasRoot_bind hr with rfl | hr
     · rw [if_pos rfl, if_pos]
@@ -128,13 +128,13 @@ mutual
           exact hη.semB1 (Tree.suppTy_abst_add (Term.suppTy t))
         · funext v
           exact Term.interp_move h.child
-            (hη.push (V.not_has_bd _) (V'.not_has_bd _) (fun _ => h.tree.has) true v) t
+            (hη.push (V.not_has_bd _) (V'.not_has_bd _) (fun _ => h.tree.has) v) t
     | _, .atm t ha u => by
         simp only [Term.move, Term.interp]
         rw [Term.interp_move (h.at t ha.has.2 _) hη u, h.focus, hη.world _ V.here]
     | _, .diatm (A := A) x hx _ u => by
         have hp := fun v => hη.push (V.not_has_bd V.focus) (V'.not_has_bd V'.focus)
-          (fun _ => h.tree.has) true v
+          (fun _ => h.tree.has) v
         have hy : V.child.tree.SuppAddr (V.contC x) :=
           hx.elim fun _ hX => (V.child.good.wit' (View.wit_contC hX)).1
         simp only [Term.move]
@@ -196,7 +196,7 @@ theorem sat_move : ∀ {Γ : Ctx} {ρ : Pos → Pos} {ν : Root → Name} {Γ' :
       simp only [WFF.move, sat]
       rw [hη.world _ hm]
       exact forall_congr' fun v => imp_congr Iff.rfl (sat_move _ φ
-        (hη.push (Γ.toView.not_has_bd _) (Γ'.toView.not_has_bd _) (fun _ => h.has) false v))
+        (hη.push (Γ.toView.not_has_bd _) (Γ'.toView.not_has_bd _) (fun _ => h.has) v))
   | _, _, _, _, h, .goto _ _ φ, _, _, hη => by
       simp only [WFF.move, sat]
       exact sat_move _ φ hη

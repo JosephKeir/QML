@@ -29,8 +29,8 @@ theorem openW' (h : V.Moves ρ V' ν) (y : Addr) (hy : ∃ X, V.tree.Wit y X) {y
 /-- ⭐**Moving commutes with closing over a new branch**: no old position goes where the new
     branch goes, numbered by any fresh number. -/
 theorem _root_.V14.Tree.Moves.closeB {L L' : Tree} (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ}
-    (hg : L.Good bd) (hb' : L'.FreshB bd') (m : Pos) {f : Bool} {B : V14.Ty}
-    (hB : (L.add (bd :: m) f).SuppTy B) :
+    (hg : L.Good bd) (hb' : L'.FreshB bd') (m : Pos) {B : V14.Ty}
+    (hB : (L.add (bd :: m)).SuppTy B) :
     (B.move (upd ρ (bd :: m) (bd' :: ρ m)) ν).abst 0 (bd' :: ρ m) =
       (B.abst 0 (bd :: m)).move ρ ν := by
   have hc : ¬ L.Has (bd :: m) := fun h' => Nat.lt_irrefl _ (hg.boxes _ h' _ List.mem_cons_self)
@@ -39,7 +39,7 @@ theorem _root_.V14.Tree.Moves.closeB {L L' : Tree} (h : Tree.Moves ρ L L' ν) {
   have hs := Tree.suppTy_abst_add hB
   rw [Ty.move_congr (ρ' := upd ρ (bd :: m) (bd' :: ρ m)) (ν' := ν) (fun q hq => (hold q hq).symm)
     (fun r hr => ⟨(hold _ hr.has).symm, rfl⟩) hs]
-  rw [Ty.abst_move (P := (L.add (bd :: m) f).Has) (Q := (L.add (bd :: m) f).HasRoot)
+  rw [Ty.abst_move (P := (L.add (bd :: m)).Has) (Q := (L.add (bd :: m)).HasRoot)
     (fun q hq hqc => ?_) hB, upd_self]
   rw [upd_self, hold q ((Tree.has_add hq).resolve_left hqc)]
   intro e
@@ -49,8 +49,8 @@ theorem _root_.V14.Tree.Moves.closeB {L L' : Tree} (h : Tree.Moves ρ L L' ν) {
 
 /-- Moving commutes with closing over the next new branch. -/
 theorem _root_.V14.Tree.Moves.close {L L' : Tree} (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ}
-    (hg : L.Good bd) (hg' : L'.Good bd') (m : Pos) {f : Bool} {B : V14.Ty}
-    (hB : (L.add (bd :: m) f).SuppTy B) :
+    (hg : L.Good bd) (hg' : L'.Good bd') (m : Pos) {B : V14.Ty}
+    (hB : (L.add (bd :: m)).SuppTy B) :
     (B.move (upd ρ (bd :: m) (bd' :: ρ m)) ν).abst 0 (bd' :: ρ m) =
       (B.abst 0 (bd :: m)).move ρ ν :=
   h.closeB hg (hg'.freshB (Nat.le_refl _)) m hB
@@ -97,14 +97,14 @@ theorem Tree.WfTy.move {ν : Root → Name} {L : Tree} {p : Pos} {A : Ty} (hA : 
   | @nu L p B hB ih =>
       intro ρ L' bd bd' h hg hg' hp
       have hs : B.Supp L.Has L.HasRoot 1 := (Tree.WfTy.nu hB).supp hg hp
-      refine .nu fun b' hb' f => ?_
+      refine .nu fun b' hb' => ?_
       have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
       have hold : ∀ q, L.Has q → upd ρ (bd :: p) (b' :: ρ p) q = ρ q := fun q hq =>
         upd_ne fun e => hc (e ▸ hq)
-      have ih' := ih bd (hg.freshB (Nat.le_refl _)) f
-        (h.addFreshB hg hb' hp (f := f) (f' := f) (fun e => e))
-        (hg.addB hp (Nat.le_refl _) f) (hg'.addF (h.has hp) hb' f)
-        ((Tree.le_add hc f).sk.has _ hp)
+      have ih' := ih bd (hg.freshB (Nat.le_refl _))
+        (h.addFreshB hg hb' hp)
+        (hg.addB hp (Nat.le_refl _)) (hg'.addF (h.has hp) hb')
+        ((Tree.le_add hc).sk.has _ hp)
       rw [hold p hp, Ty.inst_move, upd_self, Ty.move_congr (ρ' := ρ) (ν' := ν) hold
         (fun r hr => ⟨hold _ hr.has, rfl⟩) hs] at ih'
       exact ih'
@@ -114,14 +114,14 @@ theorem Tree.WfTy.move {ν : Root → Name} {L : Tree} {p : Pos} {A : Ty} (hA : 
   | @dia L p A hA ih =>
       intro ρ L' bd bd' h hg hg' hp
       have hs : A.Supp L.Has L.HasRoot 1 := (Tree.WfTy.dia hA).supp hg hp
-      refine .dia fun b' hb' f => ?_
+      refine .dia fun b' hb' => ?_
       have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
       have hold : ∀ q, L.Has q → upd ρ (bd :: p) (b' :: ρ p) q = ρ q := fun q hq =>
         upd_ne fun e => hc (e ▸ hq)
-      have ih' := ih bd (hg.freshB (Nat.le_refl _)) f
-        (h.addFreshB hg hb' hp (f := f) (f' := f) (fun e => e))
-        (hg.addB hp (Nat.le_refl _) f) (hg'.addF (h.has hp) hb' f)
-        ⟨Layer.new f, if_pos rfl⟩
+      have ih' := ih bd (hg.freshB (Nat.le_refl _))
+        (h.addFreshB hg hb' hp)
+        (hg.addB hp (Nat.le_refl _)) (hg'.addF (h.has hp) hb')
+        ⟨Layer.new, if_pos rfl⟩
       rw [upd_self, Ty.inst_move, upd_self, Ty.move_congr (ρ' := ρ) (ν' := ν) hold
         (fun r hr => ⟨hold _ hr.has, rfl⟩) hs] at ih'
       exact ih'

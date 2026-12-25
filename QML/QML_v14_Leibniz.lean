@@ -176,7 +176,7 @@ theorem Term.eta_diaBodyTm {V : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
     (hT : V.tree.WfTy V.focus (.dia A)) :
     HEq (Term.eta (σ := σ) (.dia A) w h hT).diaBodyTm
       (Term.eta (σ := σ) (A.inst 0 V.c) (V := V.diaBody w ⟨A, h⟩) (V.contC w) (View.ty_contC h)
-        ((hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true).mono
+        ((hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _))).mono
           (Tree.le_openW V.child.tree (V.contC w)))) := by
   rw [Term.eta]
   refine (Term.diaBodyTm_heq (Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref h.2).2).symm
@@ -241,7 +241,7 @@ theorem tmTermT_dia {V₀ V W : View} {A₁ : Ty} (x : Addr) (hx : ∃ X, V₀.T
   refine (Term.move_move hm M' (⟨h'.focus, h'.moves⟩ :
     (V₀.diaBody x hx).Moves ((upd f V₀.c u)) W ν) rfl (fun p hp => ?_)
     (fun _ _ => rfl) t₁).trans (Term.cast_heq _ _).symm
-  exact upd_comp (ρ' := fun q => q) (fun _ hq => h.moves.has hq) hc (fun _ _ => rfl) true p
+  exact upd_comp (ρ' := fun q => q) (fun _ hq => h.moves.has hq) hc (fun _ _ => rfl) p
     (Tree.has_openW (L := V₀.child.tree) (y := V₀.contC x) hp)
 
 /-- ⭐**A possible object's content one move away**: the entry's content term, its branch sent to
@@ -268,7 +268,7 @@ theorem toTermT_dia (e : SubE σ) {V W : View} {A : Ty} {u : Pos}
         (Term.diaHeld_ty _) ⟨A, h⟩
       have M' : (V.diaBody w ⟨A, h⟩).Moves (upd (fun q => q) V.c u) W (fun r => r.name) :=
         eV ▸ M
-      have hA := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true).mono
+      have hA := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _))).mono
         (Tree.le_openW V.child.tree (V.contC w))
       exact (Term.move_src_heq eV M M' rfl (Term.eta_diaBodyTm w h hT)).trans
         ((Term.move_eta _ M' _ _ hA (M'.ty (View.ty_contC h)) (M'.wfTy hA)).trans

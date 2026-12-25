@@ -12,7 +12,7 @@
 import type { Signature } from './signature';
 import { deepEqual, type Addr, type Term, type Ty, type WFF } from './syntax';
 import type { ModalSys } from './system';
-import { sameTree, sortNodes, type Registry, type Tree } from './tree';
+import { sameTree, type Registry, type Tree } from './tree';
 import { sameVars, type VarRegistry } from './vars';
 
 /** A hypothesis at a node. */
@@ -21,20 +21,15 @@ export interface Hyp { node: number; f: WFF }
 /** A note part: text, or a formula read at a node. */
 export type NotePart = string | { f: WFF; at: number };
 
-/** Where a judgement stands: a tree, the context's free variables (a set), the focus.  A term
- *  line's tree may have *frozen* nodes (stage 3: a term's own `ν`, moved into and not out of);
- *  a formula line's never has (Lean's contexts are thawed).  Either may have *opened* possible
- *  contents (stage 4a: `o⦃t⦄`, a set; Lean `Layer.opened`, at the layer of `t`), values there. */
+/** Where a judgement stands: a tree, the context's free variables (a set), the focus.  It may
+ *  have *opened* possible contents (stage 4a: `o⦃t⦄`, a set; Lean `Layer.opened`, at the layer of
+ *  `t`), values there. */
 export interface View {
   tree: Tree;
   focus: number;
   vars: string[];
-  frozen?: number[];
   opened?: Addr[];
 }
-
-/** A view's frozen nodes, sorted. */
-export const frozenOf = (v: View): number[] => sortNodes(v.frozen ?? []);
 
 /** A set of opened contents, without repeats, in a fixed order. */
 export function sortOpened(ys: Iterable<Addr>): Addr[] {
@@ -49,14 +44,14 @@ export function contentNode(y: Addr): number | undefined {
   const st = y.steps[y.steps.length - 1];
   return st?.k === 'dia' && 'free' in st.w ? st.w.free : undefined;
 }
-/** The optional view fields, present only when non-empty (saved files stay as they were). */
-export function extras(frozen: number[], opened: Addr[]): { frozen?: number[]; opened?: Addr[] } {
-  return { ...(frozen.length ? { frozen } : {}), ...(opened.length ? { opened } : {}) };
+/** The optional view field, present only when non-empty (saved files stay as they were). */
+export function extras(opened: Addr[]): { opened?: Addr[] } {
+  return opened.length ? { opened } : {};
 }
-/** A view without its focus: tree, variables, and its frozen nodes and openings if it has any.
- *  Rules build their conclusions from it, so nothing of the context is dropped. */
-export const placeOf = (v: View): { tree: Tree; vars: string[]; frozen?: number[]; opened?: Addr[] } =>
-  ({ tree: v.tree, vars: v.vars, ...extras(frozenOf(v), openedOf(v)) });
+/** A view without its focus: tree, variables, and its openings if it has any.  Rules build their
+ *  conclusions from it, so nothing of the context is dropped. */
+export const placeOf = (v: View): { tree: Tree; vars: string[]; opened?: Addr[] } =>
+  ({ tree: v.tree, vars: v.vars, ...extras(openedOf(v)) });
 
 /** A formula line's judgement. */
 export interface Judgement extends View {
@@ -127,9 +122,9 @@ export function unionHyps(...lists: Hyp[][]): Hyp[] {
 export const sameHyps = (a: Hyp[], b: Hyp[]): boolean =>
   a.every((h) => hasHyp(b, h)) && b.every((h) => hasHyp(a, h));
 
-/** The same tree, variables, frozen nodes and opened contents (Lean: the same layers). */
+/** The same tree, variables and opened contents (Lean: the same layers). */
 export const sameView = (a: View, b: View): boolean => sameTree(a.tree, b.tree) && sameVars(a.vars, b.vars) &&
-  sameTree(frozenOf(a), frozenOf(b)) && deepEqual(openedOf(a), openedOf(b));
+  deepEqual(openedOf(a), openedOf(b));
 
 /** The same context: tree, variables and hypotheses (rules with several premises need it). */
 export const sameCtx = (a: Judgement, b: Judgement): boolean => sameView(a, b) && sameHyps(a.hyps, b.hyps);

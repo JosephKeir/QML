@@ -69,7 +69,7 @@ mutual
         have hc : V'.c = V.c := h.c.symm.trans h₀.c
         have fix' : ∀ p, V.child.tree.Has p → upd ρ V.c V'.c p = p := fun p hp => by
           rw [hc]
-          exact fix_add fix V.c true p hp
+          exact fix_add fix V.c p hp
         simp only [Term.move]
         refine (Term.subst_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
           ((Term.nutm_heq ?_ (Term.subst_move_fix M.child h.child h₀.child rfl fix' t)).trans
@@ -86,7 +86,7 @@ mutual
         have hc : V'.c = V.c := h.c.symm.trans h₀.c
         have fix' : ∀ p, V.child.tree.Has p → upd ρ V.c V'.c p = p := fun p hp => by
           rw [hc]
-          exact fix_add fix V.c true p hp
+          exact fix_add fix V.c p hp
         have ex : (θ.at (x.move ρ (fun r => r.name))).held = (θ.at x).held := by
           rw [Addr.move_fix fix (hx.elim fun _ hX => (V.good.ref hX.2).1)]
         simp only [Term.move]
@@ -166,7 +166,7 @@ theorem WFF.subst_eqH : ∀ (T : Ty) {Γ Δ : Ctx} {θ : Subst σ} (h : θ.OnC �
           (h₃ : θ.On (Γ.nu Γ.focus Γ.here).toView Ω.toView) (eΩ : Ω = Ω')
           (hle : Δ.toView.child.tree.Le Ω'.tree) (hf : Ω'.focus = Δ.toView.child.focus),
           HEq (Term.subst h₃ (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView)
-              rfl (Tree.le_add_thaw _ _) u.nuBody))
+              rfl (Tree.Le.refl _) u.nuBody))
             (Term.wkTo (V := Δ.toView.child) (W := Ω'.toView) hf hle
               (Term.subst h.view u).nuBody) := fun u Ω Ω' h₃ eΩ hle hf => by
         subst eΩ
@@ -228,8 +228,10 @@ theorem WFF.subst_eqH : ∀ (T : Ty) {Γ Δ : Ctx} {θ : Subst σ} (h : θ.OnC �
             (WFF.opn_heq (eG _ _) (ey t) _ _
               (WFF.opn_heq (eO t _ _ _ _) (ey s) _ _
                 (WFF.eqH_heq (Ctx.openW_congr' (eO t _ _ _ _) (ey s) _ _) eA
-                  (side t _ rfl rfl _ (Ctx.openW_congr' (eO t _ _ _ _) (ey s) _ _) _ rfl)
-                  (side s _ rfl rfl _ (Ctx.openW_congr' (eO t _ _ _ _) (ey s) _ _) _ rfl))))))
+                  (side t _ (by rfl) (by rfl) _
+                    (Ctx.openW_congr' (eO t _ _ _ _) (ey s) _ _) _ (by rfl))
+                  (side s _ (by rfl) (by rfl) _
+                    (Ctx.openW_congr' (eO t _ _ _ _) (ey s) _ _) _ (by rfl)))))))
   termination_by T => T.size
   decreasing_by
     all_goals simp only [Ty.size, Ty.size_inst]
@@ -282,7 +284,7 @@ theorem Term.dia_eta {V : View} {A : Ty} (t : Term σ V (.dia A))
 theorem Term.dia_ext {V : View} {A : Ty} {t s : Term σ V (.dia A)}
     (eh : t.diaHeld = s.diaHeld) (hb : HEq t.diaBodyTm s.diaBodyTm) : t = s :=
   have hA : V.child.tree.WfTy V.c (A.inst 0 V.c) :=
-    (Term.wfTy t).dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+    (Term.wfTy t).dia_inv V.bd (V.good.freshB (Nat.le_refl _))
   eq_of_heq ((Term.dia_eta t hA).trans ((Term.diatm_heq eh rfl _ _ _ _ hb).trans
     (Term.dia_eta s hA).symm))
 
@@ -318,8 +320,8 @@ theorem Term.subst_eta {θ : Subst σ} : ∀ (T : Ty) {V W : View} (h : θ.On V 
         Term.subst_eta B h _ _ _ (h.fits (v := .step w .snd) ⟨hw.1, A, hw.2⟩) hT'.prod_inv.2]
       exact (SubE.toTermT_pair _ he hT').symm
   | .nu B, V, W, h, w, hw, hT, he, hT' => by
-      have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true
-      have hB' := hT'.nu_inv W.bd (W.good.freshB (Nat.le_refl _)) true
+      have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))
+      have hB' := hT'.nu_inv W.bd (W.good.freshB (Nat.le_refl _))
       have k : ((θ.at w).proj (.app V.c)).Fits W.child.tree W.child.focus
           (B.inst 0 V.c) := h.child.fits (View.ty_app hw)
       rw [← h.c] at k
@@ -339,7 +341,7 @@ theorem Term.subst_eta {θ : Subst σ} : ∀ (T : Ty) {V W : View} (h : θ.On V 
   | .at (.bnd _) _, _, _, _, _, _, hT, _, _ => absurd hT Tree.WfTy.not_at_bnd
   | .dia A, V, W, h, w, hw, hT, he, hT' => by
       have hx : ∃ X, V.Ty w (.dia X) := ⟨A, hw⟩
-      have hA := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true).mono
+      have hA := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _))).mono
         (Tree.le_openW V.child.tree (V.contC w))
       have hd := h.diaBody hx (h.held hx)
       have eE := Term.eta_diaHeld (σ := σ) w hw hT

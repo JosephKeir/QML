@@ -9,13 +9,10 @@ are η-long, so this is how a variable of compound type enters a term, and how t
 instantiate at an address.
 
 * A base address is a variable; `𝟙` is `unit`; a pair is the pair of its projections.
-* `ν.B`: `nutm` of the expansion of the family applied at the term's own new, frozen branch;
+* `ν.B`: `nutm` of the expansion of the family applied at the term's own new branch;
   closing over the branch gives `B` back, since `B` cannot mention a branch that is new.
 * `@t A`: `atm` of the expansion at `t`.
 * `◇A`: `diatm` built on the address itself, the expansion of its content at the new branch.
-
-This is why `Tree.WfTy` forms its bodies at every fresh branch, frozen or not: a term's own
-branch is frozen.
 -/
 
 namespace V14
@@ -53,7 +50,7 @@ theorem prod_inv {L : Tree} {p : Pos} {A B : Ty} (h : L.WfTy p (.prod A B)) :
   cases h with | prod h₁ h₂ => exact ⟨h₁, h₂⟩
 
 theorem nu_inv {L : Tree} {p : Pos} {B : Ty} (h : L.WfTy p (.nu B)) :
-    ∀ b, L.FreshB b → ∀ f, (L.add (b :: p) f).WfTy p (B.inst 0 (b :: p)) := by
+    ∀ b, L.FreshB b → (L.add (b :: p)).WfTy p (B.inst 0 (b :: p)) := by
   cases h with | nu h => exact h
 
 theorem at_inv {L : Tree} {p t : Pos} {A : Ty} (h : L.WfTy p (.at (.free t) A)) :
@@ -65,7 +62,7 @@ theorem not_at_bnd {L : Tree} {p : Pos} {i : ℕ} {A : Ty} (h : L.WfTy p (.at (.
   cases h
 
 theorem dia_inv {L : Tree} {p : Pos} {A : Ty} (h : L.WfTy p (.dia A)) :
-    ∀ b, L.FreshB b → ∀ f, (L.add (b :: p) f).WfTy (b :: p) (A.inst 0 (b :: p)) := by
+    ∀ b, L.FreshB b → (L.add (b :: p)).WfTy (b :: p) (A.inst 0 (b :: p)) := by
   cases h with | dia h => exact h
 
 end Tree.WfTy
@@ -108,14 +105,14 @@ def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty 
       have e : (B.inst 0 V.c).abst 0 V.c = B :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2
       e ▸ .nutm (Term.eta (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
-        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true))
+        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))))
   | .at (.free t) A, V, w, h, hT =>
       .atm t hT.at_inv.1
         (Term.eta A (V := V.at t hT.at_inv.1.has.2) (.step w (.at t)) ⟨rfl, h.2⟩
           hT.at_inv.2)
   | .at (.bnd _) _, _, _, _, hT => absurd hT Tree.WfTy.not_at_bnd
   | .dia A, V, w, h, hT =>
-      have hA := hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+      have hA := hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _))
       have e : (A.inst 0 V.c).abst 0 V.c = A :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref h.2).2
       e ▸ .diatm w ⟨A, h⟩ hA

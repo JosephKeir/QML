@@ -108,7 +108,7 @@ theorem nu_moves {Δ : Ctx} {K : ℕ} (hin : Δ.In (g.C K)) {m : Pos} (hm : Δ.t
     (ha : (g.L K).Arrow m l) :
     (Δ.nu m hm).Moves (upd (fun p => p) (Δ.newAt m) l) (Δ.on (g.C K) hin) (fun r => r.name) := by
   refine ⟨⟨?_, (Tree.Moves.of_le hin.tree).graft Δ.good hm ha
-    (fun _ => (g.C K).thawed l ha.has.2)⟩, (Δ.inc_nu m hm).sd.symm.trans hin.sd⟩
+   ⟩, (Δ.inc_nu m hm).sd.symm.trans hin.sd⟩
   change Δ.focus = upd (fun p => p) (Δ.newAt m) l Δ.focus
   rw [upd_ne (Δ.toView.ne_newAt Δ.here m)]
 

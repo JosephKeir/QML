@@ -26,7 +26,7 @@ theorem Term.graft_eta {V : View} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
     (Term.eta (σ := σ) (.nu B) w h hT).graft ha =
       Term.eta (B.inst 0 l) (.step w (.app l)) h' hT' := by
   have hs := V.good.ref h.2
-  have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+  have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))
   have M := V.graftMoves ha
   have ew : (Addr.step w (.app V.c)).move (upd (fun q => q) V.c l) (fun r => r.name) =
       .step w (.app l) := by
@@ -46,7 +46,7 @@ theorem Term.diaAt_eta {V W : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
     (Term.eta (σ := σ) (.dia A) w h hT).diaAt hle ha hW ho =
       Term.eta (A.inst 0 l) (.step w (.dia l)) h' hT' := by
   have hs := V.good.ref h.2
-  have hA := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true).mono
+  have hA := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _))).mono
     (Tree.le_openW V.child.tree (V.contC w))
   set t := Term.eta (σ := σ) (.dia A) w h hT
   have ev : V.diaBody t.diaHeld t.diaHeld_ty = V.diaBody w ⟨A, h⟩ :=
@@ -286,8 +286,8 @@ theorem fam_pull (H : Henk g S) {V : View} {ρ : Pos → Pos} {ν : Root → Nam
 
 /-- The pulled-back environment with a new branch sent to `v`: pulled back along the branch sent
     to `v`. -/
-theorem push_agree (H : Henk g S) (V : View) (ρ : Pos → Pos) (ν : Root → Name) (f : Bool)
-    (v : g.World) : Env.Agree (V.tree.add V.c f) (((env H).pull ρ ν).push V.c v)
+theorem push_agree (H : Henk g S) (V : View) (ρ : Pos → Pos) (ν : Root → Name)
+    (v : g.World) : Env.Agree (V.tree.add V.c) (((env H).pull ρ ν).push V.c v)
       ((env H).pull (upd ρ V.c v.1) ν) := by
   refine ⟨fun q _ => ?_, fun r hr => ?_⟩
   · simp only [Env.push, Env.pull]
@@ -367,7 +367,7 @@ mutual
         have hpn : (g.L n).Has (ρ V.focus) := N.has V.here
         have M : V.Moves ρ (stageAt g n (ρ V.focus) hpn) ν := ⟨rfl, N⟩
         have hX : (B.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1 :=
-          Tree.suppTy_abst_add (f := true) (Term.suppTy b)
+          Tree.suppTy_abst_add (Term.suppTy b)
         have hF : csemB g ((B.abst 0 V.c).move ρ ν) =
             ((env H).pull ρ ν).semB ((env H).pull ρ ν).ρ₀ (B.abst 0 V.c) :=
           (fam_pull H hX).symm
@@ -380,8 +380,8 @@ mutual
         obtain ⟨m, hnm, ham⟩ := Acc.at_stage (g := g) hv n
         have hpm : (g.L m).Has (ρ V.focus) := Grow.has_up hnm hpn
         have N'' : Tree.Moves (upd ρ V.c v.1) V.child.tree (g.L m) ν :=
-          (stage_moves hnm N).graft V.good V.here ham (fun e => by cases e)
-        rw [Term.interp_agree b (push_agree H V ρ ν true v), Term.interp_canon H b N'',
+          (stage_moves hnm N).graft V.good V.here ham
+        rw [Term.interp_agree b (push_agree H V ρ ν v), Term.interp_canon H b N'',
           gom_ofTerm N'' b]
         refine congrArg some ?_
         rw [← ob_wk hnm (h' := hpm) (Term.move M _)]
@@ -395,7 +395,7 @@ mutual
           ⟨(upd_ne (ρ := fun q => q) (b := v.1)
             ((stageAt g n _ hpn).ne_newAt (stageAt g n _ hpn).here _)).symm,
             (Grow.cx_inc hnm hpn hpm).moves.view.tree.graft (stageAt g n _ hpn).good
-              (stageAt g n _ hpn).here ham (fun e => by cases e)⟩
+              (stageAt g n _ hpn).here ham⟩
         refine (tob_move_pos (upd_ne (V.ne_newAt V.here V.focus)) _ M₃ _).trans
           ((tob_heq rfl (Ty.abst_move_inst hX ρ ν v.1).symm ?_).trans
             (tob_eq _ ((csem_inst v _).trans (congrArg (SemTy.inst 0 v) hF))))
@@ -415,7 +415,7 @@ mutual
         have hpn : (g.L n).Has (ρ V.focus) := N.has V.here
         have M : V.Moves ρ (stageAt g n (ρ V.focus) hpn) ν := ⟨rfl, N⟩
         have hX : (A.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1 :=
-          Tree.suppTy_abst_add (f := true) (Tree.openW_le _ (V.contC x) (Term.suppTy u))
+          Tree.suppTy_abst_add (Tree.openW_le _ (V.contC x) (Term.suppTy u))
         have hF : csemB g ((A.abst 0 V.c).move ρ ν) =
             ((env H).pull ρ ν).semB ((env H).pull ρ ν).ρ₀ (A.abst 0 V.c) :=
           (fam_pull H hX).symm
@@ -429,7 +429,7 @@ mutual
         have hE : ∀ v : g.World, ((((env H).pull ρ ν).push V.c v).get (V.contC x)).isSome ↔
               posExt g S (ob (etaAt (σ := σ) hpn hx'.1 hx'.2)) v.1 := by
           intro v
-          rw [Env.get_congr (push_agree H V ρ ν true v).world (push_agree H V ρ ν true v).root hy,
+          rw [Env.get_congr (push_agree H V ρ ν v).world (push_agree H V ρ ν v).root hy,
             ← (Env.along_pull (env H) (upd ρ V.c v.1) ν _ _).get_move hy,
             View.contC_move_upd hXd]
           change (((env H).get (x.move ρ ν)).bind _).isSome ↔ _
@@ -460,7 +460,7 @@ mutual
           rw [View.contC_move_upd hXd, ← e]
           exact hoK
         have N'' : Tree.Moves (upd ρ V.c v.1) (V.diaBody x hx).tree (g.L K) ν :=
-          ((stage_moves hnK N).graft V.good V.here haK (fun e => by cases e)).openW_into _ hoC
+          ((stage_moves hnK N).graft V.good V.here haK).openW_into _ hoC
         have Mo : (V.diaBody x hx).Moves (upd ρ V.c v.1) (stageAt g K v.1 hvK) ν :=
           ⟨(upd_self _ _ _).symm, N''⟩
         have hagree : ∀ q, V.child.tree.Has q →
@@ -472,7 +472,7 @@ mutual
             simp only [upd_self]
           · have hq' : V.tree.Has q := (Tree.has_add hq).resolve_left e
             rw [upd_ne e, upd_ne e, upd_ne ((stageAt g n _ hpn).ne_newAt (N.has hq') _)]
-        rw [Term.interp_agree u ((push_agree H V ρ ν true v).openW (V.contC x)),
+        rw [Term.interp_agree u ((push_agree H V ρ ν v).openW (V.contC x)),
           Term.interp_canon H u N'', gom_ofTerm N'' u]
         refine congrArg some ?_
         rw [model_cont, cont_ob H (w := ⟨ρ V.focus, n, hpn⟩) hF

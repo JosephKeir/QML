@@ -16,7 +16,7 @@ V13's `QML_v13_Full`, with world parameters.
   (`View.Body.exit`): an address of the body is one of the tree's, or one built from a `ν`-object
   of the focus applied at the new branch (and, under `◇`, from the opened content).
 * Every system (step 5, `docs/v14-plan.md` §7.2h): a body's moves are those of the tree with the
-  new branch added, frozen (`View.Body.sk`), so a combinator respects that tree; the axioms'
+  new branch added (`View.Body.sk`), so a combinator respects that tree; the axioms'
   arrows need no keep combinators.
 -/
 
@@ -28,7 +28,7 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-! ## A term's own branch: new, frozen -/
+/-! ## A term's own branch: new -/
 
 /-- ⭐**A term's own branch is a binder's new world**: nothing is held above it. -/
 theorem View.newAt_c (V : View) : Comb.NewAt V.tree V.c (.free V.focus) :=
@@ -262,33 +262,27 @@ structure View.Body (V : View) (L : Tree) (bd : ℕ) (h : Pos) (O : Addr → Pro
   good : L.Good bd
   le : V.tree.Le L
   has : ∀ q, L.Has q → V.tree.Has q ∨ q = V.c
-  free : ∀ q, L.Free q → V.tree.Free q
   has_c : L.Has V.c
   entry : ∀ r T, L.entry r = some T → V.tree.entry r = some T
   opened : ∀ y, L.Opened y → V.tree.Opened y ∨ O y
   cont : ∀ y A, O y → L.Ref y A → A = X ∧ y.pos = h
 
-/-- A free position of the child is one of the tree's: the new branch is frozen. -/
-theorem View.child_free (V : View) {q : Pos} (h : V.child.tree.Free q) : V.tree.Free q :=
-  (Tree.free_of_add h).2
-
-/-- ⭐**A body's moves are the tree's with the new branch added, frozen.** -/
+/-- ⭐**A body's moves are the tree's with the new branch added.** -/
 theorem View.Body.sk {V : View} {L : Tree} {bd : ℕ} {h : Pos} {O : Addr → Prop} {X : V14.Ty}
-    (hB : V.Body L bd h O X) : L.Sk (V.tree.add V.c true) :=
+    (hB : V.Body L bd h O X) : L.Sk (V.tree.add V.c) :=
   ⟨fun q hq => (hB.has q hq).elim (fun h => V.tree_child.sk.has q h)
-      fun e => by subst e; exact V.child_has_c,
-    fun q hq => V.tree_child.sk.free q (hB.free q hq)⟩
+      fun e => by subst e; exact V.child_has_c⟩
 
 /-- A body holds every position of the tree with the new branch. -/
 theorem View.Body.has_add {V : View} {L : Tree} {bd : ℕ} {h : Pos} {O : Addr → Prop}
-    {X : V14.Ty} (hB : V.Body L bd h O X) : ∀ q, (V.tree.add V.c true).Has q → L.Has q :=
+    {X : V14.Ty} (hB : V.Body L bd h O X) : ∀ q, (V.tree.add V.c).Has q → L.Has q :=
   fun q hq => (Tree.has_add hq).elim (fun e => by subst e; exact hB.has_c) fun h => hB.le.sk.has q h
 
 /-- What a body's address reads, from the support at the focus and the content. -/
 def View.Exits (V : View) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (a : Addr) (p : Pos)
     (A : V14.Ty) (S : Supp) (H : Comb σ) : Prop :=
   S.Typed V.tree ∧ H.Has (.prod (.at (.free V.focus) S.ty) X) (.at (.free p) A) ∧
-    H.Ok (V.tree.add V.c true) (.free h) ∧
+    H.Ok (V.tree.add V.c) (.free h) ∧
     ∀ (M : Model.{u} σ) (η : Env M) (o : M.frame.Obj), Supp.val η (η.world V.focus) S = some o →
       ∀ (v : M.frame.W) (z : M.frame.Obj),
         (∀ y, O y → (η.push V.c v).get y = some z) →
@@ -422,7 +416,7 @@ theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : Pos}
 def View.ExitsS (V : View) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (S' S : Supp)
     (H : Comb σ) : Prop :=
   S.Typed V.tree ∧ H.Has (.prod (.at (.free V.focus) S.ty) X) S'.ty ∧
-    H.Ok (V.tree.add V.c true) (.free h) ∧
+    H.Ok (V.tree.add V.c) (.free h) ∧
     ∀ (M : Model.{u} σ) (η : Env M) (o : M.frame.Obj), Supp.val η (η.world V.focus) S = some o →
       ∀ (v : M.frame.W) (z : M.frame.Obj),
         (∀ y, O y → (η.push V.c v).get y = some z) →
@@ -516,7 +510,6 @@ theorem View.body_child (V : View) :
   good := V.child.good
   le := V.tree_child
   has := fun _ hq => (Tree.has_add hq).symm
-  free := fun _ h => V.child_free h
   has_c := V.child_has_c
   entry := fun _ _ h => Tree.entry_add h
   opened := fun _ h => Or.inl (Tree.opened_add h)
@@ -530,7 +523,6 @@ theorem View.body_dia (V : View) {x : Addr} {X : V14.Ty} (hX : V.Ty x (.dia X))
   good := (V.diaBody x hx).good
   le := V.tree_child.trans (Tree.le_openW _ _)
   has := fun _ hq => (Tree.has_add (Tree.has_openW hq)).symm
-  free := fun _ h => V.child_free ((Tree.openW_sk _ _).free _ h)
   has_c := (Tree.le_openW _ _).sk.has _ V.child_has_c
   entry := fun r T h => Tree.entry_add (by rwa [Tree.entry_openW] at h)
   opened := fun _ h => (Tree.opened_openW h).imp Tree.opened_add id
@@ -666,7 +658,7 @@ mutual
         change M.nuVal _ _ _ = M.nuVal o.1 _ _
         rw [hw]
         refine Model.nuVal_congr fun v hv' => ?_
-        have hη' : (η.push V.c v).Fits V.child.tree := hη.push V.good V.here true hv'
+        have hη' : (η.push V.c v).Fits V.child.tree := hη.push V.good V.here hv'
         have hwf : (η.push V.c v).world V.focus = η.world V.focus :=
           if_neg fun e => V.newAt_c.ne (congrArg WRef.free e)
         obtain ⟨d', hd'⟩ := Supp.val_some hη' ((η.push V.c v).world V.focus) hS'
@@ -755,7 +747,7 @@ mutual
           obtain ⟨z, hz⟩ := Option.isSome_iff_exists.mp hE
           have hz1 : z.1 = v := M.diaObj_world hz
           have hη' : (η.push V.c v).Fits (V.child.tree.openW (V.contC x)) :=
-            (hη.push V.good V.here true hv').openW (y := V.contC x)
+            (hη.push V.good V.here hv').openW (y := V.contC x)
               (by
                 change ((η.push V.c v).get (V.contC x)).isSome = true
                 rw [hpx v, hz]; rfl)

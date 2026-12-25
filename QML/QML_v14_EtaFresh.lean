@@ -398,7 +398,7 @@ theorem obsAt_eta {L : Tree} : ∀ (ss : List Step) {V : View} {T : Ty} (w : Add
             Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref hw.2).2
           cases s
           case app l =>
-            have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+            have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))
             have key : projTm V f ν (.nu B) (Term.eta (σ := σ) (.nu B) w hw hT) (.app l) =
                 .tm V.child _ (Term.eta (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
                   (View.ty_app hw) hB) (upd f V.c l) ν := by
@@ -434,7 +434,7 @@ theorem obsAt_eta {L : Tree} : ∀ (ss : List Step) {V : View} {T : Ty} (w : Add
             Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref hw.2).2
           cases s
           case dia u =>
-            have hA := hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+            have hA := hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _))
             have key : projTm V f ν (.dia A) (Term.eta (σ := σ) (.dia A) w hw hT) (.dia u) =
                 .body ((w.move f ν).step (.dia u)) (V.diaBody w ⟨A, hw⟩) _
                   (Term.eta (A.inst 0 V.c) (V := V.diaBody w ⟨A, hw⟩) (V.contC w)

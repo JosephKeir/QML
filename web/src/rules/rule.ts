@@ -55,21 +55,18 @@ export function wfOr(env: Env, f: WFF, ctx: Place, at: number, what: string): vo
 }
 
 /** A context given as a parameter: a tree of the registry, its variables registered at nodes of
- *  the tree with their types well formed there, hypotheses well formed in it; a term line's frozen
- *  nodes in the tree; its openings possible contents (Lean `Tree.Good.opened`). */
+ *  the tree with their types well formed there, hypotheses well formed in it; its openings
+ *  possible contents (Lean `Tree.Good.opened`). */
 export function checkCtx(env: Env, P: Place, hyps: Hyp[]): void {
-  const { tree, vars } = P, frozen = P.frozen ?? [];
+  const { tree, vars } = P;
   const p = treeProblem(tree, env.reg);
   if (p) fail(p);
-  const f = frozen.find((n) => !tree.includes(n));
-  if (f !== undefined) fail(`the frozen node ${f} is not in the tree`);
   for (const x of vars) {
     const info = env.vars[x];
     if (!info) fail(`${x} is not a declared variable`);
     if (!tree.includes(info.node)) fail(`${x} lives at node ${info.node}, which is not in the tree`);
-    if (frozen.includes(info.node)) fail(`${x} lives at the frozen node ${info.node} (a term's own branch has no variables)`);
     try {
-      wfType(env, info.ty, tree, info.node, frozen);
+      wfType(env, info.ty, tree, info.node);
     } catch (e) {
       fail(`${x}'s type ${printTyText(info.ty)} at node ${info.node}: ${(e as Error).message}`);
     }

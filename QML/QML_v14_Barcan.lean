@@ -54,12 +54,12 @@ abbrev Ctx.bx (Γ : Ctx) : Pos := Γ.newAt Γ.focus
 /-- A `□A` object's value type at `□`'s branch is well formed there. -/
 theorem Ctx.wfTy_boxVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT) :
     (WFF.boxCtx Γ).toView.WfTy (A.inst 0 Γ.bx) :=
-  (Tree.WfTy.at_inv (hA.nu_inv _ (Γ.toView.good.freshB (Nat.le_refl _)) false)).2
+  (Tree.WfTy.at_inv (hA.nu_inv _ (Γ.toView.good.freshB (Nat.le_refl _)))).2
 
 /-- A `◇A` object's content type at `□`'s branch is well formed there. -/
 theorem Ctx.wfTy_diaVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
     (WFF.boxCtx Γ).toView.WfTy (A.inst 0 Γ.bx) :=
-  hA.dia_inv _ (Γ.toView.good.freshB (Nat.le_refl _)) false
+  hA.dia_inv _ (Γ.toView.good.freshB (Nat.le_refl _))
 
 /-! ## Derived rules -/
 
@@ -165,7 +165,7 @@ abbrev Ctx.boxVal (Γ : Ctx) : Addr :=
 /-- `□`'s context grows with a binder. -/
 theorem Ctx.le_boxCtx_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
     (WFF.boxCtx Γ).tree.Le (WFF.boxCtx (Γ.bind T hT)).tree :=
-  Tree.Le.add (Γ.le_bind T hT) _ fun h => h
+  Tree.Le.add (Γ.le_bind T hT) _
 
 /-- The bound necessary object's value fits the value type at `□`'s branch. -/
 theorem Ctx.boxVal_fits (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT) :
@@ -293,7 +293,7 @@ theorem Ctx.allBox_on {Γ Δ : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) (inc : Γ.I
   (((Subst.OnC.inst (σ := σ) (Γ := Δ) (hT := hT') (Tree.Le.refl _) rfl rfl
     (Ctx.ty_fits hw)).goto Γ.bx ((Δ.le_bind T hT').sk.arrow ha) ha)).restrict
     ((Ctx.bind_le hT hT' inc.tree inc.focus inc.sd.symm rfl).add_into
-      ((Δ.bind T hT').thawed _ ((Δ.le_bind T hT').sk.has _ ha.has.2)) false) rfl hb
+      ((Δ.le_bind T hT').sk.has _ ha.has.2)) rfl hb
 
 /-- ⭐**A `∀□` hypothesis, instantiated and read at an existing successor**: from
     `∀y:T □ψ(y)` at `Γ`, in a larger context with an address `w : T` at the focus and a move to
@@ -317,7 +317,7 @@ def Proof.Raw.allBox_at {Γ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toVi
     (Ctx.ty_fits (by rw [Ty.move_id]; exact hw))).goto Γ.bx hab ha)
   have hle : (WFF.boxCtx (Γ.bind T hT)).tree.Le ((Δ.bind _ hT₁).goto Γ.bx hab).tree :=
     (Ctx.bind_le hT hT₁ inc.tree inc.focus inc.sd.symm (Ty.move_id T)).add_into
-      ((Δ.bind _ hT₁).thawed _ ((Δ.le_bind _ hT₁).sk.has _ ha.has.2)) false
+      ((Δ.le_bind _ hT₁).sk.has _ ha.has.2)
   have Minc : (WFF.boxCtx (Γ.bind T hT)).Inc ((Δ.bind _ hT₁).goto Γ.bx hab) :=
     ⟨hle, rfl, by ctx_simp; rw [inc.sd]⟩
   refine (WFF.move_subst _ κ₂ ((Δ.bind _ hT₁).boxE hab) (Δ.boxE ha) rfl (fun _ _ => rfl) ?_
@@ -540,7 +540,7 @@ def Proof.bfBoxB (hB : ModalSys.B = true) (hs : ModalSys.onto .box .conv = true)
   have hfc : ((WFF.boxCtx Γ).addEntry _ hA').tree.Arrow Γ.focus Γ.bx :=
     hle.sk.arrow (Γ.arrow_nu _ Γ.here)
   have hback : ((WFF.boxCtx Γ).addEntry _ hA').tree.Arrow Γ.bx Γ.focus :=
-    .symm hB (((WFF.boxCtx Γ).addEntry _ hA').thawed _ hfc.has.2) hfc
+    .symm hB hfc
   refine Proof.Raw.goto_elim (Γ := ((WFF.boxCtx Γ).addEntry _ hA').goto Γ.focus hback) (ha := hfc)
       ?_
   have hX : (((WFF.boxCtx Γ).addEntry _ hA').goto Γ.focus hback).toView.WfTy

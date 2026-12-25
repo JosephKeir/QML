@@ -2150,6 +2150,33 @@ places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
 * *Left, optional:* linear normal proofs (§7.2p's `LinPr` with this; not wanted, user
   2026-12-22).
 
+### 7.2r The frozen rule abolished (user, 2026-12-24; built 2026-12-25)
+
+* **The rule.**  A term's own branch (`nutm`'s, `diatm`'s) was a *frozen* layer: no B converse and
+  no Euclidean step left it (`Tree.Free` premises on `Tree.Arrow.symm`/`eucl`), so nothing at an
+  arbitrary world could reach back into the world it was read from.  Contexts were thawed, so the
+  rule bit only inside terms, and only under B and 5.
+* **Why it goes.**  It blocked well-formed, intended types: under B, `ν_c. @▢0 ι` at the term's
+  own branch (the constant family `□@0 c`, a necessary object whose value at each successor is the
+  base world's `c`), and in HOML the instances of comprehension whose body mentions the base world.
+  The experiment (branch `try/thaw`, 6068c90) dropped the two premises: every check passed
+  (soundness, completeness, `CanonClosed`, cut elimination, Craig, normalisation, linear trees,
+  the choice checks), and the only proofs that changed were ones that had discharged the premise.
+* **Built.**  The machinery is deleted, not just switched off: `Layer.frozen`, `Tree.Free`,
+  `Layer.new`'s argument, `Tree.add`'s flag (`L.add p`), the `∀ f` in `WfTy.nu`/`WfTy.dia`, the
+  `free` components of `Sk`, `Layer.Le`, `Layer.Moves`, `Tree.PosMap`, `TreeMap`, `View.Body`,
+  `Tree.PosShrink`, `Ctx.thawed` (a context is now a view: `structure Ctx extends View`, no fields
+  of its own), `Tree.le_add_thaw` (a term's body enters the formula along `Tree.Le.refl`),
+  `View.child_free`, `Tree.Arrow.map`'s and `LiftK.succ`'s freeness premises, and
+  `Tree.Le.add_into`'s (it takes `Has`).  The web checker and exporter follow (`View.frozen`,
+  the composer's new-frozen-child option and the hollow nodes are gone; legacy saved files with a
+  `frozen` key still load).
+* **Consequence.**  Under B and 5 more types are well formed, so the logic proves more there (the
+  new instances are sound: the semantics never used the rule).  Every metatheorem is unchanged in
+  statement.
+* **Clean-up left** (`docs/v12-cleanup.md`): merge `Ctx` into `View` (about 1,700 `toView`s);
+  `Term.wkTo` along `Tree.Le.refl` can become the identity.
+
 ## 8. Work list (agreed with the user, 2026-12-15)
 
 In order.

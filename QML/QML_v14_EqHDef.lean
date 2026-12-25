@@ -15,16 +15,7 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-! ## A term's own branch, thawed -/
-
-/-- ⭐**A frozen new layer is included in a thawed one.** -/
-theorem Tree.le_add_thaw (L : Tree) (c : Pos) : (L.add c true).Le (L.add c false) :=
-  fun q ℓ hq => by
-    rw [Tree.at_add] at hq ⊢
-    split_ifs at hq ⊢ with e
-    · cases hq
-      exact ⟨_, rfl, ⟨List.prefix_refl _, fun _ _ h => h, fun _ h => h, fun h => by cases h⟩⟩
-    · exact ⟨ℓ, hq, .refl ℓ⟩
+/-! ## Terms in larger trees -/
 
 /-- ⭐**A term in a larger tree**, the focus kept: moved along the identity. -/
 def Term.wkTo {V W : View} (hf : W.focus = V.focus) (hle : V.tree.Le W.tree) {T : Ty}
@@ -66,14 +57,14 @@ abbrev Ctx.diaXXCtx (Γ : Ctx) (x x' : Addr) (hx : ∃ X, Γ.toView.Ty x (.dia X
 theorem Ctx.le_diaXX₁ (Γ : Ctx) {x x' : Addr} (hx : ∃ X, Γ.toView.Ty x (.dia X))
     (hx' : ∃ X, Γ.toView.Ty x' (.dia X)) :
     (Γ.toView.diaBody x hx).tree.Le (Γ.diaXXCtx x x' hx hx').tree :=
-  ((Tree.le_add_thaw Γ.tree Γ.toView.c).openW (Γ.cont x)).trans
-    (Tree.le_openW ((Γ.tree.add Γ.toView.c false).openW (Γ.cont x)) (Γ.cont x'))
+  ((Tree.Le.refl _).openW (Γ.cont x)).trans
+    (Tree.le_openW ((Γ.tree.add Γ.toView.c).openW (Γ.cont x)) (Γ.cont x'))
 
 theorem Ctx.le_diaXX₂ (Γ : Ctx) {x x' : Addr} (hx : ∃ X, Γ.toView.Ty x (.dia X))
     (hx' : ∃ X, Γ.toView.Ty x' (.dia X)) :
     (Γ.toView.diaBody x' hx').tree.Le (Γ.diaXXCtx x x' hx hx').tree :=
-  ((Tree.le_add_thaw Γ.tree Γ.toView.c).openW (Γ.cont x')).trans
-    ((Tree.le_openW (Γ.tree.add Γ.toView.c false) (Γ.cont x)).openW (Γ.cont x'))
+  ((Tree.Le.refl _).openW (Γ.cont x')).trans
+    ((Tree.le_openW (Γ.tree.add Γ.toView.c) (Γ.cont x)).openW (Γ.cont x'))
 
 /-- ⭐**`≡`**, defined by recursion on the type. -/
 def WFF.eqH : (T : Ty) → {Γ : Ctx} → Term σ Γ.toView T → Term σ Γ.toView T → WFF σ Γ
@@ -83,9 +74,9 @@ def WFF.eqH : (T : Ty) → {Γ : Ctx} → Term σ Γ.toView T → Term σ Γ.toV
   | .nu B, Γ, t, s =>
       .nu Γ.focus Γ.here (WFF.eqH (B.inst 0 Γ.toView.c)
         (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-          (Tree.le_add_thaw _ _) t.nuBody)
+          (Tree.Le.refl _) t.nuBody)
         (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-          (Tree.le_add_thaw _ _) s.nuBody))
+          (Tree.Le.refl _) s.nuBody))
   | .at _ A, _, .atm p ha u, .atm _ _ v => .goto p ha (WFF.eqH A u v)
   | .dia A, Γ, t, s =>
       .box (.imp (.or (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty) .top)
@@ -109,9 +100,9 @@ abbrev WFF.eqHNu {Γ : Ctx} {B : Ty} (t s : Term σ Γ.toView (.nu B)) :
     WFF σ (Γ.nu Γ.focus Γ.here) :=
   WFF.eqH (B.inst 0 Γ.toView.c)
     (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-      (Tree.le_add_thaw _ _) t.nuBody)
+      (Tree.Le.refl _) t.nuBody)
     (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-      (Tree.le_add_thaw _ _) s.nuBody)
+      (Tree.Le.refl _) s.nuBody)
 
 theorem WFF.eqH_nu {Γ : Ctx} {B : Ty} (t s : Term σ Γ.toView (.nu B)) :
     WFF.eqH (.nu B) t s = .nu Γ.focus Γ.here (WFF.eqHNu t s) := by
@@ -285,7 +276,7 @@ def WFF.injDia (Γ : Ctx) {A : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
       (Term.eta _ Γ.slotN (Γ.ty_slotN hA hA) (hA.mono hle)))))
 
 /-- `◇𝟙` is well formed anywhere. -/
-theorem Ctx.wfTy_diaUnit (Γ : Ctx) : Γ.toView.WfTy (.dia .unit) := .dia fun _ _ _ => .unit
+theorem Ctx.wfTy_diaUnit (Γ : Ctx) : Γ.toView.WfTy (.dia .unit) := .dia fun _ _ => .unit
 
 /-- ⭐**Strong D** (step 5c): some possible object has a nonempty extent, `∃o : ◇𝟙. ◇_o ⊤`.  No
     longer an axiom: D's dia onto row at `𝟙`, derived (`Proof.dStrong`, `QML_v14_StrongD`). -/

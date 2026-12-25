@@ -91,10 +91,10 @@ theorem Tree.mem_kids {L : Tree} {q : Pos} {b : ℕ} : b ∈ L.kids q ↔ L.Has 
           · have : ¬ q = r := fun h => e h.symm
             simp only [List.cons.injEq, this, and_false, false_or]
 
-theorem Tree.kids_add (L : Tree) (b : ℕ) (m : Pos) (f : Bool) (q : Pos)
+theorem Tree.kids_add (L : Tree) (b : ℕ) (m : Pos) (q : Pos)
     (hb : ¬ L.Has (b :: m)) :
-    (L.add (b :: m) f).kids q = (if m = q then [b] else []) ++ L.kids q := by
-  have e : (L.add (b :: m) f).kids q = ((if m = q then [b] else []) ++
+    (L.add (b :: m)).kids q = (if m = q then [b] else []) ++ L.kids q := by
+  have e : (L.add (b :: m)).kids q = ((if m = q then [b] else []) ++
       (L.filterMap fun e => match e.1 with
         | b :: r => if r = q then some b else none
         | [] => none)).dedup := by
@@ -144,7 +144,7 @@ abbrev WFF.boxW {Γ : Ctx} (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) (φ : WFF σ
 
 /-- ⭐**The context with another next branch**, for a box at an existing child. -/
 def Ctx.withBd (P : Ctx) (b : ℕ) (hb : P.tree.Good b) : Ctx :=
-  ⟨⟨P.tree, b, P.focus, hb, P.here⟩, P.thawed⟩
+  ⟨⟨P.tree, b, P.focus, hb, P.here⟩⟩
 
 theorem Ctx.inc_withBd (P : Ctx) (b : ℕ) (hb : P.tree.Good b) : (P.withBd b hb).Inc P :=
   ⟨Tree.Le.refl _, rfl, rfl⟩

@@ -4,7 +4,7 @@
  * variables and openings.
  */
 import {
-  extras, frozenOf, hasHyp, openedOf, sortOpened, type Hyp, type NotePart, type TermJudgement, type View,
+  extras, hasHyp, openedOf, sortOpened, type Hyp, type NotePart, type TermJudgement, type View,
 } from '../core/line';
 import { deepEqual, type Addr } from '../core/syntax';
 import { sortNodes, type Tree } from '../core/tree';
@@ -28,8 +28,8 @@ function larger(L: View, tree: Tree, vars: string[], opened: Addr[]) {
     newOpened: opened.filter((y) => !has(openedOf(L), y)) };
 }
 
-function addedNote(newNodes: number[], newVars: string[], newOpened: Addr[], frozen: number[] = []): NotePart[] {
-  const parts = [...newNodes.map((n) => `${frozen.includes(n) ? 'frozen ' : ''}node ${n}`),
+function addedNote(newNodes: number[], newVars: string[], newOpened: Addr[]): NotePart[] {
+  const parts = [...newNodes.map((n) => `node ${n}`),
     ...newVars.map((x) => `variable ${x}`), ...newOpened.map((y) => `opening ${ctext(y)}`)];
   return parts.length ? ['adding ' + parts.join(', ')] : ['adding '];
 }
@@ -45,7 +45,7 @@ export const weaken: Rule<{ tree: Tree; vars?: string[]; hyps: Hyp[]; opened?: A
     const { newNodes, newVars, newOpened } = larger(L, tree, vars, opened);
     const lostH = L.hyps.find((h) => !hasHyp(hyps, h));
     if (lostH) fail(`weakening keeps every hypothesis: one at ${lostH.node} is missing`);
-    const P = { tree, vars, ...extras([], opened) };
+    const P = { tree, vars, ...extras(opened) };
     checkCtx(env, P, hyps);
     const newHyps = hyps.filter((h) => !hasHyp(L.hyps, h));
     if (!newNodes.length && !newVars.length && !newOpened.length && !newHyps.length)
@@ -57,26 +57,21 @@ export const weaken: Rule<{ tree: Tree; vars?: string[]; hyps: Hyp[]; opened?: A
   },
 };
 
-export const weakenTerm: Rule<{ tree: Tree; vars: string[]; frozen?: number[]; opened?: Addr[] }, TermJudgement> = {
+export const weakenTerm: Rule<{ tree: Tree; vars: string[]; opened?: Addr[] }, TermJudgement> = {
   id: 'Wt', name: 'W', group: 'Terms', premises: 0, terms: () => 1, lean: 'Term.wkTo',
-  summary: 'Weakening a term line: the same term in a larger view (more nodes, variables, openings; new ' +
-    'nodes may be frozen, for a term\'s own branch).',
+  summary: 'Weakening a term line: the same term in a larger view (more nodes, variables, openings; a ' +
+    'new leaf of the focus is a term\'s own branch).',
   apply(env, _prem, p, [t]) {
     const tree = sortNodes(need(p.tree, 'tree')), vars = sortVars(need(p.vars, 'variables'));
-    const frozen = sortNodes(p.frozen ?? frozenOf(t)), opened = sortOpened(p.opened ?? openedOf(t));
+    const opened = sortOpened(p.opened ?? openedOf(t));
     const { newNodes, newVars, newOpened } = larger(t, tree, vars, opened);
-    // Lean `Layer.Le`: a frozen layer may grow into a thawed one, not the other way.
-    const iced = frozen.find((n) => t.tree.includes(n) && !frozenOf(t).includes(n));
-    if (iced !== undefined) fail(`node ${iced} is not frozen in the line, so it stays thawed`);
-    const P = { tree, vars, ...extras(frozen, opened) };
+    const P = { tree, vars, ...extras(opened) };
     checkCtx(env, P, []);
-    const thawed = frozenOf(t).filter((n) => !frozen.includes(n));
-    if (!newNodes.length && !newVars.length && !newOpened.length && !thawed.length)
+    if (!newNodes.length && !newVars.length && !newOpened.length)
       fail('nothing added: choose a line, a node, a variable or an opening');
     const p2 = wfTermProblem(env, t.term, P, t.focus);
     if (p2) fail(p2);
-    const note = addedNote(newNodes, newVars, newOpened, frozen);
-    if (thawed.length) note.push(`${newNodes.length || newVars.length || newOpened.length ? ', ' : ''}thawing ${thawed.join(', ')}`);
+    const note = addedNote(newNodes, newVars, newOpened);
     return { ...P, focus: t.focus, term: t.term, ty: t.ty, note };
   },
 };

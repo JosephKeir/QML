@@ -73,14 +73,14 @@ theorem Tree.Good.of_boxes {L : Tree} {bd b : ℕ} (h : L.Good bd)
     (hb : ∀ p, L.Has p → ∀ d ∈ p, d < b) : L.Good b :=
   { h with boxes := hb }
 
-theorem Tree.has_add_of {L : Tree} {p : Pos} {f : Bool} {q : Pos} (h : L.Has q) :
-    (L.add p f).Has q := by
+theorem Tree.has_add_of {L : Tree} {p : Pos} {q : Pos} (h : L.Has q) :
+    (L.add p).Has q := by
   by_cases e : q = p
   · exact ⟨_, by rw [Tree.at_add, if_pos e]⟩
   · obtain ⟨ℓ, hℓ⟩ := h
     exact ⟨ℓ, by rw [Tree.at_add, if_neg e]; exact hℓ⟩
 
-theorem Tree.has_add_self (L : Tree) (p : Pos) (f : Bool) : (L.add p f).Has p :=
+theorem Tree.has_add_self (L : Tree) (p : Pos) : (L.add p).Has p :=
   ⟨_, by rw [Tree.at_add, if_pos rfl]⟩
 
 theorem Ctx.nextEntry_eq {Γ Γ' : Ctx} (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus) :
@@ -200,15 +200,15 @@ theorem box (hi : Q.Inc Q') (hP : PathOK C' Q')
     ⟨hi.tree, hi.focus, hi.sd⟩).boxCtx rfl
   path := hP.boxCtx hl b hb'
   lay := by
-    change (Q'.tree.add (b :: Q'.focus) false).at (b :: Q'.focus) =
-      (Q.tree.add (b :: Q.focus) false).at (b :: Q.focus)
+    change (Q'.tree.add (b :: Q'.focus)).at (b :: Q'.focus) =
+      (Q.tree.add (b :: Q.focus)).at (b :: Q.focus)
     rw [Tree.at_add, Tree.at_add, if_pos rfl, if_pos rfl]
   has := fun q hq => by
-    change (Q'.tree.add (b :: Q'.focus) false).Has q at hq
-    change (Q.tree.add (b :: Q.focus) false).Has q
+    change (Q'.tree.add (b :: Q'.focus)).Has q at hq
+    change (Q.tree.add (b :: Q.focus)).Has q
     rcases Tree.has_add hq with e | hq
     · rw [e, hi.focus]
-      exact Tree.has_add_self _ _ _
+      exact Tree.has_add_self _ _
     · exact Tree.has_add_of (hhas q hq)
   agree := hA
 

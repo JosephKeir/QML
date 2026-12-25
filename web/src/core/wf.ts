@@ -9,12 +9,11 @@
  *
  * Stage 3 (plan §10.1), as Lean:
  * * **Types** (`Tree.WfTy`): `@t A` needs an arrow to `t` and `A` at `t`; `ν.B` needs `B` at a new
- *   branch of the node, the node staying.  The branch is checked frozen: it then has the fewest
- *   arrows, and Lean asks for both.
+ *   branch of the node, the node staying.
  * * **Addresses** (`Tree.Ref`): `.1`/`.2` a pair's components; `[w]` a `ν`-family at the successor
  *   `w` (an arrow from where it is held), the address staying; `@w` an object of `@w A`, read at `w`.
  * * **Terms**, by their introductions: `()`, pairs, `@t u` (`u` at `t`), `ν. u` (`u` at a new
- *   frozen branch of the focus, closed over it).  An address of any type is a term, as Lean's
+ *   branch of the focus, closed over it).  An address of any type is a term, as Lean's
  *   `Term.eta` makes it one.  Atoms and `=` take terms of type `ι` (base).
  *
  * Stage 4a (plan §11.1), as Lean:
@@ -23,7 +22,7 @@
  *   held to `w`; it lives at `w`, of type `A` opened at `w`, and is a value only where it is opened
  *   (`Tree.Opened`): by the context, by a `◇⁰` around it, or by a `diatm` body.
  * * **`◇⁰_y φ`** (`WFF.opn`): `y` a possible content (opened or not), `φ` with it opened.
- * * **`diatm x u`** (`Term.diatm`): `x : ◇X` held at the focus, `u` at a new frozen branch `c`
+ * * **`diatm x u`** (`Term.diatm`): `x : ◇X` held at the focus, `u` at a new branch `c`
  *   with `x⦃c⦄` opened, its type well formed at `c` without the opening; of type `◇A`, `A` the
  *   body's type closed over `c`.
  * Openings are kept by key: a bound root by its quantifier's level from the outside, so the key
@@ -45,11 +44,11 @@ export const nodeName = (n: number): string => (n < 0 ? 'the new branch' : Strin
 /** The same with its noun: `node 1`, `the new branch`. */
 export const placeName = (n: number): string => (n < 0 ? 'the new branch' : `node ${n}`);
 
-/** What a line stands in: its tree, variables, frozen nodes and opened contents (free roots). */
-export interface Place { tree: Tree; vars: string[]; frozen?: number[]; opened?: Addr[] }
+/** What a line stands in: its tree, variables and opened contents (free roots). */
+export interface Place { tree: Tree; vars: string[]; opened?: Addr[] }
 
-/** The worlds in view: the nodes, their parents, the frozen ones, and the opened contents' keys. */
-interface View { ns: Tree; reg: Registry; fz: ReadonlySet<number>; op: ReadonlySet<string> }
+/** The worlds in view: the nodes, their parents, and the opened contents' keys. */
+interface View { ns: Tree; reg: Registry; op: ReadonlySet<string> }
 /** A quantifier around the place being checked: its node and its slot's type. */
 interface Bind { node: number; ty: Ty }
 
@@ -67,14 +66,14 @@ class Checker {
   private virtual = -1;
   constructor(private env: Env, private vars: string[]) {}
 
-  /** A new branch of `parent`, frozen or not: a virtual node. */
-  private branch(V: View, parent: number, frozen: boolean): [View, number] {
+  /** A new branch of `parent`: a virtual node. */
+  private branch(V: View, parent: number): [View, number] {
     const c = this.virtual--;
-    return [{ ...V, ns: [...V.ns, c], reg: { ...V.reg, [c]: parent }, fz: frozen ? new Set([...V.fz, c]) : V.fz }, c];
+    return [{ ...V, ns: [...V.ns, c], reg: { ...V.reg, [c]: parent } }, c];
   }
 
   private arrow(V: View, a: number, b: number): boolean {
-    return arrows(V.ns, V.reg, this.env.sys, V.fz).has(`${a},${b}`);
+    return arrows(V.ns, V.reg, this.env.sys).has(`${a},${b}`);
   }
 
   /** A world reference that must be a node in view, one move from `from` (when given). */
@@ -93,12 +92,12 @@ class Checker {
       case 'prod': this.ty(V, T.a, at); this.ty(V, T.b, at); return;
       case 'at': this.ty(V, T.a, this.target(V, T.w, `@${refText(T.w)} in a type`, at)); return;
       case 'nu': {
-        const [V2, c] = this.branch(V, at, true);
+        const [V2, c] = this.branch(V, at);
         this.ty(V2, openTy(T.b, { free: c }), at);
         return;
       }
       case 'dia': {
-        const [V2, c] = this.branch(V, at, true);
+        const [V2, c] = this.branch(V, at);
         this.ty(V2, openTy(T.a, { free: c }), c);
         return;
       }
@@ -193,7 +192,7 @@ class Checker {
         return { k: 'at', w: { free: w }, a: this.term(V, t.b, w, binders) };
       }
       case 'nutm': {
-        const [V2, c] = this.branch(V, at, true);
+        const [V2, c] = this.branch(V, at);
         return { k: 'nu', b: closeTy(this.term(V2, openTerm(t.b, { free: c }), at, binders), c) };
       }
       case 'diatm': {
@@ -201,7 +200,7 @@ class Checker {
         const what = `◇_${addrText(t.x, binders)}`;
         if (ty.k !== 'dia') throw new WfError(`${what} needs a possible object (of a ◇ type), not one of ${tyText(ty)}`);
         if (pos !== at) throw new WfError(`${what}: the possible object is held at ${placeName(pos)}, not at ${placeName(at)}`);
-        const [V2, c] = this.branch(V, at, true);
+        const [V2, c] = this.branch(V, at);
         const cont: Addr = { root: t.x.root, steps: [...t.x.steps, { k: 'dia', w: { free: c } }] };
         const A = this.term(withOpened(V2, addrKey(cont, binders)), openTerm(t.b, { free: c }), c, binders);
         this.ty(V2, A, c);
@@ -240,7 +239,7 @@ class Checker {
         return;
       case 'nu': {
         const m = this.target(V, g.m, 'ν');
-        const [V2, v] = this.branch(V, m, false);
+        const [V2, v] = this.branch(V, m);
         this.fml(V2, openAt(g.b, v), at, binders);
         return;
       }
@@ -297,7 +296,7 @@ class Checker {
 const refText = (w: WRef) => ('free' in w ? String(w.free) : `▢${w.bnd}`);
 
 function view(env: Env, P: Place): View {
-  return { ns: P.tree, reg: env.reg, fz: new Set(P.frozen ?? []), op: new Set((P.opened ?? []).map((y) => addrKey(y, []))) };
+  return { ns: P.tree, reg: env.reg, op: new Set((P.opened ?? []).map((y) => addrKey(y, []))) };
 }
 
 /** A checker and its view, the place's context checked. */
@@ -326,9 +325,9 @@ export function wfTerm(env: Env, t: Term, P: Place, focus: number): void {
 }
 
 /** A type well formed at a node of a tree (Lean `Tree.WfTy`). */
-export function wfType(env: Env, ty: Ty, nodes: Tree, at: number, frozen: number[] = []): void {
+export function wfType(env: Env, ty: Ty, nodes: Tree, at: number): void {
   if (!nodes.includes(at)) throw new WfError(`node ${at} is not in the tree`);
-  new Checker(env, []).ty(view(env, { tree: nodes, vars: [], frozen }), ty, at);
+  new Checker(env, []).ty(view(env, { tree: nodes, vars: [] }), ty, at);
 }
 
 /** A place's context alone: variables and opened contents. */

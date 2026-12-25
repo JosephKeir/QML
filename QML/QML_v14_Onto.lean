@@ -80,7 +80,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
       is a value pair for the `ν`-type, read with `ν`'s new branch there. -/
   boxD : ModalSys.D = true → ModalSys.onto .box .ser = true → ∀ (V : View) (B : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
-    (V.addChild V.focus V.here false).WfTy (.nu B) → ∃ v, M.frame.R (ws (.free V.focus)) v ∧
+    (V.addChild V.focus V.here).WfTy (.nu B) → ∃ v, M.frame.R (ws (.free V.focus)) v ∧
       ∀ x : M.frame.Dom (ws (.free V.focus))
           ((SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 B).inst 0 v),
         ∃ n : M.frame.Nec (ws (.free V.focus))
@@ -90,7 +90,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
       with `ν`'s new branch there. -/
   diaD : ModalSys.D = true → ModalSys.onto .dia .ser = true → ∀ (V : View) (A : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
-    (V.addChild V.focus V.here false).WfTy (.dia A) → ∃ v, M.frame.R (ws (.free V.focus)) v ∧
+    (V.addChild V.focus V.here).WfTy (.dia A) → ∃ v, M.frame.R (ws (.free V.focus)) v ∧
       ∀ x : M.frame.Dom v ((SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 A).inst 0 v),
         ∃ p : M.frame.Pos (ws (.free V.focus))
             (SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 A),
@@ -100,7 +100,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
       condition, kept with the onto ones since its canonical proof needs the truth lemma. -/
   injBoxD : ModalSys.D = true → ModalSys.inj .box .ser = true → ∀ (V : View) (B : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
-    (V.addChild V.focus V.here false).WfTy (.nu B) →
+    (V.addChild V.focus V.here).WfTy (.nu B) →
       ∃ v, ∃ hv : M.frame.R (ws (.free V.focus)) v,
         ∀ x y : M.frame.Nec (ws (.free V.focus))
             (SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 B),
@@ -110,7 +110,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
       same. -/
   injDiaD : ModalSys.D = true → ModalSys.inj .dia .ser = true → ∀ (V : View) (A : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
-    (V.addChild V.focus V.here false).WfTy (.dia A) →
+    (V.addChild V.focus V.here).WfTy (.dia A) →
       ∃ v, M.frame.R (ws (.free V.focus)) v ∧
         ∀ x y : M.frame.Pos (ws (.free V.focus))
             (SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 A),
@@ -572,7 +572,7 @@ theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     refine ⟨o, fun u hv hw => eq_of_heq ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) A.boxT (hB.mono (Γ.le_bind _ hT)) o
-    have hf₃ := hf₂.push (Γ.bind₂ hT hB).good (Γ.liftK_bind₂ hl hT hB).has false hv
+    have hf₃ := hf₂.push (Γ.bind₂ hT hB).good (Γ.liftK_bind₂ hl hT hB).has hv
     have h₁ := ho u hv
     rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃] at h₁
     obtain ⟨g₁, g₂⟩ := gets x o u hv
@@ -583,7 +583,7 @@ theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) A.boxT (hB.mono (Γ.le_bind _ hT))
       (n)
-    have hf₃ := hf₂.push (Γ.bind₂ hT hB).good (Γ.liftK_bind₂ hl hT hB).has false hv
+    have hf₃ := hf₂.push (Γ.bind₂ hT hB).good (Γ.liftK_bind₂ hl hT hB).has hv
     rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃]
     obtain ⟨g₁, g₂⟩ := gets x (n) u hv
     refine g₁.trans (Eq.trans ?_ g₂.symm)
@@ -671,7 +671,7 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     refine ⟨o, fun u hv => ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) (.dia A) (hA.mono (Γ.le_bind _ hT)) o
-    have hf₃ := hf₂.push (Γ.bind₂ hT hA).good (Γ.liftK_bind₂ hl hT hA).has false hv
+    have hf₃ := hf₂.push (Γ.bind₂ hT hA).good (Γ.liftK_bind₂ hl hT hA).has hv
     obtain ⟨i₁, i₂, v₁, v₂⟩ := gets x o u
     refine ⟨⟨fun hp => i₂.mp (ho u hv (.inl ⟨i₁.mpr hp, trivial⟩)).2.1,
       fun hx => i₁.mp (ho u hv (.inr ⟨i₂.mpr hx, trivial⟩)).1⟩, fun hp hx => ?_⟩
@@ -694,7 +694,7 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) (.dia A) (hA.mono (Γ.le_bind _ hT))
       (p)
-    have hf₃ := hf₂.push (Γ.bind₂ hT hA).good (Γ.liftK_bind₂ hl hT hA).has false hv
+    have hf₃ := hf₂.push (Γ.bind₂ hT hA).good (Γ.liftK_bind₂ hl hT hA).has hv
     have hf₄ := (hf₃.openW hs₁).openW hs₂
     rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄]
     refine (v₁ ho').trans (Eq.trans ?_ (v₂ hx').symm)
@@ -788,7 +788,7 @@ theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     refine ⟨o, fun u hv hw => eq_of_heq ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT)) o
-    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
+    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here hv
     have h₁ := ho u hv
     rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃] at h₁
     obtain ⟨g₁, g₂⟩ := gets x o u hv
@@ -799,7 +799,7 @@ theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT))
       (n)
-    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
+    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here hv
     rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃]
     obtain ⟨g₁, g₂⟩ := gets x (n) u hv
     refine g₁.trans (Eq.trans ?_ g₂.symm)
@@ -868,7 +868,7 @@ theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     refine ⟨o, fun u hv => ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT)) o
-    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
+    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here hv
     obtain ⟨i₁, i₂, v₁, v₂⟩ := gets x o u
     refine ⟨⟨fun hp => i₂.mp (ho u hv (.inl ⟨i₁.mpr hp, trivial⟩)).2.1,
       fun hx => i₁.mp (ho u hv (.inr ⟨i₂.mpr hx, trivial⟩)).1⟩, fun hp hx => ?_⟩
@@ -890,7 +890,7 @@ theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT))
       (p)
-    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
+    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here hv
     have hf₄ := (hf₃.openW hs₁).openW hs₂
     rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄]
     refine (v₁ ho').trans (Eq.trans ?_ (v₂ hx').symm)

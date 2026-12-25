@@ -390,7 +390,7 @@ mutual
         split
         · rfl
         rename_i hn
-        have hf := hη.push V.good V.here true (v := PUnit.unit) trivial
+        have hf := hη.push V.good V.here (v := PUnit.unit) trivial
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_foM t _ hf)
         obtain ⟨x, rfl⟩ := Term.interp_typed t hf ho
         have hT := Env.sem_push η V (Term.suppTy t) PUnit.unit
@@ -418,7 +418,7 @@ mutual
         split
         · rfl
         rename_i hn
-        have hf := (hη.push V.good V.here true (v := PUnit.unit) trivial).openW
+        have hf := (hη.push V.good V.here (v := PUnit.unit) trivial).openW
           (y := V.contC x) (present _)
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_foM u _ hf)
         obtain ⟨y, rfl⟩ := Term.interp_typed u hf ho

@@ -91,7 +91,7 @@ theorem Term.move_eta : ∀ (T : Ty) {V V' : View} {ρ : Pos → Pos} {ν : Root
         congr 1
         exact Addr.move_congr (fun q hq => upd_ne (V.ne_newAt hq V.focus))
           (fun r hr => ⟨upd_ne (V.ne_newAt hr.has V.focus), rfl⟩) hs.1
-      have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+      have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))
       simp only [Term.eta]
       refine (Term.move_heq M (congrArg Ty.nu
         (Ty.abst_inst (V.not_has_bd V.focus) 0 B hs.2).symm) (Term.nu_cast_heq _ _)).trans ?_
@@ -118,7 +118,7 @@ theorem Term.move_eta : ∀ (T : Ty) {V V' : View} {ρ : Pos → Pos} {ν : Root
       have hm : (V.diaBody w ⟨A, hw⟩).Moves (upd ρ V.c V'.c) (V'.diaBody (w.move ρ ν) hx') ν :=
         (M.child.at' V.c V.child_has_c (upd_self _ _ _) V'.child_has_c).openW' _ _
           (M.contC_move hw) _
-      have hA' := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true).mono
+      have hA' := (hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _))).mono
         (Tree.le_openW V.child.tree (V.contC w))
       simp only [Term.eta]
       refine (Term.move_heq M (congrArg Ty.dia
@@ -306,12 +306,12 @@ theorem WFF.eqH_move : ∀ (T : Ty) {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root
         exact Ty.inst_move_c (show B.Supp _ _ 1 from Term.suppTy t)
       have Kn : Γ.toView.child.Moves (upd ρ Γ.toView.c Γ'.toView.c)
           (Γ'.nu Γ'.focus Γ'.here).toView ν :=
-        ⟨M.view.child.focus, M.view.child.tree.trans_le (Tree.le_add_thaw _ _)⟩
+        ⟨M.view.child.focus, M.view.child.tree.trans_le (Tree.Le.refl _)⟩
       have side : ∀ u : Term σ Γ.toView (.nu B),
           HEq (Term.move (M.nu Γ.focus Γ.here).view (Term.wkTo (V := Γ.toView.child)
-              (W := (Γ.nu Γ.focus Γ.here).toView) rfl (Tree.le_add_thaw _ _) u.nuBody))
+              (W := (Γ.nu Γ.focus Γ.here).toView) rfl (Tree.Le.refl _) u.nuBody))
             (Term.wkTo (V := Γ'.toView.child) (W := (Γ'.nu Γ'.focus Γ'.here).toView) rfl
-              (Tree.le_add_thaw _ _) (Term.move M.view u).nuBody) := fun u =>
+              (Tree.Le.refl _) (Term.move M.view u).nuBody) := fun u =>
         ((Term.move_heq _ (Ty.move_id _).symm (Term.cast_heq _ _)).trans
           (Term.move_move _ _ Kn (congrArg Ctx.toView eN)
             (fun p _ => congrArg (fun c' => upd ρ (Γ.newAt Γ.focus) c' p) hc)
@@ -319,7 +319,7 @@ theorem WFF.eqH_move : ∀ (T : Ty) {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root
         ((Term.wkTo_heq _ _ _).trans ((Term.move_heq _
           (Ty.inst_move_c (show B.Supp _ _ 1 from Term.suppTy u)).symm
           (Term.nuBody_move M.view u)).trans
-          (Term.move_move M.view.child (⟨rfl, Tree.Moves.of_le (Tree.le_add_thaw _ _)⟩ :
+          (Term.move_move M.view.child (⟨rfl, Tree.Moves.of_le (Tree.Le.refl _)⟩ :
               Γ'.toView.child.Moves (fun p => p) (Γ'.nu Γ'.focus Γ'.here).toView
                 (fun r => r.name)) Kn rfl
             (fun _ _ => rfl) (fun _ _ => rfl) u.nuBody))).symm

@@ -29,7 +29,6 @@ structure Layer.Moves (ρ : Pos → Pos) (ν : Root → Name) (p : Pos) (ℓ ℓ
     ∃ m, ν ⟨p, .free n⟩ = .free m ∧ ℓ'.entries[m]? = some (T.move ρ ν)
   slots : ∀ d T, ℓ.slots.lookup d = some T → ℓ'.slots.lookup d = some (T.move ρ ν)
   opened : ∀ y ∈ ℓ.opened, y.move ρ ν ∈ ℓ'.opened
-  frozen : ℓ.frozen = false → ℓ'.frozen = false
 
 /-- ⭐**A tree moved into another**: each layer found at its new place with its types moved, and
     going up a branch a move.  Bound slots keep their names. -/
@@ -46,11 +45,8 @@ variable {ρ : Pos → Pos} {ν : Root → Name} {L L' : Tree}
 theorem has (h : Tree.Moves ρ L L' ν) {p : Pos} (hp : L.Has p) : L'.Has (ρ p) :=
   hp.elim fun ℓ hℓ => (h.layer p ℓ hℓ).imp fun _ h => h.1
 
-theorem free (h : Tree.Moves ρ L L' ν) {p : Pos} (hp : L.Free p) : L'.Free (ρ p) :=
-  hp.elim fun ℓ hℓ => (h.layer p ℓ hℓ.1).imp fun _ h => ⟨h.1, h.2.frozen hℓ.2⟩
-
 theorem arrow (h : Tree.Moves ρ L L' ν) {p q : Pos} (ha : L.Arrow p q) : L'.Arrow (ρ p) (ρ q) :=
-  ha.map (fun _ => h.has) (fun _ => h.free) h.up
+  ha.map (fun _ => h.has) h.up
 
 theorem arrowK (h : Tree.Moves ρ L L' ν) {k : Kind} {p q : Pos} (ha : L.ArrowK k p q) :
     L'.ArrowK k (ρ p) (ρ q) :=
@@ -135,7 +131,7 @@ theorem layer_congr {bd : ℕ} (hg : L.Good bd) {ρ' : Pos → Pos} (e : ∀ q, 
     ℓ.Moves ρ' ν p ℓ' := by
   have hn : ∀ r, L.HasRoot r → ρ r.pos = ρ' r.pos ∧ ν r = ν r :=
     fun r hr => ⟨e _ hr.has, rfl⟩
-  refine ⟨fun n T hT => ?_, fun d T hT => ?_, fun y hy => ?_, hm.frozen⟩
+  refine ⟨fun n T hT => ?_, fun d T hT => ?_, fun y hy => ?_⟩
   · obtain ⟨m, hm₁, hm₂⟩ := hm.entries n T hT
     have hs := hg.supp ⟨p, .free n⟩ T (by simp only [Tree.entry, hp, Option.bind_some]; exact hT)
     exact ⟨m, hm₁, by rw [← Ty.move_congr e hn hs]; exact hm₂⟩
@@ -148,8 +144,8 @@ theorem layer_congr {bd : ℕ} (hg : L.Good bd) {ρ' : Pos → Pos} (e : ∀ q, 
 
 /-- ⭐**A new branch goes to a new branch**, numbered by any fresh number. -/
 theorem addFreshB (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ} (hg : L.Good bd) (hb' : L'.FreshB bd')
-    {m : Pos} (hm : L.Has m) {f f' : Bool} (hf : f = false → f' = false) :
-    Tree.Moves (upd ρ (bd :: m) (bd' :: ρ m)) (L.add (bd :: m) f) (L'.add (bd' :: ρ m) f') ν := by
+    {m : Pos} (hm : L.Has m) :
+    Tree.Moves (upd ρ (bd :: m) (bd' :: ρ m)) (L.add (bd :: m)) (L'.add (bd' :: ρ m)) ν := by
   have hc : ¬ L.Has (bd :: m) := fun h' => Nat.lt_irrefl _ (hg.boxes _ h' _ List.mem_cons_self)
   have hc' : ¬ L'.Has (bd' :: ρ m) := fun h' => hb' _ h' List.mem_cons_self
   have hold : ∀ q, L.Has q → upd ρ (bd :: m) (bd' :: ρ m) q = ρ q := fun q hq =>
@@ -161,15 +157,15 @@ theorem addFreshB (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ} (hg : L.Good bd) (h
       cases hq
       rw [upd_self, Tree.at_add, if_pos rfl]
       exact ⟨_, rfl, fun _ _ h => (by cases h), fun _ _ h => (by cases h),
-        fun _ h => (by cases h), hf⟩
+        fun _ h => (by cases h)⟩
     · obtain ⟨ℓ', hℓ', hmv⟩ := h.layer q ℓ hq
       rw [hold q ⟨ℓ, hq⟩, Tree.at_add, if_neg (fun e => hc' (by rw [← e]; exact ⟨ℓ', hℓ'⟩))]
       exact ⟨ℓ', hℓ', layer_congr hg (fun q hq => (hold q hq).symm) hq hmv⟩
-  · have hle' := Tree.le_add hc' f'
+  · have hle' := Tree.le_add hc'
     rcases Tree.has_add hqb with e | hqb
     · obtain ⟨rfl, rfl⟩ := List.cons.inj e
       rw [upd_self, hold _ hm]
-      exact .up (hle'.sk.has _ (h.has hm)) ⟨Layer.new f', if_pos rfl⟩
+      exact .up (hle'.sk.has _ (h.has hm)) ⟨Layer.new, if_pos rfl⟩
     · rcases Tree.has_add hq with rfl | hq
       · exact absurd (hg.boxes _ hqb bd (List.mem_cons_of_mem _ List.mem_cons_self))
           (Nat.lt_irrefl _)
@@ -178,19 +174,18 @@ theorem addFreshB (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ} (hg : L.Good bd) (h
 
 /-- A new branch goes to the next new branch. -/
 theorem addFresh (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd')
-    {m : Pos} (hm : L.Has m) {f f' : Bool} (hf : f = false → f' = false) :
-    Tree.Moves (upd ρ (bd :: m) (bd' :: ρ m)) (L.add (bd :: m) f) (L'.add (bd' :: ρ m) f') ν :=
-  h.addFreshB hg (hg'.freshB (Nat.le_refl _)) hm hf
+    {m : Pos} (hm : L.Has m) :
+    Tree.Moves (upd ρ (bd :: m) (bd' :: ρ m)) (L.add (bd :: m)) (L'.add (bd' :: ρ m)) ν :=
+  h.addFreshB hg (hg'.freshB (Nat.le_refl _)) hm
 
 /-- A change of one layer, and of its image. -/
 theorem modify (h : Tree.Moves ρ L L' ν) (p : Pos) {f f' : Layer → Layer}
-    (hk : ∀ ℓ, (f ℓ).frozen = ℓ.frozen) (hk' : ∀ ℓ, (f' ℓ).frozen = ℓ.frozen)
     (hf : ∀ ℓ ℓ' : Layer, L.at p = some ℓ → ℓ.Moves ρ ν p ℓ' → (f ℓ).Moves ρ ν p (f' ℓ'))
     (hg : ∀ (q : Pos) (ℓ ℓ' : Layer), L.at q = some ℓ → ℓ.Moves ρ ν q ℓ' →
       ℓ.Moves ρ ν q (f' ℓ')) :
     Tree.Moves ρ (L.modify f p) (L'.modify f' (ρ p)) ν := by
-  have hs := (Tree.sk_modify f hk L p).2
-  have hs' := (Tree.sk_modify f' hk' L' (ρ p)).1
+  have hs := (Tree.sk_modify f L p).2
+  have hs' := (Tree.sk_modify f' L' (ρ p)).1
   refine ⟨fun q ℓ hq => ?_, fun q b hq hb => hs'.arrow (h.up q b (hs.has q hq) (hs.has _ hb)),
     h.bnd⟩
   rw [Tree.at_modify] at hq ⊢
@@ -216,21 +211,21 @@ theorem openW (h : Tree.Moves ρ L L' ν) (y : Addr) :
     Tree.Moves ρ (L.openW y) (L'.openW (y.move ρ ν)) ν := by
   unfold Tree.openW
   rw [Addr.pos_move]
-  exact h.modify y.pos (fun _ => rfl) (fun _ => rfl) (fun _ _ _ hm =>
+  exact h.modify y.pos (fun _ _ _ hm =>
     ⟨hm.entries, hm.slots, fun z hz => by
       simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz ⊢
-      exact hz.imp (hm.opened z) fun e => by rw [e], hm.frozen⟩)
+      exact hz.imp (hm.opened z) fun e => by rw [e]⟩)
     fun _ _ _ _ hm => ⟨hm.entries, hm.slots, fun z hz => by
       simp only [Layer.openF, List.mem_append, List.mem_singleton]
-      exact Or.inl (hm.opened z hz), hm.frozen⟩
+      exact Or.inl (hm.opened z hz)⟩
 
 /-- Under a binder: a slot at `p`, and its image with its type moved. -/
 theorem bind (h : Tree.Moves ρ L L' ν) (p : Pos) {d : ℕ} (hd : L.SlotsBelow d) (T : Ty) :
     Tree.Moves ρ (L.modify (Layer.bindF d T) p) (L'.modify (Layer.bindF d (T.move ρ ν)) (ρ p))
       ν := by
-  refine h.modify p (fun _ => rfl) (fun _ => rfl) (fun _ _ _ hm =>
-    ⟨hm.entries, fun e U he => ?_, hm.opened, hm.frozen⟩)
-    fun q ℓ _ hq hm => ⟨hm.entries, fun e U he => ?_, hm.opened, hm.frozen⟩
+  refine h.modify p (fun _ _ _ hm =>
+    ⟨hm.entries, fun e U he => ?_, hm.opened⟩)
+    fun q ℓ _ hq hm => ⟨hm.entries, fun e U he => ?_, hm.opened⟩
   · simp only [Layer.bindF, List.lookup_cons] at he ⊢
     rcases Nat.decEq e d with hb | hb
     · have hb' : (e == d) = false := beq_false_of_ne hb
@@ -270,7 +265,7 @@ theorem child (h : V.Moves ρ V' ν) : V.child.Moves (upd ρ V.c V'.c) V'.child 
   refine ⟨?_, ?_⟩
   · change V'.focus = upd ρ V.c V'.c V.focus
     rw [upd_ne (V.ne_newAt V.here _), h.focus]
-  · have := h.tree.addFresh V.good V'.good V.here (f := true) (f' := true) (fun e => e)
+  · have := h.tree.addFresh V.good V'.good V.here
     rw [← h.focus] at this
     exact this
 

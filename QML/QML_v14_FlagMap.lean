@@ -173,7 +173,7 @@ theorem Model.sat_ontoBoxD_of_relK (hs : ModalSys.onto .box k = true) {B : Ty}
     (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
     (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
     sat η (WFF.serD Γ (WFF.ontoBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)) :=
-  have hf := hη.push Γ.good Γ.here false hk.rel
+  have hf := hη.push Γ.good Γ.here hk.rel
   Model.sat_serD ⟨v, hk.rel, Model.sat_ontoBox_of hM hf _ hT hB fun x =>
     hO.box_env hs hf hB (Model.relK_push hk) x⟩
 
@@ -184,7 +184,7 @@ theorem Model.sat_ontoDiaD_of_relK (hs : ModalSys.onto .dia k = true) {A : Ty}
       (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
     (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
     sat η (WFF.serD Γ (WFF.ontoDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) :=
-  have hf := hη.push Γ.good Γ.here false hk.rel
+  have hf := hη.push Γ.good Γ.here hk.rel
   Model.sat_serD ⟨v, hk.rel, Model.sat_ontoDia_of hM hf _ hT hA fun x =>
     hO.dia_env hs hf hA (Model.relK_push hk) x⟩
 
@@ -195,7 +195,7 @@ theorem Model.sat_injBoxD_of_relK (hs : ModalSys.inj .box k = true) {B : Ty}
     (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
     (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
     sat η (WFF.serD Γ (WFF.injBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)) :=
-  have hf := hη.push Γ.good Γ.here false hk.rel
+  have hf := hη.push Γ.good Γ.here hk.rel
   Model.sat_serD ⟨v, hk.rel, (Model.sat_injBox hM hf _ hT hB).mpr fun _ _ e =>
     M.ev_injK hs (Model.relK_push hk) e⟩
 
@@ -207,7 +207,7 @@ theorem Model.sat_injDiaD_of_relK (hs : ModalSys.inj .dia k = true) {A : Ty}
       (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
     (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
     sat η (WFF.serD Γ (WFF.injDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) :=
-  have hf := hη.push Γ.good Γ.here false hk.rel
+  have hf := hη.push Γ.good Γ.here hk.rel
   Model.sat_serD ⟨v, hk.rel, (Model.sat_injDia hM hf _ hT hA).mpr fun _ _ hy hx e =>
     M.cont_injK hs (Model.relK_push hk) hy hx e⟩
 
@@ -340,33 +340,24 @@ theorem Model.Laws.box_of_eucl (hO : M.Laws) (hTr : ModalSys.T = true)
 /-- ⭐**A content type at a fresh branch of `s`, at a fresh branch of `t`**, given that `s`
     reaches every fresh branch of `t`. -/
 theorem Tree.WfTy.fresh_far {L : Tree} {bd : ℕ} (hg : L.Good bd) {s t : Pos} (hs : L.Has s)
-    (ht : L.Has t) {b' : ℕ} (hb' : L.FreshB b') (f : Bool)
-    (hup : (L.add (b' :: t) f).Arrow s (b' :: t)) {A : Ty}
+    (ht : L.Has t) {b' : ℕ} (hb' : L.FreshB b')
+    (hup : (L.add (b' :: t)).Arrow s (b' :: t)) {A : Ty}
     (hsA : A.Supp L.Has L.HasRoot 1)
-    (h : (L.add (bd :: s) f).WfTy (bd :: s) (A.inst 0 (bd :: s))) :
-    (L.add (b' :: t) f).WfTy (b' :: t) (A.inst 0 (b' :: t)) := by
+    (h : (L.add (bd :: s)).WfTy (bd :: s) (A.inst 0 (bd :: s))) :
+    (L.add (b' :: t)).WfTy (b' :: t) (A.inst 0 (b' :: t)) := by
   have hc : ¬ L.Has (bd :: s) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
   have hc' : ¬ L.Has (b' :: t) := fun h' => hb' _ h' List.mem_cons_self
   have hold : ∀ q, L.Has q → upd (fun p => p) (bd :: s) (b' :: t) q = q := fun q hq =>
     upd_ne fun e => hc (e ▸ hq)
-  have hle' := Tree.le_add hc' f
-  have hm : Tree.PosMap (upd (fun p => p) (bd :: s) (b' :: t)) (L.add (bd :: s) f)
-      (L.add (b' :: t) f) := by
-    refine ⟨fun q hq => ?_, fun q hq => ?_, fun q b hq hqb => ?_⟩
+  have hle' := Tree.le_add hc'
+  have hm : Tree.PosMap (upd (fun p => p) (bd :: s) (b' :: t)) (L.add (bd :: s))
+      (L.add (b' :: t)) := by
+    refine ⟨fun q hq => ?_, fun q b hq hqb => ?_⟩
     · rcases Tree.has_add hq with rfl | hq
       · rw [upd_self]
-        exact ⟨Layer.new f, if_pos rfl⟩
+        exact ⟨Layer.new, if_pos rfl⟩
       · rw [hold q hq]
         exact hle'.sk.has _ hq
-    · obtain ⟨ℓ, hℓ, hfz⟩ := hq
-      rw [Tree.at_add] at hℓ
-      split_ifs at hℓ with e
-      · subst e
-        cases hℓ
-        rw [upd_self]
-        exact ⟨Layer.new f, if_pos rfl, hfz⟩
-      · rw [hold q ⟨ℓ, hℓ⟩]
-        exact hle'.sk.free _ ⟨ℓ, hℓ, hfz⟩
     · rcases Tree.has_add hqb with e | hqb
       · obtain ⟨rfl, rfl⟩ := List.cons.inj e
         rw [upd_self, hold _ hs]
@@ -376,44 +367,43 @@ theorem Tree.WfTy.fresh_far {L : Tree} {bd : ℕ} (hg : L.Good bd) {s t : Pos} (
             (Nat.lt_irrefl _)
         · rw [hold _ hqb, hold _ hq]
           exact hle'.sk.arrow (.up hq hqb)
-  have h' := h.map (ν := fun r => r.name) hm (hg.addB hs (Nat.le_refl _) f) (hg.addF ht hb' f)
-    ⟨Layer.new f, if_pos rfl⟩
+  have h' := h.map (ν := fun r => r.name) hm (hg.addB hs (Nat.le_refl _)) (hg.addF ht hb')
+    ⟨Layer.new, if_pos rfl⟩
   rw [upd_self, Ty.inst_move, upd_self, Ty.move_fix hold hsA] at h'
   exact h'
 
 /-- `◇A` at `s` is `◇A` at `t`, when `s` reaches `t`'s fresh branches. -/
 theorem Tree.WfTy.dia_far {L : Tree} {bd : ℕ} (hg : L.Good bd) {s t : Pos} (hs : L.Has s)
-    (ht : L.Has t) (hup : ∀ b' f, L.FreshB b' → (L.add (b' :: t) f).Arrow s (b' :: t))
+    (ht : L.Has t) (hup : ∀ b', L.FreshB b' → (L.add (b' :: t)).Arrow s (b' :: t))
     {A : Ty} (hA : L.WfTy s (.dia A)) : L.WfTy t (.dia A) :=
-  .dia fun b' hb' f => Tree.WfTy.fresh_far hg hs ht hb' f (hup b' f hb') (hA.supp hg hs)
-    (hA.dia_inv bd (hg.freshB (Nat.le_refl _)) f)
+  .dia fun b' hb' => Tree.WfTy.fresh_far hg hs ht hb' (hup b' hb') (hA.supp hg hs)
+    (hA.dia_inv bd (hg.freshB (Nat.le_refl _)))
 
 /-- `□A` at `s` is `□A` at `t`, when `s` reaches `t`'s fresh branches. -/
 theorem Tree.WfTy.box_far {L : Tree} {bd : ℕ} (hg : L.Good bd) {s t : Pos} (hs : L.Has s)
-    (ht : L.Has t) (hup : ∀ b' f, L.FreshB b' → (L.add (b' :: t) f).Arrow s (b' :: t))
+    (ht : L.Has t) (hup : ∀ b', L.FreshB b' → (L.add (b' :: t)).Arrow s (b' :: t))
     {A : Ty} (hA : L.WfTy s A.boxT) : L.WfTy t A.boxT := by
-  refine .nu fun b' hb' f => ?_
+  refine .nu fun b' hb' => ?_
   have hc' : ¬ L.Has (b' :: t) := fun h' => hb' _ h' List.mem_cons_self
-  have hin := Tree.WfTy.at_inv (hA.nu_inv bd (hg.freshB (Nat.le_refl _)) f)
-  exact .at (.up ((Tree.le_add hc' f).sk.has _ ht) ⟨Layer.new f, if_pos rfl⟩)
-    (Tree.WfTy.fresh_far hg hs ht hb' f (hup b' f hb') (hA.supp hg hs).2 hin.2)
+  have hin := Tree.WfTy.at_inv (hA.nu_inv bd (hg.freshB (Nat.le_refl _)))
+  exact .at (.up ((Tree.le_add hc').sk.has _ ht) ⟨Layer.new, if_pos rfl⟩)
+    (Tree.WfTy.fresh_far hg hs ht hb' (hup b' hb') (hA.supp hg hs).2 hin.2)
 
 /-- Under 4, `s → t` reaches `t`'s fresh branches. -/
 theorem Tree.Arrow.up_comp (h4 : ModalSys.Four = true) {L : Tree} {s t : Pos}
-    (ha : L.Arrow s t) (b' : ℕ) (f : Bool) (hb' : L.FreshB b') :
-    (L.add (b' :: t) f).Arrow s (b' :: t) :=
+    (ha : L.Arrow s t) (b' : ℕ) (hb' : L.FreshB b') :
+    (L.add (b' :: t)).Arrow s (b' :: t) :=
   have hc' : ¬ L.Has (b' :: t) := fun h' => hb' _ h' List.mem_cons_self
-  .trans h4 ((Tree.le_add hc' f).sk.arrow ha)
-    (.up ((Tree.le_add hc' f).sk.has _ ha.has.2) ⟨Layer.new f, if_pos rfl⟩)
+  .trans h4 ((Tree.le_add hc').sk.arrow ha)
+    (.up ((Tree.le_add hc').sk.has _ ha.has.2) ⟨Layer.new, if_pos rfl⟩)
 
-/-- Under 5, `t → s` reaches `t`'s fresh branches from `s`, `s` thawed (the frozen rule's
-    premise: a Euclidean step lands at a free place). -/
+/-- Under 5, `t → s` reaches `t`'s fresh branches from `s` (a Euclidean step). -/
 theorem Tree.Arrow.up_eucl (h5 : ModalSys.Five = true) {L : Tree} {s t : Pos}
-    (hb : L.Arrow t s) (hs : L.Free s) (b' : ℕ) (f : Bool) (hb' : L.FreshB b') :
-    (L.add (b' :: t) f).Arrow s (b' :: t) :=
+    (hb : L.Arrow t s) (b' : ℕ) (hb' : L.FreshB b') :
+    (L.add (b' :: t)).Arrow s (b' :: t) :=
   have hc' : ¬ L.Has (b' :: t) := fun h' => hb' _ h' List.mem_cons_self
-  .eucl h5 ((Tree.le_add hc' f).sk.free _ hs) ((Tree.le_add hc' f).sk.arrow hb)
-    (.up ((Tree.le_add hc' f).sk.has _ hb.has.1) ⟨Layer.new f, if_pos rfl⟩)
+  .eucl h5 ((Tree.le_add hc').sk.arrow hb)
+    (.up ((Tree.le_add hc').sk.has _ hb.has.1) ⟨Layer.new, if_pos rfl⟩)
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
 
@@ -427,7 +417,7 @@ theorem Proof.ontoDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = tr
     (hA : Γ.toView.WfTy (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
   have hA' := Tree.WfTy.dia_far Γ.good Γ.here ha.has.2
-    (fun b' f hb' => ha.up_comp h4 b' f hb') hA
+    (fun b' hb' => ha.up_comp h4 b' hb') hA
   completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
     (hO.dia_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA ha hA')
 
@@ -440,7 +430,7 @@ theorem Proof.ontoDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = tr
     (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
   have hA' := Tree.WfTy.dia_far Γ.good Γ.here ha.has.2
-    (fun b' f hb' => hb.up_eucl h5 (Γ.thawed _ Γ.here) b' f hb') hA
+    (fun b' hb' => hb.up_eucl h5 b' hb') hA
   completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
     (hO.dia_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hb hA')
 
@@ -453,7 +443,7 @@ theorem Proof.ontoBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = tr
     (hB : Γ.toView.WfTy A.boxT) :
     Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
   have hB' := Tree.WfTy.box_far Γ.good Γ.here ha.has.2
-    (fun b' f hb' => ha.up_comp h4 b' f hb') hB
+    (fun b' hb' => ha.up_comp h4 b' hb') hB
   completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
     (hO.box_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB ha hB')
 
@@ -467,7 +457,7 @@ theorem Proof.ontoBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = tr
     (hT : Γ.toView.WfTy ((Ty.at (.bnd 0) A).inst 0 t)) (hB : Γ.toView.WfTy A.boxT) :
     Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
   have hB' := Tree.WfTy.box_far Γ.good Γ.here ha.has.2
-    (fun b' f hb' => hb.up_eucl h5 (Γ.thawed _ Γ.here) b' f hb') hB
+    (fun b' hb' => hb.up_eucl h5 b' hb') hB
   completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
     (hO.box_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB hb hB')
 

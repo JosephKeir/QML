@@ -142,9 +142,9 @@ theorem PathOK.openW {C P : Ctx} (h : PathOK C P) {y : Addr} (hy : ∃ X, P.tree
 
 theorem PathOK.boxCtx {C P : Ctx} (h : PathOK C P) (hl : P.tree.at P.focus = C.tree.at P.focus)
     (b : ℕ) (hb : P.tree.Good b) : PathOK C (WFF.boxCtx (P.withBd b hb)) := by
-  refine ⟨h.lin.add_top h.top _ _, h.top.add _ _, fun q hq hne => ?_,
+  refine ⟨h.lin.add_top h.top _, h.top.add _, fun q hq hne => ?_,
     (LinPr.in_boxCtx P b hb).sd.symm.trans h.sd⟩
-  change (P.tree.add (b :: P.focus) false).at q = _
+  change (P.tree.add (b :: P.focus)).at q = _
   rw [Tree.at_add, if_neg (show q ≠ b :: P.focus from hne)]
   have hq' : P.tree.Has q := (Tree.has_add hq).resolve_left hne
   by_cases e : q = P.focus

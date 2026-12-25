@@ -86,14 +86,14 @@ theorem wfTy : ∀ (A : FTy) {L : Tree} {p : Pos}, L.Has p → L.WfTy p A.tr
   | base, _, _, _ => .base
   | unit, _, _, _ => .unit
   | prod A B, _, _, h => .prod (A.wfTy h) (B.wfTy h)
-  | box A, L, p, h => .nu fun b hb f => by
+  | box A, L, p, h => .nu fun b hb => by
       have hc : ¬ L.Has (b :: p) := fun hc => hb _ hc List.mem_cons_self
-      have hp : (L.add (b :: p) f).Has p := (Tree.le_add hc f).sk.has _ h
-      have hc' : (L.add (b :: p) f).Has (b :: p) := ⟨_, if_pos rfl⟩
+      have hp : (L.add (b :: p)).Has p := (Tree.le_add hc).sk.has _ h
+      have hc' : (L.add (b :: p)).Has (b :: p) := ⟨_, if_pos rfl⟩
       change Tree.WfTy _ p (.at ((WRef.bnd 0).inst 0 (b :: p)) (A.tr.inst 0 (b :: p)))
       rw [tr_inst]
       exact .at (.up hp hc') (A.wfTy hc')
-  | dia A, L, p, h => .dia fun b hb f => by
+  | dia A, L, p, h => .dia fun b hb => by
       have hc : ¬ L.Has (b :: p) := fun hc => hb _ hc List.mem_cons_self
       rw [tr_inst]
       exact A.wfTy ⟨_, if_pos rfl⟩

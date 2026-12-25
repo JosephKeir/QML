@@ -24,9 +24,7 @@
  *   its `hT` (`View.wfTy_*`, the view found from the expected type; `ν.B`'s body at the view's next
  *   branch, `Tree.WfTy.nu_of_bd`).  Addresses are typed step by step (`Tree.Ref`), terms written by
  *   their introductions (`Term.nutm (V := …)` naming its view), a variable of another type η-long
- *   (`Term.eta`).  A term line of stage 3 is written from its term: the line cited by a formula line
- *   has no frozen node.  Frozen positions (a term's own branch, a type's new one) start no B or 5
- *   arrow.
+ *   (`Term.eta`).  A term line of stage 3 is written from its term.
  * * **Stage 4a** (plan §11.4): each position's openings are listed and proved possible contents
  *   (`Tree.Wit`).  The lists are kept exactly
  *   as Lean's rules make them: `◇⁰I`'s and `◇⁰E`'s premises have the content appended (Lean's
@@ -45,6 +43,16 @@ import { orECases } from '../rules/connectives';
 import { checkDerivation } from '../check/check';
 import { anon, app, flat, list, named, render, tuple, type T } from './layout';
 
+
+/** A heartbeat allowance for a declaration whose statement types variables under a binder whose
+ *  type is formed through a Euclidean arrow: Lean rechecks that proof while comparing contexts
+ *  (`docs/v12-cleanup.md`, "Slow binder proofs in the web export"). */
+function slowCheck(stmt: string): string {
+  return stmt.includes('View.wfTy_at (.eucl')
+    ? 'set_option maxHeartbeats 800000 in\n-- a binder type formed through a Euclidean arrow: slow to compare\n'
+    : '';
+}
+
 export class ExportError extends Error {}
 
 type Pos = number[];
@@ -56,14 +64,13 @@ const pslit = (ps: Pos[]) => `[${ps.map(plit).join(', ')}]`;
 
 /* ---------------------------------------------------------------- arrows */
 
-/** The arrows of a tree of positions with Lean proof terms (`Tree.Arrow` constructors).  A frozen
- *  position (a term's own branch, or a type's new branch) starts no B or 5 arrow (Lean `Free`). */
-function arrowProofs(ps: Pos[], sys: ModalSys, frozen: ReadonlySet<string> = new Set()): Map<string, T> {
+/** The arrows of a tree of positions with Lean proof terms (`Tree.Arrow` constructors). */
+function arrowProofs(ps: Pos[], sys: ModalSys): Map<string, T> {
   const has = new Set(ps.map(pkey));
   const A = new Map<string, T>();
   const key = (a: Pos, b: Pos) => `${pkey(a)}>${pkey(b)}`;
   const byKey = new Map<string, Pos>(ps.map((p) => [pkey(p), p]));
-  const H = '⟨_, rfl⟩', FR = '⟨_, rfl, rfl⟩';
+  const H = '⟨_, rfl⟩';
   for (const c of ps) {
     if (c.length && has.has(pkey(c.slice(1)))) A.set(key(c.slice(1), c), app('.up', H, H));
     if (sys.T) A.set(key(c, c), app('.refl', 'rfl', H));
@@ -76,12 +83,12 @@ function arrowProofs(ps: Pos[], sys: ModalSys, frozen: ReadonlySet<string> = new
     };
     for (const [a, b] of list) {
       const ab = A.get(key(a, b))!;
-      if (sys.B && !frozen.has(pkey(b))) add(b, a, app('.symm', 'rfl', FR, ab));
+      if (sys.B) add(b, a, app('.symm', 'rfl', ab));
       for (const [c, d] of list) {
         // The middle position named: Lean cannot always infer it (an edge's branch number).
         if (sys.Four && pkey(b) === pkey(c)) add(a, d, app('.trans', `(q := ${plit(b)})`, 'rfl', ab, A.get(key(c, d))!));
-        if (sys.Five && pkey(a) === pkey(c) && !frozen.has(pkey(b)))
-          add(b, d, app('.eucl', `(p := ${plit(a)})`, 'rfl', FR, ab, A.get(key(c, d))!));
+        if (sys.Five && pkey(a) === pkey(c))
+          add(b, d, app('.eucl', `(p := ${plit(a)})`, 'rfl', ab, A.get(key(c, d))!));
       }
     }
   }
@@ -189,11 +196,11 @@ type VMap = Map<string, { pos: Pos; idx: number; ty: LTy }>;
 interface HypDef { name: string; ctx: string; fml: string; order: number; c: LCtx }
 /** A quantifier around a place: its position and slot type (Lean names the slot by its depth). */
 interface Bind { pos: Pos; ty: LTy }
-/** Where a term is formed: the tree's positions, next branch, focus, frozen positions, openings,
+/** Where a term is formed: the tree's positions, next branch, focus, openings,
  *  and the view as a Lean expression (when it must be named).  `miss`: collects the contents not
  *  opened (a hypothesis's context is found that way) instead of failing. */
 interface TV {
-  ps: Pos[]; bd: number; focus: Pos; frozen: Set<string>; expr: string | null; op: LOpened;
+  ps: Pos[]; bd: number; focus: Pos; expr: string | null; op: LOpened;
   miss?: Map<string, LAddr>;
 }
 
@@ -263,12 +270,14 @@ class Exporter {
     ];
     let tail: string[];
     if (thm) {
-      tail = ['/-- ⭐The theorem, at the root, from no hypotheses. -/',
+      tail = [...slowCheck(concl).split('\n').filter(l => l !== ''),
+        '/-- ⭐The theorem, at the root, from no hypotheses. -/',
         'def theorem_ : Proof σ Ctx.root []', `    ${concl} :=`, `  ${last}`];
     } else {
       const { ats, body } = this.reseatAll(L, c, map, vmap, last);
       const cn = this.ctx(c);
-      tail = [`/-- ⭐Line ${target + 1}, in its own context, from its hypotheses at places of its tree. -/`,
+      tail = [...slowCheck(concl).split('\n').filter(l => l !== ''),
+        `/-- ⭐Line ${target + 1}, in its own context, from its hypotheses at places of its tree. -/`,
         `def result : Proof σ ${cn} [${ats.join(', ')}]`, `    ${concl} :=`, `  ${render(body, 2, true)}`];
     }
     return [
@@ -410,7 +419,7 @@ class Exporter {
       for (let j = ts.length - 1; j >= 0; j--) {
         const v = app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(p), '(by decide)', '(by decide)', '(by decide)');
         const pf = app('show', app('View.WfTy', `${flat(v)}.toView`, ltyLean(ts[j])), 'from',
-          this.wfTy(ts[j], { ps: c.ps, bd: c.bd, focus: p, frozen: new Set(), expr: null, op: {} }));
+          this.wfTy(ts[j], { ps: c.ps, bd: c.bd, focus: p, expr: null, op: {} }));
         inner = app('List.forall_mem_cons.mpr', anon(pf, inner));
       }
       outer = app('List.forall_mem_cons.mpr', anon(inner, outer));
@@ -423,7 +432,7 @@ class Exporter {
   private openWf(c: LCtx): T {
     if (c.ps.every((p) => !(c.op?.[pkey(p)] ?? []).length)) return '(noOpenings rfl)';
     const none = '(fun _ h => by cases h)';
-    const v: TV = { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: null, op: c.op ?? {} };
+    const v: TV = { ps: c.ps, bd: c.bd, focus: c.focus, expr: null, op: c.op ?? {} };
     let outer: T = none;
     for (let i = c.ps.length - 1; i >= 0; i--) {
       let inner: T = none;
@@ -436,7 +445,7 @@ class Exporter {
   }
 
   /** `V.WfTy T` at a view found from the expected type (`View.wfTy_*`): `ν.B` from its body at the
-   *  view's next branch (taken frozen: the fewest arrows), `@t A` from an arrow and `A` at `t`. */
+   *  view's next branch, `@t A` from an arrow and `A` at `t`. */
   private wfTy(t: LTy, v: TV): T {
     switch (t.k) {
       case 'base': return '.base';
@@ -445,19 +454,19 @@ class Exporter {
       case 'at': {
         if (!('free' in t.w)) throw new ExportError('internal: @ at a bound world');
         const w = t.w.free;
-        return app('View.wfTy_at', this.arrow(v.ps, v.focus, w, v.frozen), this.wfTy(t.a, { ...v, focus: w }));
+        return app('View.wfTy_at', this.arrow(v.ps, v.focus, w), this.wfTy(t.a, { ...v, focus: w }));
       }
       case 'nu': {
         const c = [v.bd, ...v.focus];
         const inner = this.wfTy(ltyInst(t.b, c), { ps: [c, ...v.ps], bd: v.bd + 1, focus: v.focus,
-          frozen: new Set([...v.frozen, pkey(c)]), expr: null, op: v.op });
-        return app('View.wfTy_nu', this.supp(t.b, 1), app('fun _ =>', inner));
+          expr: null, op: v.op });
+        return app('View.wfTy_nu', this.supp(t.b, 1), inner);
       }
       case 'dia': {
         const c = [v.bd, ...v.focus];
         const inner = this.wfTy(ltyInst(t.a, c), { ps: [c, ...v.ps], bd: v.bd + 1, focus: c,
-          frozen: new Set([...v.frozen, pkey(c)]), expr: null, op: v.op });
-        return app('View.wfTy_dia', this.supp(t.a, 1), app('fun _ =>', inner));
+          expr: null, op: v.op });
+        return app('View.wfTy_dia', this.supp(t.a, 1), inner);
       }
     }
   }
@@ -484,14 +493,14 @@ class Exporter {
       named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl');
   }
 
-  private arrows(ps: Pos[], frozen: ReadonlySet<string> = new Set()): Map<string, T> {
-    const k = `${pslit(ps)}|${[...frozen].sort().join(';')}`;
+  private arrows(ps: Pos[]): Map<string, T> {
+    const k = pslit(ps);
     let A = this.arrowMemo.get(k);
-    if (!A) { A = arrowProofs(ps, this.d.system, frozen); this.arrowMemo.set(k, A); }
+    if (!A) { A = arrowProofs(ps, this.d.system); this.arrowMemo.set(k, A); }
     return A;
   }
-  private arrow(ps: Pos[], a: Pos, b: Pos, frozen: ReadonlySet<string> = new Set()): T {
-    const t = this.arrows(ps, frozen).get(`${pkey(a)}>${pkey(b)}`);
+  private arrow(ps: Pos[], a: Pos, b: Pos): T {
+    const t = this.arrows(ps).get(`${pkey(a)}>${pkey(b)}`);
     if (!t) throw new ExportError(`no arrow ${plit(a)} → ${plit(b)} in the Lean tree ${pslit(ps)}`);
     return t;
   }
@@ -546,7 +555,7 @@ class Exporter {
         case 'app': {
           if (ty.k !== 'nu') throw new ExportError('internal: [w] off a ν type');
           e = app('.step', e, app('.app', plit(st.w)));
-          proof = anon('_', proof, this.arrow(v.ps, pos, st.w, v.frozen), 'rfl');
+          proof = anon('_', proof, this.arrow(v.ps, pos, st.w), 'rfl');
           ty = ltyInst(ty.b, st.w);
           break;
         }
@@ -558,7 +567,7 @@ class Exporter {
         }
         case 'dia': {
           if (ty.k !== 'dia') throw new ExportError('internal: a content off a ◇ type');
-          const ar = this.arrow(v.ps, pos, st.w, v.frozen);
+          const ar = this.arrow(v.ps, pos, st.w);
           e = app('.step', e, app('.dia', plit(st.w)));
           if (wit && i === a.steps.length - 1) proof = anon('_', '_', proof, ar, 'rfl');
           else {
@@ -596,13 +605,13 @@ class Exporter {
       case 'nu': {
         const c = [v.bd, ...v.focus], ch = this.child(v);
         const inner = this.eta({ ...step({ k: 'app', w: c }, app('.step', a.e, app('.app', plit(c)))),
-          proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c, ch.frozen), 'rfl'), pos: a.pos, ty: ltyInst(t.b, c) }, ch);
+          proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c), 'rfl'), pos: a.pos, ty: ltyInst(t.b, c) }, ch);
         return app('Term.nutm', `(V := ${v.expr})`, inner);
       }
       case 'at': {
         if (!('free' in t.w)) throw new ExportError('internal: @ at a bound world');
         const w = t.w.free;
-        return app('.atm', plit(w), this.arrow(v.ps, v.focus, w, v.frozen),
+        return app('.atm', plit(w), this.arrow(v.ps, v.focus, w),
           this.eta({ ...step({ k: 'at', w }, app('.step', a.e, app('.at', plit(w)))), proof: a.proof, pos: w,
             ty: t.a }, this.atView(v, w)));
       }
@@ -613,7 +622,7 @@ class Exporter {
         const body = this.diaBody(v, ch, a.la, hx);
         const k = body.op[pkey(c)].length - 1;
         const inner = this.eta({ ...step({ k: 'dia', w: c }, app('.step', a.e, app('.dia', plit(c)))),
-          proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c, ch.frozen), 'rfl', '_', 'rfl', this.mem(k)),
+          proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c), 'rfl', '_', 'rfl', this.mem(k)),
           pos: c, ty: ltyInst(t.a, c) }, body);
         return app('Term.diatm', `(V := ${v.expr})`, a.e, hx, this.wfTyAt(ltyInst(t.a, c), ch, c), inner);
       }
@@ -639,10 +648,10 @@ class Exporter {
     return app('show', app('View.WfTy', `(${v.expr}.at ${plit(c)} ⟨_, rfl⟩)`, ltyLean(t)), 'from', pf);
   }
 
-  /** A term's own branch: a frozen child of the focus (Lean `View.child`). */
+  /** A term's own branch: a new child of the focus (Lean `View.child`). */
   private child(v: TV): TV {
     const c = [v.bd, ...v.focus];
-    return { ps: [c, ...v.ps], bd: v.bd + 1, focus: v.focus, frozen: new Set([...v.frozen, pkey(c)]), op: v.op,
+    return { ps: [c, ...v.ps], bd: v.bd + 1, focus: v.focus, op: v.op,
       miss: v.miss, expr: v.expr && `${v.expr.includes(' ') ? `(${v.expr})` : v.expr}.child` };
   }
   /** The same view seen from `w` (Lean `View.at`). */
@@ -672,7 +681,7 @@ class Exporter {
       case 'atm': {
         const w = ref(t.t);
         const b = this.term(t.b, this.atView(v, w), vmap, binders, map, bound);
-        return { e: app('.atm', plit(w), this.arrow(v.ps, v.focus, w, v.frozen), b.e), ty: { k: 'at', w: { free: w }, a: b.ty } };
+        return { e: app('.atm', plit(w), this.arrow(v.ps, v.focus, w), b.e), ty: { k: 'at', w: { free: w }, a: b.ty } };
       }
       case 'nutm': {
         const ch = this.child(v), c = ch.ps[0];
@@ -697,7 +706,7 @@ class Exporter {
     let op: LOpened = c.op ?? {};
     const go = (g: WFF, ps: Pos[], bd: number, focus: Pos, bound: Pos[], binders: Bind[]): T => {
       const ref = this.refOf(map, bound);
-      const v: TV = { ps, bd, focus, frozen: new Set(), expr: null, op, miss };
+      const v: TV = { ps, bd, focus, expr: null, op, miss };
       const tm = (t: Term) => this.term(t, v, vmap, binders, map, bound).e;
       switch (g.k) {
         case 'atom': {
@@ -741,7 +750,7 @@ class Exporter {
   /** A term a rule takes, as a `def` of its own at context `c`, typed. */
   private termDef(t: Term, c: LCtx, map: Map<number, Pos>, vmap: VMap): string {
     const cn = this.ctx(c);
-    const r = this.term(t, { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: `${cn}.toView`, op: c.op ?? {} },
+    const r = this.term(t, { ps: c.ps, bd: c.bd, focus: c.focus, expr: `${cn}.toView`, op: c.op ?? {} },
       vmap, [], map, []);
     const k = `${cn}|${flat(r.e)}`;
     let n = this.termNames.get(k);
@@ -886,7 +895,7 @@ class Exporter {
     const L = this.d.lines[i] as TermLine;
     const vmap = this.restrict(L, vmap0, i);
     // Stage 3 terms are written from the term itself, by their introductions (a term line cited by a
-    // formula line has no frozen node: its view is the formula line's).
+    // formula line has the formula line's view).
     if (!plainTerm(L.term) || L.ty.k !== 'base') return this.termDef(L.term, c, map, vmap);
     if (L.rule === 'Wt') return this.termLine(L.cites[0], c, map, vmap);
     const { key, known } = this.occName(i, c, map, vmap);
@@ -894,7 +903,7 @@ class Exporter {
     const cn = this.ctx(c);
     let body: T;
     switch (L.rule) {
-      case 'var': body = this.term(L.term, { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: null,
+      case 'var': body = this.term(L.term, { ps: c.ps, bd: c.bd, focus: c.focus, expr: null,
         op: c.op ?? {} }, vmap, [], map, []).e; break;
       case 'fn': {
         let f: T = app('.F', `⟨Fun.«${L.params.f as string}», rfl⟩`);
@@ -1132,7 +1141,7 @@ class Exporter {
         const [ek, lk, phi, Ty0] = found;
         const [s, t] = this.eqTerms(P(ek), c, map, vmap);
         const Tl = lty(Ty0, this.refOf(map, []));
-        const v: TV = { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: null, op: c.op ?? {} };
+        const v: TV = { ps: c.ps, bd: c.bd, focus: c.focus, expr: null, op: c.op ?? {} };
         const pn = `p${this.fmlNames.size}`;
         this.fmlNames.set(`phi|${pn}`, pn);
         this.out.push(`def ${pn} : WFF σ\n    ${render(app(`${cn}.bind`, ltyLean(Tl), this.wfTy(Tl, v)), 4, false, 3)} :=\n  ` +
@@ -1150,7 +1159,8 @@ class Exporter {
     const name = this.newName(i, key);
     const concl = this.fml(L.concl, c, map, vmap);
     const ty = `Proof.Raw σ ${cn} [${names.join(', ')}]`;
-    this.out.push(`/-- Line ${i + 1} (${L.rule}). -/\ndef ${name} : ${ty}\n    ${render(concl, 4, false, 3)} :=\n  ${render(body, 2, true)}`);
+    const cs = render(concl, 4, false, 3);
+    this.out.push(`${slowCheck(cs)}/-- Line ${i + 1} (${L.rule}). -/\ndef ${name} : ${ty}\n    ${cs} :=\n  ${render(body, 2, true)}`);
     return name;
   }
 
@@ -1174,7 +1184,7 @@ class Exporter {
     same: (k: number) => string): T {
     const p = L.params as { law?: string; half?: string; kind: Kind; other?: number; ty?: Ty };
     const f = c.focus, kind = p.kind, k = ++this.aux;
-    const v: TV = { ps: c.ps, bd: c.bd, focus: f, frozen: new Set(), expr: null, op: c.op ?? {} };
+    const v: TV = { ps: c.ps, bd: c.bd, focus: f, expr: null, op: c.op ?? {} };
     const wf = (t: LTy, at: TV = v): T => this.wfTy(t, at);
     const H = `(H := [${names.join(', ')}])`;
     const other = kind === 'loop' ? f : kind === 'ser' ? null : map.get(p.other as number)!;

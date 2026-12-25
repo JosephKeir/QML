@@ -48,14 +48,14 @@ def Proof.Raw.eqH_graft {Γ : Ctx} {H : List (Hyp σ)} {B : Ty} {t t' : Term σ 
     Proof.Raw σ Γ H (WFF.eqH (B.inst 0 l) (t.graft ha) (t'.graft ha)) :=
   have P := Proof.Raw.nu_elim ha (φ := WFF.eqH (B.inst 0 Γ.toView.c)
     (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-      (Tree.le_add_thaw _ _) t.nuBody)
+      (Tree.Le.refl _) t.nuBody)
     (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-      (Tree.le_add_thaw _ _) t'.nuBody))
+      (Tree.Le.refl _) t'.nuBody))
     (Proof.Raw.cast (by rw [WFF.eqH]) p)
   have side : ∀ s : Term σ Γ.toView (.nu B),
       HEq (Term.move (Γ.nuE Γ.focus Γ.here ha).view
           (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-            (Tree.le_add_thaw _ _) s.nuBody))
+            (Tree.Le.refl _) s.nuBody))
         (s.graft ha) := fun s =>
     (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
       ((Term.move_move _ _ (Γ.toView.graftMoves ha) rfl (fun _ _ => rfl) (fun _ _ => rfl)
@@ -116,7 +116,7 @@ theorem Term.graft_of_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t : Term σ
 theorem Ctx.nuE_inc {Γ Γ' : Ctx} (h : Γ.Inc Γ') {l : Pos} (ha : Γ'.tree.Arrow Γ'.focus l) :
     (Γ.nu Γ.focus Γ.here).Moves (upd (fun p => p) (Γ.newAt Γ.focus) l) Γ' (fun r => r.name) := by
   refine ⟨⟨?_, (Tree.Moves.of_le h.tree).graft Γ.good Γ.here (h.focus ▸ ha)
-    (fun _ => Γ'.thawed l ha.has.2)⟩, h.sd⟩
+   ⟩, h.sd⟩
   change Γ'.focus = upd (fun p => p) (Γ.newAt Γ.focus) l Γ.focus
   rw [upd_ne (Γ.toView.ne_newAt Γ.here Γ.focus), h.focus]
 
@@ -125,7 +125,7 @@ theorem Ctx.nuE_inc_at {Γ Γ' : Ctx} (h : Γ.Inc Γ') {m : Pos} (hm : Γ.tree.H
     (ha : Γ'.tree.Arrow m l) :
     (Γ.nu m hm).Moves (upd (fun p => p) (Γ.newAt m) l) Γ' (fun r => r.name) := by
   refine ⟨⟨?_, (Tree.Moves.of_le h.tree).graft Γ.good hm ha
-    (fun _ => Γ'.thawed l ha.has.2)⟩, h.sd⟩
+   ⟩, h.sd⟩
   change Γ'.focus = upd (fun p => p) (Γ.newAt m) l Γ.focus
   rw [upd_ne (Γ.toView.ne_newAt Γ.here m), h.focus]
 
@@ -147,18 +147,18 @@ theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ 
     {l : Pos} (ha : Γ'.tree.Arrow Γ'.focus l) :
     (WFF.eqH (B.inst 0 Γ.toView.c)
       (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-        (Tree.le_add_thaw _ _) t.nuBody)
+        (Tree.Le.refl _) t.nuBody)
       (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-        (Tree.le_add_thaw _ _) s.nuBody)).move (Ctx.nuE_inc h ha) =
+        (Tree.Le.refl _) s.nuBody)).move (Ctx.nuE_inc h ha) =
     WFF.eqH (B.inst 0 l) ((t.wk h).graft ha) ((s.wk h).graft ha) := by
   have hB : B.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (Term.wfTy t).supp Γ.good Γ.here
   have N : Γ.toView.child.Moves (upd (fun q => q) Γ.toView.c l) Γ'.toView (fun r => r.name) :=
     ⟨(Ctx.nuE_inc h ha).view.focus,
-      (Tree.Moves.of_le (Tree.le_add_thaw _ _)).comp (Ctx.nuE_inc h ha).view.tree⟩
+      (Tree.Moves.of_le (Tree.Le.refl _)).comp (Ctx.nuE_inc h ha).view.tree⟩
   have side : ∀ u : Term σ Γ.toView (.nu B),
       HEq (Term.move (Ctx.nuE_inc h ha).view
           (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-            (Tree.le_add_thaw _ _) u.nuBody))
+            (Tree.Le.refl _) u.nuBody))
         ((u.wk h).graft ha) := fun u =>
     (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
       ((Term.move_move _ _ N rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
@@ -349,7 +349,7 @@ theorem holds_liftB (H : Henk g S) {n : ℕ} {w v : Pos} {h : (g.L n).Has w} {k 
   obtain ⟨l, N₀, hf⟩ := nu_witness_at H h₂
   obtain ⟨hn, hw, ha, h₅⟩ := hf N₀ le_rfl
   have haw : (g.L N₀).Arrow w l :=
-    Tree.LiftK.succ ((g.cx N₀ w hw).thawed _ hw) ((g.mono hn).sk.liftK hK) ha
+    Tree.LiftK.succ ((g.mono hn).sk.liftK hK) ha
   rw [WFF.move_liftE_nuE (Grow.cx_inc hn h hw) hK.has ((g.cx n w h).liftArrow hK) ha haw,
     WFF.eqH_nu_move (Grow.cx_inc hn h hw) t s haw] at h₅
   exact Holds.not_both H.cons (hv _ hn hw _ ha haw) h₅

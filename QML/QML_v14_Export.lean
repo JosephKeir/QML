@@ -82,7 +82,6 @@ def Ctx.ofPos (ps : List Pos) (bd : ℕ) (f : Pos) (hb : ∀ p ∈ ps, ∀ d ∈
   focus := f
   good := Tree.ofPos_good hb hc
   here := Tree.ofPos_has hf
-  thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by rw [(Tree.ofPos_at hp).2]⟩
 
 theorem HypsIn.nil (Γ : Ctx) : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by cases h
 
@@ -158,9 +157,9 @@ theorem View.wfTy_at {V : View} {t : Pos} {A : V14.Ty} (ha : V.tree.Arrow V.focu
     (h : (V.at t ha.has.2).WfTy A) : V.WfTy (.at (.free t) A) :=
   .at ha h
 
-/-- ⭐`ν.B`: the body at the next branch of the focus (frozen or not), supported in the tree. -/
+/-- ⭐`ν.B`: the body at the next branch of the focus, supported in the tree. -/
 theorem View.wfTy_nu {V : View} {B : V14.Ty} (hs : B.Supp V.tree.Has V.tree.HasRoot 1)
-    (h : ∀ f, (V.addChild V.focus V.here f).WfTy (B.inst 0 (V.newAt V.focus))) : V.WfTy (.nu B) :=
+    (h : (V.addChild V.focus V.here).WfTy (B.inst 0 (V.newAt V.focus))) : V.WfTy (.nu B) :=
   Tree.WfTy.nu_of_bd V.good V.here hs h
 
 /-! ## Stage 4a: possible objects (plan `docs/web-tool-plan.md` §11.4)
@@ -172,8 +171,8 @@ content, `◇⁰I`, and `∀E` at a possible object written η-long (`Term.diatm
 
 /-- ⭐`◇A` at a view: the body at the next branch of the focus, read there. -/
 theorem View.wfTy_dia {V : View} {A : V14.Ty} (hs : A.Supp V.tree.Has V.tree.HasRoot 1)
-    (h : ∀ f, ((V.addChild V.focus V.here f).at (V.newAt V.focus)
-      (V.arrow_addChild V.focus V.here f).has.2).WfTy (A.inst 0 (V.newAt V.focus))) :
+    (h : ((V.addChild V.focus V.here).at (V.newAt V.focus)
+      (V.arrow_addChild V.focus V.here).has.2).WfTy (A.inst 0 (V.newAt V.focus))) :
     V.WfTy (.dia A) :=
   Tree.WfTy.dia_of_bd V.good V.here hs h
 
@@ -218,7 +217,7 @@ theorem Tree.ofPos_le_ofTO : ∀ ps : List (Pos × List Ty × List Addr),
       simp only [Tree.ofPos, Tree.ofTO, List.map_cons, Tree.at] at h ⊢
       split_ifs at h ⊢ with e
       · cases h
-        exact ⟨_, rfl, Layer.new_le false fun _ => rfl⟩
+        exact ⟨_, rfl, Layer.new_le _⟩
       · exact Tree.ofPos_le_ofTO ps p ℓ h
 
 theorem Tree.ofTO_has_mem {ps : List (Pos × List Ty × List Addr)} (p : Pos)
@@ -300,7 +299,6 @@ def Ctx.ofTO (ps : List (Pos × List Ty × List Addr)) (bd : ℕ) (f : Pos)
   focus := f
   good := Tree.ofTO_good hb hc hw ho
   here := Tree.ofTO_has hf
-  thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, _, rfl⟩ := Tree.ofTO_at hp; rfl⟩
 
 /-- The root context is of this form. -/
 theorem Ctx.ofTO_root {hb hf hc hw ho} :
@@ -349,7 +347,7 @@ theorem Tree.ofTO_le {ps ps' : List (Pos × List Ty × List Addr)} (h : Tree.toL
   · next e he =>
       simp only [Bool.and_eq_true, List.all_eq_true] at hq
       exact ⟨Layer.ofTO e.1 e.2, by rw [Tree.ofTO_at_eq, he]; rfl,
-        ⟨Ty.preB_prefix hq.1, fun _ _ h => h, fun y hy => Addr.memB_mem (hq.2 y hy), fun h => h⟩⟩
+        ⟨Ty.preB_prefix hq.1, fun _ _ h => h, fun y hy => Addr.memB_mem (hq.2 y hy)⟩⟩
   · cases hq
 
 theorem Tree.ofTO_nextSlot : ∀ ps : List (Pos × List Ty × List Addr), (Tree.ofTO ps).nextSlot = 0
@@ -392,9 +390,9 @@ def WFF.eqHF : ℕ → (T : Ty) → {Γ : Ctx} → Term σ Γ.toView T → Term 
   | n + 1, .nu B, Γ, t, s =>
       .nu Γ.focus Γ.here (WFF.eqHF n (B.inst 0 Γ.toView.c)
         (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-          (Tree.le_add_thaw _ _) t.nuBody)
+          (Tree.Le.refl _) t.nuBody)
         (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-          (Tree.le_add_thaw _ _) s.nuBody))
+          (Tree.Le.refl _) s.nuBody))
   | n + 1, .at _ A, _, .atm p ha u, .atm _ _ v => .goto p ha (WFF.eqHF n A u v)
   | n + 1, .dia A, Γ, t, s =>
       .box (.imp (.or (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty) .top)
@@ -442,14 +440,14 @@ def Term.etaF {σ : Signature} : ℕ → (T : Ty) → {V : View} → (w : Addr) 
       have e : (B.inst 0 V.c).abst 0 V.c = B :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2
       e ▸ .nutm (Term.etaF n (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
-        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true))
+        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))))
   | n + 1, .at (.free t) A, V, w, h, hT =>
       .atm t hT.at_inv.1
         (Term.etaF n A (V := V.at t hT.at_inv.1.has.2) (.step w (.at t)) ⟨rfl, h.2⟩
           hT.at_inv.2)
   | _ + 1, .at (.bnd _) _, _, _, _, hT => absurd hT Tree.WfTy.not_at_bnd
   | n + 1, .dia A, V, w, h, hT =>
-      have hA := hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+      have hA := hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _))
       have e : (A.inst 0 V.c).abst 0 V.c = A :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref h.2).2
       e ▸ .diatm w ⟨A, h⟩ hA

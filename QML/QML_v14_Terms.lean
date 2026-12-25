@@ -8,12 +8,12 @@ Terms at a view, one introduction form for each type former (`docs/v14-plan.md` 
 an address of base type only (decided 2026-12-10), and a variable of another type is reached through
 its components and values.
 
-* `nutm t`: an object of `ν.B`, from a term `t` at a new, frozen branch `c` of the focus
+* `nutm t`: an object of `ν.B`, from a term `t` at a new branch `c` of the focus
   (`View.child`), the focus staying; its type is `t`'s closed over `c`.  `□A`'s objects are
   `nutm (atm c t)`.  Introductions close, so `c` is gone from the type by construction.
 * `atm t u`: an object of `@t A`, from a term `u` formed at `t`, one move from the focus.
 * `diatm x u`: a possible object built on the held possible object `x` (visible at the focus), from
-  a term `u` at the new frozen branch, with `x`'s content there opened (`View.diaBody`); its
+  a term `u` at the new branch, with `x`'s content there opened (`View.diaBody`); its
   content type is `u`'s closed over the branch, and must be well formed at the branch without the
   opening, as `◇A` forms it: the opening serves the term, not its type (no type mentions an
   object: presence belongs to formulas, `docs/v14-presence-proofs.md` §11).  It is present where
@@ -30,17 +30,17 @@ namespace View
 
 /-! ## A term's own branch -/
 
-/-- ⭐**A term's own `ν`**: a new, frozen branch at the focus, the focus staying. -/
-abbrev child (V : View) : View := V.addChild V.focus V.here true
+/-- ⭐**A term's own `ν`**: a new branch at the focus, the focus staying. -/
+abbrev child (V : View) : View := V.addChild V.focus V.here
 
 /-- The branch a term's own `ν` opens. -/
 abbrev c (V : View) : Pos := V.newAt V.focus
 
 /-- The tree of a view grows into its child's. -/
-theorem tree_child (V : View) : V.tree.Le V.child.tree := Tree.le_add (V.not_has_bd _) true
+theorem tree_child (V : View) : V.tree.Le V.child.tree := Tree.le_add (V.not_has_bd _)
 
 /-- The new branch is in the child's tree. -/
-theorem child_has_c (V : View) : V.child.tree.Has V.c := ⟨Layer.new true, if_pos rfl⟩
+theorem child_has_c (V : View) : V.child.tree.Has V.c := ⟨Layer.new, if_pos rfl⟩
 
 /-- ⭐**Going up the new branch is a move.** -/
 theorem arrow_child (V : View) : V.child.tree.Arrow V.focus V.c :=
@@ -57,7 +57,7 @@ theorem wit_contC {V : View} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X)) :
   rw [hx.1]
   exact V.arrow_child
 
-/-- ⭐**A possible object's body**: at the new frozen branch, with `x`'s content there opened. -/
+/-- ⭐**A possible object's body**: at the new branch, with `x`'s content there opened. -/
 def diaBody (V : View) (x : Addr) (hx : ∃ X, V.Ty x (.dia X)) : View :=
   (V.child.at V.c V.child_has_c).openW (V.contC x) (hx.elim fun _ h => ⟨_, wit_contC h⟩)
 
@@ -76,7 +76,7 @@ mutual
     | func {V : View} : Func σ V 0 → Term σ V .base
     | unit {V : View} : Term σ V .unit
     | pair {V : View} {A B : Ty} : Term σ V A → Term σ V B → Term σ V (.prod A B)
-    /-- `ν.B`'s objects: a term at a new, frozen branch, the focus staying. -/
+    /-- `ν.B`'s objects: a term at a new branch, the focus staying. -/
     | nutm {V : View} {B : Ty} : Term σ V.child B → Term σ V (.nu (B.abst 0 V.c))
     /-- `@t A`'s objects: a term formed at `t`, one move away. -/
     | atm {V : View} {A : Ty} (t : Pos) (ha : V.tree.Arrow V.focus t) :
@@ -132,8 +132,8 @@ def Term.boxtm {σ : Signature} {V : View} {A : Ty}
 /-! ## Support of terms' types -/
 
 /-- A type closed over a fresh branch is supported by the tree without it. -/
-theorem Tree.suppTy_abst_add {L : Tree} {c : Pos} {f : Bool} {B : Ty}
-    (hB : (L.add c f).SuppTy B) : (B.abst 0 c).Supp L.Has L.HasRoot 1 :=
+theorem Tree.suppTy_abst_add {L : Tree} {c : Pos} {B : Ty}
+    (hB : (L.add c).SuppTy B) : (B.abst 0 c).Supp L.Has L.HasRoot 1 :=
   Ty.Supp.mono (fun _ ⟨hq, h'⟩ => (Tree.has_add h').resolve_left hq)
     (fun _ => Tree.hasRoot_add) (Nat.le_refl _) (Ty.Supp.abst (Nat.le_refl 0) hB)
 

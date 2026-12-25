@@ -52,8 +52,8 @@ theorem Term.diaMoves {V W : View} {A : Ty} (t : Term σ V (.dia A)) {l : Pos}
     (hle : V.tree.Le W.tree) (ha : W.tree.Arrow V.focus l) (hW : W.focus = l)
     (ho : W.tree.Opened (t.diaY l)) :
     (V.diaBody t.diaHeld t.diaHeld_ty).Moves (upd (fun q => q) V.c l) W (fun r => r.name) :=
-  ⟨hW.trans (upd_self _ _ _).symm, ((Tree.Moves.of_le hle).graft V.good V.here ha
-    (fun e => by cases e)).openW_into (V.contC t.diaHeld) (by rw [t.contC_move]; exact ho)⟩
+  ⟨hW.trans (upd_self _ _ _).symm, ((Tree.Moves.of_le hle).graft V.good V.here ha).openW_into
+    (V.contC t.diaHeld) (by rw [t.contC_move]; exact ho)⟩
 
 /-- ⭐**A possible object's content at `l`**, in a view at `l` where its held object's content
     there is opened. -/
@@ -662,7 +662,7 @@ theorem cont_liftK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
     (fun u hu => hV u (hR u hu))
   obtain ⟨hn', hw, ha, h₅⟩ := hf N hN₁
   have haw : (g.L N).Arrow w.1 l :=
-    Tree.LiftK.succ ((g.cx N w.1 hw).thawed _ hw) ((g.mono hn').sk.liftK hK') ha
+    Tree.LiftK.succ ((g.mono hn').sk.liftK hK') ha
   rw [WFF.move_liftE_nuE (Grow.cx_inc hn' hN hw) hK'.has ((g.cx _ w.1 hN).liftArrow hK') ha
     haw, WFF.eqH_dia_move (Grow.cx_inc hn' hN hw) _ _ haw (WFF.eqH_dia_nu _ _), Term.wk_wk,
     Term.wk_wk] at h₅

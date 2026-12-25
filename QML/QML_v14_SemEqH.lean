@@ -116,12 +116,12 @@ theorem sat_eqH :
       have key : ∀ v, M.frame.R (η.world Γ.focus) v →
           (sat (η.push (Γ.newAt Γ.focus) v) (WFF.eqH (B.inst 0 Γ.toView.c)
             (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-              (Tree.le_add_thaw _ _) t.nuBody)
+              (Tree.Le.refl _) t.nuBody)
             (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
-              (Tree.le_add_thaw _ _) s.nuBody)) ↔
+              (Tree.Le.refl _) s.nuBody)) ↔
             Term.interp (η.push Γ.toView.c v) t.nuBody =
               Term.interp (η.push Γ.toView.c v) s.nuBody) := fun v hv => by
-        rw [sat_eqH _ (hη.push Γ.good Γ.here false hv), Term.interp_wkTo, Term.interp_wkTo]
+        rw [sat_eqH _ (hη.push Γ.good Γ.here hv), Term.interp_wkTo, Term.interp_wkTo]
       refine (forall₂_congr key).trans ⟨Model.nuVal_congr, fun h v hv => ?_⟩
       have eo : o = o' := Option.some.inj (ho.symm.trans (h.trans ho'))
       subst eo
@@ -140,7 +140,7 @@ theorem sat_eqH :
           (h₂ : ((η.push Γ.toView.c v).get (Γ.toView.contC s.diaHeld)).isSome),
           (η.push Γ.toView.c v).Fits (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).tree :=
         fun v hv h₁ h₂ =>
-          ((hη.push Γ.good Γ.here false hv).openW (y := Γ.cont t.diaHeld)
+          ((hη.push Γ.good Γ.here hv).openW (y := Γ.cont t.diaHeld)
             h₁).openW (y := Γ.cont s.diaHeld) h₂
       constructor
       · intro h

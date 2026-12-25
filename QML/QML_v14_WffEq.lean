@@ -106,15 +106,15 @@ theorem Ctx.bind_le {Γ Γ' : Ctx} {T T' : Ty} (hT : Γ.toView.WfTy T) (hT' : Γ
   exact hle.modify (fun _ _ h => h.bindF _ _) _
 
 omit [ModalSys] in
-/-- ⭐**A new branch, into a larger tree that already has it, unfrozen.** -/
-theorem Tree.Le.add_into {L L' : Tree} (h : L.Le L') {p : Pos} (hp : L'.Free p) (f : Bool) :
-    (L.add p f).Le L' := fun q ℓ hq => by
+/-- ⭐**A new branch, into a larger tree that already has it.** -/
+theorem Tree.Le.add_into {L L' : Tree} (h : L.Le L') {p : Pos} (hp : L'.Has p) :
+    (L.add p).Le L' := fun q ℓ hq => by
   rw [Tree.at_add] at hq
   split_ifs at hq with e
   · cases hq
     subst e
-    obtain ⟨ℓ', h', hf⟩ := hp
-    exact ⟨ℓ', h', Layer.new_le f fun _ => hf⟩
+    obtain ⟨ℓ', h'⟩ := hp
+    exact ⟨ℓ', h', Layer.new_le _⟩
   · exact h q ℓ hq
 
 /-- A type well formed at a context is well formed at a larger one. -/
@@ -238,7 +238,7 @@ macro_rules
          | (ctx_simp; done)
          | exact Ty.move_upd_self _ _
          | exact Ty.move_id _)
-    | (refine Tree.Le.add ?_ _ fun h => h
+    | (refine Tree.Le.add ?_ _
        tree_le)
     | (refine Tree.Le.modify ?_ (fun _ _ h => h.bindF _ _) _
        tree_le))

@@ -65,7 +65,7 @@ theorem Env.Fits.addEntryV {η : Env M} {V : View} (h : η.Fits V.tree) (T : Ty)
     (η.set V.newRoot ⟨_, _, x⟩).Fits (V.addEntry T hT).tree := by
   have ha := Env.agree_newRootV η V ⟨_, _, x⟩
   have h' := h.agree V.good ha
-  have hs := (Tree.sk_modify (Layer.addE T) (fun _ => rfl) V.tree V.focus).2
+  have hs := (Tree.sk_modify (Layer.addE T) V.tree V.focus).2
   refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
     fun y hy => h'.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)⟩
   rcases View.entry_addEntry_cases V T hT hr with ⟨rfl, rfl⟩ | hr

@@ -55,8 +55,8 @@ theorem agree (h : η.Fits L) {bd : ℕ} (hg : L.Good bd) (ha : Env.Agree L η �
 
 /-- ⭐**Into a new branch**, numbered by a fresh number, sent to a successor. -/
 theorem pushB (h : η.Fits L) {bd : ℕ} (hg : L.Good bd) {m : Pos} (hm : L.Has m) {b : ℕ}
-    (hb : L.FreshB b) (f : Bool) {v : M.frame.W} (hv : M.frame.R (η.world m) v) :
-    (η.push (b :: m) v).Fits (L.add (b :: m) f) := by
+    (hb : L.FreshB b) {v : M.frame.W} (hv : M.frame.R (η.world m) v) :
+    (η.push (b :: m) v).Fits (L.add (b :: m)) := by
   have hc : ¬ L.Has (b :: m) := fun h' => hb _ h' List.mem_cons_self
   have h' := h.agree hg (Env.Agree.push_self η hc v)
   refine ⟨fun p b' hp hb' => ?_, fun r T hr => h'.decl r T (Tree.entry_add hr),
@@ -73,10 +73,10 @@ theorem pushB (h : η.Fits L) {bd : ℕ} (hg : L.Good bd) {m : Pos} (hm : L.Has 
     · exact h'.up p b' hp hb'
 
 /-- ⭐**Into a new branch**, sent to a successor. -/
-theorem push (h : η.Fits L) {bd : ℕ} (hg : L.Good bd) {m : Pos} (hm : L.Has m) (f : Bool)
+theorem push (h : η.Fits L) {bd : ℕ} (hg : L.Good bd) {m : Pos} (hm : L.Has m)
     {v : M.frame.W} (hv : M.frame.R (η.world m) v) :
-    (η.push (bd :: m) v).Fits (L.add (bd :: m) f) :=
-  h.pushB hg hm (hg.freshB (Nat.le_refl _)) f hv
+    (η.push (bd :: m) v).Fits (L.add (bd :: m)) :=
+  h.pushB hg hm (hg.freshB (Nat.le_refl _)) hv
 
 /-- ⭐**Opening a present content.** -/
 theorem openW (h : η.Fits L) {y : Addr} (hs : (η.get y).isSome) : η.Fits (L.openW y) :=
@@ -96,7 +96,7 @@ theorem set {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty) (hT : Γ.toView.WfTy T)
     (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).Fits (Γ.bind T hT).tree := by
   have ha := Env.Agree.set_slot (Γ := Γ) η ⟨_, _, x⟩
   have h' := h.agree Γ.good ha
-  have hs := (Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => rfl) Γ.tree Γ.focus).2
+  have hs := (Tree.sk_modify (Layer.bindF Γ.sd T) Γ.tree Γ.focus).2
   refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
     fun y hy => h'.opened y (Tree.opened_modify (f := Layer.bindF Γ.sd T) (fun _ => rfl) hy)⟩
   rcases Tree.entry_bindF hr with ⟨rfl, rfl⟩ | hr

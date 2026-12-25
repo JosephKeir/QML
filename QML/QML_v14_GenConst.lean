@@ -229,7 +229,7 @@ theorem fits_diaBody {V : View} {η : Env M} (hη : η.Fits V.tree) {x : Addr}
     (hx : ∃ X, V.Ty x (.dia X)) {v : M.frame.W} (hv : M.frame.R (η.world V.focus) v)
     (hE : ((η.push V.c v).get (V.contC x)).isSome) :
     (η.push V.c v).Fits (V.diaBody x hx).tree :=
-  (hη.push V.good V.here true hv).openW
+  (hη.push V.good V.here hv).openW
     (y := V.contC x) (hE)
 
 /-- `f` read at `w₀`: `d`. -/
@@ -253,7 +253,7 @@ theorem At.push {V : View} {η : Env M} {r : Root} (h : At w₀ d V η r)
     At w₀ d V.child (η.push V.c v) r := by
   have hc : r.pos ≠ V.c := fun e' =>
     V.ne_newAt V.here V.focus (hr.1.symm.trans e')
-  refine ⟨h.fits.push V.good V.here true hv, ?_, ?_⟩
+  refine ⟨h.fits.push V.good V.here hv, ?_, ?_⟩
   · change (if V.focus = V.c then v else η.world V.focus) = w₀
     rw [if_neg (V.ne_newAt V.here V.focus)]
     exact h.world
@@ -291,7 +291,7 @@ mutual
         change M.nuVal _ _ _ = M.nuVal _ _ _
         refine Model.nuVal_congr fun v hv => ?_
         rw [Env.push_reread]
-        refine interp_ne t (η.push V.c v) (hη.push V.good V.here true hv) ?_
+        refine interp_ne t (η.push V.c v) (hη.push V.good V.here hv) ?_
         change (if V.focus = V.c then v else η.world V.focus) ≠ w₀
         rw [if_neg (V.ne_newAt V.here V.focus)]
         exact hw
@@ -416,9 +416,9 @@ theorem Tree.Arrow.ne_nil (hT : ModalSys.T = false) (hB : ModalSys.B = false) {L
   induction h with
   | up _ _ => exact List.cons_ne_nil _ _
   | refl hT' _ => exact (Bool.false_ne_true (hT.symm.trans hT')).elim
-  | symm hB' _ _ _ => exact (Bool.false_ne_true (hB.symm.trans hB')).elim
+  | symm hB' _ _ => exact (Bool.false_ne_true (hB.symm.trans hB')).elim
   | trans _ _ _ _ ih => exact ih
-  | eucl _ _ _ _ _ ih => exact ih
+  | eucl _ _ _ _ ih => exact ih
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 

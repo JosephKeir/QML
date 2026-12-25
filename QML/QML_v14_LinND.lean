@@ -34,7 +34,7 @@ theorem Tree.Linear.of_le {L L' : Tree} (h : L'.Linear) (hle : L.Le L') : L.Line
 
 /-- ⭐**A branch at the top keeps a tree linear.** -/
 theorem Tree.Linear.add_top {L : Tree} (h : L.Linear) {m : Pos} (ht : L.Top m) (b : ℕ)
-    (f : Bool) : (L.add (b :: m) f).Linear := by
+    : (L.add (b :: m)).Linear := by
   intro p q hp hq
   rcases Tree.has_add hp with rfl | hp <;> rcases Tree.has_add hq with rfl | hq
   · exact .inl (List.suffix_refl _)
@@ -46,8 +46,8 @@ theorem Tree.Top.modify {L : Tree} {m : Pos} (h : L.Top m) (f : Layer → Layer)
     (L.modify f p).Top m := fun q hq => h q (Tree.has_modify_iff.mp hq)
 
 /-- The new branch at the top is the new top. -/
-theorem Tree.Top.add {L : Tree} {m : Pos} (h : L.Top m) (b : ℕ) (f : Bool) :
-    (L.add (b :: m) f).Top (b :: m) := fun q hq => by
+theorem Tree.Top.add {L : Tree} {m : Pos} (h : L.Top m) (b : ℕ) :
+    (L.add (b :: m)).Top (b :: m) := fun q hq => by
   rcases Tree.has_add hq with rfl | hq
   · exact List.suffix_refl _
   · exact (h q hq).trans (List.suffix_cons b m)

@@ -63,7 +63,7 @@ theorem Subst.OnC.fresh {Γ Δ : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) (hle : Γ
     (hf : Δ.focus = Γ.focus) (hb : Δ.bd = Γ.bd) {e : SubE σ} (he : e.Fits Δ.tree Γ.focus T) :
     (Subst.id.set Γ.newRoot e).OnC (Γ.addEntry T hT) Δ := by
   have h := Subst.Ok.id (σ := σ) hle Γ.good
-  refine ⟨⟨hf, hb, ⟨(Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2.trans h.sk,
+  refine ⟨⟨hf, hb, ⟨(Tree.sk_modify (Layer.addE T) Γ.tree Γ.focus).2.trans h.sk,
     fun r U hr => ?_, fun y hy => ?_⟩⟩⟩
   · rcases Ctx.entry_addEntry_cases Γ T hT hr with ⟨rfl, rfl⟩ | hr'
     · rw [Subst.set_self]

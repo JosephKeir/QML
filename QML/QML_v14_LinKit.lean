@@ -49,10 +49,10 @@ theorem Tree.Arrow.restrict (hB : ModalSys.B = false) (h5 : ModalSys.Five = fals
   induction h with
   | up _ _ => exact fun hq => .up (hg.parent _ _ hq) hq
   | refl hT _ => exact fun hq => .refl hT hq
-  | symm hB' _ _ _ => exact absurd (hB ▸ hB') (by decide)
+  | symm hB' _ _ => exact absurd (hB ▸ hB') (by decide)
   | trans h4 a₁ _ i₁ i₂ =>
       exact fun hq => .trans h4 (i₁ (hsuf ((Tree.Arrow.suffix hB h5) ‹_›) hq)) (i₂ hq)
-  | eucl h5' _ _ _ _ _ => exact absurd (h5 ▸ h5') (by decide)
+  | eucl h5' _ _ _ _ => exact absurd (h5 ▸ h5') (by decide)
 
 namespace LinPr
 
@@ -102,7 +102,7 @@ theorem cons {x : Hyp σ} {φ : WFF σ Γ} (hin : HypsIn H Γ) (h : LinPr Γ H �
 /-- ⭐**`ν`, read up its own new branch** (as `Proof.Raw.nu_up`), at the top of the path. -/
 theorem nu_up {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} (ht : Γ.tree.Top m)
     (hin : HypsIn H Γ) (p : LinPr Γ H (.nu m hm φ)) : LinPr (Γ.nu m hm) H φ := by
-  have hL : (Γ.nu m hm).tree.Linear := p.lin.add_top ht _ _
+  have hL : (Γ.nu m hm).tree.Linear := p.lin.add_top ht _
   have q := nu_elim (Γ.arrow_nu m hm) (weakTo hL (Γ.inc_nu m hm) hin p)
   have e : ∀ q, (Γ.nu m hm).tree.Has q →
       upd (fun p => p) ((Γ.nu m hm).newAt m) (Γ.newAt m)

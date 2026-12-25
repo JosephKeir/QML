@@ -1441,3 +1441,16 @@ Steps 1, 2, 3, 5 and 6 done, committed 143f3e3; step 4 (the page) done, uncommit
   `box` otherwise.  So: a display option (marks shown by default), and the parser accepts both
   forms (marks inferred where left out, checked where given).
 * **Classical rule**: both `lem` and reductio; reductio exported through `lem` and `∨E`.
+
+## 14. Frozen branches removed (2026-12-25; `docs/v14-plan.md` §7.2r)
+
+The logic no longer freezes a term's own branch, so the tool drops frozen nodes everywhere.
+* *Core*: `View` has no `frozen` set; `tree.ts`'s `arrows` and `arrowWhy` take no frozen nodes, so
+  under B and 5 a term's own branch has its converse and Euclidean arrows; `wf.ts` forms bodies at
+  any new branch; `serialize.ts` drops a legacy `frozen` key when loading.
+* *Rules and page*: `nu`/`dia` term rules need no frozen leaf (a leaf child of the focus will do);
+  the composer's new-frozen-child option and the hollow (dashed) frozen nodes are gone.
+* *Export*: `View.wfTy_nu`/`wfTy_dia` take the body's proof directly; the examples are
+  regenerated.  New test: under B a term's own branch has the converse arrow (`□@0 c`, the
+  constant family, typechecks).
+* The earlier sections' mentions of frozen leaves describe the tool before this change.

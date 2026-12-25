@@ -144,8 +144,8 @@ theorem openW {L : Tree} {η η' : Env M} (h : Env.Agree L η η') (y : Addr) :
   h.mono (fun _ => Tree.has_openW) fun _ => Tree.hasRoot_openW
 
 /-- ⭐**Agreement passes into a new branch** sent to the same world. -/
-theorem push {L : Tree} {η η' : Env M} (h : Env.Agree L η η') (c : Pos) (f : Bool)
-    (v : M.frame.W) : Env.Agree (L.add c f) (η.push c v) (η'.push c v) := by
+theorem push {L : Tree} {η η' : Env M} (h : Env.Agree L η η') (c : Pos)
+    (v : M.frame.W) : Env.Agree (L.add c) (η.push c v) (η'.push c v) := by
   refine ⟨fun q hq => ?_, fun r hr => ?_⟩
   · simp only [Env.push]
     split_ifs with e
@@ -173,7 +173,7 @@ theorem Env.Agree.bind {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ.tree η η'
     Env.Agree (Γ.bind T hT).tree (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o)
       (η'.set ⟨Γ.focus, .bnd Γ.sd⟩ o) := by
   refine ⟨fun q hq => h.world q ?_, fun r hr => ?_⟩
-  · exact (Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => rfl) _ _).2.has q hq
+  · exact (Tree.sk_modify (Layer.bindF Γ.sd T) _ _).2.has q hq
   · simp only [Env.set]
     split_ifs with e
     · rfl
@@ -198,18 +198,18 @@ mutual
     | V, _, .unit, h => by simp only [Term.interp]; rw [h.world _ V.here]
     | _, _, .pair s t, h => by simp only [Term.interp, Term.interp_agree s h, Term.interp_agree t h]
     | V, _, .nutm (B := B) t, h => by
-        have hB := Tree.suppTy_abst_add (f := true) (Term.suppTy t)
+        have hB := Tree.suppTy_abst_add (Term.suppTy t)
         simp only [Term.interp]
         rw [h.world _ V.here]
         congr 1
         · exact Env.semB_congr h.world (k := 0) (fun _ hi => absurd hi (by omega)) hB
         · funext v
-          exact Term.interp_agree t (h.push _ true v)
+          exact Term.interp_agree t (h.push _ v)
     | V, _, .atm _ _ u, h => by
         simp only [Term.interp]
         rw [h.world _ V.here, Term.interp_agree u h]
     | V, _, .diatm (A := A) x hx _ u, h => by
-        have hA := Tree.suppTy_abst_add (f := true)
+        have hA := Tree.suppTy_abst_add
           (Tree.openW_le _ (V.contC x) (Term.suppTy u))
         have hy : V.child.tree.SuppAddr (V.contC x) :=
           hx.elim fun _ hX => (V.child.good.wit' (View.wit_contC hX)).1
@@ -218,9 +218,9 @@ mutual
         congr 1
         · exact Env.semB_congr h.world (k := 0) (fun _ hi => absurd hi (by omega)) hA
         · funext v
-          rw [Env.get_congr (h.push V.c true v).world (h.push V.c true v).root hy]
+          rw [Env.get_congr (h.push V.c v).world (h.push V.c v).root hy]
         · funext v
-          exact Term.interp_agree u ((h.push V.c true v).openW (V.contC x))
+          exact Term.interp_agree u ((h.push V.c v).openW (V.contC x))
 end
 
 theorem Rel.interp_agree {η η' : Env M} : ∀ {V : View} {n : ℕ} (ρ : Rel σ V n),
@@ -249,7 +249,7 @@ theorem sat_agree {η η' : Env M} : ∀ {Γ : Ctx} (φ : WFF σ Γ), Env.Agree 
   | Γ, .nu m hm φ, h => by
       simp only [sat]
       rw [h.world _ hm]
-      exact forall_congr' fun v => imp_congr Iff.rfl (sat_agree φ (h.push _ false v))
+      exact forall_congr' fun v => imp_congr Iff.rfl (sat_agree φ (h.push _ v))
   | _, .goto _ _ φ, h => sat_agree φ h
   | Γ, .opn y hy φ, h => by
       have hs : Γ.tree.SuppAddr y := hy.elim fun _ hX => (Γ.good.wit' hX).1

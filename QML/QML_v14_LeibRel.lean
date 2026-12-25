@@ -23,7 +23,7 @@ variable [ModalSys] {σ : Signature}
 /-! ## Refocusing -/
 
 /-- ⭐**The context refocused** at a position of its tree. -/
-def Ctx.atP (Δ : Ctx) (p : Pos) (hp : Δ.tree.Has p) : Ctx := ⟨Δ.toView.at p hp, Δ.thawed⟩
+def Ctx.atP (Δ : Ctx) (p : Pos) (hp : Δ.tree.Has p) : Ctx := ⟨Δ.toView.at p hp⟩
 
 theorem Ctx.atP_congr {Δ : Ctx} {p p' : Pos} (e : p = p') (hp : Δ.tree.Has p)
     (hp' : Δ.tree.Has p') : Δ.atP p hp = Δ.atP p' hp' := by
@@ -36,7 +36,7 @@ theorem Ctx.atP_congr {Δ : Ctx} {p p' : Pos} (e : p = p') (hp : Δ.tree.Has p)
 theorem View.graftMoves (V : View) {l : Pos} (ha : V.tree.Arrow V.focus l) :
     V.child.Moves (upd (fun q => q) V.c l) V (fun r => r.name) :=
   ⟨(upd_ne (ρ := fun q => q) (b := l) (V.ne_newAt V.here V.focus)).symm,
-    (Tree.Moves.of_le (Tree.Le.refl V.tree)).graft V.good V.here ha (fun e => by cases e)⟩
+    (Tree.Moves.of_le (Tree.Le.refl V.tree)).graft V.good V.here ha⟩
 
 theorem Ty.inst_c_move {V : View} {B : Ty} (hB : B.Supp V.tree.Has V.tree.HasRoot 1) (l : Pos) :
     (B.inst 0 V.c).move (upd (fun q => q) V.c l) (fun r => r.name) = B.inst 0 l := by
@@ -45,7 +45,7 @@ theorem Ty.inst_c_move {V : View} {B : Ty} (hB : B.Supp V.tree.Has V.tree.HasRoo
 /-- `ν.B`'s value one move away is well formed. -/
 theorem Tree.WfTy.inst_arrow {V : View} {B : Ty} (h : V.tree.WfTy V.focus (.nu B)) {l : Pos}
     (ha : V.tree.Arrow V.focus l) : V.tree.WfTy V.focus (B.inst 0 l) := by
-  have := (V.graftMoves ha).wfTy (h.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true)
+  have := (V.graftMoves ha).wfTy (h.nu_inv V.bd (V.good.freshB (Nat.le_refl _)))
   rwa [Ty.inst_c_move (show B.Supp _ _ 1 from h.supp V.good V.here)] at this
 
 /-- `◇A`'s content one move away is well formed there. -/
@@ -53,7 +53,7 @@ theorem Tree.WfTy.inst_arrow_dia {V : View} {A : Ty} (h : V.tree.WfTy V.focus (.
     {u : Pos} (ha : V.tree.Arrow V.focus u) : V.tree.WfTy u (A.inst 0 u) := by
   have M : (V.child.at V.c V.child_has_c).Moves (upd (fun q => q) V.c u) (V.at u ha.has.2)
       (fun r => r.name) := ⟨(upd_self _ _ _).symm, (V.graftMoves ha).tree⟩
-  have := M.wfTy (h.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true)
+  have := M.wfTy (h.dia_inv V.bd (V.good.freshB (Nat.le_refl _)))
   rwa [Ty.inst_c_move (show A.Supp _ _ 1 from h.supp V.good V.here)] at this
 
 /-- ⭐**A typed address's type is well formed** where the address lives. -/
@@ -168,7 +168,7 @@ theorem Term.eta_nuBody {V : View} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
     (hT : V.tree.WfTy V.focus (.nu B)) :
     HEq (Term.eta (σ := σ) (.nu B) w h hT).nuBody
       (Term.eta (σ := σ) (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
-        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true)) := by
+        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)))) := by
   rw [Term.eta]
   refine (Term.nuBody_heq (Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2).symm
     (Term.nu_cast_heq _ _)).trans ?_
@@ -199,7 +199,7 @@ theorem tmTermT_app {V₀ V W : View} {B₁ : Ty} (t₁ : Term σ V₀.child B�
   refine (Term.move_move M₀.child M (⟨h'.focus, h'.moves⟩ :
     V₀.child.Moves ((upd f V₀.c l)) W ν) rfl (fun p hp => ?_)
     (fun _ _ => rfl) t₁).trans (Term.cast_heq _ _).symm
-  exact upd_comp (ρ' := fun q => q) (fun _ hq => h.moves.has hq) hc (fun _ _ => rfl) true p hp
+  exact upd_comp (ρ' := fun q => q) (fun _ hq => h.moves.has hq) hc (fun _ _ => rfl) p hp
 
 /-- ⭐**A `ν`-object's value one move away**: the entry's term at its own branch, the branch sent
     to `l`, is the value's entry's term. -/
@@ -220,7 +220,7 @@ theorem toTermT_app (e : SubE σ) {V W : View} {B : Ty} {l : Pos}
           .step w (.app l) := by
         simp only [Addr.move, Step.move, upd_self]
         rw [Addr.move_fix hfix hs.1]
-      have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+      have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))
       exact (Term.move_heq M rfl (Term.eta_nuBody w h hT)).trans
         ((Term.move_eta _ M _ _ hB (M.ty (View.ty_app h)) (M.wfTy hB)).trans
           (Term.eta_heq eT ew _ _ _ _))
@@ -303,16 +303,16 @@ def app {B : Ty} {l : Pos} (F : EqFact H Δ p (.nu B) e₁ e₂) (k₁ : e₁.Fi
   fun hp h₁ h₂ hU =>
     have P := Proof.Raw.nu_elim ha (φ := WFF.eqH (B.inst 0 (Δ.atP p hp).toView.c)
       (Term.wkTo (V := (Δ.atP p hp).toView.child) (W := ((Δ.atP p hp).nu p hp).toView) rfl
-        (Tree.le_add_thaw _ _) (e₁.toTermT k₁ kU).nuBody)
+        (Tree.Le.refl _) (e₁.toTermT k₁ kU).nuBody)
       (Term.wkTo (V := (Δ.atP p hp).toView.child) (W := ((Δ.atP p hp).nu p hp).toView) rfl
-        (Tree.le_add_thaw _ _) (e₂.toTermT k₂ kU).nuBody))
+        (Tree.Le.refl _) (e₂.toTermT k₂ kU).nuBody))
       (Proof.Raw.cast (by rw [WFF.eqH]; rfl) (F hp k₁ k₂ kU))
     have M := (Δ.atP p hp).toView.graftMoves (l := l) ha
     have side : ∀ (e : SubE σ) (k : e.Fits Δ.tree p (.nu B))
         (h : (e.proj (.app l)).Fits Δ.tree p (B.inst 0 l)),
         HEq (Term.move ((Δ.atP p hp).nuE p hp ha).view
             (Term.wkTo (V := (Δ.atP p hp).toView.child) (W := ((Δ.atP p hp).nu p hp).toView) rfl
-              (Tree.le_add_thaw _ _) (e.toTermT k kU).nuBody))
+              (Tree.Le.refl _) (e.toTermT k kU).nuBody))
           ((e.proj (.app l)).toTermT (W := (Δ.atP p hp).toView) h hU) := fun e k h =>
       (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
         ((Term.move_move _ _ M rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans

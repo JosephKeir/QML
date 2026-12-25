@@ -31,8 +31,8 @@ theorem Ty.move_fix {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p
     (fun _ hr => ⟨hρ _ hr.has, rfl⟩) hA).trans (Ty.move_id A)
 
 /-- A map fixing a tree, sending a new branch to itself, fixes the tree with the branch. -/
-theorem fix_add {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p = p) (c : Pos) (f : Bool) :
-    ∀ p, (L.add c f).Has p → upd ρ c c p = p := fun p hp => by
+theorem fix_add {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p = p) (c : Pos) :
+    ∀ p, (L.add c).Has p → upd ρ c c p = p := fun p hp => by
   by_cases e : p = c
   · subst e
     exact upd_self _ _ _
@@ -42,10 +42,9 @@ theorem fix_add {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p = p
 theorem fix_openW {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p = p) (y : Addr) :
     ∀ p, (L.openW y).Has p → ρ p = p := fun p hp => hρ p (Tree.has_openW hp)
 
-theorem fix_modify {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p = p) {g : Layer → Layer}
-    (hg : ∀ ℓ, (g ℓ).frozen = ℓ.frozen) (q : Pos) :
-    ∀ p, (L.modify g q).Has p → ρ p = p := fun p hp =>
-  hρ p ((Tree.sk_modify g hg L q).2.has p hp)
+theorem fix_modify {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p = p) (g : Layer → Layer)
+    (q : Pos) : ∀ p, (L.modify g q).Has p → ρ p = p := fun p hp =>
+  hρ p ((Tree.sk_modify g L q).2.has p hp)
 
 /-! ## Congruence of the term formers -/
 
@@ -138,7 +137,7 @@ mutual
           (Term.move_fix h rfl hρ t) (Term.move_fix h rfl hρ s)
     | V, _, _, h, e, hρ, _, .nutm (B := B) t => by
         subst e
-        have hρ' := fix_add hρ V.c true
+        have hρ' := fix_add hρ V.c
         simp only [Term.move]
         refine (Term.cast_heq _ _).trans (Term.nutm_heq ?_ (Term.move_fix h.child rfl hρ' t))
         exact Ty.move_fix hρ' (Term.suppTy t)
@@ -150,7 +149,7 @@ mutual
           (Term.move_fix _ (View.at_congr et.symm _ _) hρ u)
     | V, _, ρ, h, e, hρ, _, .diatm (A := A) x hx hA u => by
         subst e
-        have hρ' := fix_add hρ V.c true
+        have hρ' := fix_add hρ V.c
         have ex : x.move ρ (fun r => r.name) = x :=
           Addr.move_fix hρ (hx.elim fun _ hX => (V.good.ref hX.2).1)
         simp only [Term.move]
@@ -261,20 +260,20 @@ theorem WFF.move_fix :
       have eT := Ty.move_fix hρ (hT.supp Γ.good Γ.here)
       simp only [WFF.move]
       exact heq_of_eq (WFF.all_congr eT _ _ (WFF.move_fix _ (Ctx.bind_congr eT.symm _ _)
-        (fix_modify (g := Layer.bindF Γ.sd T) hρ (fun _ => rfl) Γ.focus) φ))
+        (fix_modify (g := Layer.bindF Γ.sd T) hρ Γ.focus) φ))
   | Γ, _, _, h, e, hρ, .ex T hT φ => by
       subst e
       have eT := Ty.move_fix hρ (hT.supp Γ.good Γ.here)
       simp only [WFF.move]
       exact heq_of_eq (WFF.ex_congr eT _ _ (WFF.move_fix _ (Ctx.bind_congr eT.symm _ _)
-        (fix_modify (g := Layer.bindF Γ.sd T) hρ (fun _ => rfl) Γ.focus) φ))
+        (fix_modify (g := Layer.bindF Γ.sd T) hρ Γ.focus) φ))
   | Γ, _, ρ, h, e, hρ, .nu m hm φ => by
       subst e
       have em := hρ m hm
       have hc : Γ.newAt (ρ m) = Γ.newAt m := by rw [em]
       have hρ' : ∀ p, (Γ.nu m hm).tree.Has p → upd ρ (Γ.newAt m) (Γ.newAt (ρ m)) p = p := by
         rw [hc]
-        exact fix_add hρ _ false
+        exact fix_add hρ _
       simp only [WFF.move]
       exact heq_of_eq (WFF.nu_congr em _ _
         (WFF.move_fix _ (Ctx.nu_congr em.symm _ _) hρ' φ))

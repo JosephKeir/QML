@@ -337,10 +337,10 @@ function ctxHtml(f: CtxField): string {
       'to meet it in a rule.'}</span>`);
   const n = M.added.length;
   const chips = M.added.map((a, k) => `<span class="chip">${a.node} <span class="ar">${a.fresh ? 'new, ' : ''}` +
-    `${a.frozen ? 'frozen, ' : ''}child of ` +
+    `child of ` +
     `${a.parent}</span>${k === n - 1 ? '<button data-act="rmnode" title="remove this node">×</button>' : ''}</span>`).join('');
   h += step(2, '<div class="col"><div class="nodes"><span>Nodes</span>' +
-    `${treeSvg(M.tree, par, focus, undefined, { pick: true, ring: at, frozen: M.frozen })}${chips}</div>` +
+    `${treeSvg(M.tree, par, focus, undefined, { pick: true, ring: at })}${chips}</div>` +
     (M.addOpts.length ? `<div class="row"><label>add <select data-p="pick">${M.addOpts.map(([v, t]) => opt(v, t, S.ch.pick))
       .join('')}</select></label> <button data-act="addnode">add node</button></div>` : '') + '</div>');
   if (f.start) {

@@ -8,8 +8,7 @@ roots, at raw types), its bound slots, and the possible contents opened at it.  
 roots: a possible content is always an address `x.dia t` (`docs/v14-plan.md` §2.3).  A **tree**
 gives a layer to finitely many positions.
 
-* ⭐**Moves** (`Tree.Arrow`): copied from V13.  Up a branch always; the axioms close it.  A frozen
-  layer (a term's own `ν`) is moved into and not out of.
+* ⭐**Moves** (`Tree.Arrow`): copied from V13.  Up a branch always; the axioms close it.
 * ⭐**Addresses** (`Tree.Ref`): typed by following their steps from the root.  `app l` needs a move
   from where the family is held to `l`, and opens the body there; `dia l` needs a move and the
   content opened.
@@ -34,27 +33,23 @@ structure Layer where
   slots : List (ℕ × Ty) := []
   /-- The possible contents opened at it. -/
   opened : List Addr := []
-  /-- Opened by a term's own `ν`. -/
-  frozen : Bool := false
 deriving DecidableEq
 
 /-- A new layer. -/
-def Layer.new (f : Bool) : Layer := { frozen := f }
+def Layer.new : Layer := {}
 
-/-- ⭐**A layer included in another**: entries extended at the end, slots and openings kept.  A
-    frozen layer may be included in one that is not. -/
+/-- ⭐**A layer included in another**: entries extended at the end, slots and openings kept. -/
 structure Layer.Le (ℓ ℓ' : Layer) : Prop where
   entries : ℓ.entries <+: ℓ'.entries
   slots : ∀ d T, ℓ.slots.lookup d = some T → ℓ'.slots.lookup d = some T
   opened : ∀ y, y ∈ ℓ.opened → y ∈ ℓ'.opened
-  frozen : ℓ.frozen = false → ℓ'.frozen = false
 
 theorem Layer.Le.refl (ℓ : Layer) : ℓ.Le ℓ :=
-  ⟨List.prefix_refl _, fun _ _ h => h, fun _ h => h, fun h => h⟩
+  ⟨List.prefix_refl _, fun _ _ h => h, fun _ h => h⟩
 
 theorem Layer.Le.trans {ℓ ℓ' ℓ'' : Layer} (h : ℓ.Le ℓ') (h' : ℓ'.Le ℓ'') : ℓ.Le ℓ'' :=
   ⟨h.entries.trans h'.entries, fun d T hd => h'.slots d T (h.slots d T hd),
-    fun y hy => h'.opened y (h.opened y hy), fun hf => h'.frozen (h.frozen hf)⟩
+    fun y hy => h'.opened y (h.opened y hy)⟩
 
 /-- A new entry. -/
 def Layer.addE (T : Ty) (ℓ : Layer) : Layer := { ℓ with entries := ℓ.entries ++ [T] }
@@ -66,15 +61,15 @@ def Layer.bindF (d : ℕ) (T : Ty) (ℓ : Layer) : Layer := { ℓ with slots := 
 def Layer.openF (y : Addr) (ℓ : Layer) : Layer := { ℓ with opened := ℓ.opened ++ [y] }
 
 theorem Layer.le_addE (T : Ty) (ℓ : Layer) : ℓ.Le (ℓ.addE T) :=
-  ⟨List.prefix_append _ _, fun _ _ h => h, fun _ h => h, fun h => h⟩
+  ⟨List.prefix_append _ _, fun _ _ h => h, fun _ h => h⟩
 
 theorem Layer.le_openF (y : Addr) (ℓ : Layer) : ℓ.Le (ℓ.openF y) :=
-  ⟨List.prefix_refl _, fun _ _ h => h, fun _ h => List.mem_append_left _ h, fun h => h⟩
+  ⟨List.prefix_refl _, fun _ _ h => h, fun _ h => List.mem_append_left _ h⟩
 
 theorem Layer.Le.openF {ℓ ℓ' : Layer} (h : ℓ.Le ℓ') (y : Addr) : (ℓ.openF y).Le (ℓ'.openF y) :=
   ⟨h.entries, h.slots, fun z hz => by
     simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz ⊢
-    exact hz.imp_left (h.opened z), h.frozen⟩
+    exact hz.imp_left (h.opened z)⟩
 
 theorem Layer.Le.bindF {ℓ ℓ' : Layer} (h : ℓ.Le ℓ') (d : ℕ) (T : Ty) :
     (ℓ.bindF d T).Le (ℓ'.bindF d T) :=
@@ -82,7 +77,7 @@ theorem Layer.Le.bindF {ℓ ℓ' : Layer} (h : ℓ.Le ℓ') (d : ℕ) (T : Ty) :
     simp only [Layer.bindF, List.lookup_cons] at hd ⊢
     split at hd
     · exact hd
-    · exact h.slots d' T' hd, h.opened, h.frozen⟩
+    · exact h.slots d' T' hd, h.opened⟩
 
 theorem lookup_some_mem {e : ℕ} {U : Ty} :
     ∀ {l : List (ℕ × Ty)}, l.lookup e = some U → ∃ p ∈ l, p.1 = e
@@ -98,7 +93,7 @@ theorem lookup_some_mem {e : ℕ} {U : Ty} :
 /-- ⭐**A fresh slot adds to a layer.** -/
 theorem Layer.le_bindF {d : ℕ} {ℓ : Layer} (h : ∀ s ∈ ℓ.slots, s.1 < d) (T : Ty) :
     ℓ.Le (ℓ.bindF d T) := by
-  refine ⟨List.prefix_refl _, fun e U he => ?_, fun _ h => h, fun h => h⟩
+  refine ⟨List.prefix_refl _, fun e U he => ?_, fun _ h => h⟩
   simp only [Layer.bindF, List.lookup_cons]
   split
   · rename_i hb
@@ -106,9 +101,8 @@ theorem Layer.le_bindF {d : ℕ} {ℓ : Layer} (h : ∀ s ∈ ℓ.slots, s.1 < d
     exact absurd (of_decide_eq_true hb) (Nat.ne_of_lt (h p hp))
   · exact he
 
-theorem Layer.new_le (f : Bool) {ℓ : Layer} (h : f = false → ℓ.frozen = false) :
-    (Layer.new f).Le ℓ :=
-  ⟨List.nil_prefix, fun _ _ h => (by cases h), fun _ h => (by cases h), h⟩
+theorem Layer.new_le (ℓ : Layer) : Layer.new.Le ℓ :=
+  ⟨List.nil_prefix, fun _ _ h => (by cases h), fun _ h => (by cases h)⟩
 
 /-! ## Trees -/
 
@@ -147,8 +141,6 @@ theorem at_modify (f : Layer → Layer) : ∀ (L : Tree) (p q : Pos),
 /-- There is a layer at the position. -/
 def Has (L : Tree) (p : Pos) : Prop := ∃ ℓ, L.at p = some ℓ
 
-/-- There is one that is not frozen. -/
-def Free (L : Tree) (p : Pos) : Prop := ∃ ℓ, L.at p = some ℓ ∧ ℓ.frozen = false
 
 /-- ⭐**A tree included in another**, position by position. -/
 def Le (L L' : Tree) : Prop :=
@@ -189,52 +181,44 @@ theorem Le.modify {L L' : Tree} (h : L.Le L') {f : Layer → Layer}
   · rw [if_neg e] at hq ⊢
     exact h q ℓ hq
 
-/-- ⭐**The same positions**, unfrozen ones to unfrozen ones: all that moves depend on. -/
+/-- ⭐**The same positions**: all that moves depend on. -/
 structure Sk (L L' : Tree) : Prop where
   has : ∀ p, L.Has p → L'.Has p
-  free : ∀ p, L.Free p → L'.Free p
 
 theorem Le.sk {L L' : Tree} (h : L.Le L') : L.Sk L' :=
-  ⟨fun p ⟨ℓ, hℓ⟩ => (h p ℓ hℓ).imp fun _ h => h.1,
-    fun p ⟨ℓ, hℓ, hf⟩ => (h p ℓ hℓ).imp fun _ h => ⟨h.1, h.2.frozen hf⟩⟩
+  ⟨fun p ⟨ℓ, hℓ⟩ => (h p ℓ hℓ).imp fun _ h => h.1⟩
 
-theorem Sk.refl (L : Tree) : L.Sk L := ⟨fun _ h => h, fun _ h => h⟩
+theorem Sk.refl (L : Tree) : L.Sk L := ⟨fun _ h => h⟩
 
 theorem Sk.trans {L L' L'' : Tree} (h : L.Sk L') (h' : L'.Sk L'') : L.Sk L'' :=
-  ⟨fun p hp => h'.has p (h.has p hp), fun p hp => h'.free p (h.free p hp)⟩
+  ⟨fun p hp => h'.has p (h.has p hp)⟩
 
-/-- A change of a layer that keeps its frost changes no position. -/
-theorem sk_modify (f : Layer → Layer) (hf : ∀ ℓ, (f ℓ).frozen = ℓ.frozen) (L : Tree) (p : Pos) :
+/-- A change of a layer changes no position. -/
+theorem sk_modify (f : Layer → Layer) (L : Tree) (p : Pos) :
     L.Sk (L.modify f p) ∧ (L.modify f p).Sk L := by
-  have key : ∀ q, (∀ ℓ, L.at q = some ℓ → ∃ ℓ', (L.modify f p).at q = some ℓ' ∧
-      ℓ'.frozen = ℓ.frozen) ∧ (∀ ℓ', (L.modify f p).at q = some ℓ' → ∃ ℓ, L.at q = some ℓ ∧
-      ℓ'.frozen = ℓ.frozen) := fun q => by
+  have key : ∀ q, (∀ ℓ, L.at q = some ℓ → ∃ ℓ', (L.modify f p).at q = some ℓ') ∧
+      (∀ ℓ', (L.modify f p).at q = some ℓ' → ∃ ℓ, L.at q = some ℓ) := fun q => by
     rw [at_modify]
     by_cases e : q = p
     · subst e
       rw [if_pos rfl]
       cases hℓ : L.at q with
       | none => exact ⟨fun _ h => (by cases h), fun _ h => (by cases h)⟩
-      | some ℓ₀ =>
-          exact ⟨fun ℓ h => (by cases h; exact ⟨_, rfl, hf _⟩),
-            fun ℓ h => (by cases h; exact ⟨_, rfl, hf _⟩)⟩
+      | some ℓ₀ => exact ⟨fun _ _ => ⟨_, rfl⟩, fun _ _ => ⟨_, rfl⟩⟩
     · rw [if_neg e]
-      exact ⟨fun ℓ h => ⟨ℓ, h, rfl⟩, fun ℓ h => ⟨ℓ, h, rfl⟩⟩
-  exact ⟨⟨fun q ⟨ℓ, h⟩ => ((key q).1 ℓ h).imp fun _ h => h.1,
-      fun q ⟨ℓ, h, hℓ⟩ => ((key q).1 ℓ h).imp fun _ h => ⟨h.1, h.2.trans hℓ⟩⟩,
-    ⟨fun q ⟨ℓ, h⟩ => ((key q).2 ℓ h).imp fun _ h => h.1,
-      fun q ⟨ℓ, h, hℓ⟩ => ((key q).2 ℓ h).imp fun _ h => ⟨h.1, h.2.symm.trans hℓ⟩⟩⟩
+      exact ⟨fun ℓ h => ⟨ℓ, h⟩, fun ℓ h => ⟨ℓ, h⟩⟩
+  exact ⟨⟨fun q ⟨ℓ, h⟩ => (key q).1 ℓ h⟩, ⟨fun q ⟨ℓ, h⟩ => (key q).2 ℓ h⟩⟩
 
 /-- A new layer at `p`. -/
-def add (L : Tree) (p : Pos) (f : Bool) : Tree := (p, Layer.new f) :: L
+def add (L : Tree) (p : Pos) : Tree := (p, Layer.new) :: L
 
-theorem at_add (L : Tree) (p : Pos) (f : Bool) (q : Pos) :
-    (L.add p f).at q = if q = p then some (Layer.new f) else L.at q := rfl
+theorem at_add (L : Tree) (p : Pos) (q : Pos) :
+    (L.add p).at q = if q = p then some Layer.new else L.at q := rfl
 
-theorem le_add {L : Tree} {p : Pos} (hp : ¬ L.Has p) (f : Bool) : L.Le (L.add p f) :=
+theorem le_add {L : Tree} {p : Pos} (hp : ¬ L.Has p) : L.Le (L.add p) :=
   fun q ℓ hq => ⟨ℓ, by rw [at_add, if_neg (fun e : q = p => hp ⟨ℓ, e ▸ hq⟩)]; exact hq, .refl ℓ⟩
 
-theorem has_add {L : Tree} {p : Pos} {f : Bool} {q : Pos} (h : (L.add p f).Has q) :
+theorem has_add {L : Tree} {p : Pos} {q : Pos} (h : (L.add p).Has q) :
     q = p ∨ L.Has q := by
   obtain ⟨ℓ, h⟩ := h
   rw [at_add] at h
@@ -242,53 +226,50 @@ theorem has_add {L : Tree} {p : Pos} {f : Bool} {q : Pos} (h : (L.add p f).Has q
   · exact Or.inl e
   · exact Or.inr ⟨ℓ, h⟩
 
-theorem Le.add {L L' : Tree} (h : L.Le L') (p : Pos) {f f' : Bool}
-    (hf : f = false → f' = false) : (L.add p f).Le (L'.add p f') := fun q ℓ hq => by
+theorem Le.add {L L' : Tree} (h : L.Le L') (p : Pos) : (L.add p).Le (L'.add p) :=
+  fun q ℓ hq => by
   rw [at_add] at hq ⊢
   split_ifs at hq ⊢
   · cases hq
-    exact ⟨_, rfl, Layer.new_le f hf⟩
+    exact ⟨_, rfl, Layer.new_le _⟩
   · exact h q ℓ hq
 
 variable [ModalSys]
 
 /-! ## Moves -/
 
-/-- ⭐**One move apart**: up a branch, closed under the axioms in force.  A frozen layer is moved
-    into, and not out of to older ones. -/
+/-- ⭐**One move apart**: up a branch, closed under the axioms in force. -/
 inductive Arrow (L : Tree) : Pos → Pos → Prop
   | up {p : Pos} {b : ℕ} : L.Has p → L.Has (b :: p) → Arrow L p (b :: p)
   | refl (hT : ModalSys.T = true) {p : Pos} : L.Has p → Arrow L p p
-  | symm (hB : ModalSys.B = true) {p q : Pos} : L.Free q → Arrow L p q → Arrow L q p
+  | symm (hB : ModalSys.B = true) {p q : Pos} : Arrow L p q → Arrow L q p
   | trans (h4 : ModalSys.Four = true) {p q r : Pos} : Arrow L p q → Arrow L q r → Arrow L p r
-  | eucl (h5 : ModalSys.Five = true) {p q r : Pos} : L.Free q → Arrow L p q → Arrow L p r →
+  | eucl (h5 : ModalSys.Five = true) {p q r : Pos} : Arrow L p q → Arrow L p r →
       Arrow L q r
 
-theorem Free.has {L : Tree} {p : Pos} (h : L.Free p) : L.Has p := h.imp fun _ h => h.1
 
 /-- Moves are between positions of the tree. -/
 theorem Arrow.has {L : Tree} {p q : Pos} (h : L.Arrow p q) : L.Has p ∧ L.Has q := by
   induction h with
   | up h h' => exact ⟨h, h'⟩
   | refl _ h => exact ⟨h, h⟩
-  | symm _ _ _ ih => exact ih.symm
+  | symm _ _ ih => exact ih.symm
   | trans _ _ _ i₁ i₂ => exact ⟨i₁.1, i₂.2⟩
-  | eucl _ _ _ _ i₁ i₂ => exact ⟨i₁.2, i₂.2⟩
+  | eucl _ _ _ i₁ i₂ => exact ⟨i₁.2, i₂.2⟩
 
 /-- ⭐**A map of positions sends moves to moves** when it sends going up a branch to a move. -/
 theorem Arrow.map {L L' : Tree} {ρ : Pos → Pos} (hh : ∀ p, L.Has p → L'.Has (ρ p))
-    (hf : ∀ p, L.Free p → L'.Free (ρ p))
     (hu : ∀ (p : Pos) (b : ℕ), L.Has p → L.Has (b :: p) → L'.Arrow (ρ p) (ρ (b :: p))) {p q : Pos}
     (h : L.Arrow p q) : L'.Arrow (ρ p) (ρ q) := by
   induction h with
   | up h h' => exact hu _ _ h h'
   | refl hT h => exact .refl hT (hh _ h)
-  | symm hB h _ ih => exact .symm hB (hf _ h) ih
+  | symm hB _ ih => exact .symm hB ih
   | trans h4 _ _ i₁ i₂ => exact .trans h4 i₁ i₂
-  | eucl h5 h _ _ i₁ i₂ => exact .eucl h5 (hf _ h) i₁ i₂
+  | eucl h5 _ _ i₁ i₂ => exact .eucl h5 i₁ i₂
 
 theorem Sk.arrow {L L' : Tree} (h : L.Sk L') {p q : Pos} (ha : L.Arrow p q) : L'.Arrow p q :=
-  ha.map (ρ := fun p => p) h.has h.free fun _ _ h₁ h₂ => .up (h.has _ h₁) (h.has _ h₂)
+  ha.map (ρ := fun p => p) h.has fun _ _ h₁ h₂ => .up (h.has _ h₁) (h.has _ h₂)
 
 /-- ⭐**The value pairs of an axiom** (plan §7.2m): where the `box`/`dia` maps of K, T and B
     read, each gated by its axiom, as the weak laws are: any move (K), the loop at a place (T),
@@ -336,10 +317,10 @@ theorem LiftK.has {L : Tree} : ∀ {k : Kind} {p q : Pos}, L.LiftK k p q → L.H
   | .eucl, _, _, h => h.2.has.1
 
 /-- ⭐**A lift pair's second place's successors are the first's.** -/
-theorem LiftK.succ {L : Tree} : ∀ {k : Kind} {p q c : Pos}, L.Free p → L.LiftK k p q →
+theorem LiftK.succ {L : Tree} : ∀ {k : Kind} {p q c : Pos}, L.LiftK k p q →
     L.Arrow q c → L.Arrow p c
-  | .comp, _, _, _, _, ⟨h4, h⟩, hc => .trans h4 h hc
-  | .eucl, _, _, _, hf, ⟨h5, h⟩, hc => .eucl h5 hf h hc
+  | .comp, _, _, _, ⟨h4, h⟩, hc => .trans h4 h hc
+  | .eucl, _, _, _, ⟨h5, h⟩, hc => .eucl h5 h hc
 
 /-- A map of positions that sends moves to moves sends lift pairs to lift pairs. -/
 theorem LiftK.map {L L' : Tree} {ρ : Pos → Pos}
@@ -418,24 +399,21 @@ def FreshB (L : Tree) (b : ℕ) : Prop := ∀ q, L.Has q → b ∉ q
     which stays where it is: `B` opened there is well formed at the position, for every fresh
     branch; `@t A` needs a move to `t` and forms `A` there; `◇A` opens its content type at a new
     branch and forms it there, for every fresh branch.  Introductions close, so the fresh branch
-    is gone from the type by construction; eliminations open.  The new branch may be frozen or
-    not: a formula's `ν` opens a thawed one, a term's own `ν` a frozen one, and a type must make
-    sense at both (they differ only under B and 5, whose return arrows need a thawed branch), so
-    that every address is a term by η-expansion. -/
+    is gone from the type by construction; eliminations open. -/
 inductive WfTy : Tree → Pos → Ty → Prop
   | base {L : Tree} {p : Pos} : WfTy L p .base
   | unit {L : Tree} {p : Pos} : WfTy L p .unit
   | prod {L : Tree} {p : Pos} {A B : Ty} : WfTy L p A → WfTy L p B → WfTy L p (.prod A B)
   | nu {L : Tree} {p : Pos} {B : Ty} :
-      (∀ b, L.FreshB b → ∀ f, WfTy (L.add (b :: p) f) p (B.inst 0 (b :: p))) →
+      (∀ b, L.FreshB b → WfTy (L.add (b :: p)) p (B.inst 0 (b :: p))) →
         WfTy L p (.nu B)
   | «at» {L : Tree} {p t : Pos} {A : Ty} :
       L.Arrow p t → WfTy L t A → WfTy L p (.at (.free t) A)
   | dia {L : Tree} {p : Pos} {A : Ty} :
-      (∀ b, L.FreshB b → ∀ f, WfTy (L.add (b :: p) f) (b :: p) (A.inst 0 (b :: p))) →
+      (∀ b, L.FreshB b → WfTy (L.add (b :: p)) (b :: p) (A.inst 0 (b :: p))) →
         WfTy L p (.dia A)
 
-/-- The moves between references of a tree with the same positions and no fewer free ones. -/
+/-- The moves between references of a tree with the same positions. -/
 theorem ArrowW.sk {L L' : Tree} (h : L.Sk L') :
     ∀ {a b : WRef}, L.ArrowW a b → L'.ArrowW a b
   | .free _, .free _, ha => h.arrow ha
@@ -443,30 +421,14 @@ theorem ArrowW.sk {L L' : Tree} (h : L.Sk L') :
   | .bnd _, _, ha => ha.elim
 
 /-- A layer added to both of two trees with the same positions. -/
-theorem Sk.add {L L' : Tree} (h : L.Sk L') (c : Pos) (f : Bool) :
-    (L.add c f).Sk (L'.add c f) := by
-  refine ⟨fun q hq => ?_, fun q ⟨ℓ, hq, hf⟩ => ?_⟩
-  · rcases Tree.has_add hq with rfl | hq
-    · exact ⟨_, if_pos rfl⟩
-    · by_cases e : q = c
-      · subst e; exact ⟨_, if_pos rfl⟩
-      obtain ⟨ℓ', h'⟩ := h.has q hq
-      exact ⟨ℓ', by rw [Tree.at_add, if_neg e]; exact h'⟩
-  · refine show ∃ ℓ', (L'.add c f).at q = some ℓ' ∧ ℓ'.frozen = false from ?_
-    rw [Tree.at_add] at hq ⊢
-    split_ifs at hq ⊢ with e
-    · exact ⟨_, rfl, Option.some.inj hq ▸ hf⟩
-    · exact h.free q ⟨ℓ, hq, hf⟩
-
-/-- A free position of a tree with a frozen layer added is one of the tree's. -/
-theorem free_of_add {L : Tree} {c q : Pos} (h : (L.add c true).Free q) :
-    q ≠ c ∧ L.Free q := by
-  obtain ⟨ℓ, hq, hf⟩ := h
-  change (if q = c then some (Layer.new true) else L.at q) = some ℓ at hq
-  split_ifs at hq with e
-  · cases hq
-    exact absurd hf (by decide)
-  · exact ⟨e, ℓ, hq, hf⟩
+theorem Sk.add {L L' : Tree} (h : L.Sk L') (c : Pos) : (L.add c).Sk (L'.add c) := by
+  refine ⟨fun q hq => ?_⟩
+  rcases Tree.has_add hq with rfl | hq
+  · exact ⟨_, if_pos rfl⟩
+  · by_cases e : q = c
+    · subst e; exact ⟨_, if_pos rfl⟩
+    obtain ⟨ℓ', h'⟩ := h.has q hq
+    exact ⟨ℓ', by rw [Tree.at_add, if_neg e]; exact h'⟩
 
 /-- A held position is listed. -/
 theorem mem_of_has : ∀ {L : Tree} {p : Pos}, L.Has p → p ∈ L.map Prod.fst
@@ -486,13 +448,12 @@ theorem WfTy.of_sk {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p A) :
   | prod _ _ ih₁ ih₂ => intro _ h; exact .prod (ih₁ h) (ih₂ h)
   | nu _ ih =>
     intro _ h
-    exact .nu fun b hb f => ih b (fun q hq => hb q (h.has q hq)) f
-      (h.add _ f)
+    exact .nu fun b hb => ih b (fun q hq => hb q (h.has q hq)) (h.add _)
   | «at» ha _ ih => intro _ h; exact .at (h.arrow ha) (ih h)
   | dia _ ih =>
     intro _ h
-    exact .dia fun b hb f => ih b (fun q hq => hb q (h.has q hq)) f
-      (h.add _ f)
+    exact .dia fun b hb => ih b (fun q hq => hb q (h.has q hq)) (h.add _)
+
 
 end Tree
 

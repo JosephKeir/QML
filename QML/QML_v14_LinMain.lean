@@ -222,8 +222,8 @@ theorem Der.Raw.claim {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ false C 
       obtain ⟨_, t, ht, ψ, rfl, _, hψ⟩ := hv.nu_inv
       have hC := Ctx.in_nu r.tree m hm
       have hS : (Γ.nu m hm).tree.StkRoots := by
-        change (Γ.tree.add _ false).StkRoots
-        rw [r.tree]; exact I.roots.add _ _
+        change (Γ.tree.add _).StkRoots
+        rw [r.tree]; exact I.roots.add _
       have hz : (Hyp.strip (⟨Γ.nu m hm, WFF.goto t ht ψ⟩ : Hyp σ)).2.Stk :=
         WFF.stk_strip (Γ := (Γ.nu m hm).goto t ht) hψ
       exact Claim.nuR hB h5 h r hst I.roots (I.inΔ) (I.inΘ)
@@ -269,7 +269,7 @@ theorem Der.Raw.claim {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ false C 
   | @serial C _ _ hD _ hp _ ih =>
       intro I
       exact Claim.serial hD hp I.inΔ I.inΘ (ih (I.mono (C.inc_nu _ hp).in
-        (I.roots.add _ _)))
+        (I.roots.add _)))
   | law _ hL _ _ _ _ => exact fun _ => (hN.not_inst hL).elim
   | cut hk _ _ _ _ _ => exact absurd hk Bool.false_ne_true
 

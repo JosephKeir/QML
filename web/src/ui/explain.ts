@@ -119,19 +119,17 @@ const E: Record<string, Entry> = {
   atT: { schema: 'T ⊢_t u : A ⟹ T ⊢_s @t u : @t A',
     conditions: 's → t is an arrow of T.', why: '@t A has the objects of A at t, seen from s.' },
   nuT: { schema: 'T + c* ⊢_x u : B ⟹ T ⊢_x ν. u : ν.B[c := ▢0]',
-    conditions: 'c* is a frozen leaf, a child of the focus x: the term\'s own branch (added frozen by W). No ' +
+    conditions: 'c* is a leaf, a child of the focus x: the term\'s own branch (added by W). No ' +
       'variable sits at c or has a type mentioning it.',
-    why: 'A necessary object: a value at every successor. A frozen branch is moved into but not out of ' +
-      '(no B or 5 arrows back), so the value does not depend on where the successor leads. □c is ν. @▢0 c: ' +
-      'make c at c*, then atm, then nutm.' },
+    why: 'A necessary object: a value at every successor. c* is arbitrary, a new successor, so u is formed ' +
+      'with nothing known about it. □c is ν. @▢0 c: make c at c*, then atm, then nutm.' },
   diaT: { schema: 'T + c* + x⦃c⦄ ⊢_c u : A ⟹ T ⊢_s ◇_x u : ◇A[c := ▢0]',
-    conditions: 'c* is a frozen leaf, a child of s, and the only content opened at c is x⦃c⦄, x : ◇X held at ' +
+    conditions: 'c* is a leaf, a child of s, and the only content opened at c is x⦃c⦄, x : ◇X held at ' +
       's; no variable sits at c, and nothing else mentions it.',
     why: 'A possible object built on x: present where x is, its content u (it redescribes x\'s contents, ' +
       'never makes a new one). ◇_o o⦃▢0⦄ is o itself, written out in full.' },
   Wt: { schema: 'T ⊢_x t : A ⟹ T′ ⊢_x t : A',
-    conditions: 'T ⊆ T′: more nodes, more variables, more openings. New nodes may be frozen; a frozen one ' +
-      'may be thawed. A term line has no hypotheses.' },
+    conditions: 'T ⊆ T′: more nodes, more variables, more openings. A term line has no hypotheses.' },
   diaXI: { schema: '(T + x⦃l⦄, H) ⊢_l φ ⟹ (T + x⦃l⦄, H) ⊢_s ◇_x φ',
     conditions: 's → l is an arrow of T, x is held at s, and x⦃l⦄ is opened.',
     why: '◇_x φ := ◇◇⁰_{x⦃▢0⦄} φ: a successor where x is present, with φ of it (Lean WFF.diaX).' },

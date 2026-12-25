@@ -141,7 +141,7 @@ theorem _root_.V14.Tree.le_openW_of {L : Tree} {y : Addr} (hy : L.Opened y) :
   · subst e
     rw [e₀] at hq
     obtain rfl := Option.some.inj hq
-    refine ⟨ℓ₀, e₀, ⟨List.prefix_refl _, fun _ _ h => h, fun z hz => ?_, fun h => h⟩⟩
+    refine ⟨ℓ₀, e₀, ⟨List.prefix_refl _, fun _ _ h => h, fun z hz => ?_⟩⟩
     rcases List.mem_append.mp hz with hz | hz
     · exact hz
     · obtain rfl := List.mem_singleton.mp hz; exact hy₀
@@ -161,12 +161,12 @@ theorem boxW_at {P G : Ctx} (h : P.Inc G) {y : Addr} {hy : ∃ X, P.tree.Wit y X
   rwa [WFF.wk_wk] at k'
 
 theorem _root_.V14.Tree.Le.add_of {L L' : Tree} (h : L.Le L') {c : Pos} {ℓ : Layer}
-    (hc : L'.at c = some ℓ) (hf : ℓ.frozen = false) : (L.add c false).Le L' := fun q ℓ' hq => by
+    (hc : L'.at c = some ℓ) : (L.add c).Le L' := fun q ℓ' hq => by
   rw [Tree.at_add] at hq
   split_ifs at hq with e
   · subst e
     obtain rfl := Option.some.inj hq
-    exact ⟨ℓ, hc, Layer.new_le false fun _ => hf⟩
+    exact ⟨ℓ, hc, Layer.new_le _⟩
   · exact h q ℓ' hq
 
 /-- ⭐**A packed box opened along the tree's arrow** to its child. -/
@@ -180,9 +180,9 @@ theorem pbox_at {P G : Ctx} (h : P.Inc G) {b : ℕ} {hb : P.tree.Good b}
   have ha' : G.tree.Arrow (P.withBd b hb).focus (b :: P.focus) := by
     have := ha; rw [← hf] at this; exact this
   have k := LinPr.nu_elim ha' hz'
-  obtain ⟨ℓc, hℓc, hfc⟩ := G.thawed _ ha.has.2
+  obtain ⟨ℓc, hℓc⟩ := ha.has.2
   have hW : ((P.withBd b hb).nu P.focus P.here).Inc G :=
-    ⟨Tree.Le.add_of h₁.tree hℓc hfc, h.focus, h₁.sd⟩
+    ⟨Tree.Le.add_of h₁.tree hℓc, h.focus, h₁.sd⟩
   have e := WFF.move_move (h₁.moves.nu (P.withBd b hb).focus (P.withBd b hb).here)
     (G.nuE _ _ ha') hW.moves rfl (fun p hp => by
       change upd (fun p => p) (G.newAt P.focus) (b :: P.focus)

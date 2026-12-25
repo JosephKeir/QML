@@ -595,3 +595,17 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   170 lines, gone).  `WFF.decIsAtom` moved to `QML_v14_Seq` (beside `WFF.IsAtom`), `Hyps.ImgD.sub`
   to `QML_v14_DecEq`, and the list helpers there as `List.indexD` (was `Hyps.index`) and
   `List.memMapD`.
+* **`Ctx` into `View` (V14, 2026-12-25; plan §7.2r).**  With the frozen rule gone a context has no
+  field of its own (`structure Ctx extends View`).  Merging the two (one type, or `abbrev Ctx :=
+  View`) would drop about 1,700 `toView`s and the `Ctx`/`View` restatements (`Ctx.nu`/`View.nu`,
+  `Ctx.ty_*`/`View.ty_*`, …).  Mechanical but wide; do it with the next large pass.
+* **`Term.wkTo` along `Tree.Le.refl` (V14, 2026-12-25; plan §7.2r).**  A term's body entered its
+  formula along `Tree.le_add_thaw`; that is now `Tree.Le.refl`, so `≡` at `ν.B` and `◇A`
+  (`WFF.eqH`, `WFF.eqHNu`, `Ctx.le_diaXX₁/₂`) weaken along the identity.  The body could be used
+  as it stands (`Term.wkTo_refl`), simplifying `QML_v14_EqHLaws` and `QML_v14_SubstLaws`.
+* **Slow binder proofs in the web export (V14, 2026-12-25).**  `WebExport.Check26` (strong
+  surjective 5) needs about 25 s per statement: with the binder type's well-formedness proof (an
+  Euclidean arrow, `View.wfTy_at (.eucl …)`) inline, typing a variable under the binder rechecks it
+  (with that proof replaced by an opaque one it is instant).  For now the exporter raises
+  `maxHeartbeats` to 800000 on such declarations (`slowCheck` in `web/src/export/lean.ts`); the fix is for the exporter to state such proofs once, as
+  theorems (as it does for `LiftK` facts, `hpN`).

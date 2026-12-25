@@ -92,10 +92,10 @@ describe('stage 3 well-formedness', () => {
     expect(wfTermProblem(env(), T('@2 c'), { tree: [0, 1, 2], vars: ALL }, 0)).toMatch('needs an arrow 0 → 2');
     expect(wfTermProblem(env(), T('[]b'), { tree: [0, 1], vars: ALL }, 0)).toMatch('b lives at node 1');
   });
-  it('a frozen node starts no converse (B) or Euclidean (5) arrow', () => {
+  it('every node starts B\'s converse (no frozen nodes since 2026-12-25)', () => {
     const r = { 0: null, 1: 0 };
     expect(arrows([0, 1], r, { ...kSystem(), B: true }).has('1,0')).toBe(true);
-    expect(arrows([0, 1], r, { ...kSystem(), B: true }, new Set([1])).has('1,0')).toBe(false);
+    expect(arrows([0, 1], r, kSystem()).has('1,0')).toBe(false);
   });
 });
 

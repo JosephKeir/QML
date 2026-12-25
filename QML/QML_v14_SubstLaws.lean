@@ -36,7 +36,7 @@ theorem Term.subst_cast_heq {θ : Subst σ} {V W : View} (h : θ.On V W) {T T' :
 
 /-- Two maps agreeing on a tree agree on it with a new branch sent to the same place. -/
 theorem upd_agree {L : Tree} {ρ ρ' : Pos → Pos} (e : ∀ p, L.Has p → ρ p = ρ' p) {c c' c'' : Pos}
-    (hc : c' = c'') (f : Bool) : ∀ p, (L.add c f).Has p → upd ρ c c' p = upd ρ' c c'' p :=
+    (hc : c' = c'') : ∀ p, (L.add c).Has p → upd ρ c c' p = upd ρ' c c'' p :=
   fun p hp => by
     by_cases hpc : p = c
     · subst hpc
@@ -115,7 +115,7 @@ mutual
           (Term.subst_move_id h₁ h₂ h rfl e hid t) (Term.subst_move_id h₁ h₂ h rfl e hid s)
     | V₀, V, W, _, ρ, ρ', ν, h₁, h₂, h, eW, e, hid, _, .nutm (B := B) t => by
         subst eW
-        have e' := upd_agree (c := V₀.c) e h.c.symm true
+        have e' := upd_agree (c := V₀.c) e h.c.symm
         simp only [Term.move]
         refine (Term.subst_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
           ((Term.nutm_heq ?_ (Term.subst_move_id h₁.child h₂.child h.child rfl e'
@@ -130,7 +130,7 @@ mutual
           _ _ (Term.subst_move_id (V₀ := V₀.at t ha.has.2) _ _ _ (View.at_congr et _ _) e hid u)
     | V₀, V, W, _, ρ, ρ', ν, h₁, h₂, h, eW, e, hid, _, .diatm (A := A) x hx hA u => by
         subst eW
-        have e' := upd_agree (c := V₀.c) e h.c.symm true
+        have e' := upd_agree (c := V₀.c) e h.c.symm
         have hs := hx.elim fun _ hX => (V₀.good.ref hX.2).1
         have ex : (θ.at (x.move ρ ν)).held = x.move ρ' ν := by
           rw [hid.at hs]
@@ -483,7 +483,7 @@ mutual
         have hc : W'.c = W.c := h'.c.trans h.c.symm
         have fix' : ∀ p, W.child.tree.Has p → upd ρ W.c W'.c p = p := fun p hp => by
           rw [hc]
-          exact fix_add fix W.c true p hp
+          exact fix_add fix W.c p hp
         refine (Term.move_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
           ((Term.nutm_heq ?_ (Term.move_subst_id M.child h.child h'.child rfl fix' t)).trans
             (Term.cast_heq _ _).symm))
@@ -501,7 +501,7 @@ mutual
         have hc : W'.c = W.c := h'.c.trans h.c.symm
         have fix' : ∀ p, W.child.tree.Has p → upd ρ W.c W'.c p = p := fun p hp => by
           rw [hc]
-          exact fix_add fix W.c true p hp
+          exact fix_add fix W.c p hp
         have ex : ((θ.at x).held).move ρ (fun r => r.name) = (θ.at x).held :=
           (h.held hx).elim fun _ hX => Addr.move_fix fix (W.good.ref hX.2).1
         refine (Term.move_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
@@ -564,7 +564,7 @@ theorem WFF.move_subst_id :
       simp only [WFF.subst, WFF.move]
       refine heq_of_eq (WFF.all_congr eT _ _ (WFF.move_subst_id _ _ _ ?_
         (Ctx.bind_congr eT _ _) (fun p hp => fix p ((Tree.sk_modify (Layer.bindF Δ.sd T)
-          (fun _ => rfl) Δ.tree Δ.focus).2.has p hp)) φ))
+          Δ.tree Δ.focus).2.has p hp)) φ))
       unfold Subst.under
       rw [M.sd]
   | Γ, Δ, _, _, θ, _, ρ, M, h, h', eθ, eΔ, fix, .ex T hT φ => by
@@ -574,7 +574,7 @@ theorem WFF.move_subst_id :
       simp only [WFF.subst, WFF.move]
       refine heq_of_eq (WFF.ex_congr eT _ _ (WFF.move_subst_id _ _ _ ?_
         (Ctx.bind_congr eT _ _) (fun p hp => fix p ((Tree.sk_modify (Layer.bindF Δ.sd T)
-          (fun _ => rfl) Δ.tree Δ.focus).2.has p hp)) φ))
+          Δ.tree Δ.focus).2.has p hp)) φ))
       unfold Subst.under
       rw [M.sd]
   | Γ, Δ, Δ', _, θ, _, ρ, M, h, h', eθ, eΔ, fix, .nu m hm φ => by
@@ -586,7 +586,7 @@ theorem WFF.move_subst_id :
         rw [h'.view.bd, h.view.bd]
       simp only [WFF.subst, WFF.move]
       exact heq_of_eq (WFF.nu_congr em _ _ (WFF.move_subst_id _ _ _ rfl
-        (Ctx.nu_congr em _ _) (fun p hp => by rw [hc]; exact fix_add fix _ false p hp) φ))
+        (Ctx.nu_congr em _ _) (fun p hp => by rw [hc]; exact fix_add fix _ p hp) φ))
   | Γ, Δ, _, _, θ, _, ρ, M, h, h', eθ, eΔ, fix, .goto t ha φ => by
       subst eθ eΔ
       have et : ρ t = t := fix t (h.view.arrow ha).has.2

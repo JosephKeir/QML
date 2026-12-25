@@ -325,7 +325,7 @@ export const EXAMPLES: Example[] = [
     goal: 'all y:[]base [] P(y_#0) -> [] P(c)', sys: {}, registry: { 0: null, 1: 0 }, sig: FO_SIG,
     steps: [
       { rule: 'hyp', params: { ...V([0], 0, []), fml: G('all y:[]base [] P(y_#0)', 0) } },
-      { rule: 'fn', params: { ...V([0, 1], 1, []), frozen: [1], f: 'c' } },
+      { rule: 'fn', params: { ...V([0, 1], 1, []), f: 'c' } },
       { rule: 'atT', cites: [2], params: { source: 0 } },
       { rule: 'nuT', cites: [3], params: { leaf: 1 } },
       { rule: 'allE', cites: [1, 4] },
@@ -438,7 +438,7 @@ export const EXAMPLES: Example[] = [
     sig: FO_SIG, vars: tvars({ o: [0, '<>base'] }),
     steps: [
       { rule: 'hyp', params: { ...V([0], 0, ['o']), fml: G('<>_o P(f(o{#0}))', 0) } },
-      { rule: 'var', params: { ...V([0, 1], 1, ['o']), frozen: [1], opened: [TA('o{1}')], addr: TA('o{1}') } },
+      { rule: 'var', params: { ...V([0, 1], 1, ['o']), opened: [TA('o{1}')], addr: TA('o{1}') } },
       { rule: 'fn', cites: [2], params: { f: 'f' } },
       { rule: 'diaT', cites: [3] },
       { rule: 'exI', cites: [1, 4], params: { fml: G('ex p:<>base <>_p P(p{#0})', 0) } },

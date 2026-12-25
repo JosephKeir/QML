@@ -53,12 +53,12 @@ describe('quantifiers at modal types', () => {
     expect(allGood(fromJSON(toJSON(d)))).toBe(true);
   });
 
-  it('∀E at □c, typed or built as term lines (c at a frozen leaf, at, nu)', () => {
+  it('∀E at □c, typed or built as term lines (c at a leaf, at, nu)', () => {
     const d = deriv({}, { 0: null, 1: 0 });
     const h = add(d, 'hyp', [], { tree: [0], focus: 0, vars: [], hyps: [], fml: F('all y:[]base []P(y_#0)') });
     const a = add(d, 'allE', [h], { term: tm('[]c') });
     expect(text(d, a)).toBe('□P(c)');
-    const c = add(d, 'fn', [], { f: 'c', tree: [0, 1], focus: 1, vars: [], frozen: [1] });
+    const c = add(d, 'fn', [], { f: 'c', tree: [0, 1], focus: 1, vars: [] });
     const at = add(d, 'atT', [c], { source: 0 });
     expect([printTerm(T(d, at).term, { abbrev: true, html: false }), tyOf(d, at)]).toEqual(['@1 c', '@1 ι']);
     const nu = add(d, 'nuT', [at], { leaf: 1 });
@@ -112,21 +112,21 @@ describe('side conditions', () => {
     const t = add(d, 'topI', [], { tree: [0, 1], focus: 0, vars: ['a'], hyps: [] });
     expect(tryAdd(d, 'nuI', [t], { leaf: 1 })).toThrow('the type of a mentions 1');
   });
-  it('nu needs a frozen leaf of the focus; Wt adds frozen nodes, and never freezes a thawed one', () => {
+  it('nu needs a leaf child of the focus; Wt adds nodes', () => {
     const d = deriv({}, { 0: null, 1: 0 });
     const c = add(d, 'fn', [], { f: 'c', tree: [0, 1], focus: 1, vars: [] });
-    const at = add(d, 'atT', [c], { source: 0 });
-    expect(tryAdd(d, 'nuT', [at], { leaf: 1 })).toThrow('1 is not frozen');
+    expect(tryAdd(d, 'nuT', [c], { leaf: 1 })).toThrow('1 is not a child of the focus 1');
     const c0 = add(d, 'fn', [], { f: 'c', tree: [0], focus: 0, vars: [] });
-    const w = add(d, 'Wt', [c0], { tree: [0, 1], vars: [], frozen: [1] });
-    expect([T(d, w).frozen, T(d, w).note]).toEqual([[1], ['adding frozen node 1']]);
-    expect(tryAdd(d, 'Wt', [at], { tree: [0, 1], vars: [], frozen: [0] })).toThrow('node 0 is not frozen in the line');
+    const w = add(d, 'Wt', [c0], { tree: [0, 1], vars: [] });
+    expect(T(d, w).note).toEqual(['adding node 1']);
   });
-  it('a frozen node starts no B converse: at from 1 back to 0 fails', () => {
+  it('under B a term\'s own branch has the converse arrow: at from 1 back to 0', () => {
     const d = deriv({}, { 0: null, 1: 0 }, { B: true });
-    const c = add(d, 'fn', [], { f: 'c', tree: [0, 1], focus: 0, vars: [], frozen: [1] });
-    expect(tryAdd(d, 'atT', [c], { source: 1 })).toThrow('no arrow 1 → 0');
-    const c2 = add(d, 'fn', [], { f: 'c', tree: [0, 1], focus: 0, vars: [] });
-    expect(T(d, add(d, 'atT', [c2], { source: 1 })).ty).toEqual({ k: 'at', w: { free: 0 }, a: { k: 'base' } });
+    const c = add(d, 'fn', [], { f: 'c', tree: [0, 1], focus: 0, vars: [] });
+    const at = add(d, 'atT', [c], { source: 1 });
+    expect(T(d, at).ty).toEqual({ k: 'at', w: { free: 0 }, a: { k: 'base' } });
+    const nu = add(d, 'nuT', [add(d, 'atT', [at], { source: 0 })], { leaf: 1 });
+    expect(printTerm(T(d, nu).term, { abbrev: true, html: false })).toBe('□@0 c'); // the constant family, formable now
+    expect(allGood(d)).toBe(true);
   });
 });

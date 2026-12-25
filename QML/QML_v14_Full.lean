@@ -150,7 +150,7 @@ mutual
         · rfl
         rename_i hn
         refine absurd ⟨PUnit.unit, fun v hv => ?_⟩ hn
-        have hf := hη.push V.good V.here true hv
+        have hf := hη.push V.good V.here hv
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_one t _ hf)
         obtain ⟨x, rfl⟩ := Term.interp_typed t hf ho
         change Term.interp _ t = _
@@ -174,7 +174,7 @@ mutual
         rename_i hn
         refine absurd ⟨PUnit.unit, fun v => ⟨fun _ => ⟨trivial, present v⟩, fun _ => trivial⟩,
           fun v _ => ?_⟩ hn
-        have hf := (hη.push V.good V.here true (v := v) trivial).openW (y := V.contC x)
+        have hf := (hη.push V.good V.here (v := v) trivial).openW (y := V.contC x)
           (present v)
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_one u _ hf)
         obtain ⟨y, rfl⟩ := Term.interp_typed u hf ho
@@ -243,7 +243,6 @@ def Ctx.root : Ctx where
       root := ⟨{}, if_pos rfl⟩
       parent := fun _ _ ⟨_, h⟩ => absurd (Tree.at_root h).1 (List.cons_ne_nil _ _) }
   here := ⟨{}, if_pos rfl⟩
-  thawed := fun _ ⟨ℓ, h⟩ => ⟨ℓ, h, by rw [(Tree.at_root h).2]⟩
 
 /-- ⭐**The calculus is consistent**: `⊥` has no proof from no hypotheses at the root. -/
 theorem Proof.Raw.consistent : ¬ Nonempty (Proof.Raw σ Ctx.root [] .bot) := by

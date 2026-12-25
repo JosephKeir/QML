@@ -21,7 +21,7 @@ mentions no terms.
   `boxPair`, `strength`, `diaMap` are instances.
 * **Arrows** (`Comb.Ok L x`): evaluated at the world of `x`, a combinator reads `ν`-objects only
   along the moves of a tree `L`, leaves `@` only at its own world, and its binders are new; under
-  a binder `L` gains the binder's world, frozen, as a term's own branch (step 5, plan §7.2h: the
+  a binder `L` gains the binder's world, as a term's own branch (step 5, plan §7.2h: the
   moves are `Tree.Arrow`'s, closed under the axioms in force, so T, B, 4 and 5 need no keep
   combinators).  Closure is asked only of these, so a world without successors asks nothing a
   term could not give.
@@ -282,7 +282,7 @@ theorem _root_.V14.Ty.Spine.mono {Arr Arr' : WRef → WRef → Prop}
   | _, .dia _, _ => trivial
 
 /-- ⭐**A binder's new world**: `c` is a successor `b :: p` of the world `x = p`, and nothing is
-    held above it.  Under the binder the tree gains `c`, frozen, as a term's own branch. -/
+    held above it.  Under the binder the tree gains `c`, as a term's own branch. -/
 def NewAt (L : Tree) (c : Pos) (x : WRef) : Prop :=
   (∃ b p, c = b :: p ∧ x = .free p) ∧ ∀ b, ¬ L.Has (b :: c)
 
@@ -295,7 +295,7 @@ theorem NewAt.ne {L : Tree} {c : Pos} {x : WRef} (h : NewAt L c x) : x ≠ .free
 /-- ⭐**A combinator respects the tree `L`**, evaluated at the world of `x`: it reads `ν`-objects
     only along `L`'s moves, leaves `@` only at its own world, its binders are new, and what
     their bodies give has a well-formed spine.  The moves are `Tree.Arrow`'s, so the axioms in
-    force close them, and a binder's world is frozen, as a term's own branch is. -/
+    force close them, and a binder's world is new, as a term's own branch is. -/
 def Ok : Comb σ → Tree → WRef → Prop
   | .comp g h, L, x => g.Ok L x ∧ h.Ok L x
   | .pair g h, L, x => g.Ok L x ∧ h.Ok L x
@@ -304,10 +304,10 @@ def Ok : Comb σ → Tree → WRef → Prop
   | .atOut u, _, x => u = x
   | .atIn u, _, x => u = x
   | .atMap u g, L, _ => g.Ok L u
-  | .nuLam c B g, L, x => NewAt L c x ∧ B.Spine (L.add c true).ArrowW x ∧
-      g.Ok (L.add c true) x
-  | .diaLam y c B g, L, x => y = x ∧ NewAt L c x ∧ B.Spine (L.add c true).ArrowW (.free c) ∧
-      g.Ok (L.add c true) (.free c)
+  | .nuLam c B g, L, x => NewAt L c x ∧ B.Spine (L.add c).ArrowW x ∧
+      g.Ok (L.add c) x
+  | .diaLam y c B g, L, x => y = x ∧ NewAt L c x ∧ B.Spine (L.add c).ArrowW (.free c) ∧
+      g.Ok (L.add c) (.free c)
   | _, _, _ => True
 
 /-- A tree with the same positions as another, and no fewer free ones: still respected. -/
@@ -329,15 +329,15 @@ theorem Ok.mono : ∀ (P : Comb σ) {L L' : Tree} {x : WRef}, L.Sk L' →
   | .atPair _, _, _, _, _, _, _ => trivial
   | .atUnit _, _, _, _, _, _, _ => trivial
   | .nuLam c _ g, _, _, _, hA, hH, ⟨⟨h₁, h₁'⟩, hs, h₂⟩ =>
-      ⟨⟨h₁, fun b h => h₁' b (hH _ h)⟩, hs.mono fun _ _ => Tree.ArrowW.sk (hA.add c true),
-        Ok.mono g (hA.add c true) (add_has hH c) h₂⟩
+      ⟨⟨h₁, fun b h => h₁' b (hH _ h)⟩, hs.mono fun _ _ => Tree.ArrowW.sk (hA.add c),
+        Ok.mono g (hA.add c) (add_has hH c) h₂⟩
   | .diaLam _ c _ g, _, _, _, hA, hH, ⟨h₀, ⟨h₁, h₁'⟩, hs, h₂⟩ =>
       ⟨h₀, ⟨h₁, fun b h => h₁' b (hH _ h)⟩,
-        hs.mono fun _ _ => Tree.ArrowW.sk (hA.add c true),
-        Ok.mono g (hA.add c true) (add_has hH c) h₂⟩
+        hs.mono fun _ _ => Tree.ArrowW.sk (hA.add c),
+        Ok.mono g (hA.add c) (add_has hH c) h₂⟩
 where
   add_has {L L' : Tree} (hH : ∀ q, L'.Has q → L.Has q) (c : Pos) :
-      ∀ q, (L'.add c true).Has q → (L.add c true).Has q := fun q hq => by
+      ∀ q, (L'.add c).Has q → (L.add c).Has q := fun q hq => by
     rcases Tree.has_add hq with rfl | hq
     · exact ⟨_, if_pos rfl⟩
     · by_cases e : q = c

@@ -20,11 +20,10 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Well-formed types along maps of positions -/
 
-/-- ⭐**Positions carried into another tree**: positions to positions, free ones to free ones,
-    going up a branch to a move (`TreeMap`, on positions). -/
+/-- ⭐**Positions carried into another tree**: positions to positions, going up a branch to a
+    move (`TreeMap`, on positions). -/
 structure Tree.PosMap (ρ : Pos → Pos) (L L' : Tree) : Prop where
   has : ∀ q, L.Has q → L'.Has (ρ q)
-  free : ∀ q, L.Free q → L'.Free (ρ q)
   up : ∀ q b, L.Has q → L.Has (b :: q) → L'.Arrow (ρ q) (ρ (b :: q))
 
 namespace Tree.PosMap
@@ -32,36 +31,27 @@ namespace Tree.PosMap
 variable {ρ : Pos → Pos} {L L' : Tree}
 
 theorem arrow (h : Tree.PosMap ρ L L') {p q : Pos} (ha : L.Arrow p q) : L'.Arrow (ρ p) (ρ q) :=
-  ha.map h.has h.free h.up
+  ha.map h.has h.up
 
 /-- A new branch goes to a fresh branch of the image. -/
 theorem addFreshB (h : Tree.PosMap ρ L L') {bd bd' : ℕ} (hg : L.Good bd) (hb' : L'.FreshB bd')
-    {m : Pos} (hm : L.Has m) (f : Bool) :
-    Tree.PosMap (upd ρ (bd :: m) (bd' :: ρ m)) (L.add (bd :: m) f) (L'.add (bd' :: ρ m) f) := by
+    {m : Pos} (hm : L.Has m) :
+    Tree.PosMap (upd ρ (bd :: m) (bd' :: ρ m)) (L.add (bd :: m)) (L'.add (bd' :: ρ m)) := by
   have hc : ¬ L.Has (bd :: m) := fun h' => Nat.lt_irrefl _ (hg.boxes _ h' _ List.mem_cons_self)
   have hc' : ¬ L'.Has (bd' :: ρ m) := fun h' => hb' _ h' List.mem_cons_self
   have hold : ∀ q, L.Has q → upd ρ (bd :: m) (bd' :: ρ m) q = ρ q := fun q hq =>
     upd_ne fun e => hc (e ▸ hq)
-  have hle' := Tree.le_add hc' f
-  refine ⟨fun q hq => ?_, fun q hq => ?_, fun q b hq hqb => ?_⟩
+  have hle' := Tree.le_add hc'
+  refine ⟨fun q hq => ?_, fun q b hq hqb => ?_⟩
   · rcases Tree.has_add hq with rfl | hq
     · rw [upd_self]
-      exact ⟨Layer.new f, if_pos rfl⟩
+      exact ⟨Layer.new, if_pos rfl⟩
     · rw [hold q hq]
       exact hle'.sk.has _ (h.has q hq)
-  · obtain ⟨ℓ, hℓ, hfz⟩ := hq
-    rw [Tree.at_add] at hℓ
-    split_ifs at hℓ with e
-    · subst e
-      cases hℓ
-      rw [upd_self]
-      exact ⟨Layer.new f, if_pos rfl, hfz⟩
-    · rw [hold q ⟨ℓ, hℓ⟩]
-      exact hle'.sk.free _ (h.free q ⟨ℓ, hℓ, hfz⟩)
   · rcases Tree.has_add hqb with e | hqb
     · obtain ⟨rfl, rfl⟩ := List.cons.inj e
       rw [upd_self, hold _ hm]
-      exact .up (hle'.sk.has _ (h.has _ hm)) ⟨Layer.new f, if_pos rfl⟩
+      exact .up (hle'.sk.has _ (h.has _ hm)) ⟨Layer.new, if_pos rfl⟩
     · rcases Tree.has_add hq with rfl | hq
       · exact absurd (hg.boxes _ hqb bd (List.mem_cons_of_mem _ List.mem_cons_self))
           (Nat.lt_irrefl _)
@@ -84,13 +74,13 @@ theorem Tree.WfTy.map {ν : Root → Name} {L : Tree} {p : Pos} {A : Ty} (hA : L
   | @nu L p B hB ih =>
       intro ρ L' bd bd' h hg hg' hp
       have hs : B.Supp L.Has L.HasRoot 1 := (Tree.WfTy.nu hB).supp hg hp
-      refine .nu fun b' hb' f => ?_
+      refine .nu fun b' hb' => ?_
       have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
       have hold : ∀ q, L.Has q → upd ρ (bd :: p) (b' :: ρ p) q = ρ q := fun q hq =>
         upd_ne fun e => hc (e ▸ hq)
-      have ih' := ih bd (hg.freshB (Nat.le_refl _)) f (h.addFreshB hg hb' hp f)
-        (hg.addB hp (Nat.le_refl _) f) (hg'.addF (h.has _ hp) hb' f)
-        ((Tree.le_add hc f).sk.has _ hp)
+      have ih' := ih bd (hg.freshB (Nat.le_refl _)) (h.addFreshB hg hb' hp)
+        (hg.addB hp (Nat.le_refl _)) (hg'.addF (h.has _ hp) hb')
+        ((Tree.le_add hc).sk.has _ hp)
       rw [hold p hp, Ty.inst_move, upd_self, Ty.move_congr (ρ' := ρ) (ν' := ν) hold
         (fun r hr => ⟨hold _ hr.has, rfl⟩) hs] at ih'
       exact ih'
@@ -100,13 +90,13 @@ theorem Tree.WfTy.map {ν : Root → Name} {L : Tree} {p : Pos} {A : Ty} (hA : L
   | @dia L p A hA ih =>
       intro ρ L' bd bd' h hg hg' hp
       have hs : A.Supp L.Has L.HasRoot 1 := (Tree.WfTy.dia hA).supp hg hp
-      refine .dia fun b' hb' f => ?_
+      refine .dia fun b' hb' => ?_
       have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
       have hold : ∀ q, L.Has q → upd ρ (bd :: p) (b' :: ρ p) q = ρ q := fun q hq =>
         upd_ne fun e => hc (e ▸ hq)
-      have ih' := ih bd (hg.freshB (Nat.le_refl _)) f (h.addFreshB hg hb' hp f)
-        (hg.addB hp (Nat.le_refl _) f) (hg'.addF (h.has _ hp) hb' f)
-        ⟨Layer.new f, if_pos rfl⟩
+      have ih' := ih bd (hg.freshB (Nat.le_refl _)) (h.addFreshB hg hb' hp)
+        (hg.addB hp (Nat.le_refl _)) (hg'.addF (h.has _ hp) hb')
+        ⟨Layer.new, if_pos rfl⟩
       rw [upd_self, Ty.inst_move, upd_self, Ty.move_congr (ρ' := ρ) (ν' := ν) hold
         (fun r hr => ⟨hold _ hr.has, rfl⟩) hs] at ih'
       exact ih'
@@ -149,7 +139,6 @@ theorem Ty.within_of_supp {P : Pos → Prop} {Q : Root → Prop} :
 theorem Tree.PosMap.stage_up {g : Grow} {ρ : Pos → Pos} {L : Tree} {n m : ℕ}
     (h : Tree.PosMap ρ L (g.L n)) (hm : n ≤ m) : Tree.PosMap ρ L (g.L m) :=
   ⟨fun p hp => Grow.has_up hm (h.has p hp),
-    fun p hp => (g.C m).thawed _ (Grow.has_up hm (h.has p (Tree.Free.has hp))),
     fun p b hp hb => Canon.arrow_of_le hm (h.up p b hp hb)⟩
 
 namespace Canon
@@ -179,7 +168,6 @@ theorem onto_stage₀ (V : View) (ws : WRef → (model g S H).frame.W)
       exact ⟨max n n', Grow.has_up (Nat.le_max_left _ _) hn,
         fun q hq b e hp h' => arrow_of_le (Nat.le_max_right _ _) (hn' q hq b e hp h')⟩
   exact ⟨nT, fun p hp => (hnT p (Tree.mem_of_has hp)).1,
-    fun p hp => (g.C nT).thawed _ (hnT p (Tree.mem_of_has (Tree.Free.has hp))).1,
     fun p b hp hb => (hnT p (Tree.mem_of_has hp)).2 _ (Tree.mem_of_has hb) b rfl hp hb⟩
 
 /-- ⭐**A stage carrying a tree's positions along a map of references**, with a value pair of an
@@ -216,7 +204,7 @@ theorem serD_succ (H : Henk g S) {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n))
     worlds. -/
 theorem d_refs (V : View) (ws : WRef → g.World) {n : ℕ}
     (hPM : Tree.PosMap (fun p => (ws (.free p)).1) V.tree (g.L n)) (v : g.World) :
-    ∀ r, (∃ p, r = .free p ∧ (V.addChild V.focus V.here false).tree.Has p) →
+    ∀ r, (∃ p, r = .free p ∧ (V.addChild V.focus V.here).tree.Has p) →
       RefMap.upd ws (V.newAt V.focus) v r = wd g (upd (fun p => p)
         ((g.C n).bd :: (ws (.free V.focus)).1) v.1
         (RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
@@ -236,8 +224,8 @@ theorem d_posMap (V : View) (ws : WRef → g.World) {n : ℕ}
     (hPM : Tree.PosMap (fun p => (ws (.free p)).1) V.tree (g.L n)) :
     Tree.PosMap (fun p => RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
         ((g.C n).bd :: (ws (.free V.focus)).1) (.free p))
-      (V.addChild V.focus V.here false).tree
-      ((g.L n).add ((g.C n).bd :: (ws (.free V.focus)).1) false) := by
+      (V.addChild V.focus V.here).tree
+      ((g.L n).add ((g.C n).bd :: (ws (.free V.focus)).1)) := by
   have e : (fun p => RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
       ((g.C n).bd :: (ws (.free V.focus)).1) (.free p)) =
       upd (fun p => (ws (.free p)).1) (V.bd :: V.focus) ((g.C n).bd :: (ws (.free V.focus)).1) := by
@@ -248,7 +236,7 @@ theorem d_posMap (V : View) (ws : WRef → g.World) {n : ℕ}
     · have e' : WRef.free p ≠ WRef.free (V.newAt V.focus) := fun e => ep (by injection e)
       simp only [RefPos.upd, if_neg e', upd_ne ep]
   rw [e]
-  exact hPM.addFreshB V.good ((g.C n).good.freshB (Nat.le_refl _)) V.here false
+  exact hPM.addFreshB V.good ((g.C n).good.freshB (Nat.le_refl _)) V.here
 
 /-- A type well formed at a view's focus, renamed to its worlds' positions, is well formed at a
     stage carrying the view's positions. -/
@@ -282,23 +270,23 @@ theorem semB_ws (ws : WRef → g.World) (B : Ty) :
     references' worlds for the successor reached later (`d_refs`). -/
 theorem d_stage (V : View) (ws : WRef → g.World)
     (hws : ∀ a b, V.tree.ArrowW a b → (model g S H).frame.R (ws a) (ws b)) {X : Ty}
-    (hX : (V.addChild V.focus V.here false).WfTy X) :
+    (hX : (V.addChild V.focus V.here).WfTy X) :
     ∃ n, ∃ hw : (g.L n).Has (ws (.free V.focus)).1,
       ((g.cx n _ hw).nu _ hw).toView.WfTy (X.ren (RefPos.upd (fun r => (ws r).1)
         (V.newAt V.focus) ((g.C n).bd :: (ws (.free V.focus)).1)) 0) ∧
-      (∀ (v : g.World) r, (∃ p, r = .free p ∧ (V.addChild V.focus V.here false).tree.Has p) →
+      (∀ (v : g.World) r, (∃ p, r = .free p ∧ (V.addChild V.focus V.here).tree.Has p) →
         RefMap.upd ws (V.newAt V.focus) v r = wd g (upd (fun p => p)
           ((g.C n).bd :: (ws (.free V.focus)).1) v.1
           (RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
             ((g.C n).bd :: (ws (.free V.focus)).1) r))) ∧
-      X.Within (fun r => ∃ p, r = .free p ∧ (V.addChild V.focus V.here false).tree.Has p) 0 := by
+      X.Within (fun r => ∃ p, r = .free p ∧ (V.addChild V.focus V.here).tree.Has p) 0 := by
   obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
   have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
-  have hsV := hX.supp (V.addChild V.focus V.here false).good
-    (V.addChild V.focus V.here false).here
+  have hsV := hX.supp (V.addChild V.focus V.here).good
+    (V.addChild V.focus V.here).here
   have hX' := hX.map (ν := fun r => r.name) (d_posMap V ws hPM)
-    (V.addChild V.focus V.here false).good ((g.cx n _ hw).nu _ hw).good
-    (V.addChild V.focus V.here false).here
+    (V.addChild V.focus V.here).good ((g.cx n _ hw).nu _ hw).good
+    (V.addChild V.focus V.here).here
   have hfoc : RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
       ((g.C n).bd :: (ws (.free V.focus)).1) (.free V.focus) = (ws (.free V.focus)).1 :=
     if_neg fun e => V.ne_newAt V.here V.focus (by injection e)

@@ -73,7 +73,7 @@ theorem has (h : Γ.Moves ρ Γ' ν) {p : Pos} (hp : Γ.tree.Has p) : Γ'.tree.H
 /-- ⭐**Into `ν_m`**: its new branch goes to the image's. -/
 theorem nu (h : Γ.Moves ρ Γ' ν) (m : Pos) (hm : Γ.tree.Has m) :
     (Γ.nu m hm).Moves (upd ρ (Γ.newAt m) (Γ'.newAt (ρ m))) (Γ'.nu (ρ m) (h.has hm)) ν := by
-  refine ⟨⟨?_, h.view.tree.addFresh Γ.good Γ'.good hm (fun e => e)⟩, h.sd⟩
+  refine ⟨⟨?_, h.view.tree.addFresh Γ.good Γ'.good hm⟩, h.sd⟩
   change Γ'.focus = upd ρ (Γ.newAt m) (Γ'.newAt (ρ m)) Γ.focus
   rw [upd_ne (Γ.toView.ne_newAt Γ.here m), h.view.focus]
 

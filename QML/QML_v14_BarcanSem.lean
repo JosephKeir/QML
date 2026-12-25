@@ -117,7 +117,7 @@ theorem Model.sat_diaVal_iff
   rw [Model.sat_dia_iff]
   refine exists_congr fun v => and_congr_right fun hv => ?_
   have hf₂ : (η₁.push Γ.bx v).Fits (WFF.boxCtx (Γ.bind (.dia A) hA)).tree :=
-    hf₁.push (Γ.bind (.dia A) hA).good (Γ.bind (.dia A) hA).here false hv
+    hf₁.push (Γ.bind (.dia A) hA).good (Γ.bind (.dia A) hA).here hv
   have g : (η₁.push Γ.bx v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
       some ⟨η.world Γ.focus, η.sem (.dia A), p⟩ :=
     (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
@@ -140,7 +140,7 @@ theorem Model.sat_diaVal_iff
           ⟨v, _, M.cont p v hp⟩)
         ((η₁.push Γ.bx v).set ⟨(WFF.boxCtx Γ).focus, .bnd (WFF.boxCtx Γ).sd⟩
           ⟨v, _, M.cont p v hp⟩) :=
-      Env.Agree.bind (Γ := WFF.boxCtx Γ) (ag₀.push Γ.bx false v) _ _ _
+      Env.Agree.bind (Γ := WFF.boxCtx Γ) (ag₀.push Γ.bx v) _ _ _
     constructor
     · rintro ⟨-, h⟩
       exact ⟨hp, (sat_agree φ ag).mpr (hI.mp h)⟩
@@ -268,7 +268,7 @@ theorem Model.sat_boxVal_iff
   have ag₀ : Env.Agree Γ.tree η η₁ := Env.Agree.set_slot (Γ := Γ) η _
   refine forall_congr' fun v => forall_congr' fun hv => ?_
   have hf₂ : (η₁.push Γ.bx v).Fits (WFF.boxCtx (Γ.bind A.boxT hA)).tree :=
-    hf₁.push (Γ.bind A.boxT hA).good (Γ.bind A.boxT hA).here false hv
+    hf₁.push (Γ.bind A.boxT hA).good (Γ.bind A.boxT hA).here hv
   have g : (η₁.push Γ.bx v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
       some ⟨η.world Γ.focus, η.sem A.boxT, n⟩ :=
     (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
@@ -290,7 +290,7 @@ theorem Model.sat_boxVal_iff
         ⟨v, (η.semB η.ρ₀ A).inst 0 v, M.ev n v hv⟩)
       ((η₁.push Γ.bx v).set ⟨(WFF.boxCtx Γ).focus, .bnd (WFF.boxCtx Γ).sd⟩
         ⟨v, (η.semB η.ρ₀ A).inst 0 v, M.ev n v hv⟩) :=
-    Env.Agree.bind (Γ := WFF.boxCtx Γ) (ag₀.push Γ.bx false v) _ _ _
+    Env.Agree.bind (Γ := WFF.boxCtx Γ) (ag₀.push Γ.bx v) _ _ _
   exact hI.trans (sat_agree φ ag).symm
 
 end BoxSides
@@ -386,10 +386,10 @@ theorem Proof.bfDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
   have hA' := Tree.WfTy.dia_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
     (Γ.arrow_nu Γ.focus Γ.here).has.2
-    (fun b' f hb' => (Γ.arrow_nu Γ.focus Γ.here).up_comp h4 b' f hb')
+    (fun b' hb' => (Γ.arrow_nu Γ.focus Γ.here).up_comp h4 b' hb')
     (hA.mono (Γ.inc_nu _ Γ.here).tree)
   completeness fun _ hM hO η hη => Model.sat_bfDia_of hM.full hη hA φ fun v hv =>
-    have hf := hη.push Γ.good Γ.here false hv
+    have hf := hη.push Γ.good Γ.here hv
     Model.naming_of_push hA
       (hO.dia_of_comp hTr h4 hl hc (Γ.nu Γ.focus Γ.here).toView A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
@@ -406,11 +406,10 @@ theorem Proof.bfDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
   have hA' := Tree.WfTy.dia_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
     (Γ.arrow_nu Γ.focus Γ.here).has.2
-    (fun b' f hb' => hb.up_eucl h5 ((Γ.nu Γ.focus Γ.here).thawed _ (Γ.nu Γ.focus Γ.here).here)
-      b' f hb')
+    (fun b' hb' => hb.up_eucl h5 b' hb')
     (hA.mono (Γ.inc_nu _ Γ.here).tree)
   completeness fun _ hM hO η hη => Model.sat_bfDia_of hM.full hη hA φ fun v hv =>
-    have hf := hη.push Γ.good Γ.here false hv
+    have hf := hη.push Γ.good Γ.here hv
     Model.naming_of_push hA
       (hO.dia_of_eucl hTr h5 hl he (Γ.nu Γ.focus Γ.here).toView A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
@@ -426,10 +425,10 @@ theorem Proof.bfBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
     Nonempty (Proof σ Γ [] (WFF.bfBox Γ hA φ)) :=
   have hA' := Tree.WfTy.box_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
     (Γ.arrow_nu Γ.focus Γ.here).has.2
-    (fun b' f hb' => (Γ.arrow_nu Γ.focus Γ.here).up_comp h4 b' f hb')
+    (fun b' hb' => (Γ.arrow_nu Γ.focus Γ.here).up_comp h4 b' hb')
     (hA.mono (Γ.inc_nu _ Γ.here).tree)
   completeness fun _ hM hO η hη => Model.sat_bfBox_of hM.full hη hA φ fun v hv =>
-    have hf := hη.push Γ.good Γ.here false hv
+    have hf := hη.push Γ.good Γ.here hv
     Model.compr_of_push hA
       (hO.box_of_comp hTr h4 hl hc (Γ.nu Γ.focus Γ.here).toView A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
@@ -445,11 +444,10 @@ theorem Proof.bfBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true
     Nonempty (Proof σ Γ [] (WFF.bfBox Γ hA φ)) :=
   have hA' := Tree.WfTy.box_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
     (Γ.arrow_nu Γ.focus Γ.here).has.2
-    (fun b' f hb' => hb.up_eucl h5 ((Γ.nu Γ.focus Γ.here).thawed _ (Γ.nu Γ.focus Γ.here).here)
-      b' f hb')
+    (fun b' hb' => hb.up_eucl h5 b' hb')
     (hA.mono (Γ.inc_nu _ Γ.here).tree)
   completeness fun _ hM hO η hη => Model.sat_bfBox_of hM.full hη hA φ fun v hv =>
-    have hf := hη.push Γ.good Γ.here false hv
+    have hf := hη.push Γ.good Γ.here hv
     Model.compr_of_push hA
       (hO.box_of_eucl hTr h5 hl he (Γ.nu Γ.focus Γ.here).toView A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)

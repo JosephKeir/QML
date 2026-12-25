@@ -30,37 +30,32 @@ theorem Tree.Arrow.suffix (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
   induction h with
   | up _ _ => exact List.suffix_cons _ _
   | refl _ _ => exact List.suffix_refl _
-  | symm hB' _ _ _ => exact absurd (hB ▸ hB') (by decide)
+  | symm hB' _ _ => exact absurd (hB ▸ hB') (by decide)
   | trans _ _ _ i₁ i₂ => exact i₁.trans i₂
-  | eucl h5' _ _ _ _ _ => exact absurd (h5 ▸ h5') (by decide)
+  | eucl h5' _ _ _ _ => exact absurd (h5 ▸ h5') (by decide)
 
 /-! ## Skeletons: the positions alone -/
 
-/-- ⭐**A tree's skeleton**: its positions, each layer emptied but for its frozenness.  Moves and
-    well-formed types look only at positions, and a skeleton is good for free. -/
-def Tree.skel (L : Tree) : Tree := L.map fun q => (q.1, Layer.new q.2.frozen)
+/-- ⭐**A tree's skeleton**: its positions, each layer emptied.  Moves and well-formed types look
+    only at positions, and a skeleton is good for free. -/
+def Tree.skel (L : Tree) : Tree := L.map fun q => (q.1, Layer.new)
 
 theorem Tree.at_skel : ∀ (L : Tree) (p : Pos),
-    Tree.at (Tree.skel L) p = Option.map (fun ℓ => Layer.new ℓ.frozen) (Tree.at L p)
+    Tree.at (Tree.skel L) p = Option.map (fun _ => Layer.new) (Tree.at L p)
   | [], _ => rfl
   | (q, ℓ) :: L, p => by
-      change (if p = q then some (Layer.new ℓ.frozen) else Tree.at (Tree.skel L) p) =
+      change (if p = q then some Layer.new else Tree.at (Tree.skel L) p) =
         Option.map _ (if p = q then some ℓ else Tree.at L p)
       split_ifs
       · rfl
       · exact Tree.at_skel L p
 
 theorem Tree.skel_sk (L : Tree) : L.skel.Sk L ∧ L.Sk L.skel := by
-  refine ⟨⟨fun p ⟨ℓ, h⟩ => ?_, fun p ⟨ℓ, h, hf⟩ => ?_⟩,
-    ⟨fun p ⟨ℓ, h⟩ => ?_, fun p ⟨ℓ, h, hf⟩ => ?_⟩⟩
+  refine ⟨⟨fun p ⟨ℓ, h⟩ => ?_⟩, ⟨fun p ⟨ℓ, h⟩ => ?_⟩⟩
   · rw [Tree.at_skel] at h
     obtain ⟨ℓ₀, h₀, -⟩ := Option.map_eq_some_iff.mp h
     exact ⟨ℓ₀, h₀⟩
-  · rw [Tree.at_skel] at h
-    obtain ⟨ℓ₀, h₀, rfl⟩ := Option.map_eq_some_iff.mp h
-    exact ⟨ℓ₀, h₀, hf⟩
-  · exact ⟨Layer.new ℓ.frozen, by rw [Tree.at_skel, h]; rfl⟩
-  · exact ⟨Layer.new ℓ.frozen, by rw [Tree.at_skel, h]; rfl, hf⟩
+  · exact ⟨Layer.new, by rw [Tree.at_skel, h]; rfl⟩
 
 /-- ⭐**A skeleton is good** when its positions are numbered below `bd` and closed under parents. -/
 theorem Tree.skel_good {L : Tree} {bd : ℕ} (boxes : ∀ p, L.Has p → ∀ d ∈ p, d < bd)
@@ -87,7 +82,6 @@ theorem Tree.skel_good {L : Tree} {bd : ℕ} (boxes : ∀ p, L.Has p → ∀ d �
     in `L` (each of its positions extends one of `L`'s in it). -/
 structure Tree.PosShrink (R : Pos → Prop) (L L' : Tree) : Prop where
   has : ∀ p, L'.Has p ↔ L.Has p ∧ ¬ R p
-  free : ∀ p, L.Free p → ¬ R p → L'.Free p
   up : ∀ b p, R p → R (b :: p)
   rooted : ∀ p, R p → ∃ q, L.Has q ∧ R q ∧ q <:+ p
 
@@ -120,21 +114,21 @@ theorem arrow (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
       have hR' : ¬ R _ := fun e => hR (h.up _ _ e)
       exact .up ((h.has _).mpr ⟨hp, hR'⟩) ((h.has _).mpr ⟨hbp, hR⟩)
   | refl hT hp => intro hR; exact .refl hT ((h.has _).mpr ⟨hp, hR⟩)
-  | symm hB' _ _ _ => exact absurd (hB ▸ hB') (by decide)
+  | symm hB' _ _ => exact absurd (hB ▸ hB') (by decide)
   | trans h4 a₁ a₂ i₁ i₂ =>
       intro hR
       exact .trans h4 (i₁ fun e => hR (h.up_suffix e (a₂.suffix hB h5))) (i₂ hR)
-  | eucl h5' _ _ _ _ _ => exact absurd (h5 ▸ h5') (by decide)
+  | eucl h5' _ _ _ _ => exact absurd (h5 ▸ h5') (by decide)
 
 /-- A new position outside the region, added to both trees. -/
-theorem add (h : Tree.PosShrink R L L') {c : Pos} (hc : ¬ L.Has c) (hcR : ¬ R c) (f : Bool) :
-    Tree.PosShrink R (L.add c f) (L'.add c f) where
+theorem add (h : Tree.PosShrink R L L') {c : Pos} (hc : ¬ L.Has c) (hcR : ¬ R c) :
+    Tree.PosShrink R (L.add c) (L'.add c) where
   has p := by
     constructor
     · intro hp
       rcases Tree.has_add hp with rfl | hp
       · exact ⟨⟨_, if_pos rfl⟩, hcR⟩
-      · exact ⟨(Tree.le_add hc f).sk.has _ ((h.has p).mp hp).1, ((h.has p).mp hp).2⟩
+      · exact ⟨(Tree.le_add hc).sk.has _ ((h.has p).mp hp).1, ((h.has p).mp hp).2⟩
     · rintro ⟨hp, hR⟩
       rcases Tree.has_add hp with rfl | hp
       · exact ⟨_, if_pos rfl⟩
@@ -142,24 +136,13 @@ theorem add (h : Tree.PosShrink R L L') {c : Pos} (hc : ¬ L.Has c) (hcR : ¬ R 
         · exact ⟨_, by rw [Tree.at_add, if_pos e]⟩
         · obtain ⟨ℓ, hℓ⟩ := (h.has p).mpr ⟨hp, hR⟩
           exact ⟨ℓ, by rw [Tree.at_add, if_neg e]; exact hℓ⟩
-  free p hp hR := by
-    obtain ⟨ℓ, hℓ, hf⟩ := hp
-    rw [Tree.at_add] at hℓ
-    by_cases e : p = c
-    · rw [if_pos e] at hℓ
-      cases hℓ
-      exact ⟨_, by rw [Tree.at_add, if_pos e], hf⟩
-    · rw [if_neg e] at hℓ
-      obtain ⟨ℓ', h', hf'⟩ := h.free p ⟨ℓ, hℓ, hf⟩ hR
-      exact ⟨ℓ', by rw [Tree.at_add, if_neg e]; exact h', hf'⟩
   up := h.up
-  rooted p hp := (h.rooted p hp).imp fun _ ⟨hq, hR, hs⟩ => ⟨(Tree.le_add hc f).sk.has _ hq, hR, hs⟩
+  rooted p hp := (h.rooted p hp).imp fun _ ⟨hq, hR, hs⟩ => ⟨(Tree.le_add hc).sk.has _ hq, hR, hs⟩
 
 /-- The same positions with layers emptied. -/
 theorem skel (h : Tree.PosShrink R L L') : Tree.PosShrink R L L'.skel where
   has p := ⟨fun hp => (h.has p).mp ((Tree.skel_sk L').1.has p hp),
     fun hp => (Tree.skel_sk L').2.has p ((h.has p).mpr hp)⟩
-  free p hp hR := (Tree.skel_sk L').2.free p (h.free p hp hR)
   up := h.up
   rooted := h.rooted
 
@@ -196,7 +179,6 @@ theorem has' (h : Tree.Shrink R L L') {p : Pos} (hp : L'.Has p) : L.Has p ∧ ¬
 /-- ⭐**The positions alone.** -/
 theorem pos (h : Tree.Shrink R L L') : Tree.PosShrink R L L' where
   has p := ⟨h.has', fun ⟨hp, hR⟩ => by rw [Tree.Has, h.keep p hR]; exact hp⟩
-  free p hp hR := by rw [Tree.Free, h.keep p hR]; exact hp
   up := h.up
   rooted := h.rooted
 
@@ -241,8 +223,8 @@ theorem wit (hB : ModalSys.B = false) (h5 : ModalSys.Five = false) (h : Tree.Shr
   | .step _ (.at _), _, hy, _ => hy.elim
 
 /-- A new layer outside the region, added to both trees. -/
-theorem add (h : Tree.Shrink R L L') {c : Pos} (hc : ¬ L.Has c) (hcR : ¬ R c) (f : Bool) :
-    Tree.Shrink R (L.add c f) (L'.add c f) where
+theorem add (h : Tree.Shrink R L L') {c : Pos} (hc : ¬ L.Has c) (hcR : ¬ R c) :
+    Tree.Shrink R (L.add c) (L'.add c) where
   keep p hp := by
     rw [Tree.at_add, Tree.at_add]
     split_ifs
@@ -252,7 +234,7 @@ theorem add (h : Tree.Shrink R L L') {c : Pos} (hc : ¬ L.Has c) (hcR : ¬ R c) 
     rw [Tree.at_add, if_neg (fun e : p = c => hcR (e ▸ hp))]
     exact h.drop p hp
   up := h.up
-  rooted p hp := (h.rooted p hp).imp fun _ ⟨hq, hR, hs⟩ => ⟨(Tree.le_add hc f).sk.has _ hq, hR, hs⟩
+  rooted p hp := (h.rooted p hp).imp fun _ ⟨hq, hR, hs⟩ => ⟨(Tree.le_add hc).sk.has _ hq, hR, hs⟩
 
 /-- A layer outside the region changed in both trees. -/
 theorem modify (h : Tree.Shrink R L L') {c : Pos} (hc : ¬ R c) (g : Layer → Layer) :
@@ -312,9 +294,9 @@ theorem Tree.WfTy.shrink (hB : ModalSys.B = false) (h5 : ModalSys.Five = false) 
       refine Tree.WfTy.nu_of_bd hg' ((h.has _).mpr ⟨hp, hR⟩)
         (Ty.Supp.anyQ (Ty.Supp.mono (P := fun q => L.Has q ∧ Avoid R q)
           (fun q hq => (h.has q).mpr hq) (fun _ _ => trivial) (Nat.le_refl _)
-          (Ty.Supp.and hsL hs))) fun f => ?_
-      exact ih bd (hg.freshB (Nat.le_refl _)) f (h.add hc hcR f) (hg.addB hp (Nat.le_refl _) f)
-        (hg'.addB ((h.has _).mpr ⟨hp, hR⟩) (Nat.le_refl _) f) ((Tree.le_add hc f).sk.has _ hp) hR
+          (Ty.Supp.and hsL hs))) ?_
+      exact ih bd (hg.freshB (Nat.le_refl _)) (h.add hc hcR) (hg.addB hp (Nat.le_refl _))
+        (hg'.addB ((h.has _).mpr ⟨hp, hR⟩) (Nat.le_refl _)) ((Tree.le_add hc).sk.has _ hp) hR
         (Ty.Supp.inst hcR (Nat.le_refl 0) hs)
   | «at» ha _ ih =>
       intro _ _ _ h hg hg' _ _ hs
@@ -327,9 +309,9 @@ theorem Tree.WfTy.shrink (hB : ModalSys.B = false) (h5 : ModalSys.Five = false) 
       refine Tree.WfTy.dia_of_bd hg' ((h.has _).mpr ⟨hp, hR⟩)
         (Ty.Supp.anyQ (Ty.Supp.mono (P := fun q => L.Has q ∧ Avoid R q)
           (fun q hq => (h.has q).mpr hq) (fun _ _ => trivial) (Nat.le_refl _)
-          (Ty.Supp.and hsL hs))) fun f => ?_
-      exact ih bd (hg.freshB (Nat.le_refl _)) f (h.add hc hcR f) (hg.addB hp (Nat.le_refl _) f)
-        (hg'.addB ((h.has _).mpr ⟨hp, hR⟩) (Nat.le_refl _) f) ⟨Layer.new f, if_pos rfl⟩ hcR
+          (Ty.Supp.and hsL hs))) ?_
+      exact ih bd (hg.freshB (Nat.le_refl _)) (h.add hc hcR) (hg.addB hp (Nat.le_refl _))
+        (hg'.addB ((h.has _).mpr ⟨hp, hR⟩) (Nat.le_refl _)) ⟨Layer.new, if_pos rfl⟩ hcR
         (Ty.Supp.inst hcR (Nat.le_refl 0) hs)
 
 /-- ⭐**The same, the smaller tree's goodness not needed**: through its skeleton. -/
@@ -390,10 +372,10 @@ theorem c (h : V.Shrink R V') : V'.c = V.c := by
 
 theorem child (h : V.Shrink R V') : V.child.Shrink R V'.child where
   tree := by
-    change Tree.Shrink R (V.tree.add V.c true) (V'.tree.add V'.c true)
+    change Tree.Shrink R (V.tree.add V.c) (V'.tree.add V'.c)
     rw [h.c]
     exact h.tree.add (V.not_has_bd _)
-      (h.tree.pos.not_child (h.tree.has' (h.focus ▸ V'.here)).2 (V.not_has_bd _)) true
+      (h.tree.pos.not_child (h.tree.has' (h.focus ▸ V'.here)).2 (V.not_has_bd _))
   bd := by simp only [View.child, View.addChild, h.bd]
   focus := h.focus
 
@@ -486,12 +468,12 @@ theorem nu (h : Γ.Shrink R Γ') (m : Pos) (hm : Γ.tree.Has m) (hm' : Γ'.tree.
     (Γ.nu m hm).Shrink R (Γ'.nu m hm') where
   view := by
     refine ⟨?_, by simp only [Ctx.nu, View.addChild, h.view.bd], h.view.focus⟩
-    change Tree.Shrink R (Γ.tree.add (Γ.bd :: m) false) (Γ'.tree.add (Γ'.bd :: m) false)
+    change Tree.Shrink R (Γ.tree.add (Γ.bd :: m)) (Γ'.tree.add (Γ'.bd :: m))
     rw [h.view.bd]
     exact h.view.tree.add (Γ.toView.not_has_bd _)
-      (h.view.tree.pos.not_child ((h.view.tree.pos.has m).mp hm').2 (Γ.toView.not_has_bd _)) false
+      (h.view.tree.pos.not_child ((h.view.tree.pos.has m).mp hm').2 (Γ.toView.not_has_bd _))
   sd := by
-    change (Γ'.tree.add (Γ'.bd :: m) false).nextSlot = (Γ.tree.add (Γ.bd :: m) false).nextSlot
+    change (Γ'.tree.add (Γ'.bd :: m)).nextSlot = (Γ.tree.add (Γ.bd :: m)).nextSlot
     exact h.sd
 
 theorem goto (h : Γ.Shrink R Γ') (t : Pos) (ha : Γ.tree.Arrow Γ.focus t)
@@ -843,8 +825,8 @@ theorem WFF.move_shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → (h : Γ.Shrink R
 /-- Non-vacuity: removing the branch `[1]` from a two-branch tree (the region is not forced
     empty). -/
 example : Tree.Shrink (fun p => [1] <:+ p)
-    [([1], Layer.new false), ([0], Layer.new false), ([], Layer.new false)]
-    [([0], Layer.new false), ([], Layer.new false)] where
+    [([1], Layer.new), ([0], Layer.new), ([], Layer.new)]
+    [([0], Layer.new), ([], Layer.new)] where
   keep p hp := by
     have h1 : p ≠ [1] := fun e => hp (e ▸ List.suffix_refl _)
     simp only [Tree.at, if_neg h1]

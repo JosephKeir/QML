@@ -35,7 +35,7 @@ theorem Ok.addEntry {Γ Γ' : Ctx} (h : θ.Ok Γ.tree Γ'.tree) (hf : Γ'.focus 
   have hroot : ∀ r, Γ.tree.HasRoot r →
       (θ.set Γ.newRoot (.ren (.root Γ'.newRoot))).root r = θ.root r := fun r hr =>
     Subst.set_ne fun e => Γ.not_hasRoot_newRoot (e ▸ hr)
-  refine ⟨(Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2.trans
+  refine ⟨(Tree.sk_modify (Layer.addE T) Γ.tree Γ.focus).2.trans
     (h.sk.trans hle'.sk), fun r U hr => ?_, fun y hy => ?_⟩
   · rcases Ctx.entry_addEntry_cases Γ T hT hr with ⟨rfl, rfl⟩ | hr'
     · rw [Subst.set_self]
@@ -1256,9 +1256,9 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
   | C, Δ, Θ, .serial (p := p) hD hp d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       have hp' : C'.tree.Has p := OC.sk.has p hp
       have OG : θ.Ok (C.nu p hp).tree (C'.nu p hp').tree := by
-        change θ.Ok (C.tree.add (C.bd :: p) false) (C'.tree.add (C'.bd :: p) false)
+        change θ.Ok (C.tree.add (C.bd :: p)) (C'.tree.add (C'.bd :: p))
         rw [hbd]
-        exact OC.add (C.toView.not_has_bd p) (by rw [← hbd]; exact C'.toView.not_has_bd p) false
+        exact OC.add (C.toView.not_has_bd p) (by rw [← hbd]; exact C'.toView.not_has_bd p)
       have hC : C.In (C.nu p hp) := (C.inc_nu p hp).in
       have hC' : C'.In (C'.nu p hp') := (C'.inc_nu p hp').in
       obtain ⟨d', hd'⟩ := substHD (C' := C'.nu p hp') d OG (congrArg (· + 1) hbd)

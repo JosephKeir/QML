@@ -26,7 +26,6 @@ variable [ModalSys] {σ : Signature}
 /-- ⭐**The reading context**: the tree of `C`, the focus at `f`. -/
 def Ctx.atF (C : Ctx) (f : Pos) (hf : C.tree.Has f) : Ctx where
   toView := C.toView.at f hf
-  thawed := C.thawed
 
 theorem Ctx.atF_in (C : Ctx) (f : Pos) (hf : C.tree.Has f) : (C.atF f hf).In C :=
   ⟨Tree.Le.refl _, rfl⟩

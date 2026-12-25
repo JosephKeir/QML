@@ -1,6 +1,6 @@
 /** A line as the layout shows it: the tree, a row per node (variables and opened contents ;
  *  hypotheses), `⊢ φ` on the focus row, and the rule with the lines it cites. */
-import { contentNode, frozenOf, isTermJ, isTheorem, openedOf, type AnyJudgement, type NotePart } from '../core/line';
+import { contentNode, isTermJ, isTheorem, openedOf, type AnyJudgement, type NotePart } from '../core/line';
 import type { Registry } from '../core/tree';
 import type { VarRegistry } from '../core/vars';
 import { esc, printAddr, printHtml, printList, printTerm, printText, printTy } from '../notation/print';
@@ -57,9 +57,7 @@ export function lineText(L: AnyJudgement, par: Registry, vars: VarRegistry,
   const cites = o.cites.length ? ' ' + o.cites.map((c) => c + 1).join(', ') : '';
   const edges = L.tree.filter((n) => par[n] !== null && par[n] !== undefined && L.tree.includes(par[n]!))
     .map((n) => `${par[n]}→${n}`);
-  const fz = frozenOf(L);
-  const tree = `tree ${edges.length ? edges.join(', ') : L.tree.join(', ')}` +
-    (fz.length ? `, frozen ${fz.join(', ')}` : '');
+  const tree = `tree ${edges.length ? edges.join(', ') : L.tree.join(', ')}`;
   const ty = (t: Parameters<typeof printTy>[0]) => printTy(t, { abbrev: o.abbrev, html: false });
   const rows = nodeOrder(L.tree, par).map((n) => {
     const hs = isTermJ(L) ? [] : printList(L.hyps.filter((h) => h.node === n).map((h) => ({ f: h.f, at: n })),
@@ -111,7 +109,7 @@ export function lineHtml(L: AnyJudgement, par: Registry, vars: VarRegistry, o: L
   return `<div class="${cls}" data-line="${preview ? '' : o.index}">` +
     `<div class="no">${preview ? '' : `<span>${(o.index as number) + 1}.</span>` +
       `<button class="del" data-del="${o.index}" title="delete this line and the lines that depend on it">×</button>`}</div>` +
-    `<div>${treeSvg(L.tree, par, L.focus, isTermJ(L) ? undefined : L.arrow, { frozen: frozenOf(L) })}</div>` +
+    `<div>${treeSvg(L.tree, par, L.focus, isTermJ(L) ? undefined : L.arrow)}</div>` +
     `<div class="rows">${rows}</div>` +
     `<div class="rule">${name}${cites}${thm}${note}${errs}${weak}</div></div>`;
 }

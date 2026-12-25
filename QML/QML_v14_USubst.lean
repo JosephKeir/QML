@@ -51,7 +51,6 @@ def Ctx.hole (n d : ℕ) : Ctx where
   toView := Ctx.root.toView.bind d (fun _ ℓ h s hs => by
     rw [(Tree.at_root h).2] at hs
     cases hs) (Ty.tup n) (Ty.wfTy_tup _ _ n)
-  thawed := Ctx.root.thawed.modify (f := Layer.bindF d (Ty.tup n)) (fun _ => rfl) ([] : Pos)
 
 /-- `ψ`'s context: the root with its slot. -/
 abbrev Ctx.holeRoot (n : ℕ) : Ctx := Ctx.root.bind (Ty.tup n) (Ty.wfTy_tup _ _ n)
@@ -82,9 +81,9 @@ theorem root_moves (Γ : Ctx) :
     Tree.Moves (· ++ Γ.focus) Ctx.root.tree Γ.tree (fun r => r.name) := by
   refine ⟨fun q ℓ hq => ?_, fun q b hq hb => ?_, fun _ _ => rfl⟩
   · obtain ⟨rfl, rfl⟩ := Tree.at_root hq
-    obtain ⟨ℓ', hℓ', hf⟩ := Γ.thawed _ Γ.here
+    obtain ⟨ℓ', hℓ'⟩ := Γ.here
     refine ⟨ℓ', hℓ', ⟨fun n T h => by simp at h, fun d T h => by simp at h,
-      fun y hy => by simp at hy, fun _ => hf⟩⟩
+      fun y hy => by simp at hy⟩⟩
   · obtain ⟨ℓ, hℓ⟩ := hb
     exact absurd (Tree.at_root hℓ).1 (List.cons_ne_nil _ _)
 
@@ -93,17 +92,17 @@ theorem hole_moves (n : ℕ) (Γ : Ctx) (hT : Γ.toView.WfTy (Ty.tup n)) :
     (Ctx.hole n Γ.sd).Moves (· ++ Γ.focus) (Γ.bind (Ty.tup n) hT) (fun r => r.name) := by
   refine ⟨⟨rfl, ?_⟩, by rw [Ctx.hole_sd, Ctx.sd_bind]⟩
   have h := (root_moves Γ).modify [] (f := Layer.bindF Γ.sd (Ty.tup n))
-    (f' := Layer.bindF Γ.sd (Ty.tup n)) (fun _ => rfl) (fun _ => rfl) ?_ ?_
+    (f' := Layer.bindF Γ.sd (Ty.tup n)) ?_ ?_
   · exact h
   · intro ℓ ℓ' _ hm
-    refine ⟨hm.entries, fun d T h => ?_, hm.opened, hm.frozen⟩
+    refine ⟨hm.entries, fun d T h => ?_, hm.opened⟩
     simp only [Layer.bindF, List.lookup_cons] at h ⊢
     split at h
     · cases h
       rw [Ty.move_tup]
     · exact hm.slots d T h
   · intro q ℓ ℓ' hq hm
-    refine ⟨hm.entries, fun d T h => ?_, hm.opened, hm.frozen⟩
+    refine ⟨hm.entries, fun d T h => ?_, hm.opened⟩
     obtain ⟨-, rfl⟩ := Tree.at_root hq
     simp at h
 
@@ -374,7 +373,7 @@ theorem closed_uswap (hM : M.Closed) : (M.uswap ψ).Closed := by
 
 theorem holeRoot_has {n : ℕ} {q : Pos} (h : (Ctx.holeRoot n).tree.Has q) : q = [] := by
   obtain ⟨ℓ, hℓ⟩ :=
-    (Tree.sk_modify (Layer.bindF 0 (Ty.tup n)) (fun _ => rfl) Tree.root []).2.has q h
+    (Tree.sk_modify (Layer.bindF 0 (Ty.tup n)) Tree.root []).2.has q h
   exact (Tree.at_root hℓ).1
 
 theorem holeRoot_hasRoot {n : ℕ} {r : Root} (h : (Ctx.holeRoot n).tree.HasRoot r) :
@@ -521,7 +520,7 @@ theorem sat_usubst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {η : Env M},
   | Γ, .nu m hm φ, η, hη => by
       simp only [sat, WFF.usubst]
       exact forall_congr' fun v => imp_congr_right fun hv =>
-        sat_usubst hM φ (hη.push Γ.good hm false hv)
+        sat_usubst hM φ (hη.push Γ.good hm hv)
   | _, .goto t ha φ, η, hη => by
       simp only [sat, WFF.usubst]
       exact sat_usubst hM φ hη

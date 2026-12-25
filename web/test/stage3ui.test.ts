@@ -1,4 +1,4 @@
-/** Stage 3 in the composer (plan §10.8 step 4): typed variables, frozen nodes, the new term rules. */
+/** Stage 3 in the composer (plan §10.8 step 4): typed variables, a term's own branch, the new term rules. */
 import { describe, expect, it } from 'vitest';
 import { checkDerivation, envOf } from '../src/check/check';
 import type { Derivation, FormulaLine, Line, TermLine } from '../src/core/line';
@@ -41,18 +41,17 @@ describe('the composer, modal types', () => {
     expect(good(d)).toBe(true);
   });
 
-  it('builds □c as term lines: c at a frozen node, at, nu; then ∀E cites it', () => {
+  it('builds □c as term lines: c at a new node, at, nu; then ∀E cites it', () => {
     const d = page();
-    const M = ctxModel(envOf(d), d.lines, { nodes: 'f0' }, [0], { terms: true });
-    expect([M.tree, M.frozen, M.addOpts.map(([v]) => v)]).toEqual([[0, 1], [1], ['n0', 'n1', 'f0', 'f1']]);
-    expect(ctxModel(envOf(d), d.lines, { nodes: 'f0' }, [0]).tree).toEqual([0]); // formula lines: no frozen nodes
-    const c = add(d, 'fn', [], { f: 'c', nodes: 'f0', focus: '1' }) as TermLine;
-    expect([c.frozen, txt(c)]).toEqual([[1], 'c : ι']);
+    const M = ctxModel(envOf(d), d.lines, { nodes: 'n0' }, [0]);
+    expect([M.tree, M.addOpts.map(([v]) => v)]).toEqual([[0, 1], ['n0', 'n1']]);
+    const c = add(d, 'fn', [], { f: 'c', nodes: 'n0', focus: '1' }) as TermLine;
+    expect(txt(c)).toBe('c : ι');
     expect(problem(d, 'atT', [1])).toBe('');
     add(d, 'atT', [1], { source: '0' });
     expect(problem(d, 'nuT', [2])).toBe('');
     const box = add(d, 'nuT', [2], { leaf: '1' }) as TermLine;
-    expect([txt(box), box.tree, box.frozen]).toEqual(['□c : □ι', [0], undefined]);
+    expect([txt(box), box.tree]).toEqual(['□c : □ι', [0]]);
     add(d, 'hyp', [], { fml: 'all y:[]base []P(y_#0)', focus: '0' });
     expect(fittingTerms(d.lines, d.lines[3] as FormulaLine, (d.lines[3] as FormulaLine & { concl: { ty: never } }).concl.ty))
       .toEqual([2]);
@@ -60,14 +59,14 @@ describe('the composer, modal types', () => {
     expect(good(d)).toBe(true);
   });
 
-  it('nu needs a frozen leaf; W on a term line adds one', () => {
+  it('nu needs a leaf above the focus; W on a term line adds one', () => {
     const d = page();
     add(d, 'fn', [], { f: 'c', nodes: 'n0', focus: '1' });
-    add(d, 'atT', [1], { source: '0' });
-    expect(problem(d, 'nuT', [2])).toMatch('needs a frozen leaf above the focus');
+    expect(problem(d, 'nuT', [1])).toMatch('needs a leaf above the focus');
     add(d, 'fn', [], { f: 'd', focus: '0' });
-    const w = add(d, 'W', [3], { nodes: 'f0' }) as TermLine;
-    expect([w.rule, w.frozen, w.note]).toEqual(['Wt', [2], ['adding frozen node 2']]);
+    const w = add(d, 'W', [2], { nodes: 'n0' }) as TermLine;
+    expect([w.rule, w.note]).toEqual(['Wt', ['adding node 2']]);
+    expect(problem(d, 'nuT', [3])).toBe('');
   });
 
   it('var: a typed declaration, or an address living at the focus', () => {

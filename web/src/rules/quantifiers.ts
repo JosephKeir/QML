@@ -6,7 +6,7 @@
  * declared at the focus (Lean: the new entry `Ctx.addEntry` makes).
  */
 import {
-  frozenOf, hasHyp, openedOf, placeOf, sameHyps, sameView, type Hyp, type Judgement, type TermJudgement,
+  hasHyp, openedOf, placeOf, sameHyps, sameView, type Hyp, type Judgement, type TermJudgement,
 } from '../core/line';
 import {
   abstractPair, absVar, BASE, deepEqual, freeVars, fvar, instVar, type Addr, type Term, type Ty, type WFF,
@@ -156,7 +156,6 @@ export const eqI: Rule<Partial<EqIStart>> = {
       return { ...P, focus, hyps, concl: { k: 'eq', a: p.term, b: p.term } };
     }
     if (t.ty.k !== 'base') fail('= is at type ι');
-    if (frozenOf(t).length) fail('the term line has frozen nodes (a term\'s own branch): close them first');
     return { ...placeOf(t), focus: t.focus, hyps: [], concl: { k: 'eq', a: t.term, b: t.term } };
   },
 };

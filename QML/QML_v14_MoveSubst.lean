@@ -79,8 +79,7 @@ theorem Tree.Moves.comp {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {L L' L'
   refine ⟨fun p ℓ hp => ?_, fun p b hp hb => h'.arrow (h.up p b hp hb), fun p d => ?_⟩
   · obtain ⟨ℓ', hℓ', hm⟩ := h.layer p ℓ hp
     obtain ⟨ℓ'', hℓ'', hm'⟩ := h'.layer _ ℓ' hℓ'
-    refine ⟨ℓ'', hℓ'', fun n T hn => ?_, fun d T hd => ?_, fun y hy => ?_,
-      fun hf => hm'.frozen (hm.frozen hf)⟩
+    refine ⟨ℓ'', hℓ'', fun n T hn => ?_, fun d T hd => ?_, fun y hy => ?_⟩
     · obtain ⟨m, hm₁, hm₂⟩ := hm.entries n T hn
       obtain ⟨k, hk₁, hk₂⟩ := hm'.entries m _ hm₂
       refine ⟨k, ?_, by rw [hk₂, Ty.move_comp]⟩
@@ -377,7 +376,7 @@ theorem Subst.On.agree_child {θ θ' : Subst σ} {π ρ : Pos → Pos} {V W V' W
     (h : θ.On V W) (h' : θ'.On V' W') (e : ∀ p, V.tree.Has p → π p = ρ p) :
     ∀ p, V.child.tree.Has p → upd π V.c V'.c p = upd ρ W.c W'.c p := by
   rw [h.c]
-  exact upd_agree e h'.c.symm true
+  exact upd_agree e h'.c.symm
 
 mutual
   theorem Func.move_subst {θ θ' : Subst σ} :
@@ -541,7 +540,7 @@ theorem WFF.move_subst :
         (hT.supp Γ.good Γ.here)
       simp only [WFF.subst, WFF.move]
       exact heq_of_eq (WFF.all_congr eT _ _ (WFF.move_subst _ _ _ _ (Ctx.bind_congr eT _ _)
-        (fun p hp => e p ((Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => rfl)
+        (fun p hp => e p ((Tree.sk_modify (Layer.bindF Γ.sd T)
           Γ.tree Γ.focus).2.has p hp))
         (Subst.OnC.moved_under N M h.view.focus.symm e hr T hT) φ))
   | Γ, _, _, _, _, _, _, _, _, μ, ν, h, h', N, M, eΔ, e, hr, .ex T hT φ => by
@@ -550,7 +549,7 @@ theorem WFF.move_subst :
         (hT.supp Γ.good Γ.here)
       simp only [WFF.subst, WFF.move]
       exact heq_of_eq (WFF.ex_congr eT _ _ (WFF.move_subst _ _ _ _ (Ctx.bind_congr eT _ _)
-        (fun p hp => e p ((Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => rfl)
+        (fun p hp => e p ((Tree.sk_modify (Layer.bindF Γ.sd T)
           Γ.tree Γ.focus).2.has p hp))
         (Subst.OnC.moved_under N M h.view.focus.symm e hr T hT) φ))
   | Γ, Δ, Γ', Δ', _, θ, θ', π, ρ, μ, ν, h, h', N, M, eΔ, e, hr, .nu m hm φ => by
@@ -565,7 +564,7 @@ theorem WFF.move_subst :
       have e' : ∀ p, (Γ.nu m hm).tree.Has p →
           upd π (Γ.newAt m) (Γ'.newAt (π m)) p = upd ρ (Δ.newAt m) (Δ'.newAt (ρ m)) p := by
         rw [hc₀]
-        exact upd_agree e hc false
+        exact upd_agree e hc
       have hr' : ∀ r, (Γ.nu m hm).tree.HasRoot r → SubE.Moved (upd ρ (Δ.newAt m) (Δ'.newAt (ρ m)))
           ν (θ.root r) (θ'.root ⟨upd π (Γ.newAt m) (Γ'.newAt (π m)) r.pos, μ r⟩) := by
         intro r hr'
@@ -636,7 +635,7 @@ theorem Tree.Moves.rename {ρ : Pos → Pos} {ν ν' : Root → Name} {L L' : Tr
     (hb : ∀ p d, ν' ⟨p, .bnd d⟩ = .bnd d) : Tree.Moves ρ L L' ν' := by
   refine ⟨fun p ℓ hℓ => ?_, h.up, hb⟩
   obtain ⟨ℓ', hℓ', hm⟩ := h.layer p ℓ hℓ
-  refine ⟨ℓ', hℓ', ⟨fun n T hT => ?_, fun d T hT => ?_, fun y hy => ?_, hm.frozen⟩⟩
+  refine ⟨ℓ', hℓ', ⟨fun n T hT => ?_, fun d T hT => ?_, fun y hy => ?_⟩⟩
   · obtain ⟨m, e, e'⟩ := hm.entries n T hT
     have hr : L.HasRoot ⟨p, .free n⟩ := ⟨T, by rw [Tree.entry_eq, hℓ]; exact hT⟩
     exact ⟨m, (hn _ hr).trans e, Ty.move_name ρ ν ν' T ▸ e'⟩
@@ -649,14 +648,13 @@ theorem Tree.Moves.rename {ρ : Pos → Pos} {ν ν' : Root → Name} {L L' : Tr
 /-- A change of one layer, and of its image, knowing the image's layer. -/
 theorem Tree.Moves.modifyAt {ρ : Pos → Pos} {ν : Root → Name} {L L' : Tree}
     (h : Tree.Moves ρ L L' ν) (p : Pos) {f f' : Layer → Layer}
-    (hk : ∀ ℓ, (f ℓ).frozen = ℓ.frozen) (hk' : ∀ ℓ, (f' ℓ).frozen = ℓ.frozen)
     (hf : ∀ ℓ ℓ' : Layer, L.at p = some ℓ → L'.at (ρ p) = some ℓ' → ℓ.Moves ρ ν p ℓ' →
       (f ℓ).Moves ρ ν p (f' ℓ'))
     (hg : ∀ (q : Pos) (ℓ ℓ' : Layer), L.at q = some ℓ → ℓ.Moves ρ ν q ℓ' →
       ℓ.Moves ρ ν q (f' ℓ')) :
     Tree.Moves ρ (L.modify f p) (L'.modify f' (ρ p)) ν := by
-  have hs := (Tree.sk_modify f hk L p).2
-  have hs' := (Tree.sk_modify f' hk' L' (ρ p)).1
+  have hs := (Tree.sk_modify f L p).2
+  have hs' := (Tree.sk_modify f' L' (ρ p)).1
   refine ⟨fun q ℓ hq => ?_, fun q b hq hb => hs'.arrow (h.up q b (hs.has q hq) (hs.has _ hb)),
     h.bnd⟩
   rw [Tree.at_modify] at hq ⊢
@@ -700,14 +698,14 @@ theorem Tree.Moves.addEntry {ρ : Pos → Pos} {ν ν' : Root → Name} {L L' : 
     cases hU
   have h' := h.rename hg hnr fun q d => (hn _ fun e => by cases e).trans (h.bnd q d)
   rw [Ty.move_name ρ ν ν' T]
-  refine h'.modifyAt p (fun _ => rfl) (fun _ => rfl) (fun ℓ₀ ℓ₀' h0 h0' hm => ?_)
+  refine h'.modifyAt p (fun ℓ₀ ℓ₀' h0 h0' hm => ?_)
     fun q ℓ₀ ℓ₀' _ hm => ⟨fun n U hU => (hm.entries n U hU).imp fun _ e =>
-      ⟨e.1, Layer.entries_addE e.2⟩, hm.slots, hm.opened, hm.frozen⟩
+      ⟨e.1, Layer.entries_addE e.2⟩, hm.slots, hm.opened⟩
   rw [hℓ] at h0
   rw [hℓ'] at h0'
   cases h0
   cases h0'
-  refine ⟨fun n U hU => ?_, hm.slots, hm.opened, hm.frozen⟩
+  refine ⟨fun n U hU => ?_, hm.slots, hm.opened⟩
   change (ℓ.entries ++ [T])[n]? = some U at hU
   by_cases hk : n < ℓ.entries.length
   · rw [List.getElem?_append_left hk] at hU
