@@ -830,6 +830,8 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    Obstacle (plan §8 item 1, the D rows): carriers closed under terms, necessary objects restricted
    too (else comprehension and `◇𝟙` give the row), and the restriction must depend on how a family
    depends on its bound world (`◇(@here base)` restricted, `◇(@p base)` full), not on worlds.
+   *DONE (2026-12-25): `QML_v14_DStrict` (`DStrict.full`, `DStrict.row_fails`,
+   `DStrict.not_proves`); plan §8 item 3.*
 11. **Normal-form ND proofs** *(V14, user 2026-12-21; low priority: the cut-free sequent calculus is the
    main analytic system)*.  Nothing yet: `QML_v14_SeqND` turns a derivation of `Δ ⇒ Θ` into an ND proof
    of `⊥` from `Δ` and `¬Θ` by reductio, cutting each left rule's formula in through `use`, so its images

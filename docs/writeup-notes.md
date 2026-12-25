@@ -427,7 +427,10 @@ objects) read at `𝟙`: checked in Lean
 (`Proof.dStrong`, `QML_v14_StrongD`, through completeness).  Every D row follows from the matching
 K, T or B row: K's with D, T's (at `(s, s)`), B's with D, read with `ν`'s new branch at the pair's
 second world (checked in Lean, `QML_v14_FlagMap`: `Proof.ontoBoxD_of` and the other three).  Onto ◇ at all
-types is expected to be strictly stronger than strong surjective D at `𝟙` (paper sketch, plan §8 item 3).  So
+types is strictly stronger than strong surjective D at `𝟙` (checked in Lean, `QML_v14_DStrict`: a full
+one-world model with no onto law, strong D valid, and no possible object whose content is the base
+object `true`; its carriers are cut down by how a value depends on its bound world, so comprehension
+fails too, while `ν.(@p base)` keeps its constant families).  So
 strong surjective D at `𝟙` also follows from (checked in Lean: `Proof.dStrong_of_edge`, `dStrong_of_loop`, `dStrong_of_conv`):
 * D and strong surjective K for possible objects (`onto dia edge`, naming);
 * T and `onto dia loop` (strong surjective T for possible objects, at the pair `(s, s)`);

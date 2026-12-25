@@ -2387,7 +2387,13 @@ In order.
        contents of type `◇(@here base)` must be restricted while `◇(@p base)` (an old place `p`
        at the same world) must stay full, so carriers would be restricted by how a family depends
        on its bound world, with a new fullness proof.  To-do: `docs/v12-metatheory-todo.md` §9
-       item 10.
+       item 10.  *Done (2026-12-25, `QML_v14_DStrict`):* one world, its own successor, base
+       objects `Bool`; the carriers of `ν.B` and `◇A` keep the values whose base parts at the bound
+       world are `false` (`Rk`, at every nesting depth), so `ν.(@p base)` keeps its constant
+       families.  Fullness by induction on terms with the restriction read on the syntax (`RQ`;
+       a term's own branch joins the restricted places, and every value reached there comes from
+       a carrier).  `DStrict.not_proves`: with no onto flag on, `dStrong → row` at `base` has no
+       proof at the root context (any weak axioms, any inj flags).
      * Not in the pattern: a joint (bijective) law at one successor.  Every other kind has its
        halves at every pair, so they hold jointly automatically; for D each row picks its own
        successor, and a joint law would be a new kind of law.  Not proposed.
@@ -2422,8 +2428,8 @@ In order.
          2026-12-20; `docs/v12-cleanup.md` §5.)
        * The rows' types may mention `ν`'s new branch, as K's do; the paper check's simpler
          well-formedness was not needed.
-     * Not yet done: write-up §11 (the flag map's D rows), and the Lean check of the expected
-       strictness (onto ◇ at all types beyond strong D).
+     * Not yet done: write-up §11 (the flag map's D rows).  The strictness check is done
+       (`QML_v14_DStrict`, 2026-12-25; above).
 4. The remaining metatheory (`docs/v12-metatheory-todo.md` §9, for V14): uniform substitution,
    generalisation on constants, canonicity system by system, conservativity (over propositional modal
    logic, over first-order logic, between systems), the root theorems package (low priority).
