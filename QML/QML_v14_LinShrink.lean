@@ -173,14 +173,14 @@ theorem WFF.shrink_move {R : Pos → Prop} : {Γ' : Ctx} → (φ : WFF σ Γ') �
     {Γ'' : Ctx} → (h : W.Shrink R Γ'') → (hw : WFF.Within R (WFF.move hm φ)) → Γ'' = Γ' →
     HEq (WFF.shrink hB h5 h (WFF.move hm φ) hw) φ
   | _, .atom r, W, ρ, hρ, hm, Γ'', h, hw, eV =>
-      have h1 := Rel.shrink_move hB h5 r hρ hm.view h.view hw eV
+      have h1 := Rel.shrink_move hB h5 r hρ hm.toMovesT h.toShrinkT hw eV
       by
         subst eV
         obtain rfl : ρ = fun q => q := funext hρ
         exact heq_of_eq (congrArg WFF.atom (eq_of_heq h1))
   | _, .eq s t, W, ρ, hρ, hm, Γ'', h, hw, eV =>
-      have h1 := Term.shrink_move hB h5 s hρ hm.view h.view hw.1 eV
-      have h2 := Term.shrink_move hB h5 t hρ hm.view h.view hw.2 eV
+      have h1 := Term.shrink_move hB h5 s hρ hm.toMovesT h.toShrinkT hw.1 eV
+      have h2 := Term.shrink_move hB h5 t hρ hm.toMovesT h.toShrinkT hw.2 eV
       by
         subst eV
         obtain rfl : ρ = fun q => q := funext hρ
@@ -210,14 +210,14 @@ theorem WFF.shrink_move {R : Pos → Prop} : {Γ' : Ctx} → (φ : WFF σ Γ') �
         exact heq_of_eq (congrArg₂ WFF.imp (eq_of_heq h1) (eq_of_heq h2))
   | Γ', .all T hT φ, W, ρ, hρ, hm, Γ'', h, hw, eV =>
       have hT' : W.WfTy (T.move ρ (fun r => r.name)) := by
-        have := hT.move hm.view.tree Γ'.good W.good Γ'.here
-        rw [← hm.view.focus] at this
+        have := hT.move hm.tree Γ'.good W.good Γ'.here
+        rw [← hm.focus] at this
         exact this
-      have hR : ¬ R W.focus := (h.view.tree.has' (h.view.focus ▸ Γ''.here)).2
+      have hR : ¬ R W.focus := (h.tree.has' (h.focus ▸ Γ''.here)).2
       have hT'' : Γ''.WfTy (T.move ρ (fun r => r.name)) := by
         change Γ''.tree.WfTy Γ''.focus _
-        rw [h.view.focus]
-        exact hT'.shrink' hB h5 h.view.tree.pos W.good W.here hR hw.1
+        rw [h.focus]
+        exact hT'.shrink' hB h5 h.tree.pos W.good W.here hR hw.1
       have ih := WFF.shrink_move φ hρ (hm.bind T hT hT') (h.bind _ hT' hT'') hw.2
         (by
           subst eV
@@ -231,14 +231,14 @@ theorem WFF.shrink_move {R : Pos → Prop} : {Γ' : Ctx} → (φ : WFF σ Γ') �
         exact WFF.all_heq' rfl (Ty.move_id T) _ _ ih
   | Γ', .ex T hT φ, W, ρ, hρ, hm, Γ'', h, hw, eV =>
       have hT' : W.WfTy (T.move ρ (fun r => r.name)) := by
-        have := hT.move hm.view.tree Γ'.good W.good Γ'.here
-        rw [← hm.view.focus] at this
+        have := hT.move hm.tree Γ'.good W.good Γ'.here
+        rw [← hm.focus] at this
         exact this
-      have hR : ¬ R W.focus := (h.view.tree.has' (h.view.focus ▸ Γ''.here)).2
+      have hR : ¬ R W.focus := (h.tree.has' (h.focus ▸ Γ''.here)).2
       have hT'' : Γ''.WfTy (T.move ρ (fun r => r.name)) := by
         change Γ''.tree.WfTy Γ''.focus _
-        rw [h.view.focus]
-        exact hT'.shrink' hB h5 h.view.tree.pos W.good W.here hR hw.1
+        rw [h.focus]
+        exact hT'.shrink' hB h5 h.tree.pos W.good W.here hR hw.1
       have ih := WFF.shrink_move φ hρ (hm.bind T hT hT') (h.bind _ hT' hT'') hw.2
         (by
           subst eV
@@ -252,11 +252,11 @@ theorem WFF.shrink_move {R : Pos → Prop} : {Γ' : Ctx} → (φ : WFF σ Γ') �
         exact WFF.ex_heq' rfl (Ty.move_id T) _ _ ih
   | Γ', .nu m hm0 φ, W, ρ, hρ, hm, Γ'', h, hw, eV =>
       have hm1 : W.tree.Has (ρ m) := hm.has hm0
-      have hm2 : Γ''.tree.Has (ρ m) := (h.view.tree.pos.has _).mpr ⟨hm1, hw.1⟩
+      have hm2 : Γ''.tree.Has (ρ m) := (h.tree.pos.has _).mpr ⟨hm1, hw.1⟩
       have ih := WFF.shrink_move φ
         (upd_fix hρ (by
           subst eV; rw [hρ m]
-          simp only [Ctx.newAt, Ctx.newAt, h.view.bd]))
+          simp only [Ctx.newAt, Ctx.newAt, h.bd]))
         (hm.nu m hm0) (h.nu (ρ m) hm1 hm2) hw.2
         (by
           subst eV
@@ -269,9 +269,9 @@ theorem WFF.shrink_move {R : Pos → Prop} : {Γ' : Ctx} → (φ : WFF σ Γ') �
         rw [WFF.shrink]
         exact heq_of_eq (congrArg (WFF.nu m hm0) (eq_of_heq ih))
   | Γ', .goto t ha φ, W, ρ, hρ, hm, Γ'', h, hw, eV =>
-      have ha' : W.tree.Arrow W.focus (ρ t) := hm.view.focus ▸ hm.view.tree.arrow ha
+      have ha' : W.tree.Arrow W.focus (ρ t) := hm.focus ▸ hm.tree.arrow ha
       have ha'' : Γ''.tree.Arrow Γ''.focus (ρ t) :=
-        h.view.focus ▸ h.view.tree.pos.arrow hB h5 ha' hw.1
+        h.focus ▸ h.tree.pos.arrow hB h5 ha' hw.1
       have ih := WFF.shrink_move φ hρ (hm.goto t ha ha') (h.goto (ρ t) ha' ha'') hw.2
         (by
           subst eV
@@ -285,9 +285,9 @@ theorem WFF.shrink_move {R : Pos → Prop} : {Γ' : Ctx} → (φ : WFF σ Γ') �
         exact heq_of_eq (congrArg (WFF.goto t ha) (eq_of_heq ih))
   | Γ', .opn y hy φ, W, ρ, hρ, hm, Γ'', h, hw, eV =>
       have hy' : ∃ X, W.tree.Wit (y.move ρ (fun r => r.name)) X :=
-        hy.elim fun _ hX => ⟨_, hm.view.tree.wit hX⟩
+        hy.elim fun _ hX => ⟨_, hm.tree.wit hX⟩
       have hy'' : ∃ X, Γ''.tree.Wit (y.move ρ (fun r => r.name)) X :=
-        hy'.elim fun X hX => ⟨X, h.view.tree.wit hB h5 hX hw.1⟩
+        hy'.elim fun X hX => ⟨X, h.tree.wit hB h5 hX hw.1⟩
       have ih := WFF.shrink_move φ hρ (hm.openW y hy hy')
         (h.openW (Addr.Supp.pos (fun _ h => h) hw.1 rfl) hy' hy'') hw.2
         (by

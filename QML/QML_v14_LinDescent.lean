@@ -159,7 +159,7 @@ def AncOK (C : Ctx) (Δ : List (Hyp σ)) (H : List (Hyp σ)) (P : Ctx) : Prop :=
     ⟨Pm, WFF.conj ls⟩ ∈ H ∧ Pm.Inc (P.at m hm) ∧ List.Forall₂ (Emb C Pm) ls (Hyps.at Δ m)
 
 /-- Refocused contexts, along a larger tree. -/
-theorem Ctx.inc_atP {P P' : Ctx} (hL : P.tree.Le P'.tree) (hsd : P.sd = P'.sd) {m : Pos}
+theorem Ctx.inc_at {P P' : Ctx} (hL : P.tree.Le P'.tree) (hsd : P.sd = P'.sd) {m : Pos}
     (hm : P.tree.Has m) (hm' : P'.tree.Has m) : (P.at m hm).Inc (P'.at m hm') :=
   ⟨hL, rfl, hsd⟩
 
@@ -168,7 +168,7 @@ theorem AncOK.mono {C : Ctx} {Δ H H' : List (Hyp σ)} {P P' : Ctx} (h : AncOK C
     (hL : P.tree.Le P'.tree) (hsd : P.sd = P'.sd) (hf : P'.focus = P.focus)
     (hH : ∀ x ∈ H, x ∈ H') : AncOK C Δ H' P' := fun m hm hne => by
   obtain ⟨hmP, Pm, ls, hx, hi, hls⟩ := h m (hf ▸ hm) (hf ▸ hne)
-  exact ⟨hL.sk.has _ hmP, Pm, ls, hH _ hx, hi.trans (Ctx.inc_atP hL hsd _ _), hls⟩
+  exact ⟨hL.sk.has _ hmP, Pm, ls, hH _ hx, hi.trans (Ctx.inc_at hL hsd _ _), hls⟩
 
 /-! ## Mirrors -/
 
@@ -283,7 +283,7 @@ theorem AncOK.down {C : Ctx} {Δ H : List (Hyp σ)} {P : Ctx} (h : AncOK C Δ H 
     exact ⟨hi.tree.sk.has _ P.here, P, ls, List.mem_cons_self, ⟨hi.tree, rfl, hi.sd⟩, hls⟩
   · obtain ⟨hmP, Pm, ls', hx, hi', hls'⟩ := h m hm' e
     exact ⟨hi.tree.sk.has _ hmP, Pm, ls', List.mem_cons_of_mem _ hx,
-      hi'.trans (Ctx.inc_atP hi.tree hi.sd _ _), hls'⟩
+      hi'.trans (Ctx.inc_at hi.tree hi.sd _ _), hls'⟩
 
 /-- ⭐**A mirror at a place above the rule's**: the path's box mirrored, the rest kept; the
     premises' bodies give the path's box (or a disjunct of the conclusion's), and the boxes'

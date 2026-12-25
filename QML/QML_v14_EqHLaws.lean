@@ -147,7 +147,7 @@ theorem Term.diaBodyTm_subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) {A : Ty
 /-- ⭐**`≡` substituted is `≡` of the substituted terms.** -/
 theorem WFF.subst_eqH : ∀ (T : Ty) {Γ Δ : Ctx} {θ : Subst σ} (h : θ.OnC Γ Δ)
     (t s : Term σ Γ T),
-    WFF.subst h (WFF.eqH T t s) = WFF.eqH T (Term.subst h.view t) (Term.subst h.view s)
+    WFF.subst h (WFF.eqH T t s) = WFF.eqH T (Term.subst h.toOn t) (Term.subst h.toOn s)
   | .base, _, _, _, _, _, _ => by simp only [WFF.eqH, WFF.subst]
   | .unit, _, _, _, _, _, _ => by simp only [WFF.eqH, WFF.subst]
   | .prod A B, _, _, _, h, .pair t₁ t₂, .pair s₁ s₂ => by
@@ -159,62 +159,62 @@ theorem WFF.subst_eqH : ∀ (T : Ty) {Γ Δ : Ctx} {θ : Subst σ} (h : θ.OnC �
   | .nu B, Γ, Δ, θ, h, t, s => by
       simp only [WFF.eqH, WFF.subst]
       rw [WFF.subst_eqH (B.inst 0 Γ.c)]
-      have eN : Δ.nu Γ.focus (h.view.ok.sk.has _ Γ.here) = Δ.nu Δ.focus Δ.here :=
-        Ctx.nu_congr h.view.focus.symm _ _
-      have eB : B.inst 0 Γ.c = B.inst 0 Δ.c := by rw [h.view.c]
+      have eN : Δ.nu Γ.focus (h.ok.sk.has _ Γ.here) = Δ.nu Δ.focus Δ.here :=
+        Ctx.nu_congr h.focus.symm _ _
+      have eB : B.inst 0 Γ.c = B.inst 0 Δ.c := by rw [h.c]
       have side : ∀ (u : Term σ Γ (.nu B)) {Ω : Ctx} (h₃ : θ.On (Γ.nu Γ.focus Γ.here) Ω)
           (eΩ : Ω = Δ.nu Δ.focus Δ.here),
-          HEq (Term.subst h₃ u.nuBody) (Term.subst h.view u).nuBody := fun u _ h₃ eΩ =>
-        (Term.subst_target_heq h₃ h.view.child eΩ u.nuBody).trans
-          (Term.nuBody_subst h.view u).symm
-      exact WFF.nu_congr h.view.focus.symm _ _
+          HEq (Term.subst h₃ u.nuBody) (Term.subst h.toOn u).nuBody := fun u _ h₃ eΩ =>
+        (Term.subst_target_heq h₃ h.child eΩ u.nuBody).trans
+          (Term.nuBody_subst h.toOn u).symm
+      exact WFF.nu_congr h.focus.symm _ _
         (WFF.eqH_heq eN eB (side t _ eN) (side s _ eN))
   | .dia A, Γ, Δ, θ, h, t, s => by
       simp only [WFF.eqH, WFF.subst]
       rw [WFF.subst_eqH (A.inst 0 Γ.c)]
-      have eN : Δ.nu Γ.focus (h.view.ok.sk.has _ Γ.here) = Δ.nu Δ.focus Δ.here :=
-        Ctx.nu_congr h.view.focus.symm _ _
-      have ec : Γ.newAt Γ.focus = Δ.newAt Δ.focus := h.view.c.symm
-      have eG : ∀ ha ha', (Δ.nu Γ.focus (h.view.ok.sk.has _ Γ.here)).goto (Γ.newAt Γ.focus) ha =
+      have eN : Δ.nu Γ.focus (h.ok.sk.has _ Γ.here) = Δ.nu Δ.focus Δ.here :=
+        Ctx.nu_congr h.focus.symm _ _
+      have ec : Γ.newAt Γ.focus = Δ.newAt Δ.focus := h.c.symm
+      have eG : ∀ ha ha', (Δ.nu Γ.focus (h.ok.sk.has _ Γ.here)).goto (Γ.newAt Γ.focus) ha =
           (Δ.nu Δ.focus Δ.here).goto (Δ.newAt Δ.focus) ha' := fun _ _ =>
         Ctx.goto_congr' eN ec _ _
       have ey : ∀ u : Term σ Γ (.dia A),
-          θ.wit (Γ.cont u.diaHeld) = Δ.cont (Term.subst h.view u).diaHeld := fun u => by
+          θ.wit (Γ.cont u.diaHeld) = Δ.cont (Term.subst h.toOn u).diaHeld := fun u => by
         rw [Term.diaHeld_subst]
         obtain ⟨_, hX⟩ := u.diaHeld_ty
         change ((θ.at u.diaHeld).proj (.dia Γ.c)).wIdx = _
-        rw [(h.view.fits hX).held.2.2]
-        exact congrArg (fun c => Addr.step _ (.dia c)) h.view.c.symm
-      have eA : A.inst 0 Γ.c = A.inst 0 Δ.c := by rw [h.view.c]
+        rw [(h.fits hX).held.2.2]
+        exact congrArg (fun c => Addr.step _ (.dia c)) h.c.symm
+      have eA : A.inst 0 Γ.c = A.inst 0 Δ.c := by rw [h.c]
       have side : ∀ (u : Term σ Γ (.dia A)) {Ω₀ Ω Ω' : Ctx}
           (hle₀ : (Γ.diaBody u.diaHeld u.diaHeld_ty).tree.Le Ω₀.tree)
           (hf₀ : Ω₀.focus = (Γ.diaBody u.diaHeld u.diaHeld_ty).focus)
           (hb₀ : Ω₀.bd = (Γ.diaBody u.diaHeld u.diaHeld_ty).bd)
           (h₃ : θ.On Ω₀ Ω) (eΩ : Ω = Ω')
-          (hle : (Δ.diaBody (Term.subst h.view u).diaHeld
-            (Term.subst h.view u).diaHeld_ty).tree.Le Ω'.tree)
-          (hf : Ω'.focus = (Δ.diaBody (Term.subst h.view u).diaHeld
-            (Term.subst h.view u).diaHeld_ty).focus),
+          (hle : (Δ.diaBody (Term.subst h.toOn u).diaHeld
+            (Term.subst h.toOn u).diaHeld_ty).tree.Le Ω'.tree)
+          (hf : Ω'.focus = (Δ.diaBody (Term.subst h.toOn u).diaHeld
+            (Term.subst h.toOn u).diaHeld_ty).focus),
           HEq (Term.subst h₃ (Term.wkTo (V := Γ.diaBody u.diaHeld u.diaHeld_ty)
               (W := Ω₀) hf₀ hle₀ u.diaBodyTm))
-            (Term.wkTo (V := Δ.diaBody _ (Term.subst h.view u).diaHeld_ty)
-              (W := Ω') hf hle (Term.subst h.view u).diaBodyTm) :=
+            (Term.wkTo (V := Δ.diaBody _ (Term.subst h.toOn u).diaHeld_ty)
+              (W := Ω') hf hle (Term.subst h.toOn u).diaBodyTm) :=
         fun u Ω₀ Ω Ω' hle₀ hf₀ hb₀ h₃ eΩ hle hf => by
           subst eΩ
-          have eV := Ctx.diaBody_congr (V := Δ) (Term.diaHeld_subst h.view u).symm
-            (h.view.held u.diaHeld_ty) (Term.subst h.view u).diaHeld_ty
+          have eV := Ctx.diaBody_congr (V := Δ) (Term.diaHeld_subst h.toOn u).symm
+            (h.held u.diaHeld_ty) (Term.subst h.toOn u).diaHeld_ty
           have hd : θ.On (Γ.diaBody u.diaHeld u.diaHeld_ty)
-              (Δ.diaBody _ (Term.subst h.view u).diaHeld_ty) :=
-            eV ▸ h.view.diaBody u.diaHeld_ty (h.view.held u.diaHeld_ty)
+              (Δ.diaBody _ (Term.subst h.toOn u).diaHeld_ty) :=
+            eV ▸ h.diaBody u.diaHeld_ty (h.held u.diaHeld_ty)
           exact (Term.subst_wkTo hd h₃ hf₀ hle₀ hb₀ hf hle u.diaBodyTm).trans
-            (Term.wkTo_congr_heq rfl rfl _ _ _ _ eA (Term.diaBodyTm_subst h.view u hd).symm)
+            (Term.wkTo_congr_heq rfl rfl _ _ _ _ eA (Term.diaBodyTm_subst h.toOn u hd).symm)
       have eO : ∀ (u : Term σ Γ (.dia A)) ha ha' hy hy',
-          ((Δ.nu Γ.focus (h.view.ok.sk.has _ Γ.here)).goto (Γ.newAt Γ.focus) ha).openW
+          ((Δ.nu Γ.focus (h.ok.sk.has _ Γ.here)).goto (Γ.newAt Γ.focus) ha).openW
             (θ.wit (Γ.cont u.diaHeld)) hy =
           ((Δ.nu Δ.focus Δ.here).goto (Δ.newAt Δ.focus) ha').openW
-            (Δ.cont (Term.subst h.view u).diaHeld) hy' := fun u _ _ _ _ =>
+            (Δ.cont (Term.subst h.toOn u).diaHeld) hy' := fun u _ _ _ _ =>
         Ctx.openW_congr' (eG _ _) (ey u) _ _
-      exact WFF.nu_congr h.view.focus.symm _ _
+      exact WFF.nu_congr h.focus.symm _ _
         (WFF.goto_heq eN ec _ _
           (WFF.imp_heq (eG _ _)
             (WFF.or_heq (eG _ _)

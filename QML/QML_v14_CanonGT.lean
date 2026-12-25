@@ -124,9 +124,9 @@ theorem tob_move_agree {V : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name}
   have M₁ : V.MovesT ρ (stageAt g _ (ρ V.focus) h₁) ν := ⟨rfl, stage_moves l₁ N⟩
   have M₂ : V.MovesT ρ' (stageAt g _ (ρ' V.focus) h₂) ν' := ⟨rfl, stage_moves l₂ N'⟩
   have k₁ := Term.move_move (⟨rfl, N⟩ : V.MovesT ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν)
-    (Grow.cx_inc l₁ (N.has V.here) h₁).moves.view M₁ rfl (fun _ _ => rfl) (fun _ _ => rfl) t
+    (Grow.cx_inc l₁ (N.has V.here) h₁).moves.toMovesT M₁ rfl (fun _ _ => rfl) (fun _ _ => rfl) t
   have k₂ := Term.move_move (⟨rfl, N'⟩ : V.MovesT ρ' (stageAt g n' (ρ' V.focus) (N'.has V.here)) ν')
-    (Grow.cx_inc l₂ (N'.has V.here) h₂).moves.view M₂ rfl (fun _ _ => rfl) (fun _ _ => rfl) t
+    (Grow.cx_inc l₂ (N'.has V.here) h₂).moves.toMovesT M₂ rfl (fun _ _ => rfl) (fun _ _ => rfl) t
   refine (Term.wk_heq _ _).trans (k₁.trans (HEq.trans ?_ (k₂.symm.trans (Term.wk_heq _ _).symm)))
   have ev : stageAt g (max n n') (ρ V.focus) h₁ = stageAt g (max n n') (ρ' V.focus) h₂ := by
     simp only [stageAt, Grow.cx, Ctx.place, hf]

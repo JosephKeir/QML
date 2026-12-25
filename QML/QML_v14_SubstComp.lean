@@ -403,7 +403,7 @@ theorem Subst.CompTOn.bind {κ θ θ' : Subst σ} {L L' : Tree} {Γ Δ Ω : Ctx}
       L L' (Γ.bind T hT).tree := fun r hr => by
   rcases Ctx.hasRoot_bind hr with rfl | hr'
   · unfold Subst.under
-    rw [Subst.set_self, Subst.set_self, hθ.view.focus]
+    rw [Subst.set_self, Subst.set_self, hθ.focus]
     exact .ren _ (Subst.set_self _ _ _).symm
   · have hne : r ≠ ⟨Γ.focus, .bnd Γ.sd⟩ := fun e => Tree.not_hasRoot_slot
       (Tree.slotsBelow_nextSlot _) Γ.focus (e ▸ hr')
@@ -411,7 +411,7 @@ theorem Subst.CompTOn.bind {κ θ θ' : Subst σ} {L L' : Tree} {Γ Δ Ω : Ctx}
     rw [Subst.set_ne hne, Subst.set_ne hne]
     obtain ⟨U, hU⟩ := hr'
     exact (hc r ⟨U, hU⟩).set Δ.good (Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot _) _) hLΔ
-      (hθ.view.ok.decl r U hU) _
+      (hθ.ok.decl r U hU) _
 
 /-- `κ`'s entries stay in the base target, under a binder. -/
 theorem Subst.under_in {κ : Subst σ} {L L' : Tree} {Δ : Ctx} {d : ℕ}
@@ -434,13 +434,13 @@ theorem WFF.subst_subst {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ}
       intro κ θ θ' L L' Δ Ω Ω' hθ hκ hθ' eΩ _ hc hin
       subst eΩ
       simp only [WFF.subst]
-      rw [eq_of_heq (Rel.subst_subst hθ.view hκ.view hθ'.view rfl hc hin r)]
+      rw [eq_of_heq (Rel.subst_subst hθ.toOn hκ.toOn hθ'.toOn rfl hc hin r)]
   | eq s t =>
       intro κ θ θ' L L' Δ Ω Ω' hθ hκ hθ' eΩ _ hc hin
       subst eΩ
       simp only [WFF.subst]
-      rw [eq_of_heq (Term.subst_subst hθ.view hκ.view hθ'.view rfl hc hin s),
-        eq_of_heq (Term.subst_subst hθ.view hκ.view hθ'.view rfl hc hin t)]
+      rw [eq_of_heq (Term.subst_subst hθ.toOn hκ.toOn hθ'.toOn rfl hc hin s),
+        eq_of_heq (Term.subst_subst hθ.toOn hκ.toOn hθ'.toOn rfl hc hin t)]
   | top => intro _ _ _ _ _ _ _ _ _ _ _ eΩ _ _ _; subst eΩ; rfl
   | bot => intro _ _ _ _ _ _ _ _ _ _ _ eΩ _ _ _; subst eΩ; rfl
   | and φ ψ i₁ i₂ =>
@@ -490,7 +490,7 @@ theorem WFF.subst_subst {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ}
       intro κ θ θ' L L' Δ Ω Ω' hθ hκ hθ' eΩ hL hc hin
       subst eΩ
       have ew : (κ.at (θ.at y).wIdx).wIdx = (θ'.at y).wIdx := hy.elim fun _ hX =>
-        (hc.at hin ((Ctx.good _).wit' hX).1).wIdx (hθ.view.ok.fitsW (Ctx.good _) Δ.good hX)
+        (hc.at hin ((Ctx.good _).wit' hX).1).wIdx (hθ.ok.fitsW (Ctx.good _) Δ.good hX)
       simp only [WFF.subst]
       exact heq_of_eq (WFF.opn_congr ew _ _ (ih _ _ _ (Ctx.openW_congr ew _ _)
         (fun r hr => (Δ.inc_openW _ _).tree.hasRoot (hL r hr))
@@ -501,16 +501,16 @@ theorem WFF.subst_subst {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ}
 theorem WFF.subst_inst' {κ : Subst σ} {Γ Δ : Ctx} (h : κ.OnC Γ Δ) {T : Ty}
     {hT : Γ.WfTy T} {hT' : Δ.WfTy T} (φ : WFF σ (Γ.bind T hT))
     (t : Term σ Γ T) :
-    WFF.subst h (φ.inst t) = (WFF.subst (h.bind T hT hT') φ).inst (Term.subst h.view t) := by
-  have hk' : (κ.set ⟨Γ.focus, .bnd Γ.sd⟩ (Term.subst h.view t).ent).OnC (Γ.bind T hT) Δ :=
-    h.set ((Term.subst h.view t).ent_fits (.refl _))
+    WFF.subst h (φ.inst t) = (WFF.subst (h.bind T hT hT') φ).inst (Term.subst h.toOn t) := by
+  have hk' : (κ.set ⟨Γ.focus, .bnd Γ.sd⟩ (Term.subst h.toOn t).ent).OnC (Γ.bind T hT) Δ :=
+    h.set ((Term.subst h.toOn t).ent_fits (.refl _))
   refine (eq_of_heq (WFF.subst_subst φ _ h hk' rfl (L := Γ.tree) (L' := Δ.tree)
-    (fun _ hr => hr) (fun r hr => ?_) fun r hr => h.view.ok.rootIn Δ.good hr)).trans
+    (fun _ hr => hr) (fun r hr => ?_) fun r hr => h.ok.rootIn Δ.good hr)).trans
     (WFF.subst_instE h _ hk' φ).symm
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self]
-    exact .tm t h.view (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+    exact .tm t h.toOn (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
   · rw [Subst.set_ne hs, Subst.set_ne hs]
     exact .ren _ rfl
 
@@ -552,12 +552,12 @@ theorem WFF.subst_idOn {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ : Subst σ} {Δ : C
       intro θ Δ h e hid
       subst e
       simp only [WFF.subst]
-      rw [Rel.subst_idOn h.view hid r]
+      rw [Rel.subst_idOn h.toOn hid r]
   | eq s t =>
       intro θ Δ h e hid
       subst e
       simp only [WFF.subst]
-      rw [Term.subst_idOn h.view hid s, Term.subst_idOn h.view hid t]
+      rw [Term.subst_idOn h.toOn hid s, Term.subst_idOn h.toOn hid t]
   | top => intro _ _ _ e _; subst e; rfl
   | bot => intro _ _ _ e _; subst e; rfl
   | and φ ψ i₁ i₂ =>

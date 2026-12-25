@@ -455,7 +455,7 @@ theorem realises_nuLam {c : Pos} {P : Comb σ} {E B : Ty} (hE : E.Avoids c)
       (fun r => r.name) :=
     ⟨(upd_ne (ρ := fun q => q) (b := v.1)
       ((stageAt g n _ hpn).ne_newAt (stageAt g n _ hpn).here _)).symm,
-      (Grow.cx_inc hnm hpn hpm).moves.view.tree.graft (stageAt g n _ hpn).good
+      (Grow.cx_inc hnm hpn hpm).moves.tree.graft (stageAt g n _ hpn).good
         (stageAt g n _ hpn).here ham⟩
   refine (tob_move_pos (upd_ne (V.ne_newAt hp (f x))) _ M₃ _).trans
     ((tob_heq rfl (eTyL v.1).symm ?_).trans

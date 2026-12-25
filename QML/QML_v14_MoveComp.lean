@@ -192,7 +192,7 @@ theorem bind_root {Γ Γ' : Ctx} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root
     ∀ r, (Γ.bind T hT).tree.HasRoot r → ν' ⟨ρ r.pos, ν r⟩ = ν'' r := fun r hr => by
   rcases Ctx.hasRoot_bind hr with rfl | hr
   · simp only
-    rw [h.view.tree.bnd, h'.bnd, h''.bnd]
+    rw [h.tree.bnd, h'.bnd, h''.bnd]
   · exact en r hr
 
 /-- ⭐**Moving a formula twice is moving it once.** -/
@@ -205,12 +205,12 @@ theorem WFF.move_move :
   | _, _, _, _, _, _, _, _, _, _, h, h', h'', eΩ, e, en, .atom r => by
       subst eΩ
       simp only [WFF.move]
-      rw [eq_of_heq (Rel.move_move h.view h'.view h''.view rfl e en r)]
+      rw [eq_of_heq (Rel.move_move h.toMovesT h'.toMovesT h''.toMovesT rfl e en r)]
   | _, _, _, _, _, _, _, _, _, _, h, h', h'', eΩ, e, en, .eq s t => by
       subst eΩ
       simp only [WFF.move]
-      rw [eq_of_heq (Term.move_move h.view h'.view h''.view rfl e en s),
-        eq_of_heq (Term.move_move h.view h'.view h''.view rfl e en t)]
+      rw [eq_of_heq (Term.move_move h.toMovesT h'.toMovesT h''.toMovesT rfl e en s),
+        eq_of_heq (Term.move_move h.toMovesT h'.toMovesT h''.toMovesT rfl e en t)]
   | _, _, _, _, _, _, _, _, _, _, _, _, _, eΩ, _, _, .top => by subst eΩ; rfl
   | _, _, _, _, _, _, _, _, _, _, _, _, _, eΩ, _, _, .bot => by subst eΩ; rfl
   | _, _, _, _, _, _, _, _, _, _, h, h', h'', eΩ, e, en, .and φ ψ => by
@@ -235,7 +235,7 @@ theorem WFF.move_move :
       exact heq_of_eq (WFF.all_congr eT _ _ ((WFF.move_move _ _ _
         (Ctx.bind_congr eT _ _) (fun p hp => e p ((Tree.sk_modify (Layer.bindF Γ.sd T)
           Γ.tree Γ.focus).2.has p hp))
-        (bind_root h h'.view.tree h''.view.tree en) φ)))
+        (bind_root h h'.tree h''.tree en) φ)))
   | Γ, _, _, _, _, _, _, ν, ν', ν'', h, h', h'', eΩ, e, en, .ex T hT φ => by
       subst eΩ
       have eT := Ty.move_move (ν := ν) (ν' := ν') (ν'' := ν'') e (hT.supp Γ.good Γ.here)
@@ -243,14 +243,14 @@ theorem WFF.move_move :
       exact heq_of_eq (WFF.ex_congr eT _ _ ((WFF.move_move _ _ _
         (Ctx.bind_congr eT _ _) (fun p hp => e p ((Tree.sk_modify (Layer.bindF Γ.sd T)
           Γ.tree Γ.focus).2.has p hp))
-        (bind_root h h'.view.tree h''.view.tree en) φ)))
+        (bind_root h h'.tree h''.tree en) φ)))
   | Γ, Γ', Ω, _, ρ, ρ', ρ'', _, ν', _, h, h', h'', eΩ, e, en, .nu m hm φ => by
       subst eΩ
       have em := e m hm
       have e' := upd_comp (c := Γ.newAt m) (c' := Γ'.newAt (ρ m)) (c'' := Ω.newAt (ρ' (ρ m)))
-        (fun _ => h.view.tree.has) (Γ'.not_has_bd _) e
+        (fun _ => h.tree.has) (Γ'.not_has_bd _) e
       have en' := upd_comp_root (c := Γ.newAt m) (c' := Γ'.newAt (ρ m))
-        (c'' := Ω.newAt (ρ' (ρ m))) (ν' := ν') (fun _ => h.view.tree.has)
+        (c'' := Ω.newAt (ρ' (ρ m))) (ν' := ν') (fun _ => h.tree.has)
         (Γ.not_has_bd _) (Γ'.not_has_bd _) e en
       have hc : Ω.newAt (ρ' (ρ m)) = Ω.newAt (ρ'' m) := by rw [em]
       simp only [WFF.move]

@@ -21,13 +21,6 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-! ## Refocusing -/
-
-theorem Ctx.atP_congr {Δ : Ctx} {p p' : Pos} (e : p = p') (hp : Δ.tree.Has p)
-    (hp' : Δ.tree.Has p') : Δ.at p hp = Δ.at p' hp' := by
-  subst e
-  rfl
-
 /-! ## `ν`'s graft from a term's own branch -/
 
 /-- ⭐**A term's own branch sent to `l`**, one move from the focus. -/
@@ -324,7 +317,7 @@ def app {B : Ty} {l : Pos} (F : EqFact H Δ p (.nu B) e₁ e₂) (k₁ : e₁.Fi
     have M := (Δ.at p hp).graftMoves (l := l) ha
     have side : ∀ (e : SubE σ) (k : e.Fits Δ.tree p (.nu B))
         (h : (e.proj (.app l)).Fits Δ.tree p (B.inst 0 l)),
-        HEq (Term.move ((Δ.at p hp).nuE p hp ha).view (e.toTermT k kU).nuBody)
+        HEq (Term.move ((Δ.at p hp).nuE p hp ha).toMovesT (e.toTermT k kU).nuBody)
           ((e.proj (.app l)).toTermT (W := (Δ.at p hp)) h hU) := fun e k h =>
       (Term.move_agree _ M rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
         (SubE.toTermT_app e k kU M h hU)

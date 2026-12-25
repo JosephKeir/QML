@@ -39,12 +39,12 @@ theorem Tree.Moves.congr_pos {ρ ρ' : Pos → Pos} {ν : Root → Name} {L L' :
 theorem Ctx.Moves.comp {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {Γ Γ' Γ'' : Ctx}
     (h : Γ.Moves ρ Γ' ν) (h' : Γ'.Moves ρ' Γ'' ν') :
     Γ.Moves (fun p => ρ' (ρ p)) Γ'' (fun r => ν' ⟨ρ r.pos, ν r⟩) :=
-  ⟨⟨by rw [h'.view.focus, h.view.focus], h.view.tree.comp h'.view.tree⟩, h.sd.trans h'.sd⟩
+  ⟨⟨by rw [h'.focus, h.focus], h.tree.comp h'.tree⟩, h.sd.trans h'.sd⟩
 
 theorem Ctx.Moves.wfTy {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx} (h : Γ.Moves ρ Γ' ν)
     {T : V14.Ty} (hT : Γ.WfTy T) : Γ'.WfTy (T.move ρ ν) := by
-  have := hT.move h.view.tree Γ.good Γ'.good Γ.here
-  rw [← h.view.focus] at this
+  have := hT.move h.tree Γ.good Γ'.good Γ.here
+  rw [← h.focus] at this
   exact this
 
 /-- ⭐**Two routes of moves agree** when their composites do. -/
@@ -102,7 +102,7 @@ theorem WFF.liftPre_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
     (hb : HEq (ψ.move (N.nu Γ.focus Γ.here)) ψ') :
     (WFF.nu t hl.has (ψ.move (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))).move N =
       WFF.nu (ρ t) hl'.has (ψ'.move (Γ'.liftE Γ'.focus Γ'.here hl'.has (Γ'.liftArrow hl'))) := by
-  have em : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have em : ρ Γ.focus = Γ'.focus := N.focus.symm
   have ha'' : (Γ'.nu (ρ t) hl'.has).tree.Arrow (ρ Γ.focus) (Γ'.newAt (ρ t)) := by
     rw [em]; exact Γ'.liftArrow hl'
   have ep : ∀ q, (Γ.nu Γ.focus Γ.here).tree.Has q →
@@ -161,17 +161,17 @@ theorem WFF.ontoBox_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
     (hB' : Γ'.WfTy (.nu (B.move ρ ν))) :
     (WFF.ontoBox (σ := σ) Γ ha hT hB).move N = WFF.ontoBox Γ' ha' hT' hB' := by
   have eT := Ty.inst_move ρ ν 0 t B
-  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := N.focus.symm
   have esd : Γ.sd = Γ'.sd := N.sd
   unfold WFF.ontoBox
   simp only [WFF.move, WFF.eqH_move]
   refine WFF.all_ex_eqH_congr eT rfl ?_ ?_
   · refine (Term.move_eta' _ _ _ _).trans
       (Term.eta_bind₂_heq eT ?_)
-    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
+    simp only [Addr.move, Step.move, ef, N.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
   · refine (Term.move_eta' _ _ _ _).trans
       (Term.eta_bind₂_heq eT ?_)
-    simp only [Addr.move, ef, N.view.tree.bnd, esd]
+    simp only [Addr.move, ef, N.tree.bnd, esd]
 
 /-- An η-expansion, congruent in its type and address. -/
 theorem Term.eta_heq' {V : Ctx} {T T' : Ty} (eT : T = T') {w w' : Addr} (ew : w = w')
@@ -203,19 +203,19 @@ theorem WFF.injBox_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (
     (hB' : Γ'.WfTy (.nu (B.move ρ ν))) :
     (WFF.injBox (σ := σ) Γ ha hT hB).move N = WFF.injBox Γ' ha' hT' hB' := by
   have eT := Ty.inst_move ρ ν 0 t B
-  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := N.focus.symm
   have esd : Γ.sd = Γ'.sd := N.sd
   unfold WFF.injBox
   simp only [WFF.move, WFF.eqH_move]
   refine WFF.all_all_imp_eqH_congr eT ?_ ?_ (eq_of_heq ?_) (eq_of_heq ?_)
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' eT ?_)
-    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
+    simp only [Addr.move, Step.move, ef, N.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' eT ?_)
-    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, esd]
+    simp only [Addr.move, Step.move, ef, N.tree.bnd, esd]
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' rfl ?_)
-    simp only [Addr.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
+    simp only [Addr.move, ef, N.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' rfl ?_)
-    simp only [Addr.move, ef, N.view.tree.bnd, esd]
+    simp only [Addr.move, ef, N.tree.bnd, esd]
 
 /-- The dia onto law's body context, in general: two binders, a move to `t`, a content opened. -/
 abbrev Ctx.dshape (Γ : Ctx) {T U : V14.Ty} {t : Pos} {y : Addr} (hT : Γ.WfTy T)
@@ -270,17 +270,17 @@ theorem WFF.ontoDia_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
   have eX := Ty.inst_move ρ ν 0 t A
   have eT : (Ty.at (.free t) (A.inst 0 t)).move ρ ν = .at (.free (ρ t)) ((A.move ρ ν).inst 0 (ρ t))
     := by rw [← eX]; rfl
-  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := N.focus.symm
   have esd : Γ.sd = Γ'.sd := N.sd
   unfold WFF.ontoDia
   simp only [WFF.move, WFF.eqH_move]
   have ey : (Γ.contO hT t).move ρ ν = Γ'.contO hT' (ρ t) := by
-    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
+    simp only [Addr.move, Step.move, ef, N.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
       Ctx.contO]
   refine WFF.dshape_congr eT rfl rfl ey eX ?_ ?_
   · exact (Term.move_eta' _ _ _ _).trans (Term.eta_dshape_heq eT rfl rfl ey eX ey)
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_dshape_heq eT rfl rfl ey eX ?_)
-    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, esd]
+    simp only [Addr.move, Step.move, ef, N.tree.bnd, esd]
 
 /-- The dia injectivity law's premise context, in general: two binders, a move to `t`, two
     contents opened. -/
@@ -341,23 +341,23 @@ theorem WFF.injDia_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (
     (hA' : Γ'.WfTy (.dia (A.move ρ ν))) :
     (WFF.injDia (σ := σ) Γ ha hT hA).move N = WFF.injDia Γ' ha' hT' hA' := by
   have eX := Ty.inst_move ρ ν 0 t A
-  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := N.focus.symm
   have esd : Γ.sd = Γ'.sd := N.sd
   unfold WFF.injDia
   simp only [WFF.move, WFF.eqH_move]
   have ey : (Γ.contO hA t).move ρ ν = Γ'.contO hA' (ρ t) := by
-    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
+    simp only [Addr.move, Step.move, ef, N.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
       Ctx.contO]
   have ez : (Addr.step Γ.slotN (.dia t)).move ρ ν =
       .step Γ'.slotN (.dia (ρ t)) := by
-    simp only [Addr.move, Step.move, ef, N.view.tree.bnd, esd]
+    simp only [Addr.move, Step.move, ef, N.tree.bnd, esd]
   refine WFF.ishape_congr eX rfl ey ez ?_ ?_ (eq_of_heq ?_) (eq_of_heq ?_)
   · exact (Term.move_eta' _ _ _ _).trans (Term.eta_ishape_heq eX rfl ey ez ey)
   · exact (Term.move_eta' _ _ _ _).trans (Term.eta_ishape_heq eX rfl ey ez ez)
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' rfl ?_)
-    simp only [Addr.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
+    simp only [Addr.move, ef, N.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_heq' rfl ?_)
-    simp only [Addr.move, ef, N.view.tree.bnd, esd]
+    simp only [Addr.move, ef, N.tree.bnd, esd]
 
 /-- The forward lift law's body context, in general: two binders, `ν_m`, moved to `u`. -/
 abbrev Ctx.lshape (Γ : Ctx) {T U : V14.Ty} {m u : Pos} (hT : Γ.WfTy T)
@@ -411,7 +411,7 @@ theorem WFF.ontoLiftB_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
     (hT' : Γ'.WfTy (.at (.free (ρ t)) (A.move ρ ν).boxT))
     (hB' : Γ'.WfTy (A.move ρ ν).boxT) :
     (WFF.ontoLiftB (σ := σ) Γ hl hT hB).move N = WFF.ontoLiftB Γ' hl' hT' hB' := by
-  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := N.focus.symm
   have esd : Γ.sd = Γ'.sd := N.sd
   have hA : A.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (hB.supp Γ.good Γ.here).2
   have hle := Γ.le_bind₂ hT hB
@@ -430,12 +430,12 @@ theorem WFF.ontoLiftB_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
   simp only [WFF.move, WFF.eqH_move]
   refine WFF.lshape_congr rfl rfl rfl (upd_self _ _ _) eX ?_ ?_
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_lshape_heq rfl rfl rfl (upd_self _ _ _) eX ?_)
-    simp only [Addr.move, Step.move, upd_self, upd_ne hnf, ef, N.view.tree.bnd,
+    simp only [Addr.move, Step.move, upd_self, upd_ne hnf, ef, N.tree.bnd,
       Ctx.sd_bind, esd, Ctx.slotO]
     rfl
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_lshape_heq rfl rfl rfl (upd_self _ _ _) eX ?_)
     simp only [Addr.move, Step.move, upd_self, upd_ne hnf, upd_ne hnt, ef,
-      N.view.tree.bnd, esd]
+      N.tree.bnd, esd]
     rfl
 
 /-- The forward `◇A` lift law's body context: `lshape`, two contents opened. -/
@@ -509,7 +509,7 @@ theorem WFF.ontoLiftD_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
     (hT' : Γ'.WfTy (.at (.free (ρ t)) (.dia (A.move ρ ν))))
     (hA' : Γ'.WfTy (.dia (A.move ρ ν))) :
     (WFF.ontoLiftD (σ := σ) Γ hl hT hA).move N = WFF.ontoLiftD Γ' hl' hT' hA' := by
-  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := N.focus.symm
   have esd : Γ.sd = Γ'.sd := N.sd
   have hA₁ : A.Supp Γ.tree.Has Γ.tree.HasRoot 1 := hA.supp Γ.good Γ.here
   have hle := Γ.le_bind₂ hT hA
@@ -527,13 +527,13 @@ theorem WFF.ontoLiftD_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
   have e₁ : (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)).move
       (upd ρ ((Γ.bind₂ hT hA).newAt t) ((Γ'.bind₂ hT' hA').newAt (ρ t))) ν =
       Γ'.liftDO hT' ((Γ'.bind₂ hT' hA').newAt (ρ t)) := by
-    simp only [Addr.move, Step.move, upd_self, upd_ne hnf, ef, N.view.tree.bnd,
+    simp only [Addr.move, Step.move, upd_self, upd_ne hnf, ef, N.tree.bnd,
       Ctx.sd_bind, esd, Ctx.slotO, Ctx.liftDO]
   have e₂ : (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)).move
       (upd ρ ((Γ.bind₂ hT hA).newAt t) ((Γ'.bind₂ hT' hA').newAt (ρ t))) ν =
       Γ'.liftDN (ρ t) ((Γ'.bind₂ hT' hA').newAt (ρ t)) := by
     simp only [Addr.move, Step.move, upd_self, upd_ne hnf, upd_ne hnt, ef,
-      N.view.tree.bnd, esd, Ctx.liftDN]
+      N.tree.bnd, esd, Ctx.liftDN]
   unfold WFF.ontoLiftD
   simp only [WFF.move, WFF.eqH_move]
   refine WFF.ldshape_congr rfl rfl rfl (upd_self _ _ _) e₁ e₂ eX ?_ ?_
@@ -549,7 +549,7 @@ theorem WFF.ontoLiftBE_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Nam
     (hl' : Γ'.tree.LiftK k (ρ s) Γ'.focus) (hT' : Γ'.WfTy (A.move ρ ν).boxT)
     (hU' : Γ'.WfTy (.at (.free (ρ s)) (A.move ρ ν).boxT)) :
     (WFF.ontoLiftBE (σ := σ) Γ hl hT hU).move N = WFF.ontoLiftBE Γ' hl' hT' hU' := by
-  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := N.focus.symm
   have esd : Γ.sd = Γ'.sd := N.sd
   have hA : A.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (hT.supp Γ.good Γ.here).2
   have hle := Γ.le_bind₂ hT hU
@@ -575,13 +575,13 @@ theorem WFF.ontoLiftBE_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Nam
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_lshape_heq rfl rfl ef eu eX ?_)
     simp only [Addr.move, Step.move]
     erw [upd_ne hnf, upd_ne hns, upd_self]
-    simp only [ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
+    simp only [ef, N.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO]
     erw [ef]
     rfl
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_lshape_heq rfl rfl ef eu eX ?_)
     simp only [Addr.move, Step.move]
     erw [upd_ne hnf, upd_self]
-    simp only [ef, N.view.tree.bnd, esd]
+    simp only [ef, N.tree.bnd, esd]
     erw [ef]
     rfl
 
@@ -592,7 +592,7 @@ theorem WFF.ontoLiftDE_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Nam
     (hl' : Γ'.tree.LiftK k (ρ s) Γ'.focus) (hT' : Γ'.WfTy (.dia (A.move ρ ν)))
     (hU' : Γ'.WfTy (.at (.free (ρ s)) (.dia (A.move ρ ν)))) :
     (WFF.ontoLiftDE (σ := σ) Γ hl hT hU).move N = WFF.ontoLiftDE Γ' hl' hT' hU' := by
-  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := N.focus.symm
   have esd : Γ.sd = Γ'.sd := N.sd
   have hA : A.Supp Γ.tree.Has Γ.tree.HasRoot 1 := hT.supp Γ.good Γ.here
   have hle := Γ.le_bind₂ hT hU
@@ -615,12 +615,12 @@ theorem WFF.ontoLiftDE_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Nam
   have e₁ : (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)).move
       (upd ρ ((Γ.bind₂ hT hU).newAt Γ.focus) ((Γ'.bind₂ hT' hU').newAt (ρ Γ.focus))) ν =
       Γ'.liftDOE hT' (ρ s) ((Γ'.bind₂ hT' hU').newAt Γ'.focus) := by
-    simp only [Addr.move, Step.move, upd_ne hnf, upd_ne hns, ef, N.view.tree.bnd,
+    simp only [Addr.move, Step.move, upd_ne hnf, upd_ne hns, ef, N.tree.bnd,
       Ctx.sd_bind, esd, Ctx.slotO, Ctx.liftDOE, upd_self]
   have e₂ : (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)).move
       (upd ρ ((Γ.bind₂ hT hU).newAt Γ.focus) ((Γ'.bind₂ hT' hU').newAt (ρ Γ.focus))) ν =
       Γ'.liftDNE ((Γ'.bind₂ hT' hU').newAt Γ'.focus) := by
-    simp only [Addr.move, Step.move, upd_ne hnf, ef, N.view.tree.bnd, esd,
+    simp only [Addr.move, Step.move, upd_ne hnf, ef, N.tree.bnd, esd,
       Ctx.liftDNE, upd_self]
   unfold WFF.ontoLiftDE
   simp only [WFF.move, WFF.eqH_move]
@@ -644,14 +644,14 @@ theorem WFF.ontoBoxD_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
       (.nu (B.move (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus))) ν))) :
     (WFF.serD Γ (WFF.ontoBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)).move N =
       WFF.serD Γ' (WFF.ontoBox _ (Γ'.arrow_nu Γ'.focus Γ'.here) hT' hB') := by
-  have em : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have em : ρ Γ.focus = Γ'.focus := N.focus.symm
   have N' := N.nu Γ.focus Γ.here
   have et : upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus) =
       Γ'.newAt Γ'.focus := by rw [upd_self, em]
   have ha'' : (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).tree.Arrow
       (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).focus
       (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus)) := by
-    rw [N'.view.focus]; exact N'.view.tree.arrow (Γ.arrow_nu Γ.focus Γ.here)
+    rw [N'.focus]; exact N'.tree.arrow (Γ.arrow_nu Γ.focus Γ.here)
   have hT'' := N'.wfTy hT
   rw [Ty.inst_move] at hT''
   simp only [WFF.serD, WFF.neg, WFF.move]
@@ -668,14 +668,14 @@ theorem WFF.injBoxD_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
       (.nu (B.move (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus))) ν))) :
     (WFF.serD Γ (WFF.injBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)).move N =
       WFF.serD Γ' (WFF.injBox _ (Γ'.arrow_nu Γ'.focus Γ'.here) hT' hB') := by
-  have em : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have em : ρ Γ.focus = Γ'.focus := N.focus.symm
   have N' := N.nu Γ.focus Γ.here
   have et : upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus) =
       Γ'.newAt Γ'.focus := by rw [upd_self, em]
   have ha'' : (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).tree.Arrow
       (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).focus
       (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus)) := by
-    rw [N'.view.focus]; exact N'.view.tree.arrow (Γ.arrow_nu Γ.focus Γ.here)
+    rw [N'.focus]; exact N'.tree.arrow (Γ.arrow_nu Γ.focus Γ.here)
   have hT'' := N'.wfTy hT
   rw [Ty.inst_move] at hT''
   simp only [WFF.serD, WFF.neg, WFF.move]
@@ -693,14 +693,14 @@ theorem WFF.ontoDiaD_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
       (.dia (A.move (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus))) ν))) :
     (WFF.serD Γ (WFF.ontoDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)).move N =
       WFF.serD Γ' (WFF.ontoDia _ (Γ'.arrow_nu Γ'.focus Γ'.here) hT' hA') := by
-  have em : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have em : ρ Γ.focus = Γ'.focus := N.focus.symm
   have N' := N.nu Γ.focus Γ.here
   have et : upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus) =
       Γ'.newAt Γ'.focus := by rw [upd_self, em]
   have ha'' : (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).tree.Arrow
       (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).focus
       (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus)) := by
-    rw [N'.view.focus]; exact N'.view.tree.arrow (Γ.arrow_nu Γ.focus Γ.here)
+    rw [N'.focus]; exact N'.tree.arrow (Γ.arrow_nu Γ.focus Γ.here)
   have hT'' : (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).WfTy
       (.at (.free (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus)))
         ((A.move (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus))) ν).inst 0
@@ -721,14 +721,14 @@ theorem WFF.injDiaD_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
       (.dia (A.move (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus))) ν))) :
     (WFF.serD Γ (WFF.injDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)).move N =
       WFF.serD Γ' (WFF.injDia _ (Γ'.arrow_nu Γ'.focus Γ'.here) hT' hA') := by
-  have em : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have em : ρ Γ.focus = Γ'.focus := N.focus.symm
   have N' := N.nu Γ.focus Γ.here
   have et : upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus) =
       Γ'.newAt Γ'.focus := by rw [upd_self, em]
   have ha'' : (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).tree.Arrow
       (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).focus
       (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus)) := by
-    rw [N'.view.focus]; exact N'.view.tree.arrow (Γ.arrow_nu Γ.focus Γ.here)
+    rw [N'.focus]; exact N'.tree.arrow (Γ.arrow_nu Γ.focus Γ.here)
   have hT'' : (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).WfTy
       (.at (.free (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus)))
         ((A.move (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus))) ν).inst 0
@@ -745,13 +745,13 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
   cases h with
   | @box k hs t ha B x y =>
     have ha' : Γ'.tree.ArrowK k Γ'.focus (ρ t) := by
-      rw [N.view.focus]; exact N.view.tree.arrowK ha
-    have ha'' : Γ'.tree.Arrow (ρ Γ.focus) (ρ t) := N.view.tree.arrow ha.arrow
+      rw [N.focus]; exact N.tree.arrowK ha
+    have ha'' : Γ'.tree.Arrow (ρ Γ.focus) (ρ t) := N.tree.arrow ha.arrow
     have e₁ : (WFF.eqH (.nu B) x y).move N =
-        WFF.eqH (.nu (B.move ρ ν)) (Term.move N.view x) (Term.move N.view y) :=
+        WFF.eqH (.nu (B.move ρ ν)) (Term.move N.toMovesT x) (Term.move N.toMovesT y) :=
       WFF.eqH_move (.nu B) N x y
     have e₂ : WFF.nu (ρ Γ.focus) (N.has Γ.here) ((WFF.eqHNu x y).move (N.nu Γ.focus Γ.here)) =
-        WFF.nu Γ'.focus Γ'.here (WFF.eqHNu (Term.move N.view x) (Term.move N.view y)) := by
+        WFF.nu Γ'.focus Γ'.here (WFF.eqHNu (Term.move N.toMovesT x) (Term.move N.toMovesT y)) := by
       have := e₁
       rw [WFF.eqH_nu, WFF.eqH_nu] at this
       exact this
@@ -768,7 +768,7 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
         ν ⟨upd (fun p => p) (Γ.newAt Γ.focus) t r.pos, r.name⟩ = ν r := fun r hr => by
       rw [upd_ne (Γ.ne_newAt (Tree.hasRoot_add hr).has Γ.focus)]
     have epre : ((WFF.eqHNu x y).move (Γ.nuE Γ.focus Γ.here ha.arrow)).move N =
-        (WFF.eqHNu (Term.move N.view x) (Term.move N.view y)).move
+        (WFF.eqHNu (Term.move N.toMovesT x) (Term.move N.toMovesT y)).move
           (Γ'.nuE Γ'.focus Γ'.here ha'.arrow) := by
       rw [WFF.move_square _ (Γ.nuE Γ.focus Γ.here ha.arrow) N (N.nu Γ.focus Γ.here)
         (Γ'.nuE (ρ Γ.focus) (N.has Γ.here) ha'') ep en]
@@ -777,10 +777,10 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
     exact LawInst.box hs ha' _ _
   | @dia k hs t ha A x y =>
     have ha' : Γ'.tree.ArrowK k Γ'.focus (ρ t) := by
-      rw [N.view.focus]; exact N.view.tree.arrowK ha
-    have ha'' : Γ'.tree.Arrow (ρ Γ.focus) (ρ t) := N.view.tree.arrow ha.arrow
+      rw [N.focus]; exact N.tree.arrowK ha
+    have ha'' : Γ'.tree.Arrow (ρ Γ.focus) (ρ t) := N.tree.arrow ha.arrow
     have e₁ : (WFF.eqH (.dia A) x y).move N =
-        WFF.eqH (.dia (A.move ρ ν)) (Term.move N.view x) (Term.move N.view y) :=
+        WFF.eqH (.dia (A.move ρ ν)) (Term.move N.toMovesT x) (Term.move N.toMovesT y) :=
       WFF.eqH_move (.dia A) N x y
     have e₂ := e₁
     rw [WFF.eqH_dia_both, WFF.eqH_dia_both] at e₂
@@ -788,7 +788,7 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
     have hb' : HEq ((WFF.goto (Γ.newAt Γ.focus) (Γ.arrow_nu Γ.focus Γ.here)
         (WFF.eqHDiaBoth x y)).move (N.nu Γ.focus Γ.here))
         (WFF.goto _ (Γ'.arrow_nu Γ'.focus Γ'.here)
-          (WFF.eqHDiaBoth (Term.move N.view x) (Term.move N.view y))) := hb
+          (WFF.eqHDiaBoth (Term.move N.toMovesT x) (Term.move N.toMovesT y))) := hb
     have ep : ∀ q, (Γ.nu Γ.focus Γ.here).tree.Has q →
         ρ (upd (fun p => p) (Γ.newAt Γ.focus) t q) =
           upd (fun p => p) (Γ'.newAt (ρ Γ.focus)) (ρ t)
@@ -805,12 +805,12 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
     exact LawInst.dia hs ha' _ _
   | @liftB k hs t hl B x y =>
     have hl' : Γ'.tree.LiftK k Γ'.focus (ρ t) := by
-      rw [N.view.focus]; exact N.view.tree.liftK hl
+      rw [N.focus]; exact N.tree.liftK hl
     have e₁ : (WFF.eqH (.nu B) x y).move N =
-        WFF.eqH (.nu (B.move ρ ν)) (Term.move N.view x) (Term.move N.view y) :=
+        WFF.eqH (.nu (B.move ρ ν)) (Term.move N.toMovesT x) (Term.move N.toMovesT y) :=
       WFF.eqH_move (.nu B) N x y
     have e₂ : WFF.nu (ρ Γ.focus) (N.has Γ.here) ((WFF.eqHNu x y).move (N.nu Γ.focus Γ.here)) =
-        WFF.nu Γ'.focus Γ'.here (WFF.eqHNu (Term.move N.view x) (Term.move N.view y)) := by
+        WFF.nu Γ'.focus Γ'.here (WFF.eqHNu (Term.move N.toMovesT x) (Term.move N.toMovesT y)) := by
       have := e₁
       rw [WFF.eqH_nu, WFF.eqH_nu] at this
       exact this
@@ -819,12 +819,13 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
     exact LawInst.liftB hs hl' _ _
   | @liftD k hs t hl A x y =>
     have hl' : Γ'.tree.LiftK k Γ'.focus (ρ t) := by
-      rw [N.view.focus]; exact N.view.tree.liftK hl
+      rw [N.focus]; exact N.tree.liftK hl
     have e₁ : (WFF.eqH (.dia A) x y).move N =
-        WFF.eqH (.dia (A.move ρ ν)) (Term.move N.view x) (Term.move N.view y) :=
+        WFF.eqH (.dia (A.move ρ ν)) (Term.move N.toMovesT x) (Term.move N.toMovesT y) :=
       WFF.eqH_move (.dia A) N x y
     have e₂ : WFF.nu (ρ Γ.focus) (N.has Γ.here) ((WFF.eqHDiaNu x y).move (N.nu Γ.focus Γ.here)) =
-        WFF.nu Γ'.focus Γ'.here (WFF.eqHDiaNu (Term.move N.view x) (Term.move N.view y)) := by
+        WFF.nu Γ'.focus Γ'.here
+          (WFF.eqHDiaNu (Term.move N.toMovesT x) (Term.move N.toMovesT y)) := by
       have := e₁
       rw [WFF.eqH_dia_nu, WFF.eqH_dia_nu] at this
       exact this
@@ -833,7 +834,7 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
     exact LawInst.liftD hs hl' _ _
   | @ontoBox k hs t ha B hT hB =>
     have ha' : Γ'.tree.ArrowK k Γ'.focus (ρ t) := by
-      rw [N.view.focus]; exact N.view.tree.arrowK ha
+      rw [N.focus]; exact N.tree.arrowK ha
     have hB' : Γ'.WfTy (.nu (B.move ρ ν)) := N.wfTy hB
     have hT' : Γ'.WfTy ((B.move ρ ν).inst 0 (ρ t)) := by
       rw [← Ty.inst_move]; exact N.wfTy hT
@@ -841,7 +842,7 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
     exact LawInst.ontoBox hs ha' hT' hB'
   | @ontoDia k hs t ha A hT hA =>
     have ha' : Γ'.tree.ArrowK k Γ'.focus (ρ t) := by
-      rw [N.view.focus]; exact N.view.tree.arrowK ha
+      rw [N.focus]; exact N.tree.arrowK ha
     have hA' : Γ'.WfTy (.dia (A.move ρ ν)) := N.wfTy hA
     have hT' : Γ'.WfTy (.at (.free (ρ t)) ((A.move ρ ν).inst 0 (ρ t))) := by
       rw [← Ty.inst_move]; exact N.wfTy hT
@@ -850,8 +851,8 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
   | @ontoBoxD hD hs B hT hB =>
     have N' := N.nu Γ.focus Γ.here
     have et : upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus) =
-        Γ'.newAt Γ'.focus := by rw [upd_self, N.view.focus]
-    have hm : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+        Γ'.newAt Γ'.focus := by rw [upd_self, N.focus]
+    have hm : ρ Γ.focus = Γ'.focus := N.focus.symm
     have hT' := N'.wfTy hT
     rw [Ty.inst_move, et] at hT'
     have hT'' := Ctx.wfTy_nu_congr hm (hm' := Γ'.here) hT'
@@ -861,8 +862,8 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
   | @ontoDiaD hD hs A hT hA =>
     have N' := N.nu Γ.focus Γ.here
     have et : upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus) =
-        Γ'.newAt Γ'.focus := by rw [upd_self, N.view.focus]
-    have hm : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+        Γ'.newAt Γ'.focus := by rw [upd_self, N.focus]
+    have hm : ρ Γ.focus = Γ'.focus := N.focus.symm
     have hT' : (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).WfTy
         (.at (.free (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus)))
           ((A.move (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus))) ν).inst 0
@@ -876,8 +877,8 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
   | @injBoxD hD hs B hT hB =>
     have N' := N.nu Γ.focus Γ.here
     have et : upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus) =
-        Γ'.newAt Γ'.focus := by rw [upd_self, N.view.focus]
-    have hm : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+        Γ'.newAt Γ'.focus := by rw [upd_self, N.focus]
+    have hm : ρ Γ.focus = Γ'.focus := N.focus.symm
     have hT' := N'.wfTy hT
     rw [Ty.inst_move, et] at hT'
     have hT'' := Ctx.wfTy_nu_congr hm (hm' := Γ'.here) hT'
@@ -887,8 +888,8 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
   | @injDiaD hD hs A hT hA =>
     have N' := N.nu Γ.focus Γ.here
     have et : upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus) =
-        Γ'.newAt Γ'.focus := by rw [upd_self, N.view.focus]
-    have hm : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+        Γ'.newAt Γ'.focus := by rw [upd_self, N.focus]
+    have hm : ρ Γ.focus = Γ'.focus := N.focus.symm
     have hT' : (Γ'.nu (ρ Γ.focus) (N.has Γ.here)).WfTy
         (.at (.free (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) (Γ.newAt Γ.focus)))
           ((A.move (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus))) ν).inst 0
@@ -901,28 +902,28 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
     exact LawInst.injDiaD hD hs hT'' hA''
   | @ontoLiftB hs t hl A hT hB =>
     have hl' : Γ'.tree.LiftK .comp Γ'.focus (ρ t) := by
-      rw [N.view.focus]; exact Tree.LiftK.map N.view.tree.arrow hl
+      rw [N.focus]; exact Tree.LiftK.map N.tree.arrow hl
     have hT' : Γ'.WfTy (.at (.free (ρ t)) (A.move ρ ν).boxT) := N.wfTy hT
     have hB' : Γ'.WfTy (A.move ρ ν).boxT := N.wfTy hB
     rw [WFF.ontoLiftB_move N hl hT hB hl' hT' hB']
     exact LawInst.ontoLiftB hs hl' hT' hB'
   | @ontoLiftD hs t hl A hT hA =>
     have hl' : Γ'.tree.LiftK .comp Γ'.focus (ρ t) := by
-      rw [N.view.focus]; exact Tree.LiftK.map N.view.tree.arrow hl
+      rw [N.focus]; exact Tree.LiftK.map N.tree.arrow hl
     have hT' : Γ'.WfTy (.at (.free (ρ t)) (.dia (A.move ρ ν))) := N.wfTy hT
     have hA' : Γ'.WfTy (.dia (A.move ρ ν)) := N.wfTy hA
     rw [WFF.ontoLiftD_move N hl hT hA hl' hT' hA']
     exact LawInst.ontoLiftD hs hl' hT' hA'
   | @ontoLiftBE hs s hl A hT hU =>
     have hl' : Γ'.tree.LiftK .eucl (ρ s) Γ'.focus := by
-      rw [N.view.focus]; exact Tree.LiftK.map N.view.tree.arrow hl
+      rw [N.focus]; exact Tree.LiftK.map N.tree.arrow hl
     have hT' : Γ'.WfTy (A.move ρ ν).boxT := N.wfTy hT
     have hU' : Γ'.WfTy (.at (.free (ρ s)) (A.move ρ ν).boxT) := N.wfTy hU
     rw [WFF.ontoLiftBE_move N hl hT hU hl' hT' hU']
     exact LawInst.ontoLiftBE hs hl' hT' hU'
   | @ontoLiftDE hs s hl A hT hU =>
     have hl' : Γ'.tree.LiftK .eucl (ρ s) Γ'.focus := by
-      rw [N.view.focus]; exact Tree.LiftK.map N.view.tree.arrow hl
+      rw [N.focus]; exact Tree.LiftK.map N.tree.arrow hl
     have hT' : Γ'.WfTy (.dia (A.move ρ ν)) := N.wfTy hT
     have hU' : Γ'.WfTy (.at (.free (ρ s)) (.dia (A.move ρ ν))) := N.wfTy hU
     rw [WFF.ontoLiftDE_move N hl hT hU hl' hT' hU']
@@ -960,13 +961,13 @@ theorem Ctx.Moves.freshEta_moved {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root �
   unfold Subst.inst
   rcases Ctx.hasRoot_bind hr with rfl | ht
   · rw [Subst.set_self, M.slot, Subst.set_self]
-    have N := (M.addEntry T hT hT').view
+    have N := (M.addEntry T hT hT').toMovesT
     have ew : Γ.freshAddr.move ρ (Γ.freshNames Γ' ν) = Γ'.freshAddr := by
       simp only [Addr.move]
       unfold Ctx.freshNames
       rw [if_pos rfl]
       change _ = Addr.root ⟨Γ'.focus, .free Γ'.nextEntry⟩
-      rw [M.view.focus]
+      rw [M.focus]
     have k : (Term.freshEta (σ := σ) Γ' (T.move ρ ν) hT').ent =
         SubE.tm (Γ'.addEntry _ hT') (T.move ρ (Γ.freshNames Γ' ν))
           (Term.move N (Term.freshEta (σ := σ) Γ T hT)) (fun q => q) (fun r => r.name) :=
@@ -980,7 +981,7 @@ theorem Ctx.Moves.freshEta_moved {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root �
       (Tree.slotsBelow_nextSlot _) Γ.focus (e' ▸ ht)
     have hne' : (⟨ρ r.pos, ν r⟩ : Root) ≠ ⟨Γ'.focus, .bnd Γ'.sd⟩ := fun e' =>
       Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot Γ'.tree) Γ'.focus
-        (e' ▸ M.view.tree.hasRoot ht)
+        (e' ▸ M.tree.hasRoot ht)
     rw [Subst.set_ne hne, Subst.set_ne hne']
     refine .ren _ ?_
     simp only [Addr.move]
@@ -1037,14 +1038,14 @@ theorem of {Γ Γ' : Ctx} {φ : WFF σ Γ} {φ' : WFF σ Γ'} (N : Γ.Moves ρ �
 theorem congr_pos {x x' : Hyp σ} (h : Hyp.Moved ρ ν x x')
     (e : ∀ p, x.1.tree.Has p → ρ p = ρ' p) : Hyp.Moved ρ' ν x x' := by
   obtain ⟨N, he⟩ := h
-  refine ⟨⟨⟨by rw [← e _ x.1.here]; exact N.view.focus, N.view.tree.congr_pos x.1.good e⟩,
+  refine ⟨⟨⟨by rw [← e _ x.1.here]; exact N.focus, N.tree.congr_pos x.1.good e⟩,
     N.sd⟩, he.trans (WFF.move_congr' _ _ e (fun _ _ => rfl) _)⟩
 
 theorem congr_name {x x' : Hyp σ} (h : Hyp.Moved ρ ν x x')
     (en : ∀ r, x.1.tree.HasRoot r → ν' r = ν r) (hb : ∀ p d, ν' ⟨p, .bnd d⟩ = .bnd d) :
     Hyp.Moved ρ ν' x x' := by
   obtain ⟨N, he⟩ := h
-  refine ⟨⟨⟨N.view.focus, N.view.tree.rename x.1.good en hb⟩, N.sd⟩,
+  refine ⟨⟨⟨N.focus, N.tree.rename x.1.good en hb⟩, N.sd⟩,
     he.trans (WFF.move_congr' _ _ (fun _ _ => rfl) (fun r hr => (en r hr).symm) _)⟩
 
 /-- Two images of a hypothesis at the same context are the same. -/
@@ -1152,9 +1153,9 @@ theorem Reads.image (M : Tree.Moves ρ C.tree C'.tree ν) (hsd : C.sd = C'.sd) {
   obtain ⟨rfl, e⟩ := Sigma.mk.inj e
   subst e
   refine ⟨hx', ?_⟩
-  have eC : Γx'.on C' hx' = C'.place (ρ Γx.focus) hp := Ctx.on_place hx' hp N.view.focus
+  have eC : Γx'.on C' hx' = C'.place (ρ Γx.focus) hp := Ctx.on_place hx' hp N.focus
   have O' : Γx.Moves ρ (Γx'.on C' hx') ν :=
-    ⟨⟨N.view.focus, (Tree.Moves.of_le hx.tree).comp M⟩, hx.sd.trans hsd⟩
+    ⟨⟨N.focus, (Tree.Moves.of_le hx.tree).comp M⟩, hx.sd.trans hsd⟩
   refine Sigma.ext eC ?_
   exact (WFF.move_move N (Ctx.inc_on hx').moves O' rfl (fun _ _ => rfl) (fun _ _ => rfl)
     φx).trans (WFF.move_move (Ctx.inc_on hx).moves (Ctx.place_moves M hsd hL hp) O' eC.symm
@@ -1287,14 +1288,15 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hT' := O.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .all (T.move ρ ν) hT' (φ.move (O.bind T hT hT'))⟩ :=
         r.image M hsd (hΔ' _ hm) rx hp
-      refine if hin : (⟨_, (φ.move (O.bind T hT hT')).inst (t.move O.view)⟩ : Hyp σ) ∈ Δ' then ?_
-        else ?_
+      refine if hin :
+          (⟨_, (φ.move (O.bind T hT hT')).inst (t.move O.toMovesT)⟩ : Hyp σ) ∈ Δ'
+        then ?_ else ?_
       · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons r.in) hΘ hΔ' hΘ'
           (rΔ.consIn (.of O (WFF.move_inst O hT' φ t).symm) hin) rΘ
         exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp)) hΘ'
         (rΔ.cons (.of O (WFF.move_inst O hT' φ t).symm)) rΘ
-      exact ⟨.allL hm r' (t.move O.view) d', by simp only [Der.Raw.height]; omega⟩
+      exact ⟨.allL hm r' (t.move O.toMovesT) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .exR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ,
       hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨x', hm, rx⟩ := rΘ _ h
@@ -1303,14 +1305,15 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hT' := O.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .ex (T.move ρ ν) hT' (φ.move (O.bind T hT hT'))⟩ :=
         r.image M hsd (hΘ' _ hm) rx hp
-      refine if hin : (⟨_, (φ.move (O.bind T hT hT')).inst (t.move O.view)⟩ : Hyp σ) ∈ Θ' then ?_
-        else ?_
+      refine if hin :
+          (⟨_, (φ.move (O.bind T hT hT')).inst (t.move O.toMovesT)⟩ : Hyp σ) ∈ Θ'
+        then ?_ else ?_
       · obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ (hΘ.cons r.in) hΔ' hΘ' rΔ
           (rΘ.consIn (.of O (WFF.move_inst O hT' φ t).symm) hin)
         exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ (hΘ.cons r.in) hΔ' (hΘ'.cons (Ctx.place_in _ _ hp))
         rΔ (rΘ.cons (.of O (WFF.move_inst O hT' φ t).symm))
-      exact ⟨.exR hm r' (t.move O.view) d', by simp only [Der.Raw.height]; omega⟩
+      exact ⟨.exR hm r' (t.move O.toMovesT) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .allR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, C', ρ, ν, M, hsd, Δ', Θ', hΔ,
       hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨x', hm, rx⟩ := rΘ _ h
@@ -1325,9 +1328,9 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hC' := Ctx.in_addEntry (Γ := C'.place _ hp) (C := C') rfl _ hT'
       have en : ∀ r, C.tree.HasRoot r → Γ.freshNames (C'.place _ hp) ν r = ν r :=
         fun r hr => Ctx.freshNames_ne (hL ▸ hr)
-      obtain ⟨d', hd'⟩ := mapHD d O₁.view.tree O₁.sd (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _))
-        (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _)) (rΔ.congr_name hΔ en O₁.view.tree.bnd)
-        ((rΘ.congr_name hΘ en O₁.view.tree.bnd).cons (.of O₁ (WFF.move_instFresh O hT' φ).symm))
+      obtain ⟨d', hd'⟩ := mapHD d O₁.tree O₁.sd (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _))
+        (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _)) (rΔ.congr_name hΔ en O₁.tree.bnd)
+        ((rΘ.congr_name hΘ en O₁.tree.bnd).cons (.of O₁ (WFF.move_instFresh O hT' φ).symm))
       exact ⟨.allR hm r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .exL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, C', ρ, ν, M, hsd, Δ', Θ', hΔ,
       hΘ, hΔ', hΘ', rΔ, rΘ => by
@@ -1343,10 +1346,10 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hC' := Ctx.in_addEntry (Γ := C'.place _ hp) (C := C') rfl _ hT'
       have en : ∀ r, C.tree.HasRoot r → Γ.freshNames (C'.place _ hp) ν r = ν r :=
         fun r hr => Ctx.freshNames_ne (hL ▸ hr)
-      obtain ⟨d', hd'⟩ := mapHD d O₁.view.tree O₁.sd ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC)
+      obtain ⟨d', hd'⟩ := mapHD d O₁.tree O₁.sd ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC)
         ((hΔ'.mono hC').cons (.refl _)) (hΘ'.mono hC')
-        ((rΔ.congr_name hΔ en O₁.view.tree.bnd).cons (.of O₁ (WFF.move_instFresh O hT' φ).symm))
-        (rΘ.congr_name hΘ en O₁.view.tree.bnd)
+        ((rΔ.congr_name hΔ en O₁.tree.bnd).cons (.of O₁ (WFF.move_instFresh O hT' φ).symm))
+        (rΘ.congr_name hΘ en O₁.tree.bnd)
       exact ⟨.exL hm r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .refl (Γ := Γ) hx t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       have hp : C'.tree.Has (ρ Γ.focus) := M.has (hx.tree.sk.has _ Γ.here)
@@ -1358,7 +1361,7 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
         exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
         (hΔ'.cons (Ctx.on_in _ C' hx₁)) hΘ' (rΔ.cons (.mk O (.eq t t))) rΘ
-      exact ⟨.refl hx₁ (t.move O.view) d', by simp only [Der.Raw.height]; omega⟩
+      exact ⟨.refl hx₁ (t.move O.toMovesT) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, @law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, C', ρ, ν, M, hsd, Δ', Θ',
       hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       have hp : C'.tree.Has (ρ Γ.focus) := M.has (hx.tree.sk.has _ Γ.here)
@@ -1388,13 +1391,13 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have re' := re.image M hsd (hΔ' _ he') rex hp
       have ra' := ra.image M hsd (hΔ' _ ha') rax hp
       rw [WFF.move_inst (T := .base) O Tree.WfTy.base φ s] at ra'
-      refine if hin : (⟨_, (φ.move O₁).inst (t.move O.view)⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
+      refine if hin : (⟨_, (φ.move O₁).inst (t.move O.toMovesT)⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
       · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons re.in) hΘ hΔ' hΘ'
           (rΔ.consIn (.of O (WFF.move_inst (T := .base) O Tree.WfTy.base φ t).symm) hin) rΘ
         exact ⟨d', by simp only [Der.Raw.height]; omega⟩
       obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons re.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp)) hΘ'
         (rΔ.cons (.of O (WFF.move_inst (T := .base) O Tree.WfTy.base φ t).symm)) rΘ
-      exact ⟨.repl (hφ.move O₁) (s.move O.view) (t.move O.view) he' ha' re' ra' d',
+      exact ⟨.repl (hφ.move O₁) (s.move O.toMovesT) (t.move O.toMovesT) he' ha' re' ra' d',
         by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .nuR (Γ := Γ) (m := m) (hm := hm) (φ := φ) h r d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ,
       hΔ', hΘ', rΔ, rΘ => by
@@ -1409,7 +1412,7 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hC' := Ctx.in_nu (Γ := C'.place _ hp) (C := C') rfl (ρ m) (O.has hm)
       have e : ∀ q, C.tree.Has q → ρ q = upd ρ (Γ.newAt m) ((C'.place _ hp).newAt (ρ m)) q :=
         fun q hq => (upd_ne (Γ.ne_newAt (hL ▸ hq) m)).symm
-      obtain ⟨d', hd'⟩ := mapHD d O₁.view.tree O₁.sd (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _))
+      obtain ⟨d', hd'⟩ := mapHD d O₁.tree O₁.sd (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _))
         (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _)) (rΔ.congr_pos hΔ e)
         ((rΘ.congr_pos hΘ e).cons (.mk O₁ φ))
       exact ⟨.nuR hmx r' d', by simp only [Der.Raw.height]; omega⟩
@@ -1422,7 +1425,7 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have O₁ := O.nu m hm
       have r' : Hyp.Reads C' x' ⟨_, .nu (ρ m) (O.has hm) (φ.move O₁)⟩ :=
         r.image M hsd (hΔ' _ hmx) rx hp
-      have ha' : (C'.place _ hp).tree.Arrow (ρ m) (ρ l) := O.view.tree.arrow ha
+      have ha' : (C'.place _ hp).tree.Arrow (ρ m) (ρ l) := O.tree.arrow ha
       have ep : ∀ q, (Γ.nu m hm).tree.Has q →
           upd (fun p => p) ((C'.place _ hp).newAt (ρ m)) (ρ l)
             (upd ρ (Γ.newAt m) ((C'.place _ hp).newAt (ρ m)) q) =
@@ -1431,7 +1434,7 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
         · rw [hq', upd_self, upd_self, upd_self]
         · have hq₀ : Γ.tree.Has q := (Tree.has_add hq).resolve_left hq'
           rw [upd_ne hq', upd_ne hq',
-            upd_ne ((C'.place _ hp).ne_newAt (O.view.tree.has hq₀) (ρ m))]
+            upd_ne ((C'.place _ hp).ne_newAt (O.tree.has hq₀) (ρ m))]
       have en : ∀ r, (Γ.nu m hm).tree.HasRoot r → ν r =
           ν ⟨upd (fun p => p) (Γ.newAt m) l r.pos, r.name⟩ := fun r hr => by
         rw [upd_ne (Γ.ne_newAt (Tree.hasRoot_add hr).has m)]
@@ -1449,7 +1452,7 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hm⟩ := rΔ.get h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
-      have ha' : Γ₁.tree.Arrow Γ₁.focus (ρ t) := N.view.focus ▸ N.view.tree.arrow ha
+      have ha' : Γ₁.tree.Arrow Γ₁.focus (ρ t) := N.focus ▸ N.tree.arrow ha
       have hm' : (⟨Γ₁, .goto (ρ t) ha' (φ.move (N.goto t ha ha'))⟩ : Hyp σ) ∈ Δ' := hm
       refine if hin : (⟨_, φ.move (N.goto t ha ha')⟩ : Hyp σ) ∈ Δ' then ?_ else ?_
       · obtain ⟨d', hd'⟩ := mapHD d M hsd (hΔ.cons (Ctx.goto_in (hΔ _ h) t ha)) hΘ hΔ' hΘ'
@@ -1462,7 +1465,7 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hm⟩ := rΘ.get h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
-      have ha' : Γ₁.tree.Arrow Γ₁.focus (ρ t) := N.view.focus ▸ N.view.tree.arrow ha
+      have ha' : Γ₁.tree.Arrow Γ₁.focus (ρ t) := N.focus ▸ N.tree.arrow ha
       have hm' : (⟨Γ₁, .goto (ρ t) ha' (φ.move (N.goto t ha ha'))⟩ : Hyp σ) ∈ Θ' := hm
       refine if hin : (⟨_, φ.move (N.goto t ha ha')⟩ : Hyp σ) ∈ Θ' then ?_ else ?_
       · obtain ⟨d', hd'⟩ := mapHD d M hsd hΔ (hΘ.cons (Ctx.goto_in (hΘ _ h) t ha)) hΔ' hΘ' rΔ
@@ -1478,13 +1481,13 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hp : C'.tree.Has (ρ Γ.focus) := M.has (hL ▸ Γ.here)
       have O := Ctx.place_moves M hsd hL hp
       have hy' : ∃ X, (C'.place _ hp).tree.Wit (y.move ρ ν) X :=
-        hy.elim fun _ hX => ⟨_, O.view.tree.wit hX⟩
+        hy.elim fun _ hX => ⟨_, O.tree.wit hX⟩
       have O₁ := O.openW y hy hy'
       have r' : Hyp.Reads C' x' ⟨_, .opn (y.move ρ ν) hy' (φ.move O₁)⟩ :=
         r.image M hsd (hΔ' _ hmx) rx hp
       have hC := Ctx.in_openW hL y hy
       have hC' := Ctx.in_openW (Γ := C'.place _ hp) (C := C') rfl _ hy'
-      obtain ⟨d', hd'⟩ := mapHD d O₁.view.tree O₁.sd ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC)
+      obtain ⟨d', hd'⟩ := mapHD d O₁.tree O₁.sd ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC)
         ((hΔ'.mono hC').cons (.refl _)) (hΘ'.mono hC') (rΔ.cons (.mk O₁ φ)) rΘ
       exact ⟨.opnL hmx r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .opnR (Γ := Γ) (y := y) (hy := hy) (φ := φ) h r ho d, C', ρ, ν, M, hsd, Δ', Θ', hΔ,
@@ -1494,22 +1497,22 @@ def mapHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C
       have hp : C'.tree.Has (ρ Γ.focus) := M.has (hL ▸ Γ.here)
       have O := Ctx.place_moves M hsd hL hp
       have hy' : ∃ X, (C'.place _ hp).tree.Wit (y.move ρ ν) X :=
-        hy.elim fun _ hX => ⟨_, O.view.tree.wit hX⟩
+        hy.elim fun _ hX => ⟨_, O.tree.wit hX⟩
       have O₁ := O.openW y hy hy'
       have r' : Hyp.Reads C' x' ⟨_, .opn (y.move ρ ν) hy' (φ.move O₁)⟩ :=
         r.image M hsd (hΘ' _ hmx) rx hp
       have hC := Ctx.in_openW hL y hy
       have hC' := Ctx.in_openW (Γ := C'.place _ hp) (C := C') rfl _ hy'
-      obtain ⟨d', hd'⟩ := mapHD d O₁.view.tree O₁.sd (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _))
+      obtain ⟨d', hd'⟩ := mapHD d O₁.tree O₁.sd (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _))
         (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _)) rΔ (rΘ.cons (.mk O₁ φ))
-      exact ⟨.opnR hmx r' (O.view.tree.opened ho) d', by simp only [Der.Raw.height]; omega⟩
+      exact ⟨.opnR hmx r' (O.tree.opened ho) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .serial (p := p) hD hp d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       have O₁ := (Ctx.place_moves M hsd rfl (M.has C.here)).nu p hp
       have hC : C.In (C.nu p hp) := (C.inc_nu p hp).in
       have hC' : C'.In (C'.nu (ρ p) (M.has hp)) := (C'.inc_nu _ _).in
       have e : ∀ q, C.tree.Has q → ρ q = upd ρ (C.newAt p) (C'.newAt (ρ p)) q :=
         fun q hq => (upd_ne (C.ne_newAt hq p)).symm
-      obtain ⟨d', hd'⟩ := mapHD (C' := C'.nu (ρ p) (M.has hp)) d O₁.view.tree O₁.sd
+      obtain ⟨d', hd'⟩ := mapHD (C' := C'.nu (ρ p) (M.has hp)) d O₁.tree O₁.sd
         (hΔ.mono hC) (hΘ.mono hC) (hΔ'.mono hC') (hΘ'.mono hC') (rΔ.congr_pos hΔ e)
         (rΘ.congr_pos hΘ e)
       exact ⟨.serial hD (M.has hp) d', by simp only [Der.Raw.height]; omega⟩

@@ -445,7 +445,7 @@ theorem Subst.env_set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (η : Env
       rw [Subst.set_self]
       change (if (⟨Γ.focus, .bnd Δ.sd⟩ : Root) = ⟨Δ.focus, .bnd Δ.sd⟩ then some o
         else η.root ⟨Γ.focus, .bnd Δ.sd⟩) = some o
-      rw [if_pos (by rw [h.view.focus])]
+      rw [if_pos (by rw [h.focus])]
     rw [e₁, e₂]
   · obtain ⟨U, hU⟩ := (Ctx.hasRoot_bind hr).resolve_left e
     have e₁ : ((θ.env η).set ⟨Γ.focus, .bnd Γ.sd⟩ o).root r = SubE.val η (θ.root r) := if_neg e
@@ -453,7 +453,7 @@ theorem Subst.env_set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (η : Env
         SubE.val (η.set ⟨Δ.focus, .bnd Δ.sd⟩ o) (θ.root r) :=
       congrArg (SubE.val _) (Subst.set_ne e)
     rw [e₁, e₂]
-    exact (SubE.val_agree Δ.good ag (Or.inl (h.view.ok.decl r U hU))).symm
+    exact (SubE.val_agree Δ.good ag (Or.inl (h.ok.decl r U hU))).symm
 
 /-! ## Terms and formulas -/
 
@@ -559,41 +559,41 @@ theorem Rel.interp_subst (hM : M.Full) {θ : Subst σ} {V W : Ctx} (h : θ.On V 
 theorem sat_subst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {θ : Subst σ} {Δ : Ctx}
     (h : θ.OnC Γ Δ) {η : Env M}, η.Fits Δ.tree → (sat η (WFF.subst h φ) ↔ sat (θ.env η) φ)
   | _, .atom r, _, _, h, _, hη => by
-      simp only [WFF.subst, sat, Rel.interp_subst hM h.view hη r]
+      simp only [WFF.subst, sat, Rel.interp_subst hM h.toOn hη r]
   | _, .eq s t, _, _, h, _, hη => by
-      simp only [WFF.subst, sat, Term.interp_subst hM h.view hη s, Term.interp_subst hM h.view hη t]
+      simp only [WFF.subst, sat, Term.interp_subst hM h.toOn hη s, Term.interp_subst hM h.toOn hη t]
   | _, .top, _, _, _, _, _ => Iff.rfl
   | _, .bot, _, _, _, _, _ => Iff.rfl
   | _, .and φ ψ, _, _, h, _, hη => and_congr (sat_subst hM φ h hη) (sat_subst hM ψ h hη)
   | _, .or φ ψ, _, _, h, _, hη => or_congr (sat_subst hM φ h hη) (sat_subst hM ψ h hη)
   | _, .imp φ ψ, _, _, h, _, hη => imp_congr (sat_subst hM φ h hη) (sat_subst hM ψ h hη)
   | Γ, .all T hT φ, θ, Δ, h, η, hη => by
-      have hT' : Δ.WfTy T := h.view.wfTy hT
+      have hT' : Δ.WfTy T := h.toOn.wfTy hT
       simp only [WFF.subst, sat]
       rw [Subst.env_world, Subst.env_sem θ η,
-        show η.world Γ.focus = η.world Δ.focus from congrArg η.world h.view.focus.symm]
+        show η.world Γ.focus = η.world Δ.focus from congrArg η.world h.focus.symm]
       exact forall_congr' fun x =>
         (sat_subst hM φ (h.bind T hT hT') (hη.set T hT' x)).trans
           (sat_agree φ (Subst.env_set h η T hT _))
   | Γ, .ex T hT φ, θ, Δ, h, η, hη => by
-      have hT' : Δ.WfTy T := h.view.wfTy hT
+      have hT' : Δ.WfTy T := h.toOn.wfTy hT
       simp only [WFF.subst, sat]
       rw [Subst.env_world, Subst.env_sem θ η,
-        show η.world Γ.focus = η.world Δ.focus from congrArg η.world h.view.focus.symm]
+        show η.world Γ.focus = η.world Δ.focus from congrArg η.world h.focus.symm]
       exact exists_congr fun x =>
         (sat_subst hM φ (h.bind T hT hT') (hη.set T hT' x)).trans
           (sat_agree φ (Subst.env_set h η T hT _))
   | Γ, .nu m hm φ, θ, Δ, h, η, hη => by
-      have hm' := h.view.ok.sk.has m hm
+      have hm' := h.ok.sk.has m hm
       have e : Δ.newAt m = Γ.newAt m := by
         change Δ.bd :: m = Γ.bd :: m
-        rw [h.view.bd]
+        rw [h.bd]
       have hc : ¬ Δ.tree.Has (Γ.newAt m) := by rw [← e]; exact Δ.not_has_bd m
       have ag : ∀ v, Env.Agree (Γ.tree.add (Γ.newAt m))
           (θ.env (η.push (Δ.newAt m) v)) ((θ.env η).push (Γ.newAt m) v) :=
         fun v => by
           rw [e]
-          exact Subst.env_push h.view.ok Δ.good (Γ.not_has_bd m) hc η v
+          exact Subst.env_push h.ok Δ.good (Γ.not_has_bd m) hc η v
       simp only [WFF.subst, sat]
       exact forall_congr' fun v => imp_congr_right fun hv =>
         (sat_subst hM φ (h.nu m hm hm') (hη.push Δ.good hm' hv)).trans
@@ -603,7 +603,7 @@ theorem sat_subst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {θ : Subst σ
       exact sat_subst hM φ _ hη
   | Γ, .opn y hy φ, θ, Δ, h, η, hη => by
       obtain ⟨X, hX⟩ := id hy
-      have hP := Subst.env_present hM hη h.view.ok Γ.good Δ.good hX
+      have hP := Subst.env_present hM hη h.ok Γ.good Δ.good hX
       simp only [WFF.subst, sat]
       rw [hP]
       exact and_congr_right fun hs => sat_subst hM φ _ (hη.openW hs)

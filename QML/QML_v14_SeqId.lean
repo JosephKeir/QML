@@ -72,8 +72,8 @@ theorem WFF.move_inv_imp {a b : WFF σ Γ} {χ : WFF σ Γ'} (eΛ : Λ = Λ')
 theorem WFF.move_inv_goto {t : Pos} {ha : Γ.tree.Arrow Γ.focus t} {φ : WFF σ (Γ.goto t ha)}
     {χ : WFF σ Γ'} (eΛ : Λ = Λ') (h : HEq ((WFF.goto t ha φ).move A) (χ.move B)) :
     ∃ t' ha' φ', χ = .goto t' ha' φ' ∧ ρ t = ρ' t' ∧
-      HEq (φ.move (A.goto t ha (A.view.focus ▸ A.view.tree.arrow ha)))
-        (φ'.move (B.goto t' ha' (B.view.focus ▸ B.view.tree.arrow ha'))) := by
+      HEq (φ.move (A.goto t ha (A.focus ▸ A.tree.arrow ha)))
+        (φ'.move (B.goto t' ha' (B.focus ▸ B.tree.arrow ha'))) := by
   subst eΛ
   replace h := eq_of_heq h
   cases χ <;> try cases h
@@ -104,8 +104,8 @@ theorem WFF.move_inv_goto' {t t' : Pos} {ha : Γ.tree.Arrow Γ.focus t}
     {ha' : Γ'.tree.Arrow Γ'.focus t'} {φ : WFF σ (Γ.goto t ha)} {φ' : WFF σ (Γ'.goto t' ha')}
     (eΛ : Λ = Λ') (h : HEq ((WFF.goto t ha φ).move A) ((WFF.goto t' ha' φ').move B)) :
     ρ t = ρ' t' ∧
-      HEq (φ.move (A.goto t ha (A.view.focus ▸ A.view.tree.arrow ha)))
-        (φ'.move (B.goto t' ha' (B.view.focus ▸ B.view.tree.arrow ha'))) := by
+      HEq (φ.move (A.goto t ha (A.focus ▸ A.tree.arrow ha)))
+        (φ'.move (B.goto t' ha' (B.focus ▸ B.tree.arrow ha'))) := by
   obtain ⟨_, _, _, e, et, eφ⟩ := WFF.move_inv_goto eΛ h
   cases e
   exact ⟨et, eφ⟩
@@ -297,14 +297,14 @@ def idSameD {k : Bool} : ∀ (n : ℕ) {C : Ctx} {Δ Θ : List (Hyp σ)} {x y : 
           have hsz : φ.sz < n := by simp only [WFF.sz] at hn; omega
           have N := (Ctx.inc_on hS.hx).moves
           have hw' : ∃ X, (Γ.on C hS.hx).tree.Wit (w.move (fun p => p) (fun r => r.name)) X :=
-            hw.elim fun _ hX => ⟨_, N.view.tree.wit hX⟩
+            hw.elim fun _ hX => ⟨_, N.tree.wit hX⟩
           have hCD : C.In ((Γ.on C hS.hx).openW _ hw') :=
             ⟨((Γ.on C hS.hx).inc_openW _ hw').tree, ((Γ.on C hS.hx).inc_openW _ hw').sd⟩
           have hSD := hS.mono hCD
           have hxD := hS.hx.trans hCD
           have ND := (Ctx.inc_on hxD).moves
           have hw'' : ∃ X, (Γ.on _ hxD).tree.Wit (w.move (fun p => p) (fun r => r.name)) X :=
-            hw.elim fun _ hX => ⟨_, ND.view.tree.wit hX⟩
+            hw.elim fun _ hX => ⟨_, ND.tree.wit hX⟩
           have ho : (Γ.on _ hxD).tree.Opened (w.move (fun p => p) (fun r => r.name)) :=
             hw'.elim fun _ hX => hX.opened_openW
           have hDE := ((Γ.on _ hxD).inc_openW _ hw'').in

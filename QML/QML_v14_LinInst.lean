@@ -31,14 +31,14 @@ theorem Ctx.Inc.wfTyMv {P Γ' : Ctx} (hi : P.Inc Γ') {T : V14.Ty} (hT : P.WfTy 
 theorem WFF.wk_inst_heq {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.WfTy T}
     {hT : Γ'.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
     (hφ : HEq (φy.move (hi.moves.bind T hTy (hi.wfTyMv hTy))) φ) {t' : Term σ P T}
-    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.view t') t) :
+    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.toMovesT t') t) :
     (φy.inst t').wk hi = φ.inst t :=
   (WFF.move_inst hi.moves (hi.wfTyMv hTy) φy t').trans (WFF.inst_congr' (Ty.move_id T) hφ ht)
 
 theorem WFF.wk_inst_all {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.WfTy T}
     {hT : Γ'.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
     (eA : (WFF.all T hTy φy).wk hi = .all T hT φ) {t' : Term σ P T}
-    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.view t') t) :
+    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.toMovesT t') t) :
     (φy.inst t').wk hi = φ.inst t := by
   have e' : WFF.all (T.move (fun p => p) (fun r => r.name)) (hi.wfTyMv hTy)
       (φy.move (hi.moves.bind T hTy (hi.wfTyMv hTy))) = .all T hT φ := eA
@@ -48,7 +48,7 @@ theorem WFF.wk_inst_all {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.WfTy T}
 theorem WFF.wk_inst_ex {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.WfTy T}
     {hT : Γ'.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
     (eA : (WFF.ex T hTy φy).wk hi = .ex T hT φ) {t' : Term σ P T}
-    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.view t') t) :
+    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.toMovesT t') t) :
     (φy.inst t').wk hi = φ.inst t := by
   have e' : WFF.ex (T.move (fun p => p) (fun r => r.name)) (hi.wfTyMv hTy)
       (φy.move (hi.moves.bind T hTy (hi.wfTyMv hTy))) = .ex T hT φ := eA
@@ -177,7 +177,7 @@ theorem Claim.refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C)
   obtain ⟨t', ht'⟩ := Term.toPath (Γ := Γ.on C hx) hB h5 hP hl' rfl rfl hS hi .base t
   have hz : Emb C P (.eq t' t') ⟨Γ.on C hx, .eq t t⟩ :=
     Emb.of_wk (Ctx.on_in _ _ hx) hi (by
-      change WFF.eq (Term.move hi.moves.view t') (Term.move hi.moves.view t') = _
+      change WFF.eq (Term.move hi.moves.toMovesT t') (Term.move hi.moves.toMovesT t') = _
       rw [eq_of_heq ht'])
   refine ⟨[([.eq t' t'], [])], .cons ⟨?_, hrs⟩ .nil, fun B _ hc hpr => ?_⟩
   · rw [Hyps.at_cons_of (q := Γ.focus) _ _ rfl]
@@ -244,7 +244,7 @@ theorem Claim.repl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ (Γ.bind .b
   obtain ⟨ye, hye, hEe⟩ := leaf_of he hls'
   rw [hes] at hEe
   have hle : Emb C P (.eq s' t') ⟨Γe, χe⟩ := ⟨hxe, hi, by
-    change WFF.eq (Term.move hi.moves.view s') (Term.move hi.moves.view t') = _
+    change WFF.eq (Term.move hi.moves.toMovesT s') (Term.move hi.moves.toMovesT t') = _
     rw [ee1, eq_of_heq hs', eq_of_heq ht']⟩
   obtain rfl := Emb.inj_stk hB h5 hEe hle hste hP hl' hS
   have hlsa : List.Forall₂ (Emb C P) ls (Hyps.at Δ a.strip.1.focus) := by

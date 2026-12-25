@@ -95,7 +95,7 @@ theorem Ctx.ne_slot {C : Ctx} {d : ℕ} (hd : d = C.sd) {r : Root} (hr : C.tree.
 theorem Subst.ok_fresh {Γ D : Ctx} {T : Ty} (hT : Γ.WfTy T) (hle : Γ.tree.Le D.tree)
     (hb : D.bd = Γ.bd) (hq : D.tree.Has Γ.focus) {e : SubE σ} (he : e.Fits D.tree Γ.focus T) :
     (Subst.id.set Γ.newRoot e).Ok (Γ.addEntry T hT).tree D.tree :=
-  (Subst.OnC.fresh (Δ := D.atF Γ.focus hq) hT hle rfl hb he).view.ok
+  (Subst.OnC.fresh (Δ := D.atF Γ.focus hq) hT hle rfl hb he).ok
 
 /-! ## The fresh root sent to its own η-expansion -/
 
@@ -104,10 +104,10 @@ theorem WFF.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bi
     WFF.subst (Subst.OnC.freshEta Γ T hT) φ.instEta = φ.instEta := by
   have hκ := Subst.OnC.freshEta (σ := σ) Γ T hT
   have hfr : ∀ t : Term σ (Γ.addEntry T hT) T, t = Term.freshEta Γ T hT →
-      Term.subst hκ.view (Term.freshEta (σ := σ) Γ T hT) = t := by
+      Term.subst hκ.toOn (Term.freshEta (σ := σ) Γ T hT) = t := by
     rintro t rfl
     conv_lhs => unfold Term.freshEta
-    rw [Term.subst_eta T hκ.view _ _ _ (hκ.view.fits (Γ.ty_fresh T hT))
+    rw [Term.subst_eta T hκ.toOn _ _ _ (hκ.fits (Γ.ty_fresh T hT))
       (Term.wfTy (Term.freshEta (σ := σ) Γ T hT))]
     have hw := Term.wfTy (Term.freshEta (σ := σ) Γ T hT)
     exact (SubE.toTermT_congr (Subst.set_self _ _ _) _ _ ((Term.freshEta Γ T hT).ent_fits
@@ -115,12 +115,12 @@ theorem WFF.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bi
   unfold WFF.instEta
   refine eq_of_heq (WFF.subst_subst φ _ hκ _ rfl (L := (Γ.addEntry T hT).tree)
     (L' := (Γ.addEntry T hT).tree) (fun _ hr => hr) (fun r hr => ?_)
-    fun r hr => hκ.view.ok.rootIn (Ctx.good _) hr)
+    fun r hr => hκ.ok.rootIn (Ctx.good _) hr)
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self]
     conv => rhs; rw [← hfr _ rfl]
-    exact .tm _ hκ.view (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+    exact .tm _ hκ.toOn (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
   · rw [Subst.set_ne hs]
     refine .ren _ ?_
     have hr' : Γ.tree.HasRoot r := (Ctx.hasRoot_bind hr).resolve_left hs
@@ -209,13 +209,13 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
     have hθs : (Subst.id.set (C.atF _ hq).newRoot
         (Term.freshEta (σ := σ) (C.atF _ hq) T hT).ent).OnC
         (((C.atF _ hq).addEntry T hT).atF f hf') (((C.atF _ hq).addEntry T hT).atF f hf') :=
-      ⟨⟨rfl, rfl, (Subst.OnC.freshEta (C.atF _ hq) T hT).view.ok⟩⟩
+      ⟨⟨rfl, rfl, (Subst.OnC.freshEta (C.atF _ hq) T hT).ok⟩⟩
     have E1 : WFF.subst hθs χ' = (WFF.subst hθ₁₀ χ').inst t₀ := by
       unfold WFF.inst WFF.instE
       refine (eq_of_heq (WFF.subst_subst χ' hθ₁₀ hκ₁ hθs rfl
         (L := ((((C.atF _ hq).addEntry T hT).atF f hf').bind (Ty.atChain ts T) hTz').tree)
         (L' := ((C.atF _ hq).addEntry T hT).tree) (fun _ hr => hr) (fun r hr => ?_)
-        fun r hr => hκ₁.view.ok.rootIn (Ctx.good _) hr)).symm
+        fun r hr => hκ₁.ok.rootIn (Ctx.good _) hr)).symm
       by_cases hs : r = (C.atF _ hq).newRoot
       · rw [hs, eθ₁, Subst.set_self, Subst.set_self]
         refine .ren _ (Subst.at_atChain (κ := Subst.inst _ t₀.ent)
@@ -255,7 +255,7 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
         ⟨C.atF f hf, WFF.ex _ hTz (WFF.subst hθ₁ χ')⟩ :=
       ⟨hR'C, hRC, (Hyp.reads_here hR'C rfl rfl _).eq.trans desc.symm⟩
     have d₀ := Der.Raw.substD (C' := (C.atF _ hq).addEntry T hT) d
-      (Subst.OnC.freshEta (C.atF _ hq) T hT).view.ok rfl rfl
+      (Subst.OnC.freshEta (C.atF _ hq) T hT).ok rfl rfl
       (Θ' := ⟨_, (WFF.subst hθ₁₀ χ').inst t₀⟩ ::
         ⟨_, WFF.ex _ hTz' (WFF.subst hθ₁₀ χ')⟩ :: B)
       hA (hB.cons hR'C) hA ((hB.cons hR'C).cons hR'C) rA
@@ -270,7 +270,7 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
     have hRef : ((C.atF f hf).bind (Ty.atChain ts T) hTz).tree.Ref
         (Addr.atChain (.root ⟨f, .bnd C.sd⟩) ts) T :=
       Tree.Ref.atChain (Tree.entry_bind_self hf _ _)
-    have he₂ := hκ₂.view.ok.fits ((C.atF f hf).bind _ hTz).good
+    have he₂ := hκ₂.ok.fits ((C.atF f hf).bind _ hTz).good
       ((C.atF f hf).addEntry _ hTz).good hRef
     rw [hpos] at he₂
     have hle₂ : C.tree.Le ((C.atF f hf).addEntry (Ty.atChain ts T) hTz).tree :=
@@ -289,7 +289,7 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
       refine (eq_of_heq (WFF.subst_subst χ' hθ₁ hκ₂ hθ₂ rfl
         (L := ((C.atF f hf).bind (Ty.atChain ts T) hTz).tree)
         (L' := ((C.atF f hf).addEntry (Ty.atChain ts T) hTz).tree) (fun _ hr => hr)
-        (fun r hr => ?_) fun r hr => hκ₂.view.ok.rootIn (Ctx.good _) hr)).symm
+        (fun r hr => ?_) fun r hr => hκ₂.ok.rootIn (Ctx.good _) hr)).symm
       by_cases hs : r = (C.atF _ hq).newRoot
       · rw [hs, eθ₁, eθ₂, Subst.set_self, Subst.set_self]
         exact .ren _ rfl

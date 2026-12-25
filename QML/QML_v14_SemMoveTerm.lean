@@ -73,13 +73,13 @@ theorem set {Γ Γ' : Ctx} (hm : Γ.Moves ρ Γ' ν) (h : Along ρ ν Γ.tree.Ha
   · simp only [Env.set]
     rcases Ctx.hasRoot_bind hr with rfl | hr
     · rw [if_pos rfl, if_pos]
-      rw [hm.view.tree.bnd, hm.view.focus, hm.sd]
+      rw [hm.tree.bnd, hm.focus, hm.sd]
     · have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ r := fun e =>
         Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot Γ.tree) _ (e ▸ hr)
       rw [if_neg (Ne.symm hne), if_neg]
       · exact h.root r hr
       · intro e
-        have h' := hm.view.tree.hasRoot hr
+        have h' := hm.tree.hasRoot hr
         rw [e] at h'
         exact Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot Γ'.tree) _ h'
 
@@ -170,9 +170,9 @@ theorem sat_move : ∀ {Γ : Ctx} {ρ : Pos → Pos} {ν : Root → Name} {Γ' :
     (h : Γ.Moves ρ Γ' ν) (φ : WFF σ Γ) {η η' : Env M},
     Env.Along ρ ν Γ.tree.Has Γ.tree.HasRoot η η' → (sat η' (WFF.move h φ) ↔ sat η φ)
   | _, _, _, _, h, .atom r, _, _, hη => by
-      simp only [WFF.move, sat, Rel.interp_move h.view hη r]
+      simp only [WFF.move, sat, Rel.interp_move h.toMovesT hη r]
   | _, _, _, _, h, .eq s t, _, _, hη => by
-      simp only [WFF.move, sat, Term.interp_move h.view hη s, Term.interp_move h.view hη t]
+      simp only [WFF.move, sat, Term.interp_move h.toMovesT hη s, Term.interp_move h.toMovesT hη t]
   | _, _, _, _, _, .top, _, _, _ => Iff.rfl
   | _, _, _, _, _, .bot, _, _, _ => Iff.rfl
   | _, _, _, _, h, .and φ ψ, _, _, hη => and_congr (sat_move h φ hη) (sat_move h ψ hη)
@@ -181,14 +181,14 @@ theorem sat_move : ∀ {Γ : Ctx} {ρ : Pos → Pos} {ν : Root → Name} {Γ' :
   | Γ, _, _, Γ', h, .all T hT φ, η, η', hη => by
       have hs := hT.supp Γ.good Γ.here
       have hw : η'.world Γ'.focus = η.world Γ.focus := by
-        rw [h.view.focus]; exact hη.world _ Γ.here
+        rw [h.focus]; exact hη.world _ Γ.here
       simp only [WFF.move, sat]
       rw [hw, hη.sem0 hs]
       exact forall_congr' fun _ => sat_move _ φ (hη.set h T hT _)
   | Γ, _, _, Γ', h, .ex T hT φ, η, η', hη => by
       have hs := hT.supp Γ.good Γ.here
       have hw : η'.world Γ'.focus = η.world Γ.focus := by
-        rw [h.view.focus]; exact hη.world _ Γ.here
+        rw [h.focus]; exact hη.world _ Γ.here
       simp only [WFF.move, sat]
       rw [hw, hη.sem0 hs]
       exact exists_congr fun _ => sat_move _ φ (hη.set h T hT _)

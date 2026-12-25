@@ -111,7 +111,7 @@ theorem Subst.Ok.reset {θ : Subst σ} {L L' : Tree} (h : θ.Ok L L') {r₀ : Ro
 /-- A move into a context, read on a tree that includes it. -/
 theorem Ctx.Moves.toOn {Δ X C : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Δ.Moves ρ X ν)
     (hX : X.In C) : Δ.Moves ρ (X.on C hX) ν :=
-  ⟨⟨N.view.focus, N.view.tree.trans_le hX.tree⟩, N.sd.trans hX.sd⟩
+  ⟨⟨N.focus, N.tree.trans_le hX.tree⟩, N.sd.trans hX.sd⟩
 
 /-- ⭐**Hypotheses moved from one formula along the same map read the same.** -/
 theorem Hyp.Same.moved {C Δ X₁ X₂ : Ctx} {ρ : Pos → Pos} {ν : Root → Name} {φ : WFF σ Δ}
@@ -119,7 +119,7 @@ theorem Hyp.Same.moved {C Δ X₁ X₂ : Ctx} {ρ : Pos → Pos} {ν : Root → 
     Hyp.Same C ⟨X₁, φ.move N₁⟩ ⟨X₂, φ.move N₂⟩ := by
   have hp : C.tree.Has X₂.focus := hX₂.tree.sk.has _ X₂.here
   have e₁ : X₁.on C hX₁ = C.place X₂.focus hp :=
-    Ctx.on_place hX₁ hp (N₁.view.focus.trans N₂.view.focus.symm)
+    Ctx.on_place hX₁ hp (N₁.focus.trans N₂.focus.symm)
   have e₂ : X₂.on C hX₂ = C.place X₂.focus hp := Ctx.on_place hX₂ hp rfl
   have K := N₂.toOn hX₂
   refine ⟨hX₁, hX₂, Sigma.ext (e₁.trans e₂.symm) ?_⟩
@@ -158,7 +158,7 @@ def replAtomD {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀ .base) {C : Ctx} (h�
     exact (Option.some.inj h).symm
   by_cases hq : Δ.focus = Γ₀.focus
   · -- the slot's terms, read at the virtual target
-    have hfit := h₁.view.ok.decl _ _ hslot
+    have hfit := h₁.ok.decl _ _ hslot
     rw [hu] at hfit
     have MV : Γ₀.MovesT (fun p => p) Δ (fun r => r.name) := ⟨hq, hfit.moves⟩
     -- the slot's entry may be read at the target
@@ -167,7 +167,7 @@ def replAtomD {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀ .base) {C : Ctx} (h�
           WFF.subst hθ a = WFF.subst hθ' a := by
       intro θ hθ w hw
       have hθ' : (θ.set Γ₀.slot (Term.move MV w).ent).OnC Ξ Δ :=
-        ⟨⟨hθ.view.focus, hθ.view.bd, hθ.view.ok.reset hr₀ (by
+        ⟨⟨hθ.focus, hθ.bd, hθ.ok.reset hr₀ (by
           have := (Term.move MV w).ent_fits (Tree.Le.refl Δ.tree)
           rwa [hq] at this)⟩⟩
       refine ⟨hθ', ?_⟩
@@ -180,13 +180,13 @@ def replAtomD {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀ .base) {C : Ctx} (h�
         · rw [e, hw, Subst.set_self]
           exact .tm w MV (fun _ _ => rfl) (fun _ _ => rfl)
         · rw [Subst.set_ne e]
-          exact SubE.Moved.refl (fun _ _ => rfl) (hθ.view.ok.rootIn Δ.good hr)) a
+          exact SubE.Moved.refl (fun _ _ => rfl) (hθ.ok.rootIn Δ.good hr)) a
       rw [eq_of_heq (WFF.move_fix idΞ rfl (fun _ _ => rfl) a)] at key
       exact eq_of_heq ((WFF.move_fix idΔ rfl (fun _ _ => rfl) _).symm.trans key)
     -- the atom with the slot abstracted, at the virtual target
     have hs : (θ₁.set Γ₀.slot (.ren (.root ⟨Δ.focus, .bnd Δ.sd⟩))).OnC Ξ
         (Δ.bind .base Tree.WfTy.base) :=
-      ⟨⟨h₁.view.focus, h₁.view.bd, (h₁.view.ok.mono (Ctx.le_bind Δ .base .base)).reset hr₀
+      ⟨⟨h₁.focus, h₁.bd, (h₁.ok.mono (Ctx.le_bind Δ .base .base)).reset hr₀
         ⟨by change Δ.focus = Γ₀.focus; rw [hq],
           (Δ.ty_slot .base .base).2⟩⟩⟩
     have comp : ∀ (θ : Subst σ) (hθ : θ.OnC Ξ Δ) (w : Term σ Δ .base),
@@ -197,7 +197,7 @@ def replAtomD {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀ .base) {C : Ctx} (h�
         Subst.OnC.inst (Tree.Le.refl _) rfl rfl (w.ent_fits (.refl _))
       refine eq_of_heq (WFF.subst_subst a hs hκ hθ rfl (L := (Δ.bind .base .base).tree)
         (L' := Δ.tree) (fun _ hr => hr) (fun r hr => ?_)
-        fun r hr => hκ.view.ok.rootIn Δ.good hr)
+        fun r hr => hκ.ok.rootIn Δ.good hr)
       by_cases e : r = Γ₀.slot
       · rw [e]
         unfold Subst.inst
@@ -207,7 +207,7 @@ def replAtomD {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀ .base) {C : Ctx} (h�
         rw [Subst.set_ne e, hagr r e, hx]
         refine .ren x ?_
         obtain ⟨T, hT⟩ := hr
-        have hf := h₁.view.ok.decl r T hT
+        have hf := h₁.ok.decl r T hT
         rw [hx] at hf
         have ht : Δ.tree.HasRoot x.rt := (Δ.good.ref hf.2).1.rt
         unfold Subst.inst
@@ -227,44 +227,44 @@ def replAtomD {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀ .base) {C : Ctx} (h�
     have hp : C.tree.Has X.focus := hX.tree.sk.has _ X.here
     have K : Δ.Moves ρ (C.place X.focus hp) ν := N.toOn hX
     have e₁ : ((WFF.subst hs a).move (K.bind .base Tree.WfTy.base Tree.WfTy.base)).inst
-        (Term.move K.view (Term.move MV u)) = (WFF.subst h₁ a).move K := by
+        (Term.move K.toMovesT (Term.move MV u)) = (WFF.subst h₁ a).move K := by
       rw [← q₁, WFF.move_inst K (T := .base) (hT := Tree.WfTy.base) Tree.WfTy.base]
     have e₂ : ((WFF.subst hs a).move (K.bind .base Tree.WfTy.base Tree.WfTy.base)).inst
-        (Term.move K.view (Term.move MV v)) = (WFF.subst h₂ a).move K := by
+        (Term.move K.toMovesT (Term.move MV v)) = (WFF.subst h₂ a).move K := by
       rw [← q₂, WFF.move_inst K (T := .base) (hT := Tree.WfTy.base) Tree.WfTy.base]
-    have hfX : X.focus = Γ₀.focus := N.view.focus.trans ((congrArg ρ hq).trans (hρ _ Γ₀.here))
+    have hfX : X.focus = Γ₀.focus := N.focus.trans ((congrArg ρ hq).trans (hρ _ Γ₀.here))
     have eΓ : Γ₀.on C hΓ = C.place X.focus hp := Ctx.on_place hΓ hp hfX.symm
-    have tm : ∀ w : Term σ Γ₀ .base, HEq (Term.move (Ctx.inc_on hΓ).moves.view w)
-        (Term.move K.view (Term.move MV w)) := fun w =>
-      (Term.move_move MV K.view (Ctx.inc_on hΓ).moves.view eΓ.symm
+    have tm : ∀ w : Term σ Γ₀ .base, HEq (Term.move (Ctx.inc_on hΓ).moves.toMovesT w)
+        (Term.move K.toMovesT (Term.move MV w)) := fun w =>
+      (Term.move_move MV K.toMovesT (Ctx.inc_on hΓ).moves.toMovesT eΓ.symm
         (fun p hp => hρ p hp) (fun r hr => hν r hr) w).symm
     have re : Hyp.Reads C E ⟨C.place X.focus hp,
-        .eq (Term.move K.view (Term.move MV u)) (Term.move K.view (Term.move MV v))⟩ := by
+        .eq (Term.move K.toMovesT (Term.move MV u)) (Term.move K.toMovesT (Term.move MV v))⟩ := by
       refine ⟨qE.hx, qE.eq.trans ?_⟩
       exact Hyp.eq_ext eΓ (tm u) (tm v)
     have ra : Hyp.Reads C ⟨X, (WFF.subst h₁ a).move N⟩ ⟨C.place X.focus hp,
         ((WFF.subst hs a).move (K.bind .base Tree.WfTy.base Tree.WfTy.base)).inst
-          (Term.move K.view (Term.move MV u))⟩ := by
+          (Term.move K.toMovesT (Term.move MV u))⟩ := by
       rw [e₁]
       exact ⟨hX, Sigma.ext rfl (WFF.move_move N (Ctx.inc_on hX).moves K rfl (fun _ _ => rfl)
         (fun _ _ => rfl) _)⟩
     have d : Der.Raw σ k C (⟨C.place X.focus hp,
         ((WFF.subst hs a).move (K.bind .base Tree.WfTy.base Tree.WfTy.base)).inst
-          (Term.move K.view (Term.move MV v))⟩ :: L) R := by
+          (Term.move K.toMovesT (Term.move MV v))⟩ :: L) R := by
       rw [e₂]
       exact .ax ((ha.subst h₂).move K) List.mem_cons_self hr
         (Hyp.Same.moved (Ctx.place_in C _ hp) hX K N)
     exact .repl ((ha.subst hs).move _) _ _ hE hl re ra d
-  · have hq' : Γ₀.slot.pos ≠ Ξ.focus := fun e => hq (h₁.view.focus.trans e.symm)
+  · have hq' : Γ₀.slot.pos ≠ Ξ.focus := fun e => hq (h₁.focus.trans e.symm)
     have eqa : WFF.subst h₁ a = WFF.subst h₂ a := by
       cases a with
       | atom ρa =>
           simp only [WFF.subst]
-          rw [Rel.subst_away h₁.view h₂.view hr₀ hq' hag ρa]
+          rw [Rel.subst_away h₁.toOn h₂.toOn hr₀ hq' hag ρa]
       | eq a₁ a₂ =>
           simp only [WFF.subst]
-          rw [Term.subst_away hag h₁.view h₂.view hr₀ hq' a₁ rfl,
-            Term.subst_away hag h₁.view h₂.view hr₀ hq' a₂ rfl]
+          rw [Term.subst_away hag h₁.toOn h₂.toOn hr₀ hq' a₁ rfl,
+            Term.subst_away hag h₁.toOn h₂.toOn hr₀ hq' a₂ rfl]
       | _ => exact ha.elim
     rw [eqa] at hl
     exact .ax ((ha.subst h₂).move N) hl hr (Hyp.Same.refl hX)
@@ -383,8 +383,8 @@ def replAtomPD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) {Ξ Δ C X :
     have ho := Ctx.on_in Γ₀ C hΓ
     have self : ∀ φ : WFF σ (Γ₀.on C hΓ), Hyp.Reads C ⟨Γ₀.on C hΓ, φ⟩ ⟨Γ₀.on C hΓ, φ⟩ :=
       fun φ => ⟨ho, Sigma.ext rfl (heq_of_eq (WFF.wk_self (Ctx.inc_on ho) φ))⟩
-    let s' := Term.move (Ctx.inc_on hΓ).moves.view s
-    let t' := Term.move (Ctx.inc_on hΓ).moves.view t
+    let s' := Term.move (Ctx.inc_on hΓ).moves.toMovesT s
+    let t' := Term.move (Ctx.inc_on hΓ).moves.toMovesT t
     have d := replAtomD (k := k) t s hΓ
       (L := ⟨Γ₀.on C hΓ, .eq t' s'⟩ :: ⟨Γ₀.on C hΓ, .eq s' s'⟩ :: L)
       List.mem_cons_self ⟨ho, hΓ, (self _).eq⟩ a ha I.agree hu hv I.ren I.slot h₁ h₂ I.hρ I.hν
@@ -456,8 +456,8 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) : ∀ (n : ℕ
           exact .impR hr (.impL (List.mem_cons_of_mem _ hl) d₁ d₂)
       | goto t₀ ha φ =>
           have hsz : φ.sz < n := by simp only [WFF.sz] at hn; omega
-          have ha₁ : Δ.tree.Arrow Δ.focus t₀ := h₁.view.arrow ha
-          have ha' : X.tree.Arrow X.focus (ρ t₀) := N.view.focus ▸ N.view.tree.arrow ha₁
+          have ha₁ : Δ.tree.Arrow Δ.focus t₀ := h₁.arrow ha
+          have ha' : X.tree.Arrow X.focus (ρ t₀) := N.focus ▸ N.tree.arrow ha₁
           have hXg := Ctx.goto_in hX _ ha'
           have I' : ReplInv Γ₀ (Ξ.goto t₀ ha) (Δ.goto t₀ ha₁) C (X.goto (ρ t₀) ha') θ₁ θ₂ ρ ν :=
             ⟨I.agree, I.ren, I.slot, I.sub, I.hρ, I.hν, I.hΓ, hXg⟩
@@ -474,7 +474,7 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) : ∀ (n : ℕ
           have hsz : φ.instEta.sz < n := by
             rw [WFF.sz_instEta]; simp only [WFF.sz] at hn; omega
           have K := N.toOn hX
-          have hTΔ : Δ.WfTy T := h₁.view.wfTy hT
+          have hTΔ : Δ.WfTy T := h₁.toOn.wfTy hT
           have hTK := K.wfTy hTΔ
           have hCD : C.In ((X.on C hX).addEntry _ hTK) :=
             Ctx.in_addEntry (Γ := X.on C hX) (C := C) rfl _ hTK
@@ -483,10 +483,10 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) : ∀ (n : ℕ
           have K' := K.addEntry T hTΔ hTK
           have h₁' : (θ₁.set Ξ.newRoot (.ren (.root Δ.newRoot))).OnC (Ξ.addEntry T hT)
               (Δ.addEntry T hTΔ) :=
-            ⟨⟨h₁.view.focus, h₁.view.bd, h₁.view.ok.addEntry h₁.view.focus T hT hTΔ⟩⟩
+            ⟨⟨h₁.focus, h₁.bd, h₁.ok.addEntry h₁.focus T hT hTΔ⟩⟩
           have h₂' : (θ₂.set Ξ.newRoot (.ren (.root Δ.newRoot))).OnC (Ξ.addEntry T hT)
               (Δ.addEntry T hTΔ) :=
-            ⟨⟨h₂.view.focus, h₂.view.bd, h₂.view.ok.addEntry h₂.view.focus T hT hTΔ⟩⟩
+            ⟨⟨h₂.focus, h₂.bd, h₂.ok.addEntry h₂.focus T hT hTΔ⟩⟩
           have eR : ((WFF.subst (h₂.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instFresh =
               (WFF.subst h₂' φ.instEta).move K' := by
             rw [← WFF.instEta_eq_instFresh, WFF.subst_instEta h₂ φ h₂', WFF.move_instEta K hTK]
@@ -512,7 +512,7 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) : ∀ (n : ℕ
           have hsz : φ.instEta.sz < n := by
             rw [WFF.sz_instEta]; simp only [WFF.sz] at hn; omega
           have K := N.toOn hX
-          have hTΔ : Δ.WfTy T := h₁.view.wfTy hT
+          have hTΔ : Δ.WfTy T := h₁.toOn.wfTy hT
           have hTK := K.wfTy hTΔ
           have hCD : C.In ((X.on C hX).addEntry _ hTK) :=
             Ctx.in_addEntry (Γ := X.on C hX) (C := C) rfl _ hTK
@@ -521,10 +521,10 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) : ∀ (n : ℕ
           have K' := K.addEntry T hTΔ hTK
           have h₁' : (θ₁.set Ξ.newRoot (.ren (.root Δ.newRoot))).OnC (Ξ.addEntry T hT)
               (Δ.addEntry T hTΔ) :=
-            ⟨⟨h₁.view.focus, h₁.view.bd, h₁.view.ok.addEntry h₁.view.focus T hT hTΔ⟩⟩
+            ⟨⟨h₁.focus, h₁.bd, h₁.ok.addEntry h₁.focus T hT hTΔ⟩⟩
           have h₂' : (θ₂.set Ξ.newRoot (.ren (.root Δ.newRoot))).OnC (Ξ.addEntry T hT)
               (Δ.addEntry T hTΔ) :=
-            ⟨⟨h₂.view.focus, h₂.view.bd, h₂.view.ok.addEntry h₂.view.focus T hT hTΔ⟩⟩
+            ⟨⟨h₂.focus, h₂.bd, h₂.ok.addEntry h₂.focus T hT hTΔ⟩⟩
           have eL : ((WFF.subst (h₁.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instFresh =
               (WFF.subst h₁' φ.instEta).move K' := by
             rw [← WFF.instEta_eq_instFresh, WFF.subst_instEta h₁ φ h₁', WFF.move_instEta K hTK]
@@ -550,7 +550,7 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) : ∀ (n : ℕ
       | nu m hm φ =>
           have hsz : φ.sz < n := by simp only [WFF.sz] at hn; omega
           have K := N.toOn hX
-          have hmΔ : Δ.tree.Has m := h₁.view.ok.sk.has m hm
+          have hmΔ : Δ.tree.Has m := h₁.ok.sk.has m hm
           have hmK : (X.on C hX).tree.Has (ρ m) := K.has hmΔ
           have hCD : C.In ((X.on C hX).nu (ρ m) hmK) :=
             Ctx.in_nu (Γ := X.on C hX) (C := C) rfl _ hmK
@@ -590,9 +590,9 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) : ∀ (n : ℕ
           have ew : θ₁.wit y = θ₂.wit y := by
             obtain ⟨Z, hZ⟩ := hy
             exact congrArg SubE.wIdx (Subst.at_congr y (I.agree _ (Tree.Wit.rt_ne hr₀ hZ)))
-          have hw : ∃ Z, Δ.tree.Wit (θ₁.wit y) Z := h₁.view.wit hy
+          have hw : ∃ Z, Δ.tree.Wit (θ₁.wit y) Z := h₁.wit hy
           have h₁o : θ₁.OnC (Ξ.openW y hy) (Δ.openW _ hw) := h₁.openW y hy hw
-          have h₂o : θ₂.OnC (Ξ.openW y hy) (Δ.openW _ hw) := ⟨h₂.view.openW y hy ew.symm hw⟩
+          have h₂o : θ₂.OnC (Ξ.openW y hy) (Δ.openW _ hw) := ⟨h₂.toOn.openW y hy ew.symm hw⟩
           have e₂ : WFF.subst h₂ (.opn y hy φ) = .opn _ hw (WFF.subst h₂o φ) := by
             have key : ∀ (w : Addr) (e : θ₂.wit y = w) (hw' : ∃ Z, Δ.tree.Wit w Z)
                 (h' : θ₂.OnC (Ξ.openW y hy) (Δ.openW w hw')),
@@ -604,13 +604,13 @@ def replAuxD {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀ .base) : ∀ (n : ℕ
           rw [e₂] at hr
           have K := N.toOn hX
           have hwK : ∃ Z, (X.on C hX).tree.Wit ((θ₁.wit y).move ρ ν) Z :=
-            hw.elim fun _ hZ => ⟨_, K.view.tree.wit hZ⟩
+            hw.elim fun _ hZ => ⟨_, K.tree.wit hZ⟩
           have hCD : C.In ((X.on C hX).openW _ hwK) :=
             Ctx.in_openW (Γ := X.on C hX) (C := C) rfl _ hwK
           have hXD := hX.trans hCD
           have KD := N.toOn hXD
           have hwD : ∃ Z, (X.on _ hXD).tree.Wit ((θ₁.wit y).move ρ ν) Z :=
-            hw.elim fun _ hZ => ⟨_, KD.view.tree.wit hZ⟩
+            hw.elim fun _ hZ => ⟨_, KD.tree.wit hZ⟩
           have ho : (X.on _ hXD).tree.Opened ((θ₁.wit y).move ρ ν) :=
             hwK.elim fun _ hZ => hZ.opened_openW
           have K' := K.openW _ hw hwK

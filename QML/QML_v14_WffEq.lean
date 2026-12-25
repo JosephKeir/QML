@@ -28,10 +28,10 @@ variable [ModalSys] {σ : Signature}
 /-- ⭐**A substitution fits on a smaller context** with the same focus and branch count. -/
 theorem Subst.OnC.restrict {θ : Subst σ} {Γ Γ' Δ : Ctx} (h : θ.OnC Γ' Δ)
     (hle : Γ.tree.Le Γ'.tree) (hf : Γ'.focus = Γ.focus) (hb : Γ'.bd = Γ.bd) : θ.OnC Γ Δ :=
-  ⟨⟨h.view.focus.trans hf, h.view.bd.trans hb,
-    ⟨hle.sk.trans h.view.ok.sk, fun r T hr => h.view.ok.decl r T (hle.entry hr), fun y hy => by
+  ⟨⟨h.focus.trans hf, h.bd.trans hb,
+    ⟨hle.sk.trans h.ok.sk, fun r T hr => h.ok.decl r T (hle.entry hr), fun y hy => by
       obtain ⟨X, hX⟩ := Γ.good.wit hy
-      obtain ⟨X', hX', hf'⟩ := h.view.ok.opened y (hle.opened hy)
+      obtain ⟨X', hX', hf'⟩ := h.ok.opened y (hle.opened hy)
       exact ⟨X, hX, (Tree.Wit.unique hX' (hle.wit hX)) ▸ hf'⟩⟩⟩⟩
 
 /-- ⭐**Substituting after a move that fixes every place and name is substituting.** -/
@@ -44,7 +44,7 @@ theorem WFF.subst_moveFix {θ : Subst σ} {Γ Γ' Δ : Ctx} {ρ : Pos → Pos}
     (fun r hr => by
       have er : (⟨ρ r.pos, r.name⟩ : Root) = r := by rw [fix _ hr.has]
       rw [er]
-      exact SubE.Moved.refl (fun _ _ => rfl) (h.view.ok.rootIn Δ.good hr)) φ
+      exact SubE.Moved.refl (fun _ _ => rfl) (h.ok.rootIn Δ.good hr)) φ
   exact k.symm.trans (WFF.move_fix _ rfl (fun _ _ => rfl) _)
 
 /-- ⭐**Substituting twice is substituting once**, `κ` after `θ` root by root
@@ -52,7 +52,7 @@ theorem WFF.subst_moveFix {θ : Subst σ} {Γ Γ' Δ : Ctx} {ρ : Pos → Pos}
 theorem WFF.subst_subst' {Γ Δ Ω : Ctx} {κ θ θ' : Subst σ} (φ : WFF σ Γ) (hθ : θ.OnC Γ Δ)
     (hκ : κ.OnC Δ Ω) (hθ' : θ'.OnC Γ Ω) (hc : κ.CompTOn θ θ' Δ.tree Ω.tree Γ.tree) :
     HEq (WFF.subst hκ (WFF.subst hθ φ)) (WFF.subst hθ' φ) :=
-  WFF.subst_subst φ hθ hκ hθ' rfl (fun _ hr => hr) hc fun _ hr => hκ.view.ok.rootIn Ω.good hr
+  WFF.subst_subst φ hθ hκ hθ' rfl (fun _ hr => hr) hc fun _ hr => hκ.ok.rootIn Ω.good hr
 
 /-- An instantiation at its slot. -/
 theorem Subst.inst_slot (Γ : Ctx) (e : SubE σ) :
@@ -337,8 +337,8 @@ theorem WFF.subst_eqH_ren {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : 
     (ev : θ.at v = .ren v') (ew : θ.at w = .ren w') :
     WFF.subst h (WFF.eqH T (Term.eta T v hv hT) (Term.eta T w hw hT)) =
       WFF.eqH T (Term.eta T v' hv' hT') (Term.eta T w' hw' hT') := by
-  rw [WFF.subst_eqH, Term.subst_eta_ren h.view hv hT hv' hT' ev,
-    Term.subst_eta_ren h.view hw hT hw' hT' ew]
+  rw [WFF.subst_eqH, Term.subst_eta_ren h.toOn hv hT hv' hT' ev,
+    Term.subst_eta_ren h.toOn hw hT hw' hT' ew]
 
 /-- ⭐**`≡` of two renamed addresses through two substitutions**, their composite renaming
     each (`SubE.CompT`). -/
@@ -350,8 +350,8 @@ theorem WFF.subst_subst_eqH_ren {θ κ : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.On
     (cw : SubE.CompT κ Δ.tree Ω.tree (θ.at w) (.ren w')) :
     WFF.subst hκ (WFF.subst hθ (WFF.eqH T (Term.eta T v hv hT) (Term.eta T w hw hT))) =
       WFF.eqH T (Term.eta T v' hv' hT') (Term.eta T w' hw' hT') := by
-  rw [WFF.subst_eqH, WFF.subst_eqH, Term.subst_subst_eta_ren hθ.view hκ.view hv hT hv' hT' cv,
-    Term.subst_subst_eta_ren hθ.view hκ.view hw hT hw' hT' cw]
+  rw [WFF.subst_eqH, WFF.subst_eqH, Term.subst_subst_eta_ren hθ.toOn hκ.toOn hv hT hv' hT' cv,
+    Term.subst_subst_eta_ren hθ.toOn hκ.toOn hw hT hw' hT' cw]
 
 /-! ## Substitutions at concrete addresses -/
 

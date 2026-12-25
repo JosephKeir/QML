@@ -39,7 +39,7 @@ def Supply.cons {E H : List (Hyp σ)} {Δ : Ctx} {hin : HypsIn H Δ} (S : Supply
 /-- A substitution into a larger tree, the focus and next branch number kept. -/
 theorem Subst.OnC.mono {θ : Subst σ} {Γ Δ Δ' : Ctx} (h : θ.OnC Γ Δ) (hle : Δ.tree.Le Δ'.tree)
     (hf : Δ'.focus = Δ.focus) (hb : Δ'.bd = Δ.bd) : θ.OnC Γ Δ' :=
-  ⟨⟨hf.trans h.view.focus, hb.trans h.view.bd, h.view.ok.mono hle⟩⟩
+  ⟨⟨hf.trans h.focus, hb.trans h.bd, h.ok.mono hle⟩⟩
 
 theorem Tree.Wit.unique {L : Tree} : ∀ {y : Addr} {X X' : Ty}, L.Wit y X → L.Wit y X' → X = X'
   | .step _ (.dia _), _, _, ⟨_, h, _, e⟩, ⟨_, h', _, e'⟩ => by
@@ -319,11 +319,11 @@ theorem WFF.diaShape_move {Ω Ω' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
     {hz₂' : ∃ X, (Ω.openW z₁ hz₁).tree.Wit z₂ X} {A : Ty}
     {d₁ d₂ : Term σ ((Ω.openW z₁ hz₁).openW z₂ hz₂') A} :
     (WFF.diaShape Ω z₁ z₂ hz₁ hz₂ hz₂' A d₁ d₂).move M =
-      WFF.diaShape Ω' (z₁.move ρ ν) (z₂.move ρ ν) (hz₁.elim fun _ hX => ⟨_, M.view.tree.wit hX⟩)
-        (hz₂.elim fun _ hX => ⟨_, M.view.tree.wit hX⟩)
-        (hz₂'.elim fun _ hX => ⟨_, (M.openW z₁ hz₁ _).view.tree.wit hX⟩) (A.move ρ ν)
-        (Term.move ((M.openW z₁ hz₁ _).openW z₂ hz₂' _).view d₁)
-        (Term.move ((M.openW z₁ hz₁ _).openW z₂ hz₂' _).view d₂) := by
+      WFF.diaShape Ω' (z₁.move ρ ν) (z₂.move ρ ν) (hz₁.elim fun _ hX => ⟨_, M.tree.wit hX⟩)
+        (hz₂.elim fun _ hX => ⟨_, M.tree.wit hX⟩)
+        (hz₂'.elim fun _ hX => ⟨_, (M.openW z₁ hz₁ _).tree.wit hX⟩) (A.move ρ ν)
+        (Term.move ((M.openW z₁ hz₁ _).openW z₂ hz₂' _).toMovesT d₁)
+        (Term.move ((M.openW z₁ hz₁ _).openW z₂ hz₂' _).toMovesT d₂) := by
   simp only [WFF.diaShape, WFF.move, WFF.eqH_move]
 
 theorem WFF.diaShape_heq {Ω Ω' : Ctx} (e : Ω = Ω') {z₁ z₂ z₁' z₂' : Addr} (e₁ : z₁ = z₁')
@@ -394,7 +394,7 @@ def dia {A : Ty} {u : Pos} (F : EqFact H Δ p (.dia A) e₁ e₂)
   have hu' : Δ.tree.Has (upd (fun q => q) ((Δ.at p hp).newAt p) u ((Δ.at p hp).newAt p)) := by
     rw [upd_self]
     exact hu
-  have eC := Ctx.atP_congr (upd_self (fun q => q) ((Δ.at p hp).newAt p) u) hu' hu
+  have eC := Ctx.at_congr (upd_self (fun q => q) ((Δ.at p hp).newAt p) u) hu' hu
   have eA : (A.inst 0 (Δ.at p hp).c).move (upd (fun q => q) (Δ.at p hp).c u)
       (fun r => r.name) = A.inst 0 u := by
     rw [Ty.inst_move, upd_self, Ty.move_fix hfix (show A.Supp _ _ 1 from kU.supp Δ.good hp)]
@@ -430,7 +430,7 @@ def Proof.Img.opn_subst_wk {Γ Δ Δ' : Ctx} {H : List (Hyp σ)} {θ : Subst σ}
         ((WFF.subst h (.opn y hy ψ)).wk inc) := by
   have ey : (θ.wit y).move (fun p => p) (fun r => r.name) = θ.wit y := Addr.move_id _
   have inc' := Δ'.inc_openW ((θ.wit y).move (fun p => p) (fun r => r.name))
-    ((h.view.wit hy).elim fun _ hX => ⟨_, inc.moves.view.tree.wit hX⟩)
+    ((h.wit hy).elim fun _ hX => ⟨_, inc.moves.tree.wit hX⟩)
   have k' : θ.OnC (Γ.openW y hy) (Δ'.openW _ _) := k.mono inc'.tree rfl rfl
   exact .opn_intro (by rw [ey]; exact ho) (Proof.Img.cast
       (eq_of_heq ((WFF.move_subst_id inc'.moves k k' rfl rfl (fun _ _ => rfl) ψ).trans
@@ -463,12 +463,12 @@ abbrev hyp1 {Δ : Ctx} {H : List (Hyp σ)} {x : Hyp σ} {φ : WFF σ Δ}
   Proof.Img.hyp (List.mem_cons_of_mem _ List.mem_cons_self) hin
 
 def atom (ρ : Rel σ Γ 0) : LeibAt (.atom ρ) := fun _ _ _ h₁ h₂ _ _ hE _ R S =>
-  have heq := Proof.Img.termEq h₁.view h₂.view R S hE
-  (.imp_intro (Proof.Img.relCong h₁.view h₂.view heq ρ .nil),
-    .imp_intro (Proof.Img.relCong h₂.view h₁.view (fun u => Proof.Img.eq_symm (heq u)) ρ .nil))
+  have heq := Proof.Img.termEq h₁.toOn h₂.toOn R S hE
+  (.imp_intro (Proof.Img.relCong h₁.toOn h₂.toOn heq ρ .nil),
+    .imp_intro (Proof.Img.relCong h₂.toOn h₁.toOn (fun u => Proof.Img.eq_symm (heq u)) ρ .nil))
 
 def eq (s t : Term σ Γ .base) : LeibAt (.eq s t) := fun _ _ _ h₁ h₂ _ _ hE _ R S =>
-  have heq := Proof.Img.termEq h₁.view h₂.view R S hE
+  have heq := Proof.Img.termEq h₁.toOn h₂.toOn R S hE
   (.imp_intro (Proof.Img.eq_trans (Proof.Img.eq_symm (Proof.Img.lift (heq s)))
       (Proof.Img.eq_trans hyp0 (Proof.Img.lift (heq t)))),
     .imp_intro (Proof.Img.eq_trans (Proof.Img.lift (heq s))
@@ -512,7 +512,7 @@ def imp {φ ψ : WFF σ Γ} (ih₁ : LeibAt φ) (ih₂ : LeibAt ψ) : LeibAt (.i
 def nu {m : Pos} {hm : Γ.tree.Has m} {ψ : WFF σ (Γ.nu m hm)} (ih : LeibAt ψ) :
     LeibAt (.nu m hm ψ) :=
   fun θ₁ θ₂ Δ h₁ h₂ E H hE hin R S =>
-    have hm' : Δ.tree.Has m := h₁.view.ok.sk.has m hm
+    have hm' : Δ.tree.Has m := h₁.ok.sk.has m hm
     have hp : Δ.In (Δ.nu m hm') := (Δ.inc_nu m hm').in
     have p := ih θ₁ θ₂ (Δ.nu m hm') (h₁.nu m hm hm') (h₂.nu m hm hm') E H (hE.mono hp)
       (hin.mono hp) (R.nu m hm) (S.mono hp hE hin)
@@ -526,7 +526,7 @@ def nu {m : Pos} {hm : Γ.tree.Has m} {ψ : WFF σ (Γ.nu m hm)} (ih : LeibAt ψ
 def goto {t : Pos} {ha : Γ.tree.Arrow Γ.focus t} {ψ : WFF σ (Γ.goto t ha)} (ih : LeibAt ψ) :
     LeibAt (.goto t ha ψ) :=
   fun θ₁ θ₂ Δ h₁ h₂ E H hE hin R S =>
-    have ha' : Δ.tree.Arrow Δ.focus t := h₁.view.arrow ha
+    have ha' : Δ.tree.Arrow Δ.focus t := h₁.arrow ha
     have p := ih θ₁ θ₂ (Δ.goto t ha') (h₁.goto t ha ha') (h₂.goto t ha ha') E H
       (fun x hx => ⟨(hE x hx).tree, (hE x hx).sd⟩) (fun x hx => ⟨(hin x hx).tree, (hin x hx).sd⟩)
       R (fun i x hi hx => S i x hi ⟨hx.tree, hx.sd⟩)
@@ -537,7 +537,7 @@ def goto {t : Pos} {ha : Γ.tree.Arrow Γ.focus t} {ψ : WFF σ (Γ.goto t ha)} 
 def all {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (ih : LeibAt φ) :
     LeibAt (.all T hT φ) :=
   fun θ₁ θ₂ Δ h₁ h₂ E H hE hin R S =>
-    have hT' : Δ.WfTy T := h₁.view.wfTy hT
+    have hT' : Δ.WfTy T := h₁.toOn.wfTy hT
     have inc := Δ.inc_addEntry T hT'
     have hp : Δ.In (Δ.addEntry T hT') := inc.in
     have m₁ : θ₁.OnC Γ (Δ.addEntry T hT') := h₁.mono inc.tree rfl rfl
@@ -565,7 +565,7 @@ def all {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (ih : LeibAt φ) 
 def ex {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (ih : LeibAt φ) :
     LeibAt (.ex T hT φ) :=
   fun θ₁ θ₂ Δ h₁ h₂ E H hE hin R S =>
-    have hT' : Δ.WfTy T := h₁.view.wfTy hT
+    have hT' : Δ.WfTy T := h₁.toOn.wfTy hT
     have inc := Δ.inc_addEntry T hT'
     have hp : Δ.In (Δ.addEntry T hT') := inc.in
     have m₁ : θ₁.OnC Γ (Δ.addEntry T hT') := h₁.mono inc.tree rfl rfl
@@ -605,10 +605,10 @@ def opnDia {w : Addr} {u : Pos} {A : Ty} (hwA : Γ.tree.Ref w (.dia A))
     exact ⟨A, hwA, haw, rfl⟩
   have ha : Δ.tree.Arrow w.pos u := by
     obtain ⟨_, _, _, haw, _⟩ := hy
-    exact h₁.view.ok.sk.arrow haw
+    exact h₁.ok.sk.arrow haw
   have hu : Δ.tree.Has u := ha.has.2
-  have hz₁ := h₁.view.wit hy
-  have hz₂ := h₂.view.wit hy
+  have hz₁ := h₁.wit hy
+  have hz₂ := h₂.wit hy
   have core : ∀ (Δ₀ : Ctx) (inc₀ : Δ.Inc Δ₀) (_ : Δ₀.bd = Δ.bd) (H₀ : List (Hyp σ))
       (_ : HypsIn H₀ Δ₀) (_ : ∀ x ∈ H, x ∈ H₀) (hu₀ : Δ₀.tree.Has u)
       (_ : Proof.Img σ (Δ₀.at u hu₀) H₀
@@ -623,8 +623,8 @@ def opnDia {w : Addr} {u : Pos} {A : Ty} (hwA : Γ.tree.Ref w (.dia A))
       Proof.Img σ Δ₀ H₀ .bot := by
     intro Δ₀ inc₀ hb₀ H₀ hin₀ sub hu₀ hor k
     have le₀ := inc₀.tree
-    have hθ₁ := h₁.view.ok.mono le₀
-    have hθ₂ := h₂.view.ok.mono le₀
+    have hθ₁ := h₁.ok.mono le₀
+    have hθ₂ := h₂.ok.mono le₀
     have k₁ := hθ₁.fits Γ.good Δ₀.good hwA
     have k₂ := hθ₂.fits Γ.good Δ₀.good hwA
     have kU := SubE.Fits.wfTy Δ₀.good k₁

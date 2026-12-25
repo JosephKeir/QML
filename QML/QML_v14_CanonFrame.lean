@@ -59,7 +59,7 @@ def Term.app {V : Ctx} (f : σ.FuncSyms) (ts : Fin (σ.funcArity f) → Term σ 
 theorem Term.app_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (f : σ.FuncSyms)
     (ts : Fin (σ.funcArity f) → Term σ Γ .base) :
     (Term.app f ts).wk h = Term.app f fun i => (ts i).wk h :=
-  congrArg Term.func (Spine.ofFn_move h.moves.view ts _)
+  congrArg Term.func (Spine.ofFn_move h.moves.toMovesT ts _)
 
 /-- A relation symbol applied to terms. -/
 def WFF.app {Γ : Ctx} (r : σ.RelSyms) (ts : Fin (σ.relArity r) → Term σ Γ .base) :

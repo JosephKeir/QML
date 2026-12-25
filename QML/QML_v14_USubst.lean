@@ -394,7 +394,7 @@ theorem sat_place (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) 
   have hT : Γ.WfTy (Ty.tup (σ.relArity r)) := Ty.wfTy_tup _ _ _
   have h₂ : (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).Fits (Γ.bind _ hT).tree := hη.set _ hT x
   have hm := hole_moves (σ.relArity r) Γ hT
-  have h₁ := h₂.pull (Ctx.hole _ Γ.sd).good hm.view.tree
+  have h₁ := h₂.pull (Ctx.hole _ Γ.sd).good hm.tree
   unfold place
   rw [sat_inst hM hη _ s hs, sat_move hm _ (Env.along_pull _ _ _ _ _), sat_subst hM _ _ h₁]
   refine sat_agree (ψ r) ⟨fun q hq => ?_, fun r' hr => ?_⟩

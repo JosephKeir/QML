@@ -36,7 +36,7 @@ def Proof.Img.eqH_graft {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {B : 
   have P := Proof.Img.nu_elim ha (φ := WFF.eqH (B.inst 0 Γ.c) t.nuBody t'.nuBody)
     (Proof.Img.cast (by rw [WFF.eqH]) p)
   have side : ∀ s : Term σ Γ (.nu B),
-      HEq (Term.move (Γ.nuE Γ.focus Γ.here ha).view s.nuBody) (s.graft ha) := fun s =>
+      HEq (Term.move (Γ.nuE Γ.focus Γ.here ha).toMovesT s.nuBody) (s.graft ha) := fun s =>
     (Term.move_agree _ (Γ.graftMoves ha) rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
       (Term.graft_heq s ha).symm
   Proof.Img.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
@@ -50,7 +50,7 @@ theorem Term.graft_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t : Term σ Γ (
   have hB : B.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (Term.wfTy t).supp Γ.good Γ.here
   have N : Γ.child.MovesT (upd (fun q => q) Γ.c l) Γ' (fun r => r.name) :=
     ⟨h.focus.trans (Γ.graftMoves ha).focus,
-      (Γ.graftMoves ha).tree.comp h.moves.view.tree⟩
+      (Γ.graftMoves ha).tree.comp h.moves.tree⟩
   refine eq_of_heq (((Term.graft_heq _ ha').trans ?_).trans (Term.wk_heq h _).symm)
   have e₁ : B.inst 0 Γ'.c =
       (B.inst 0 Γ.c).move (upd (fun q => q) Γ.c Γ'.c) (fun r => r.name) :=
@@ -65,7 +65,7 @@ theorem Term.graft_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t : Term σ Γ (
       exact upd_ne fun e' => Γ'.not_has_bd _ (e' ▸ h.tree.sk.has _
         ((Tree.has_add hp).resolve_left e))
   · refine HEq.symm ((Term.move_heq _ (Ty.inst_c_move hB l).symm (Term.graft_heq t ha)).trans ?_)
-    exact Term.move_move (Γ.graftMoves ha) h.moves.view N rfl (fun _ _ => rfl)
+    exact Term.move_move (Γ.graftMoves ha) h.moves.toMovesT N rfl (fun _ _ => rfl)
       (fun _ _ => rfl) _
 
 /-- ⭐**A `ν`-body moved to a successor in a larger context is a graft.** -/
@@ -128,9 +128,9 @@ theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ 
     WFF.eqH (B.inst 0 l) ((t.wk h).graft ha) ((s.wk h).graft ha) := by
   have hB : B.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (Term.wfTy t).supp Γ.good Γ.here
   have N : Γ.child.MovesT (upd (fun q => q) Γ.c l) Γ' (fun r => r.name) :=
-    (Ctx.nuE_inc h ha).view
+    (Ctx.nuE_inc h ha).toMovesT
   have side : ∀ u : Term σ Γ (.nu B),
-      HEq (Term.move (Ctx.nuE_inc h ha).view u.nuBody) ((u.wk h).graft ha) := fun u =>
+      HEq (Term.move (Ctx.nuE_inc h ha).toMovesT u.nuBody) ((u.wk h).graft ha) := fun u =>
     Term.graft_of_move h u ha N (fun _ _ => rfl) (fun _ _ => rfl)
   exact (WFF.eqH_move _ _ _ _).trans
     (eq_of_heq (WFF.eqH_heq rfl (Ty.inst_c_move (V := Γ) hB l) (side t) (side s)))

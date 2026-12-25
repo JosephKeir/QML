@@ -25,17 +25,17 @@ def Term.wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {T : Ty} (t : Term σ Γ T) : Term �
   Term.wkTo h.focus h.tree t
 
 theorem Term.wk_heq {Γ Γ' : Ctx} (h : Γ.Inc Γ') {T : Ty} (t : Term σ Γ T) :
-    HEq (t.wk h) (Term.move h.moves.view t) :=
+    HEq (t.wk h) (Term.move h.moves.toMovesT t) :=
   Term.wkTo_heq _ _ t
 
 theorem Term.wk_wk {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') {T : Ty}
     (t : Term σ Γ T) : (t.wk h).wk h' = t.wk (h.trans h') :=
   eq_of_heq ((Term.wk_heq h' _).trans ((Term.move_heq _ (Ty.move_id T).symm (Term.wk_heq h t)).trans
-    ((Term.move_move h.moves.view h'.moves.view (h.trans h').moves.view rfl (fun _ _ => rfl)
-      (fun _ _ => rfl) t).trans (Term.wk_heq _ t).symm)))
+    ((Term.move_move h.moves.toMovesT h'.moves.toMovesT (h.trans h').moves.toMovesT rfl
+      (fun _ _ => rfl) (fun _ _ => rfl) t).trans (Term.wk_heq _ t).symm)))
 
 theorem Term.wk_self {Γ : Ctx} (h : Γ.Inc Γ) {T : Ty} (t : Term σ Γ T) : t.wk h = t :=
-  eq_of_heq ((Term.wk_heq h t).trans (Term.move_fix h.moves.view rfl (fun _ _ => rfl) t))
+  eq_of_heq ((Term.wk_heq h t).trans (Term.move_fix h.moves.toMovesT rfl (fun _ _ => rfl) t))
 
 /-- ⭐**`≡` weakened is `≡` of the weakened terms.** -/
 theorem WFF.eqH_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (T : Ty) (t s : Term σ Γ T) :

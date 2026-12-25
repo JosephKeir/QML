@@ -2222,8 +2222,9 @@ the focus held), where terms and formulas both live; `View` is gone (user's choi
 * **The three notions that differed** were renamed on the old `View` side before the merge, while
   the types were still apart (so Lean flagged every use precisely): `View.bind` (a slot at a
   given depth) → `Ctx.bindAt` (`Ctx.bind` is it at the next slot name, `sd`); `View.Moves`
-  (focus and tree) → `Ctx.MovesT` (`Ctx.Moves` adds the next slot name, field `view`);
-  `View.Shrink` → `Ctx.ShrinkT` (`Ctx.Shrink`, field `view`, adds it likewise).
+  (focus and tree) → `Ctx.MovesT` (`Ctx.Moves` extends it with the next slot name);
+  `View.Shrink` → `Ctx.ShrinkT` (`Ctx.Shrink` extends it likewise; until the clean-up of
+  2026-12-25 both held it in a field `view`, as `Subst.OnC` held `Subst.On`).
 * **Restatements dropped**: the old `Ctx` copies of `newAt`, `openW`, `addEntry`, `nextEntry`,
   `newRoot`, `not_hasRoot_newRoot`, `entry_addEntry(_cases)`, `le_addEntry`, `openW_congr`, the
   `Countable`/`DecidableEq` instances, and `Ctx.atP` (now `Ctx.at`; `Ctx.In.atP` became

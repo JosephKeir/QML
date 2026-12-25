@@ -59,8 +59,8 @@ theorem Tree.nextSlot_bind (d : ℕ) (T : Ty) (p : Pos) :
 /-! ## Moving contexts -/
 
 /-- ⭐**A context moved into another**, with the same next bound name. -/
-structure Ctx.Moves (ρ : Pos → Pos) (Γ Γ' : Ctx) (ν : Root → Name) : Prop where
-  view : Γ.MovesT ρ Γ' ν
+structure Ctx.Moves (ρ : Pos → Pos) (Γ Γ' : Ctx) (ν : Root → Name) : Prop
+    extends Ctx.MovesT ρ Γ Γ' ν where
   sd : Γ.sd = Γ'.sd
 
 namespace Ctx.Moves
@@ -68,23 +68,23 @@ namespace Ctx.Moves
 variable {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx}
 
 theorem has (h : Γ.Moves ρ Γ' ν) {p : Pos} (hp : Γ.tree.Has p) : Γ'.tree.Has (ρ p) :=
-  h.view.tree.has hp
+  h.tree.has hp
 
 /-- ⭐**Into `ν_m`**: its new branch goes to the image's. -/
 theorem nu (h : Γ.Moves ρ Γ' ν) (m : Pos) (hm : Γ.tree.Has m) :
     (Γ.nu m hm).Moves (upd ρ (Γ.newAt m) (Γ'.newAt (ρ m))) (Γ'.nu (ρ m) (h.has hm)) ν := by
-  refine ⟨⟨?_, h.view.tree.addFresh Γ.good Γ'.good hm⟩, h.sd⟩
+  refine ⟨⟨?_, h.tree.addFresh Γ.good Γ'.good hm⟩, h.sd⟩
   change Γ'.focus = upd ρ (Γ.newAt m) (Γ'.newAt (ρ m)) Γ.focus
-  rw [upd_ne (Γ.ne_newAt Γ.here m), h.view.focus]
+  rw [upd_ne (Γ.ne_newAt Γ.here m), h.focus]
 
 theorem goto (h : Γ.Moves ρ Γ' ν) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t)
     (ha' : Γ'.tree.Arrow Γ'.focus (ρ t)) : (Γ.goto t ha).Moves ρ (Γ'.goto (ρ t) ha') ν :=
-  ⟨h.view.at t ha.has.2 ha'.has.2, h.sd⟩
+  ⟨h.toMovesT.at t ha.has.2 ha'.has.2, h.sd⟩
 
 theorem openW (h : Γ.Moves ρ Γ' ν) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X)
     (hy' : ∃ X, Γ'.tree.Wit (y.move ρ ν) X) :
     (Γ.openW y hy).Moves ρ (Γ'.openW (y.move ρ ν) hy') ν := by
-  refine ⟨h.view.openW y hy hy', ?_⟩
+  refine ⟨h.toMovesT.openW y hy hy', ?_⟩
   change (Γ.tree.openW y).nextSlot = (Γ'.tree.openW _).nextSlot
   rw [Tree.nextSlot_openW, Tree.nextSlot_openW]
   exact h.sd
@@ -99,7 +99,7 @@ theorem bind (h : Γ.Moves ρ Γ' ν) (T : V14.Ty) (hT : Γ.WfTy T)
         (Γ.bindAt d hd T hT).MovesT ρ (Γ'.bindAt d' hd' (T.move ρ ν) hT') ν := by
       intro d d' e hd hd'
       subst e
-      exact h.view.bind hd hd' T hT hT'
+      exact h.toMovesT.bind hd hd' T hT hT'
     exact key h.sd _ _
   · change (Γ.tree.modify _ Γ.focus).nextSlot = (Γ'.tree.modify _ Γ'.focus).nextSlot
     rw [Tree.nextSlot_bind _ _ _ _ Γ.here, Tree.nextSlot_bind _ _ _ _ Γ'.here]
@@ -120,8 +120,8 @@ def Rel.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT 
 /-- ⭐**Moving formulas.** -/
 def WFF.move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} → {Γ' : Ctx} → Γ.Moves ρ Γ' ν →
     WFF σ Γ → WFF σ Γ'
-  | _, _, _, _, h, .atom r => .atom (Rel.move h.view r)
-  | _, _, _, _, h, .eq s t => .eq (Term.move h.view s) (Term.move h.view t)
+  | _, _, _, _, h, .atom r => .atom (Rel.move h.toMovesT r)
+  | _, _, _, _, h, .eq s t => .eq (Term.move h.toMovesT s) (Term.move h.toMovesT t)
   | _, _, _, _, _, .top => .top
   | _, _, _, _, _, .bot => .bot
   | _, _, _, _, h, .and φ ψ => .and (WFF.move h φ) (WFF.move h ψ)
@@ -129,22 +129,22 @@ def WFF.move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} → {�
   | _, _, _, _, h, .imp φ ψ => .imp (WFF.move h φ) (WFF.move h ψ)
   | Γ, ρ, ν, Γ', h, .all T hT φ =>
       have hT' : Γ'.WfTy (T.move ρ ν) := by
-        have := hT.move h.view.tree Γ.good Γ'.good Γ.here
-        rw [← h.view.focus] at this
+        have := hT.move h.tree Γ.good Γ'.good Γ.here
+        rw [← h.focus] at this
         exact this
       .all (T.move ρ ν) hT' (WFF.move (h.bind T _ _) φ)
   | Γ, ρ, ν, Γ', h, .ex T hT φ =>
       have hT' : Γ'.WfTy (T.move ρ ν) := by
-        have := hT.move h.view.tree Γ.good Γ'.good Γ.here
-        rw [← h.view.focus] at this
+        have := hT.move h.tree Γ.good Γ'.good Γ.here
+        rw [← h.focus] at this
         exact this
       .ex (T.move ρ ν) hT' (WFF.move (h.bind T _ _) φ)
   | _, _, _, _, h, .nu m hm φ => .nu _ (h.has hm) (WFF.move (h.nu m hm) φ)
   | Γ, ρ, _, Γ', h, .goto t ha φ =>
-      have ha' : Γ'.tree.Arrow Γ'.focus (ρ t) := h.view.focus ▸ h.view.tree.arrow ha
+      have ha' : Γ'.tree.Arrow Γ'.focus (ρ t) := h.focus ▸ h.tree.arrow ha
       .goto (ρ t) ha' (WFF.move (h.goto t ha ha') φ)
   | _, ρ, ν, Γ', h, .opn y hy φ =>
-      have hy' : ∃ X, Γ'.tree.Wit (y.move ρ ν) X := hy.elim fun _ hX => ⟨_, h.view.tree.wit hX⟩
+      have hy' : ∃ X, Γ'.tree.Wit (y.move ρ ν) X := hy.elim fun _ hX => ⟨_, h.tree.wit hX⟩
       .opn (y.move ρ ν) hy' (WFF.move (h.openW y hy hy') φ)
 
 end V14

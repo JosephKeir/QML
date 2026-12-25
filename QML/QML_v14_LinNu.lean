@@ -51,7 +51,7 @@ theorem WFF.Stk.move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name
   | _, _, _, _, _, .all _ _ φ, hs => And.intro (hs.1.move _ _) (WFF.Stk.move _ φ hs.2)
   | _, _, _, _, _, .ex _ _ φ, hs => And.intro (hs.1.move _ _) (WFF.Stk.move _ φ hs.2)
   | _, _, _, _, h, .nu _ _ (.goto _ _ ψ), hs =>
-      And.intro (by rw [hs.1]; exact h.view.focus.symm)
+      And.intro (by rw [hs.1]; exact h.focus.symm)
         (And.intro (by rw [hs.2.1]; exact upd_self _ _ _) (WFF.Stk.move _ ψ hs.2.2))
   | _, _, _, _, _, .nu _ _ (.atom _), hs => False.elim hs
   | _, _, _, _, _, .nu _ _ (.eq _ _), hs => False.elim hs
@@ -66,7 +66,7 @@ theorem WFF.Stk.move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name
   | _, _, _, _, _, .nu _ _ (.opn _ _ _), hs => False.elim hs
   | _, _, _, _, _, .goto _ _ _, hs => False.elim hs
   | _, _, _, _, h, .opn _ _ φ, hs =>
-      And.intro (by rw [Addr.pos_move, hs.1, h.view.focus]) (WFF.Stk.move _ φ hs.2)
+      And.intro (by rw [Addr.pos_move, hs.1, h.focus]) (WFF.Stk.move _ φ hs.2)
 
 theorem WFF.Stk.wk {Γ Γ' : Ctx} {φ : WFF σ Γ} (hs : φ.Stk) (h : Γ.Inc Γ') : (φ.wk h).Stk :=
   WFF.Stk.move h.moves φ hs

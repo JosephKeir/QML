@@ -84,7 +84,7 @@ theorem WFF.instFresh_subst {Γ Δ : Ctx} {T : Ty} {hT : Γ.WfTy T} {e : SubE σ
     WFF.subst hκ φ.instFresh = WFF.subst hi φ := by
   unfold WFF.instFresh
   refine eq_of_heq (WFF.subst_subst φ _ hκ hi rfl (L := (Γ.addEntry T hT).tree) (L' := Δ.tree)
-    (fun _ hr => hr) (fun r hr => ?_) fun r hr => hκ.view.ok.rootIn (Ctx.good _) hr)
+    (fun _ hr => hr) (fun r hr => ?_) fun r hr => hκ.ok.rootIn (Ctx.good _) hr)
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self]

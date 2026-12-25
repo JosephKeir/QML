@@ -355,7 +355,7 @@ theorem Subst.CompOn.bind {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.OnC 
       (Γ.bind T hT).tree := fun r hr => by
   rcases Ctx.hasRoot_bind hr with rfl | hr'
   · unfold Subst.under
-    rw [Subst.set_self, Subst.set_self, hθ.view.focus]
+    rw [Subst.set_self, Subst.set_self, hθ.focus]
     exact (Subst.set_self _ _ _).symm
   · have hne : r ≠ ⟨Γ.focus, .bnd Γ.sd⟩ := fun e => Tree.not_hasRoot_slot
       (Tree.slotsBelow_nextSlot _) Γ.focus (e ▸ hr')
@@ -363,7 +363,7 @@ theorem Subst.CompOn.bind {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.OnC 
     rw [Subst.set_ne hne, Subst.set_ne hne]
     obtain ⟨U, hU⟩ := hr'
     exact (hc r ⟨U, hU⟩).set Δ.good (Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot _) _)
-      (hθ.view.ok.decl r U hU) _
+      (hθ.ok.decl r U hU) _
 
 /-- ⭐**Substituting a formula by `θ` then `κ` is substituting it by `κ` after `θ`.** -/
 theorem WFF.subst_comp {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} {Δ Ω Ω' : Ctx}
@@ -374,13 +374,13 @@ theorem WFF.subst_comp {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} 
       intro κ θ θ' Δ Ω Ω' hθ hκ hθ' eΩ hc
       subst eΩ
       simp only [WFF.subst]
-      rw [eq_of_heq (Rel.subst_comp hθ.view hκ.view hθ'.view rfl hc r)]
+      rw [eq_of_heq (Rel.subst_comp hθ.toOn hκ.toOn hθ'.toOn rfl hc r)]
   | eq s t =>
       intro κ θ θ' Δ Ω Ω' hθ hκ hθ' eΩ hc
       subst eΩ
       simp only [WFF.subst]
-      rw [eq_of_heq (Term.subst_comp hθ.view hκ.view hθ'.view rfl hc s),
-        eq_of_heq (Term.subst_comp hθ.view hκ.view hθ'.view rfl hc t)]
+      rw [eq_of_heq (Term.subst_comp hθ.toOn hκ.toOn hθ'.toOn rfl hc s),
+        eq_of_heq (Term.subst_comp hθ.toOn hκ.toOn hθ'.toOn rfl hc t)]
   | top => intro _ _ _ _ _ _ _ _ _ eΩ _; subst eΩ; rfl
   | bot => intro _ _ _ _ _ _ _ _ _ eΩ _; subst eΩ; rfl
   | and φ ψ i₁ i₂ =>
@@ -423,7 +423,7 @@ theorem WFF.subst_comp {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} 
       intro κ θ θ' Δ Ω Ω' hθ hκ hθ' eΩ hc
       subst eΩ
       have ew : (κ.at (θ.at y).wIdx).wIdx = (θ'.at y).wIdx := hy.elim fun _ hX =>
-        (hc.at ((Ctx.good _).wit' hX).1).wIdx (hθ.view.ok.fitsW (Ctx.good _) Δ.good hX)
+        (hc.at ((Ctx.good _).wit' hX).1).wIdx (hθ.ok.fitsW (Ctx.good _) Δ.good hX)
       simp only [WFF.subst]
       exact heq_of_eq (WFF.opn_congr ew _ _ (ih _ _ _ (Ctx.openW_congr ew _ _)
         fun r hr => hc r (Tree.hasRoot_openW hr)))
@@ -534,12 +534,12 @@ theorem WFF.move_subst_id :
   | _, _, _, _, _, _, _, M, h, h', eθ, eΔ, fix, .atom r => by
       subst eθ eΔ
       simp only [WFF.subst, WFF.move]
-      rw [eq_of_heq (Rel.move_subst_id M.view h.view h'.view rfl fix r)]
+      rw [eq_of_heq (Rel.move_subst_id M.toMovesT h.toOn h'.toOn rfl fix r)]
   | _, _, _, _, _, _, _, M, h, h', eθ, eΔ, fix, .eq s t => by
       subst eθ eΔ
       simp only [WFF.subst, WFF.move]
-      rw [eq_of_heq (Term.move_subst_id M.view h.view h'.view rfl fix s),
-        eq_of_heq (Term.move_subst_id M.view h.view h'.view rfl fix t)]
+      rw [eq_of_heq (Term.move_subst_id M.toMovesT h.toOn h'.toOn rfl fix s),
+        eq_of_heq (Term.move_subst_id M.toMovesT h.toOn h'.toOn rfl fix t)]
   | _, _, _, _, _, _, _, _, _, _, eθ, eΔ, _, .top => by subst eθ eΔ; rfl
   | _, _, _, _, _, _, _, _, _, _, eθ, eΔ, _, .bot => by subst eθ eΔ; rfl
   | _, _, _, _, _, _, _, M, h, h', eθ, eΔ, fix, .and φ ψ => by
@@ -560,7 +560,7 @@ theorem WFF.move_subst_id :
   | Γ, Δ, _, _, θ, _, ρ, M, h, h', eθ, eΔ, fix, .all T hT φ => by
       subst eθ eΔ
       have eT : T.move ρ (fun r => r.name) = T :=
-        Ty.move_fix (fun p hp => fix p (h.view.ok.sk.has p hp)) (hT.supp Γ.good Γ.here)
+        Ty.move_fix (fun p hp => fix p (h.ok.sk.has p hp)) (hT.supp Γ.good Γ.here)
       simp only [WFF.subst, WFF.move]
       refine heq_of_eq (WFF.all_congr eT _ _ (WFF.move_subst_id _ _ _ ?_
         (Ctx.bind_congr eT _ _) (fun p hp => fix p ((Tree.sk_modify (Layer.bindF Δ.sd T)
@@ -570,7 +570,7 @@ theorem WFF.move_subst_id :
   | Γ, Δ, _, _, θ, _, ρ, M, h, h', eθ, eΔ, fix, .ex T hT φ => by
       subst eθ eΔ
       have eT : T.move ρ (fun r => r.name) = T :=
-        Ty.move_fix (fun p hp => fix p (h.view.ok.sk.has p hp)) (hT.supp Γ.good Γ.here)
+        Ty.move_fix (fun p hp => fix p (h.ok.sk.has p hp)) (hT.supp Γ.good Γ.here)
       simp only [WFF.subst, WFF.move]
       refine heq_of_eq (WFF.ex_congr eT _ _ (WFF.move_subst_id _ _ _ ?_
         (Ctx.bind_congr eT _ _) (fun p hp => fix p ((Tree.sk_modify (Layer.bindF Δ.sd T)
@@ -579,25 +579,25 @@ theorem WFF.move_subst_id :
       rw [M.sd]
   | Γ, Δ, Δ', _, θ, _, ρ, M, h, h', eθ, eΔ, fix, .nu m hm φ => by
       subst eθ eΔ
-      have em : ρ m = m := fix m (h.view.ok.sk.has m hm)
+      have em : ρ m = m := fix m (h.ok.sk.has m hm)
       have hc : Δ'.newAt (ρ m) = Δ.newAt m := by
         rw [em]
         change Δ'.bd :: m = Δ.bd :: m
-        rw [h'.view.bd, h.view.bd]
+        rw [h'.bd, h.bd]
       simp only [WFF.subst, WFF.move]
       exact heq_of_eq (WFF.nu_congr em _ _ (WFF.move_subst_id _ _ _ rfl
         (Ctx.nu_congr em _ _) (fun p hp => by rw [hc]; exact fix_add fix _ p hp) φ))
   | Γ, Δ, _, _, θ, _, ρ, M, h, h', eθ, eΔ, fix, .goto t ha φ => by
       subst eθ eΔ
-      have et : ρ t = t := fix t (h.view.arrow ha).has.2
+      have et : ρ t = t := fix t (h.arrow ha).has.2
       simp only [WFF.subst, WFF.move]
       exact heq_of_eq (WFF.goto_congr et _ _ (WFF.move_subst_id (Γ := Γ.goto t ha)
-        (Δ := Δ.goto t (h.view.arrow ha)) _ _ _ rfl
+        (Δ := Δ.goto t (h.arrow ha)) _ _ _ rfl
         (Ctx.goto_congr et _ _) fix φ))
   | Γ, Δ, _, _, θ, _, ρ, M, h, h', eθ, eΔ, fix, .opn y hy φ => by
       subst eθ eΔ
       have ew : (θ.wit y).move ρ (fun r => r.name) = θ.wit y :=
-        (h.view.wit hy).elim fun _ hX => Addr.move_fix fix (Δ.good.wit' hX).1
+        (h.wit hy).elim fun _ hX => Addr.move_fix fix (Δ.good.wit' hX).1
       simp only [WFF.subst, WFF.move]
       exact heq_of_eq (WFF.opn_congr ew _ _ (WFF.move_subst_id _ _ _ rfl
         (Ctx.openW_congr ew _ _) (fun p hp => fix p (Tree.has_openW hp)) φ))
@@ -615,9 +615,9 @@ theorem SubE.comp_id (e : SubE σ) : SubE.Comp Subst.id e e := by
 theorem Subst.OnC.set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty} {hT : Γ.WfTy T}
     {e : SubE σ} (he : e.Fits Δ.tree Δ.focus T) :
     (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ e).OnC (Γ.bind T hT) Δ := by
-  refine ⟨⟨h.view.focus, h.view.bd, ?_⟩⟩
-  rw [h.view.focus] at he
-  exact h.view.ok.setSlot Γ.good Γ.here (Tree.slotsBelow_nextSlot _) he
+  refine ⟨⟨h.focus, h.bd, ?_⟩⟩
+  rw [h.focus] at he
+  exact h.ok.setSlot Γ.good Γ.here (Tree.slotsBelow_nextSlot _) he
 
 /-- ⭐**The binder equation**: instantiating after substituting under the binder is substituting
     with the slot sent to the entry. -/
@@ -629,7 +629,7 @@ theorem WFF.subst_instE {θ : Subst σ} {Γ Δ Ω : Ctx} (h : θ.OnC Γ Δ) {T :
   refine eq_of_heq (WFF.subst_comp φ _ _ _ rfl fun r hr => ?_)
   rcases Ctx.hasRoot_bind hr with rfl | hr'
   · unfold Subst.under Subst.inst
-    rw [Subst.set_self, Subst.set_self, h.view.focus]
+    rw [Subst.set_self, Subst.set_self, h.focus]
     exact (Subst.set_self _ _ _).symm
   · have hne : r ≠ ⟨Γ.focus, .bnd Γ.sd⟩ := fun e => Tree.not_hasRoot_slot
       (Tree.slotsBelow_nextSlot _) Γ.focus (e ▸ hr')
@@ -637,6 +637,6 @@ theorem WFF.subst_instE {θ : Subst σ} {Γ Δ Ω : Ctx} (h : θ.OnC Γ Δ) {T :
     rw [Subst.set_ne hne, Subst.set_ne hne]
     obtain ⟨U, hU⟩ := hr'
     exact (SubE.comp_id _).set Δ.good (Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot _) _)
-      (h.view.ok.decl r U hU) _
+      (h.ok.decl r U hU) _
 
 end V14

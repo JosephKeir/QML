@@ -25,7 +25,7 @@ theorem Spine.ofFn_moveR {V V' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (h
 theorem WFF.app_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (r : σ.RelSyms)
     (ts : Fin (σ.relArity r) → Term σ Γ .base) :
     (WFF.app r ts).wk h = WFF.app r fun i => (ts i).wk h :=
-  congrArg WFF.atom (Spine.ofFn_moveR h.moves.view ts _)
+  congrArg WFF.atom (Spine.ofFn_moveR h.moves.toMovesT ts _)
 
 namespace Canon
 

@@ -92,7 +92,7 @@ theorem pos_of_ref {L : Tree} {bd : ℕ} (hg : L.Good bd) {v : Addr} {T : Ty} (h
 theorem etaAt_wk {n m : ℕ} (hm : n ≤ m) {p : Pos} (h : (g.L n).Has p) (h' : (g.L m).Has p)
     {v : Addr} {T : Ty} (hp : v.pos = p) (hv : (g.L n).Ref v T) (hv' : (g.L m).Ref v T) :
     (etaAt (σ := σ) h hp hv).wk (Grow.cx_inc hm h h') = etaAt h' hp hv' := by
-  have M := (Grow.cx_inc hm h h').moves.view
+  have M := (Grow.cx_inc hm h h').moves.toMovesT
   have hT : (g.L n).WfTy p T := by have := (g.C n).good.wfTy_ref hv; rwa [hp] at this
   have hw' : (g.cx m p h').Ty (v.move (fun q => q) (fun r => r.name))
       (T.move (fun q => q) (fun r => r.name)) := by
@@ -394,7 +394,7 @@ mutual
             (fun r => r.name) :=
           ⟨(upd_ne (ρ := fun q => q) (b := v.1)
             ((stageAt g n _ hpn).ne_newAt (stageAt g n _ hpn).here _)).symm,
-            (Grow.cx_inc hnm hpn hpm).moves.view.tree.graft (stageAt g n _ hpn).good
+            (Grow.cx_inc hnm hpn hpm).moves.tree.graft (stageAt g n _ hpn).good
               (stageAt g n _ hpn).here ham⟩
         refine (tob_move_pos (upd_ne (V.ne_newAt V.here V.focus)) _ M₃ _).trans
           ((tob_heq rfl (Ty.abst_move_inst hX ρ ν v.1).symm ?_).trans

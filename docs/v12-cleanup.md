@@ -620,6 +620,20 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `Der`/`Proof.Normal` over `HypAt`.  Board-indexed versions (as `Pf`) would drop the `HypsIn`
   bookkeeping of `toND`, `toNormal`, `cutElimD` and Craig; large (SeqCut, NormalSub, Craig*), and
   nothing is wrong with them as they are.
+  *Spike (2026-12-25; kept out of the repo, user's decision: record, port later if at all):*
+  `DerB σ k B Δ Θ` over `List (HypOn σ B)`, the tree-growing rules mapping both lists by
+  `HypOn.wk` (as `Pf`).  Built and compiling: every case of `mapHD` (images as data, `MovedD`;
+  one lemma `Moved.grow` serves every tree-growing rule, `MovedD.map` searches the mapped list by
+  `DecidableEq`), `liftH` (`mapHD` along an inclusion), `toND` into `Pf` for ax, ∧L, ∀R, goto-L,
+  and `CutStmt` (cut formula read onto the board, `readB`; `readB_wk` by `WFF.wk_wk`) with the
+  ∀R case of `permR`.  Findings: `toND` clearly simpler (goto-L 2 lines against 9; the reading
+  helpers `useOn`, `discharge`, `closeRead`, `posTree`, ... go; ∀R about 14 lines, list
+  reordering); `mapHD` a wash (no `HypsIn`, `Reads`/`Same`; instead the lists re-mapped at each
+  tree-growing rule); `permR` ∀R 12 lines against 7, one `▸` by `readB_wk`.  Untested: the cut
+  stated over a `HypOn` on the board by size induction (principal cases matching directly, no
+  `Reads`); substitution (SeqSubst, needed by the principal ∀/∃ cases), Craig (the main risk),
+  NormalSub.  Size: about 20 files, 11k lines, at least as large as retiring `Proof.Raw`.
+  Suggested order if taken up: SeqMap, SeqCut + SeqSubst, then a go/no-go check.
 * **Readings in the web export (V14, 2026-12-25; plan §7.2s).**  Each exported line states its
   hypotheses' reading as a theorem (`rN : HypsIn [hs] c`, one per context and list), a chain of
   `Ctx.in_of_ofTO`; `QML_v14_WebExamples` grew from about 13,000 to 16,200 lines.  A lemma reading
@@ -627,3 +641,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   list) would make each reading one line.  **Done (2026-12-25)**: the lists are inferred from the
   context names, the layout packs short arguments, and each reading is one line (`by hyps_ofTO`);
   the file is 11,822 lines, its compile time unchanged.
+* ~~**Names left by the `View`/`Ctx` merge (V14, 2026-12-25; plan §7.2t).**~~  *Done
+  (2026-12-25):* `Ctx.Moves`, `Ctx.Shrink` and `Subst.OnC` held their `View`-era part in a field
+  `view`; they now `extend` it (`Ctx.MovesT`, `Ctx.ShrinkT`, `Subst.On`), so `N.view.focus` reads
+  `N.focus` and a bare part is `N.toMovesT`, `h.toShrinkT`, `h.toOn` (about 800 sites).
+  `Ctx.atP_congr` (a copy of `Ctx.at_congr`) is gone and `Ctx.inc_atP` is `Ctx.inc_at`.  The
+  formers' aliases `Ctx.nu`, `Ctx.goto`, `Ctx.bind` stay (formula-facing names, §7.2t).
+  Left: `Subst.OnC` now adds nothing to `Subst.On`; the two could be one structure (`OnC.openW`
+  is `On.openW` at `rfl`, the only clash of names).

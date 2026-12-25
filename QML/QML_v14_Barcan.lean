@@ -120,13 +120,13 @@ theorem Ctx.Moves.box_arrow {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Nam
     (Γ'.nu (ρ Γ.focus) (M.has Γ.here)).tree.Arrow (Γ'.nu (ρ Γ.focus) (M.has Γ.here)).focus
       (upd ρ Γ.bx (Γ'.newAt (ρ Γ.focus)) Γ.bx) := by
   change (Γ'.nu (ρ Γ.focus) (M.has Γ.here)).tree.Arrow Γ'.focus _
-  rw [upd_self, M.view.focus]
+  rw [upd_self, M.focus]
   exact Γ'.arrow_nu _ _
 
 /-- ⭐**`□`'s context along a map**: its branch goes to the image's. -/
 theorem Ctx.Moves.box {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (M : Γ.Moves ρ Γ' ν) :
     (WFF.boxCtx Γ).Moves (upd ρ Γ.bx (Γ'.newAt (ρ Γ.focus))) (WFF.boxCtx Γ') ν := by
-  have ef : ρ Γ.focus = Γ'.focus := M.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := M.focus.symm
   have e : (Γ'.nu (ρ Γ.focus) (M.has Γ.here)).goto _ M.box_arrow = WFF.boxCtx Γ' :=
     Ctx.goto_congr' (Ctx.nu_congr ef _ _) ((upd_self _ _ _).trans (congrArg Γ'.newAt ef)) _ _
   exact e ▸ (M.nu Γ.focus Γ.here).goto _ (Γ.arrow_nu _ Γ.here) M.box_arrow
@@ -140,7 +140,7 @@ theorem WFF.move_tgt_heq {Γ K K' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
 /-- ⭐**`□` along a map** is `□` of its body along `□`'s map. -/
 theorem WFF.box_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (M : Γ.Moves ρ Γ' ν)
     (ψ : WFF σ (WFF.boxCtx Γ)) : (WFF.box ψ).move M = WFF.box (ψ.move M.box) := by
-  have ef : ρ Γ.focus = Γ'.focus := M.view.focus.symm
+  have ef : ρ Γ.focus = Γ'.focus := M.focus.symm
   unfold WFF.box
   simp only [WFF.move]
   have key : ∀ (f : Pos) (ef : f = Γ'.focus) (hf : Γ'.tree.Has f) {t : Pos}
@@ -332,7 +332,7 @@ def Proof.Img.allBox_at {Γ Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {T
       upd_ne ((Δ.bind _ hT₁).ne_newAt hr₀.has _)
     rw [hp]
     exact SubE.Moved.refl (fun q hq => upd_ne (Δ.ne_newAt hq _))
-      (κ₂.view.ok.rootIn (Ctx.good _) hr₀)
+      (κ₂.ok.rootIn (Ctx.good _) hr₀)
   · refine heq_of_eq (congrArg (WFF.subst κ₂) (eq_of_heq ?_))
     refine WFF.move_move _ _ Minc.moves rfl (fun p hp => ?_) (fun _ _ => rfl) ψ
     have hΔ : (Δ.bind _ hT₁).tree.Has p := hle.sk.has _ hp

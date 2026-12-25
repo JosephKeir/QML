@@ -102,7 +102,7 @@ theorem WFF.instFresh_wk_at {P G : Ctx} (h : P.Inc G) {T : Ty} {hT : P.WfTy T}
       (Tree.slotsBelow_nextSlot _) P.focus (e' ▸ ht)
     have hne' : (⟨r.pos, r.name⟩ : Root) ≠ ⟨G.focus, .bnd G.sd⟩ := fun e' =>
       Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot G.tree) G.focus
-        (e' ▸ h.moves.view.tree.hasRoot ht)
+        (e' ▸ h.moves.tree.hasRoot ht)
     rw [Subst.set_ne hne, Subst.set_ne hne']
     exact .ren _ rfl
 
@@ -117,8 +117,8 @@ theorem all_at {P G : Ctx} (h : P.Inc G) {T : Ty} {hT : P.WfTy T}
     (h₂ : (P.addEntry T hT).Inc G) {φ : WFF σ (P.bind T hT)}
     (hz : LinPr G B ((WFF.all T hT φ).wk h)) : LinPr G B (φ.instFresh.wk h₂) := by
   have hT' : G.WfTy (T.move (fun p => p) (fun r => r.name)) := by
-    have := hT.move h.moves.view.tree P.good G.good P.here
-    rw [← h.moves.view.focus] at this
+    have := hT.move h.moves.tree P.good G.good P.here
+    rw [← h.moves.focus] at this
     exact this
   have hw : G.Ty (.root ⟨G.focus, .free P.nextEntry⟩)
       (T.move (fun p => p) (fun r => r.name)) := by

@@ -378,8 +378,7 @@ end
 namespace Subst
 
 /-- ⭐**A substitution from a context to another.** -/
-structure OnC (θ : Subst σ) (Γ Δ : Ctx) : Prop where
-  view : θ.On Γ Δ
+structure OnC (θ : Subst σ) (Γ Δ : Ctx) : Prop extends On θ Γ Δ
 
 namespace OnC
 
@@ -387,29 +386,29 @@ variable {θ : Subst σ} {Γ Δ : Ctx}
 
 theorem nu (h : θ.OnC Γ Δ) (m : Pos) (hm : Γ.tree.Has m) (hm' : Δ.tree.Has m) :
     θ.OnC (Γ.nu m hm) (Δ.nu m hm') := by
-  refine ⟨⟨h.view.focus, congrArg (· + 1) h.view.bd, ?_⟩⟩
+  refine ⟨⟨h.focus, congrArg (· + 1) h.bd, ?_⟩⟩
   change θ.Ok (Γ.tree.add (Γ.bd :: m)) (Δ.tree.add (Δ.bd :: m))
-  rw [h.view.bd]
-  refine h.view.ok.add (Γ.not_has_bd m) ?_
-  rw [← h.view.bd]
+  rw [h.bd]
+  refine h.ok.add (Γ.not_has_bd m) ?_
+  rw [← h.bd]
   exact Δ.not_has_bd m
 
 theorem goto (h : θ.OnC Γ Δ) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t)
     (ha' : Δ.tree.Arrow Δ.focus t) : θ.OnC (Γ.goto t ha) (Δ.goto t ha') :=
-  ⟨⟨rfl, h.view.bd, h.view.ok⟩⟩
+  ⟨⟨rfl, h.bd, h.ok⟩⟩
 
 theorem openW (h : θ.OnC Γ Δ) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X)
     (hy' : ∃ X, Δ.tree.Wit (θ.wit y) X) : θ.OnC (Γ.openW y hy) (Δ.openW (θ.wit y) hy') :=
-  ⟨h.view.openW y hy rfl hy'⟩
+  ⟨h.toOn.openW y hy rfl hy'⟩
 
 /-- ⭐**Under binders**: the slot goes to the target's. -/
 theorem bind (h : θ.OnC Γ Δ) (T : Ty) (hT : Γ.WfTy T) (hT' : Δ.WfTy T) :
     (θ.under Γ.focus Γ.sd Δ.sd).OnC (Γ.bind T hT) (Δ.bind T hT') := by
-  refine ⟨⟨h.view.focus, h.view.bd, ?_⟩⟩
+  refine ⟨⟨h.focus, h.bd, ?_⟩⟩
   change Subst.Ok _ (Γ.tree.modify (Layer.bindF Γ.sd T) Γ.focus)
     (Δ.tree.modify (Layer.bindF Δ.sd T) Δ.focus)
-  rw [h.view.focus]
-  exact h.view.ok.bindF Γ.good Γ.here (Tree.slotsBelow_nextSlot _) (Tree.slotsBelow_nextSlot _) T
+  rw [h.focus]
+  exact h.ok.bindF Γ.good Γ.here (Tree.slotsBelow_nextSlot _) (Tree.slotsBelow_nextSlot _) T
 
 end OnC
 
@@ -422,24 +421,24 @@ def Rel.subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) : {n : ℕ} → Rel σ
 
 /-- ⭐**Substituting formulas.** -/
 def WFF.subst : {Γ Δ : Ctx} → {θ : Subst σ} → θ.OnC Γ Δ → WFF σ Γ → WFF σ Δ
-  | _, _, _, h, .atom r => .atom (Rel.subst h.view r)
-  | _, _, _, h, .eq s t => .eq (Term.subst h.view s) (Term.subst h.view t)
+  | _, _, _, h, .atom r => .atom (Rel.subst h.toOn r)
+  | _, _, _, h, .eq s t => .eq (Term.subst h.toOn s) (Term.subst h.toOn t)
   | _, _, _, _, .top => .top
   | _, _, _, _, .bot => .bot
   | _, _, _, h, .and φ ψ => .and (WFF.subst h φ) (WFF.subst h ψ)
   | _, _, _, h, .or φ ψ => .or (WFF.subst h φ) (WFF.subst h ψ)
   | _, _, _, h, .imp φ ψ => .imp (WFF.subst h φ) (WFF.subst h ψ)
   | _, Δ, _, h, .all T hT φ =>
-      have hT' : Δ.WfTy T := h.view.wfTy hT
+      have hT' : Δ.WfTy T := h.toOn.wfTy hT
       .all T hT' (WFF.subst (h.bind T _ _) φ)
   | _, Δ, _, h, .ex T hT φ =>
-      have hT' : Δ.WfTy T := h.view.wfTy hT
+      have hT' : Δ.WfTy T := h.toOn.wfTy hT
       .ex T hT' (WFF.subst (h.bind T _ _) φ)
   | _, _, _, h, .nu m hm φ =>
-      .nu m (h.view.ok.sk.has m hm) (WFF.subst (h.nu m hm (h.view.ok.sk.has m hm)) φ)
-  | _, _, _, h, .goto t ha φ => .goto t (h.view.arrow ha) (WFF.subst (h.goto t ha _) φ)
+      .nu m (h.ok.sk.has m hm) (WFF.subst (h.nu m hm (h.ok.sk.has m hm)) φ)
+  | _, _, _, h, .goto t ha φ => .goto t (h.arrow ha) (WFF.subst (h.goto t ha _) φ)
   | _, _, θ, h, .opn y hy φ =>
-      .opn (θ.wit y) (h.view.wit hy) (WFF.subst (h.openW y hy (h.view.wit hy)) φ)
+      .opn (θ.wit y) (h.wit hy) (WFF.subst (h.openW y hy (h.wit hy)) φ)
 
 /-! ## Instantiation -/
 

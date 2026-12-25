@@ -231,11 +231,12 @@ theorem WFF.move_fix :
   | _, _, _, h, e, hρ, .atom r => by
       subst e
       simp only [WFF.move]
-      rw [eq_of_heq (Rel.move_fix h.view rfl hρ r)]
+      rw [eq_of_heq (Rel.move_fix h.toMovesT rfl hρ r)]
   | _, _, _, h, e, hρ, .eq s t => by
       subst e
       simp only [WFF.move]
-      rw [eq_of_heq (Term.move_fix h.view rfl hρ s), eq_of_heq (Term.move_fix h.view rfl hρ t)]
+      rw [eq_of_heq (Term.move_fix h.toMovesT rfl hρ s),
+        eq_of_heq (Term.move_fix h.toMovesT rfl hρ t)]
   | _, _, _, _, e, _, .top => by subst e; rfl
   | _, _, _, _, e, _, .bot => by subst e; rfl
   | _, _, _, h, e, hρ, .and φ ψ => by

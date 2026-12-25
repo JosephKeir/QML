@@ -31,8 +31,8 @@ theorem WFF.Stk.subst : {Γ Δ : Ctx} → {θ : Subst σ} → (h : θ.OnC Γ Δ)
   | _, _, _, _, .all _ _ φ, hs => And.intro hs.1 (WFF.Stk.subst _ φ hs.2)
   | _, _, _, _, .ex _ _ φ, hs => And.intro hs.1 (WFF.Stk.subst _ φ hs.2)
   | _, _, _, h, .nu m _ (.goto _ _ ψ), hs =>
-      And.intro (by rw [hs.1]; exact h.view.focus.symm)
-        (And.intro (by rw [hs.2.1]; exact congrArg (· :: m) h.view.bd.symm)
+      And.intro (by rw [hs.1]; exact h.focus.symm)
+        (And.intro (by rw [hs.2.1]; exact congrArg (· :: m) h.bd.symm)
           (WFF.Stk.subst _ ψ hs.2.2))
   | _, _, _, _, .nu _ _ (.atom _), hs => False.elim hs
   | _, _, _, _, .nu _ _ (.eq _ _), hs => False.elim hs
@@ -49,7 +49,7 @@ theorem WFF.Stk.subst : {Γ Δ : Ctx} → {θ : Subst σ} → (h : θ.OnC Γ Δ)
   | Γ, Δ, _, h, .opn y hy φ, hs =>
       And.intro (by
           obtain ⟨X, hX⟩ := hy
-          rw [(h.view.ok.fitsW Γ.good Δ.good hX).wit.1, hs.1, h.view.focus])
+          rw [(h.ok.fitsW Γ.good Δ.good hX).wit.1, hs.1, h.focus])
         (WFF.Stk.subst _ φ hs.2)
 
 theorem WFF.Stk.instFresh {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)}

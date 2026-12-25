@@ -95,7 +95,7 @@ theorem Term.diaAt_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {A : Ty} (t : Term σ Γ (
     (hW : W.focus = l) (ho : W.tree.Opened ((t.wk h).diaY l)) (hle' : Γ.tree.Le W.tree)
     (ha' : W.tree.Arrow Γ.focus l) (ho' : W.tree.Opened (t.diaY l)) :
     HEq ((t.wk h).diaAt hle ha hW ho) (t.diaAt hle' ha' hW ho') := by
-  have M := h.moves.view
+  have M := h.moves.toMovesT
   have hmv : (Γ.diaBody t.diaHeld t.diaHeld_ty).MovesT
       (upd (fun p => p) Γ.c Γ'.c)
       (Γ'.diaBody (Term.move M t).diaHeld (Term.move M t).diaHeld_ty)
@@ -191,7 +191,7 @@ theorem Term.diaAt_up {V : Ctx} {A : Ty} (t : Term σ V (.dia A)) {Ω Ω' : Ctx}
         (h.tree.opened ho) :=
   eq_of_heq ((Term.wk_heq h _).trans ((Term.move_heq _
     (Ty.inst_c_move (V := V) (show A.Supp _ _ 1 from (Term.wfTy t).supp V.good V.here) l).symm
-    (t.diaAt_heq hle ha hW ho)).trans ((Term.move_move (t.diaMoves hle ha hW ho) h.moves.view
+    (t.diaAt_heq hle ha hW ho)).trans ((Term.move_move (t.diaMoves hle ha hW ho) h.moves.toMovesT
       (t.diaMoves (hle.trans h.tree)
       (h.tree.sk.arrow ha) (h.focus.trans hW) (h.tree.opened ho)) rfl (fun _ _ => rfl)
       (fun _ _ => rfl) _).trans (t.diaAt_heq (hle.trans h.tree) (h.tree.sk.arrow ha)

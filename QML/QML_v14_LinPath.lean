@@ -81,7 +81,7 @@ abbrev wide (h : PathOK C P) (hl : P.tree.at P.focus = C.tree.at P.focus) : Ctx 
 theorem shrink (h : PathOK C P) (hl : P.tree.at P.focus = C.tree.at P.focus)
     (hsd : P.sd = C.sd) {Γ : Ctx} (hΓ : Γ.tree = C.tree) (hbd : Γ.bd = C.bd)
     (hf : Γ.focus = P.focus) : Γ.Shrink (OffPath C P.focus) (h.wide hl) where
-  view := ⟨hΓ ▸ h.treeShrink hl, hbd.symm, hf.symm⟩
+  toShrinkT := ⟨hΓ ▸ h.treeShrink hl, hbd.symm, hf.symm⟩
   sd := hsd.trans (Ctx.sd_of_tree hΓ).symm
 
 theorem inc_wide (h : PathOK C P) (hl : P.tree.at P.focus = C.tree.at P.focus) :
@@ -123,19 +123,19 @@ theorem WFF.wk_inj_path {C P Γ : Ctx} (hP : PathOK C P)
 theorem Term.toPath {C P Γ : Ctx} (hP : PathOK C P) (hl : P.tree.at P.focus = C.tree.at P.focus)
     (hΓ : Γ.tree = C.tree) (hbd : Γ.bd = C.bd) (hS : C.tree.StkRoots) (h : P.Inc Γ) {T : Ty}
     (hT : T.Stk) (t : Term σ Γ T) :
-    ∃ t' : Term σ P T, HEq (Term.move h.moves.view t') t := by
+    ∃ t' : Term σ P T, HEq (Term.move h.moves.toMovesT t') t := by
   have hsd : P.sd = C.sd := h.sd.trans (Ctx.sd_of_tree hΓ)
   have sh := hP.shrink hl hsd hΓ hbd h.focus
   have hw : Term.Within (OffPath C P.focus) t :=
     Term.within_of hB h5 t (hΓ ▸ hS) (hΓ ▸ offPath_region C P.focus)
       (not_offPath (h.focus ▸ List.suffix_refl _)) (hT.supp _ _ 0)
   have hQΓ : (hP.wide hl).Inc Γ := (hP.wide_inc hl).trans h
-  have k₁ := Term.move_shrink hB h5 sh.view t hw (fun _ => rfl) hQΓ.moves.view rfl
-  have k₂ := Term.move_move (hP.wide_inc hl).moves.view h.moves.view hQΓ.moves.view rfl
-    (fun _ _ => rfl) (fun _ _ => rfl) (Term.shrink hB h5 sh.view t hw)
+  have k₁ := Term.move_shrink hB h5 sh.toShrinkT t hw (fun _ => rfl) hQΓ.moves.toMovesT rfl
+  have k₂ := Term.move_move (hP.wide_inc hl).moves.toMovesT h.moves.toMovesT hQΓ.moves.toMovesT rfl
+    (fun _ _ => rfl) (fun _ _ => rfl) (Term.shrink hB h5 sh.toShrinkT t hw)
   have key : ∀ (T₁ : Ty) (_ : T₁ = T) (s : Term σ P T₁),
-      HEq (Term.move h.moves.view s) t → ∃ t' : Term σ P T,
-        HEq (Term.move h.moves.view t') t := by
+      HEq (Term.move h.moves.toMovesT s) t → ∃ t' : Term σ P T,
+        HEq (Term.move h.moves.toMovesT t') t := by
     intro T₁ e s hs
     subst e
     exact ⟨s, hs⟩

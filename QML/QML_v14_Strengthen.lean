@@ -456,8 +456,7 @@ end
 /-! ## Contexts and formulas -/
 
 /-- ⭐**`Γ'` is `Γ` without the region**, with the same next bound name. -/
-structure Ctx.Shrink (R : Pos → Prop) (Γ Γ' : Ctx) : Prop where
-  view : Γ.ShrinkT R Γ'
+structure Ctx.Shrink (R : Pos → Prop) (Γ Γ' : Ctx) : Prop extends Ctx.ShrinkT R Γ Γ' where
   sd : Γ'.sd = Γ.sd
 
 namespace Ctx.Shrink
@@ -466,23 +465,23 @@ variable {R : Pos → Prop} {Γ Γ' : Ctx}
 
 theorem nu (h : Γ.Shrink R Γ') (m : Pos) (hm : Γ.tree.Has m) (hm' : Γ'.tree.Has m) :
     (Γ.nu m hm).Shrink R (Γ'.nu m hm') where
-  view := by
-    refine ⟨?_, by simp only [Ctx.nu, Ctx.addChild, h.view.bd], h.view.focus⟩
+  toShrinkT := by
+    refine ⟨?_, by simp only [Ctx.nu, Ctx.addChild, h.bd], h.focus⟩
     change Tree.Shrink R (Γ.tree.add (Γ.bd :: m)) (Γ'.tree.add (Γ'.bd :: m))
-    rw [h.view.bd]
-    exact h.view.tree.add (Γ.not_has_bd _)
-      (h.view.tree.pos.not_child ((h.view.tree.pos.has m).mp hm').2 (Γ.not_has_bd _))
+    rw [h.bd]
+    exact h.tree.add (Γ.not_has_bd _)
+      (h.tree.pos.not_child ((h.tree.pos.has m).mp hm').2 (Γ.not_has_bd _))
   sd := by
     change (Γ'.tree.add (Γ'.bd :: m)).nextSlot = (Γ.tree.add (Γ.bd :: m)).nextSlot
     exact h.sd
 
 theorem goto (h : Γ.Shrink R Γ') (t : Pos) (ha : Γ.tree.Arrow Γ.focus t)
     (ha' : Γ'.tree.Arrow Γ'.focus t) : (Γ.goto t ha).Shrink R (Γ'.goto t ha') :=
-  ⟨h.view.at rfl _ _, h.sd⟩
+  ⟨h.toShrinkT.at rfl _ _, h.sd⟩
 
 theorem openW (h : Γ.Shrink R Γ') {y : Addr} (hR : ¬ R y.pos) (hy : ∃ X, Γ.tree.Wit y X)
     (hy' : ∃ X, Γ'.tree.Wit y X) : (Γ.openW y hy).Shrink R (Γ'.openW y hy') where
-  view := h.view.openW rfl hR hy hy'
+  toShrinkT := h.toShrinkT.openW rfl hR hy hy'
   sd := by
     change (Γ'.tree.openW y).nextSlot = (Γ.tree.openW y).nextSlot
     rw [Tree.nextSlot_openW, Tree.nextSlot_openW]
@@ -490,13 +489,13 @@ theorem openW (h : Γ.Shrink R Γ') {y : Addr} (hR : ¬ R y.pos) (hy : ∃ X, Γ
 
 theorem bind (h : Γ.Shrink R Γ') (T : V14.Ty) (hT : Γ.WfTy T) (hT' : Γ'.WfTy T) :
     (Γ.bind T hT).Shrink R (Γ'.bind T hT') where
-  view := by
-    have hR : ¬ R Γ.focus := (h.view.tree.has' (h.view.focus ▸ Γ'.here)).2
-    refine ⟨?_, h.view.bd, h.view.focus⟩
+  toShrinkT := by
+    have hR : ¬ R Γ.focus := (h.tree.has' (h.focus ▸ Γ'.here)).2
+    refine ⟨?_, h.bd, h.focus⟩
     change Tree.Shrink R (Γ.tree.modify (Layer.bindF Γ.sd T) Γ.focus)
       (Γ'.tree.modify (Layer.bindF Γ'.sd T) Γ'.focus)
-    rw [h.sd, h.view.focus]
-    exact h.view.tree.modify hR _
+    rw [h.sd, h.focus]
+    exact h.tree.modify hR _
   sd := by
     change (Γ'.tree.modify (Layer.bindF Γ'.sd T) Γ'.focus).nextSlot =
       (Γ.tree.modify (Layer.bindF Γ.sd T) Γ.focus).nextSlot
@@ -537,8 +536,9 @@ def Rel.shrink {R : Pos → Prop} {V V' : Ctx} (h : V.ShrinkT R V') :
 /-- ⭐**A formula avoiding the region, rebuilt over the smaller context.** -/
 def WFF.shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → Γ.Shrink R Γ' → (φ : WFF σ Γ) →
     WFF.Within R φ → WFF σ Γ'
-  | _, _, h, .atom ρ, hw => .atom (Rel.shrink hB h5 h.view ρ hw)
-  | _, _, h, .eq s t, hw => .eq (Term.shrink hB h5 h.view s hw.1) (Term.shrink hB h5 h.view t hw.2)
+  | _, _, h, .atom ρ, hw => .atom (Rel.shrink hB h5 h.toShrinkT ρ hw)
+  | _, _, h, .eq s t, hw =>
+      .eq (Term.shrink hB h5 h.toShrinkT s hw.1) (Term.shrink hB h5 h.toShrinkT t hw.2)
   | _, _, _, .top, _ => .top
   | _, _, _, .bot, _ => .bot
   | _, _, h, .and φ ψ, hw => .and (WFF.shrink h φ hw.1) (WFF.shrink h ψ hw.2)
@@ -546,26 +546,26 @@ def WFF.shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → Γ.Shrink R Γ' → (φ :
   | _, _, h, .imp φ ψ, hw => .imp (WFF.shrink h φ hw.1) (WFF.shrink h ψ hw.2)
   | Γ, Γ', h, .all T hT φ, hw =>
       have hT' : Γ'.WfTy T := by
-        have hR : ¬ R Γ.focus := (h.view.tree.has' (h.view.focus ▸ Γ'.here)).2
+        have hR : ¬ R Γ.focus := (h.tree.has' (h.focus ▸ Γ'.here)).2
         change Γ'.tree.WfTy Γ'.focus T
-        rw [h.view.focus]
-        exact hT.shrink' hB h5 h.view.tree.pos Γ.good Γ.here hR hw.1
+        rw [h.focus]
+        exact hT.shrink' hB h5 h.tree.pos Γ.good Γ.here hR hw.1
       .all T hT' (WFF.shrink (h.bind T hT hT') φ hw.2)
   | Γ, Γ', h, .ex T hT φ, hw =>
       have hT' : Γ'.WfTy T := by
-        have hR : ¬ R Γ.focus := (h.view.tree.has' (h.view.focus ▸ Γ'.here)).2
+        have hR : ¬ R Γ.focus := (h.tree.has' (h.focus ▸ Γ'.here)).2
         change Γ'.tree.WfTy Γ'.focus T
-        rw [h.view.focus]
-        exact hT.shrink' hB h5 h.view.tree.pos Γ.good Γ.here hR hw.1
+        rw [h.focus]
+        exact hT.shrink' hB h5 h.tree.pos Γ.good Γ.here hR hw.1
       .ex T hT' (WFF.shrink (h.bind T hT hT') φ hw.2)
   | _, _, h, .nu m hm φ, hw =>
-      have hm' := (h.view.tree.pos.has m).mpr ⟨hm, hw.1⟩
+      have hm' := (h.tree.pos.has m).mpr ⟨hm, hw.1⟩
       .nu m hm' (WFF.shrink (h.nu m hm hm') φ hw.2)
   | _, _, h, .goto t ha φ, hw =>
-      have ha' : _ := h.view.focus ▸ h.view.tree.pos.arrow hB h5 ha hw.1
+      have ha' : _ := h.focus ▸ h.tree.pos.arrow hB h5 ha hw.1
       .goto t ha' (WFF.shrink (h.goto t ha ha') φ hw.2)
   | _, _, h, .opn y hy φ, hw =>
-      have hy' : ∃ X, _ := hy.elim fun X hX => ⟨X, h.view.tree.wit hB h5 hX hw.1⟩
+      have hy' : ∃ X, _ := hy.elim fun X hX => ⟨X, h.tree.wit hB h5 hX hw.1⟩
       .opn y hy' (WFF.shrink (h.openW (Addr.Supp.pos (fun _ h => h) hw.1 rfl) hy hy') φ hw.2)
 
 /-! ## Shrinking undone by weakening -/
@@ -703,14 +703,14 @@ theorem WFF.move_shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → (h : Γ.Shrink R
     (∀ q, ρ q = q) → (hm : Γ'.Moves ρ W (fun r => r.name)) → W = Γ →
     HEq (WFF.move hm (WFF.shrink hB h5 h φ hw)) φ
   | _, _, h, .atom r, hw, W, ρ, hρ, hm, eW =>
-      have h1 := Rel.move_shrink hB h5 h.view r hw hρ hm.view eW
+      have h1 := Rel.move_shrink hB h5 h.toShrinkT r hw hρ hm.toMovesT eW
       by
         subst W
         obtain rfl : ρ = fun q => q := funext hρ
         rw [WFF.shrink, WFF.move, eq_of_heq h1]
   | _, _, h, .eq s t, hw, W, ρ, hρ, hm, eW =>
-      have h1 := Term.move_shrink hB h5 h.view s hw.1 hρ hm.view eW
-      have h2 := Term.move_shrink hB h5 h.view t hw.2 hρ hm.view eW
+      have h1 := Term.move_shrink hB h5 h.toShrinkT s hw.1 hρ hm.toMovesT eW
+      have h2 := Term.move_shrink hB h5 h.toShrinkT t hw.2 hρ hm.toMovesT eW
       by
         subst W
         obtain rfl : ρ = fun q => q := funext hρ
@@ -740,13 +740,13 @@ theorem WFF.move_shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → (h : Γ.Shrink R
         rw [WFF.shrink, WFF.move, eq_of_heq h1, eq_of_heq h2]
   | Γ, Γ', h, .all T hT φ, hw, W, ρ, hρ, hm, eW =>
       have hT' : Γ'.WfTy T := by
-        have hR : ¬ R Γ.focus := (h.view.tree.has' (h.view.focus ▸ Γ'.here)).2
+        have hR : ¬ R Γ.focus := (h.tree.has' (h.focus ▸ Γ'.here)).2
         change Γ'.tree.WfTy Γ'.focus T
-        rw [h.view.focus]
-        exact hT.shrink' hB h5 h.view.tree.pos Γ.good Γ.here hR hw.1
+        rw [h.focus]
+        exact hT.shrink' hB h5 h.tree.pos Γ.good Γ.here hR hw.1
       have hT'' : W.WfTy (T.move ρ (fun r => r.name)) := by
-        have := hT'.move hm.view.tree Γ'.good W.good Γ'.here
-        rw [← hm.view.focus] at this
+        have := hT'.move hm.tree Γ'.good W.good Γ'.here
+        rw [← hm.focus] at this
         exact this
       have ih := WFF.move_shrink (h.bind T hT hT') φ hw.2 hρ (hm.bind T hT' hT'')
         (by
@@ -760,13 +760,13 @@ theorem WFF.move_shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → (h : Γ.Shrink R
         exact WFF.all_heq' rfl (Ty.move_id T) _ _ ih
   | Γ, Γ', h, .ex T hT φ, hw, W, ρ, hρ, hm, eW =>
       have hT' : Γ'.WfTy T := by
-        have hR : ¬ R Γ.focus := (h.view.tree.has' (h.view.focus ▸ Γ'.here)).2
+        have hR : ¬ R Γ.focus := (h.tree.has' (h.focus ▸ Γ'.here)).2
         change Γ'.tree.WfTy Γ'.focus T
-        rw [h.view.focus]
-        exact hT.shrink' hB h5 h.view.tree.pos Γ.good Γ.here hR hw.1
+        rw [h.focus]
+        exact hT.shrink' hB h5 h.tree.pos Γ.good Γ.here hR hw.1
       have hT'' : W.WfTy (T.move ρ (fun r => r.name)) := by
-        have := hT'.move hm.view.tree Γ'.good W.good Γ'.here
-        rw [← hm.view.focus] at this
+        have := hT'.move hm.tree Γ'.good W.good Γ'.here
+        rw [← hm.focus] at this
         exact this
       have ih := WFF.move_shrink (h.bind T hT hT') φ hw.2 hρ (hm.bind T hT' hT'')
         (by
@@ -779,9 +779,9 @@ theorem WFF.move_shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → (h : Γ.Shrink R
         rw [WFF.shrink, WFF.move]
         exact WFF.ex_heq' rfl (Ty.move_id T) _ _ ih
   | Γ, Γ', h, .nu m hm φ, hw, W, ρ, hρ, hmv, eW =>
-      have hm' : Γ'.tree.Has m := (h.view.tree.pos.has m).mpr ⟨hm, hw.1⟩
+      have hm' : Γ'.tree.Has m := (h.tree.pos.has m).mpr ⟨hm, hw.1⟩
       have ih := WFF.move_shrink (h.nu m hm hm') φ hw.2
-        (upd_fix hρ (by subst W; rw [hρ m]; simp only [Ctx.newAt, Ctx.newAt, h.view.bd]))
+        (upd_fix hρ (by subst W; rw [hρ m]; simp only [Ctx.newAt, Ctx.newAt, h.bd]))
         (hmv.nu m hm')
         (by
           subst W
@@ -794,8 +794,8 @@ theorem WFF.move_shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → (h : Γ.Shrink R
         exact heq_of_eq (congrArg (WFF.nu m hm) (eq_of_heq ih))
   | Γ, Γ', h, .goto t ha φ, hw, W, ρ, hρ, hmv, eW =>
       have ha' : Γ'.tree.Arrow Γ'.focus t :=
-        h.view.focus ▸ h.view.tree.pos.arrow hB h5 ha hw.1
-      have ha'' : W.tree.Arrow W.focus (ρ t) := hmv.view.focus ▸ hmv.view.tree.arrow ha'
+        h.focus ▸ h.tree.pos.arrow hB h5 ha hw.1
+      have ha'' : W.tree.Arrow W.focus (ρ t) := hmv.focus ▸ hmv.tree.arrow ha'
       have ih := WFF.move_shrink (h.goto t ha ha') φ hw.2 hρ (hmv.goto t ha' ha'')
         (by
           subst W
@@ -807,9 +807,9 @@ theorem WFF.move_shrink {R : Pos → Prop} : {Γ Γ' : Ctx} → (h : Γ.Shrink R
         rw [WFF.shrink, WFF.move]
         exact heq_of_eq (congrArg (WFF.goto t ha) (eq_of_heq ih))
   | Γ, Γ', h, .opn y hy φ, hw, W, ρ, hρ, hmv, eW =>
-      have hy' : ∃ X, Γ'.tree.Wit y X := hy.elim fun X hX => ⟨X, h.view.tree.wit hB h5 hX hw.1⟩
+      have hy' : ∃ X, Γ'.tree.Wit y X := hy.elim fun X hX => ⟨X, h.tree.wit hB h5 hX hw.1⟩
       have hy'' : ∃ X, W.tree.Wit (y.move ρ (fun r => r.name)) X :=
-        hy'.elim fun _ hX => ⟨_, hmv.view.tree.wit hX⟩
+        hy'.elim fun _ hX => ⟨_, hmv.tree.wit hX⟩
       have ih := WFF.move_shrink (h.openW (Addr.Supp.pos (fun _ h => h) hw.1 rfl) hy hy') φ
         hw.2 hρ (hmv.openW y hy' hy'')
         (by
