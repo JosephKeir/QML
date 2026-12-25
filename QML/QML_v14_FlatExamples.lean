@@ -153,9 +153,7 @@ def l1 : Proof σ c1
       ((.imp (.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.root (.bnd 0)) rfl)))
          (.atom (.eval (.R (σ := σ) ⟨Sym.«Q», rfl⟩) (.var (.root (.bnd 0)) rfl)))) :
        (WFF σ (c1.insert (.bnd 0) .Var) 1)))
-    .Var
-    ((.var (.step (.root (.free 0)) .dia) rfl) : (Term σ c1 .Var _))
-    l0
+    .Var ((.var (.step (.root (.free 0)) .dia) rfl) : (Term σ c1 .Var _)) l0
 
 def l2 : Proof σ c1
           [(.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.step (.root (.free 0)) .dia) rfl)))]
@@ -187,9 +185,7 @@ def l4 : Proof σ c0
           (.imp (.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.root (.bnd 0)) rfl)))
             (.atom (.eval (.R (σ := σ) ⟨Sym.«Q», rfl⟩) (.var (.root (.bnd 0)) rfl)))))] :
        List (WFF σ c0.boxIn 0)))
-    (Δ₂ := ([] : List (WFF σ c1 0)))
-    (.root (.free 0))
-    ⟨_, rfl⟩
+    (Δ₂ := ([] : List (WFF σ c1 0))) (.root (.free 0)) ⟨_, rfl⟩
     (re (.cons (.tail _ (.head _)) (.cons (.head _) .nil)) l3)
 
 def l5 : Proof σ c0
@@ -327,9 +323,7 @@ def l1 : Proof σ c1
     (φ :=
       ((.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.root (.bnd 0)) rfl))) :
        (WFF σ (c1.insert (.bnd 0) .Var) 1)))
-    .Var
-    ((.var (.step (.root (.free 0)) .box) rfl) : (Term σ c1 .Var _))
-    l0
+    .Var ((.var (.step (.root (.free 0)) .box) rfl) : (Term σ c1 .Var _)) l0
 
 def l2 : Proof σ c0
           [(.box
@@ -434,8 +428,7 @@ theorem l3_hu : Ctx.empty.RootFresh (.free 0) := by fresh
 def l3 : Proof σ Ctx.empty []
           (.all (.VTypeDia .Var) (.imp (.dia (.root (.bnd 0)) ⟨_, rfl⟩ .bot) .bot)) :=
   .all_intro 0 (.VTypeDia .Var) l3_hu
-    (φ := ((.imp (.dia (.root (.free 0)) ⟨_, rfl⟩ .bot) .bot) : WFF σ c0 0))
-    l2
+    (φ := ((.imp (.dia (.root (.free 0)) ⟨_, rfl⟩ .bot) .bot) : WFF σ c0 0)) l2
 
 def theorem_ : Proof σ Ctx.empty []
                 (.all (.VTypeDia .Var) (.imp (.dia (.root (.bnd 0)) ⟨_, rfl⟩ .bot) .bot)) :=
@@ -520,9 +513,7 @@ def l3 : Proof σ c0
     (Δ₂ :=
       ([(.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.step (.root (.free 0)) .dia) rfl)))] :
        List (WFF σ c1 0)))
-    (.root (.free 0))
-    ⟨_, rfl⟩
-    (re (.cons (.tail _ (.head _)) (.cons (.head _) .nil)) l2)
+    (.root (.free 0)) ⟨_, rfl⟩ (re (.cons (.tail _ (.head _)) (.cons (.head _) .nil)) l2)
 
 def l4 : Proof σ c0
           [(.and
@@ -851,9 +842,7 @@ def l1 : Proof σ c1
            (.eval (.eval (.R (σ := σ) ⟨Sym.«R», rfl⟩) (.var (.root (.bnd 0)) rfl))
              (.var (.root (.bnd 1)) rfl)))) :
        (WFF σ (c1.insert (.bnd 0) .Var) 1)))
-    .Var
-    ((.var (.root (.free 0)) rfl) : (Term σ c1 .Var _))
-    l0
+    .Var ((.var (.root (.free 0)) rfl) : (Term σ c1 .Var _)) l0
 
 def l2 : Proof σ c1
           [(.all .Var
@@ -870,9 +859,7 @@ def l2 : Proof σ c1
          (.eval (.eval (.R (σ := σ) ⟨Sym.«R», rfl⟩) (.var (.root (.free 0)) rfl))
            (.var (.root (.bnd 0)) rfl))) :
        (WFF σ (c1.insert (.bnd 0) .Var) 1)))
-    .Var
-    ((.var (.root (.free 1)) rfl) : (Term σ c1 .Var _))
-    l1
+    .Var ((.var (.root (.free 1)) rfl) : (Term σ c1 .Var _)) l1
 
 abbrev c2 : Ctx :=
   Ctx.empty.insert (.free 2) (.VTypeProd .Var .Var)
@@ -1015,8 +1002,7 @@ def l2 : Proof σ c1
       ((.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.root (.bnd 0)) rfl))) :
        (WFF σ (c1.insert (.bnd 0) .Var) 1)))
     ((.var (.root (.free 0)) rfl) : (Term σ c1 .Var _))
-    ((.var (.root (.free 1)) rfl) : (Term σ c1 .Var _))
-    (re (.cons (.head _) .nil) l0)
+    ((.var (.root (.free 1)) rfl) : (Term σ c1 .Var _)) (re (.cons (.head _) .nil) l0)
     (re (.cons (.tail _ (.head _)) .nil) l1)
 
 def l3 : Proof σ c1 [(.eq (.var (.root (.free 0)) rfl) (.var (.root (.free 1)) rfl))]
@@ -1123,9 +1109,7 @@ def l1 : Proof σ c1
     (φ :=
       ((.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.root (.bnd 0)) rfl))) :
        (WFF σ (c1.insert (.bnd 0) .Var) 1)))
-    .Var
-    ((.var (.step (.root (.free 0)) .dia) rfl) : (Term σ c1 .Var _))
-    l0
+    .Var ((.var (.step (.root (.free 0)) .dia) rfl) : (Term σ c1 .Var _)) l0
 
 def l2 : Proof σ c1
           [(.imp (.ex .Var (.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.root (.bnd 0)) rfl))))
@@ -1155,9 +1139,7 @@ def l4 : Proof σ c0
       ([(.imp (.ex .Var (.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.root (.bnd 0)) rfl))))
           .bot)] :
        List (WFF σ c0.boxIn 0)))
-    (Δ₂ := ([] : List (WFF σ c1 0)))
-    (.root (.free 0))
-    ⟨_, rfl⟩
+    (Δ₂ := ([] : List (WFF σ c1 0))) (.root (.free 0)) ⟨_, rfl⟩
     (re (.cons (.tail _ (.head _)) (.cons (.head _) .nil)) l3)
 
 def l5 : Proof σ c0
@@ -1212,8 +1194,7 @@ def l8 : Proof σ Ctx.empty
       ((.dia (.root (.free 0)) ⟨_, rfl⟩
          (.atom (.eval (.R (σ := σ) ⟨Sym.«P», rfl⟩) (.var (.step (.root (.free 0)) .dia) rfl)))) :
        WFF σ c0 0))
-    l7
-    (re (.cons (.head _) .nil) l6)
+    l7 (re (.cons (.head _) .nil) l6)
 
 def l9 : Proof σ Ctx.empty []
           (.imp

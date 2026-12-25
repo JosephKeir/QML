@@ -56,7 +56,11 @@ export function render(t: T, col: number, outer = false, reserve = 0): string {
       let cur = open, broken = false;
       t.a.forEach((x, i) => {
         const fx = flat(x), end = i === t.a.length - 1 ? close.length + reserve : 0;
+        // packed while they fit; after a break, short arguments still share a line
+        const last = cur.slice(cur.lastIndexOf('\n') + 1);
         if (!broken && col + cur.length + 1 + fx.length + end <= W) cur += ' ' + fx;
+        else if (broken && !cur.includes('\n') && !fx.includes('\n')
+          && last.length + 1 + fx.length + end <= W) cur += ' ' + fx;
         else {
           broken = true;
           parts.push(cur);

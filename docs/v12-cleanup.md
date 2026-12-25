@@ -619,4 +619,6 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   hypotheses' reading as a theorem (`rN : HypsIn [hs] c`, one per context and list), a chain of
   `Ctx.in_of_ofTO`; `QML_v14_WebExamples` grew from about 13,000 to 16,200 lines.  A lemma reading
   a whole list on one tree at once (all the hypotheses' contexts on prefixes of the same position
-  list) would make each reading one line.
+  list) would make each reading one line.  **Mostly done (2026-12-25)**: the lists are now
+  inferred from the context names and the layout packs short arguments, so the file is 12,451
+  lines (readings 884 of them, two or three lines each); the one-lemma reading is what is left.

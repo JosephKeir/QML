@@ -367,13 +367,13 @@ class Exporter {
       let hin: T = app('HypsIn.nil', cn);
       for (let i = after.length - 1; i >= 0; i--) {
         const h = i < as.length ? null : pairsH[i - as.length].d;
-        hin = app('HypsIn.cons', hin, h ? this.inT(h.ctx, h.c, cn, c) : app('HypAt.toHyp_in', '_'));
+        hin = app('HypsIn.cons', hin, h ? this.inT(h.ctx, cn) : app('HypAt.toHyp_in', '_'));
       }
       body = app('Proof.Img.reseat', `(Γ := ${cn})`, `(Δ := ${hj.ctx})`, `(ψ := ${hj.fml})`,
         `(φ := ${A.name}.fml)`, `(H := [${after.join(', ')}])`,
-        this.incT(hj.ctx, hj.c, A.an, A.at), this.inT(A.an, A.at, cn, c), 'rfl', hin,
+        this.incT(hj.ctx, A.an), this.inT(A.an, cn), 'rfl', hin,
         this.subOr(before, hj.name, after), bodyHin, body);
-      bodyHin = app('HypsIn.cons', hin, this.inT(A.an, A.at, cn, c));
+      bodyHin = app('HypsIn.cons', hin, this.inT(A.an, cn));
     }
     return { ats: ats.map((a) => a.name), body };
   }
@@ -490,15 +490,13 @@ class Exporter {
     }
   }
 
-  /** `Δ.Inc Γ` for contexts (named) of these shapes (same focus). */
-  private incT(dn: string, from: LCtx, gn: string, to: LCtx): T {
-    return app('Ctx.inc_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, named('ps', this.pairsT(from)),
-      named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl', 'rfl');
+  /** `Δ.Inc Γ` for named contexts (same focus); Lean reads their lists off the names. */
+  private incT(dn: string, gn: string): T {
+    return app('Ctx.inc_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, 'rfl', 'rfl', 'rfl', 'rfl');
   }
   /** `Δ.In Γ`. */
-  private inT(dn: string, from: LCtx, gn: string, to: LCtx): T {
-    return app('Ctx.in_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, named('ps', this.pairsT(from)),
-      named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl');
+  private inT(dn: string, gn: string): T {
+    return app('Ctx.in_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, 'rfl', 'rfl', 'rfl');
   }
 
   private arrows(ps: Pos[]): Map<string, T> {
@@ -854,22 +852,22 @@ class Exporter {
     }
     return t;
   }
-  /** The reading of hypotheses `hs` on `Γ` (named `g`, of shape `to`): a theorem of its own. */
-  private reading(hs: HypDef[], g: string, to: LCtx): string {
+  /** The reading of hypotheses `hs` on `Γ` (named `g`): a theorem of its own. */
+  private reading(hs: HypDef[], g: string): string {
     const names = hs.map((h) => h.name), key = `${g}|${names.join(',')}`;
     let r = this.readings.get(key);
     if (!r) {
       r = `r${this.readings.size}`;
       this.readings.set(key, r);
       this.out.push(`theorem ${r} : HypsIn (σ := σ) [${names.join(', ')}] ${g} :=\n  ` +
-        render(this.hypsIn(hs, g, to), 2, true));
+        render(this.hypsIn(hs, g), 2, true));
     }
     return r;
   }
-  /** `HypsIn hs Γ`, `Γ` (named `g`) of shape `to`. */
-  private hypsIn(hs: HypDef[], g: string, to: LCtx): T {
+  /** `HypsIn hs Γ`, `Γ` named `g`. */
+  private hypsIn(hs: HypDef[], g: string): T {
     let t: T = app('HypsIn.nil', g);
-    for (let i = hs.length - 1; i >= 0; i--) t = app('HypsIn.cons', t, this.inT(hs[i].ctx, hs[i].c, g, to));
+    for (let i = hs.length - 1; i >= 0; i--) t = app('HypsIn.cons', t, this.inT(hs[i].ctx, g));
     return t;
   }
 
@@ -952,7 +950,7 @@ class Exporter {
     const hl = this.hypList(L, map, vmap, c);
     const names = hl.map((h) => h.name);
     const cn = this.ctx(c);
-    const rd = this.reading(hl, cn, c), hin = named('hin', rd);
+    const rd = this.reading(hl, cn), hin = named('hin', rd);
     const rOf = (n: string) => named('hin', this.readingOf.get(n)!);
     let body: T;
 
@@ -961,15 +959,15 @@ class Exporter {
       const pcn = this.ctx(pc);
       const h = this.hyp({ node: L.focus, f: phi }, map, pv, pc);
       const pn = this.hypList(P(k), map, pv, pc).map((x) => x.name);
-      return app('Proof.Img.rehome', `(Γ := ${pcn})`, `(Δ := ${h.ctx})`, `(ψ := ${h.fml})`, this.incT(h.ctx, h.c, pcn, pc),
-        'rfl', this.hypsIn(hl, pcn, pc), this.subOr(pn, h.name, names), this.readingOf.get(prem)!, prem);
+      return app('Proof.Img.rehome', `(Γ := ${pcn})`, `(Δ := ${h.ctx})`, `(ψ := ${h.fml})`, this.incT(h.ctx, pcn),
+        'rfl', this.hypsIn(hl, pcn), this.subOr(pn, h.name, names), this.readingOf.get(prem)!, prem);
     };
 
     switch (L.rule) {
       case 'hyp': {
         const h = this.hyp({ node: L.focus, f: L.concl }, map, vmap, c);
         body = app('.ax', `(Γ := ${cn})`, `(Γ' := ${h.ctx})`, `(ψ := ${h.fml})`, this.mem(names.indexOf(h.name)),
-          this.incT(h.ctx, h.c, cn, c), hin);
+          this.incT(h.ctx, cn), hin);
         break;
       }
       case 'topI': body = app('.top_intro', hin); break;
@@ -991,7 +989,7 @@ class Exporter {
         const prem = this.line(L.cites[0], Pc, map, qv);
         const ph = this.hypList(Q, map, qv, Pc), pn = ph.map((x) => x.name);
         const pcn = this.ctx(Pc);
-        body = app('.use', this.incT(pcn, Pc, cn, c), this.readingOf.get(prem)!, named('hinΓ\'', rd),
+        body = app('.use', this.incT(pcn, cn), this.readingOf.get(prem)!, named('hinΓ\'', rd),
           app('Proof.Img.supply', this.sub(pn, names), hin), prem);
         void ph;
         break;

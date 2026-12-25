@@ -184,6 +184,11 @@ Each stage lifts the stage check and adds rule modules. The data types stay as t
     `Proof.Img.reseat`/`rehome`, `≡`'s rules `Proof.eqH_refl` (by `Proof.Img.thm'`),
     `Proof.Img.eqH_symm`, `eqH_trans`, `leibniz`, `law`.  The `Proof.Raw` names below are the
     record of how it was built.
+  * 2026-12-25, shorter output: `Ctx.in_of_ofTO`/`inc_of_ofTO` no longer spell out the two
+    contexts' lists (Lean reads them off the named contexts, `cN := Ctx.ofTO …`), and the layout
+    keeps short arguments on one line after a break.  `QML_v14_WebExamples` went from 16,225 to
+    12,451 lines (`FlatExamples` 1,327 to 1,308); its compile time is unchanged (2m38s before,
+    2m35s after, `lake env lean` on one machine).
   * Positions must be renumbered to Lean's `bd` order. Every tree in a derivation is built by
     `Ctx.nu` in some order, so numbering by first appearance should match; this needs checking.
     Failing that, renumber through maps (`QML_v14_SeqMap`).
