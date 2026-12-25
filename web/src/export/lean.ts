@@ -859,16 +859,10 @@ class Exporter {
     if (!r) {
       r = `r${this.readings.size}`;
       this.readings.set(key, r);
-      this.out.push(`theorem ${r} : HypsIn (σ := σ) [${names.join(', ')}] ${g} :=\n  ` +
-        render(this.hypsIn(hs, g), 2, true));
+      const head = `theorem ${r} : HypsIn (σ := σ) [${names.join(', ')}] ${g} :=`;
+      this.out.push(head.length + 13 <= 100 ? `${head} by hyps_ofTO` : `${head}\n  by hyps_ofTO`);
     }
     return r;
-  }
-  /** `HypsIn hs Γ`, `Γ` named `g`. */
-  private hypsIn(hs: HypDef[], g: string): T {
-    let t: T = app('HypsIn.nil', g);
-    for (let i = hs.length - 1; i >= 0; i--) t = app('HypsIn.cons', t, this.inT(hs[i].ctx, g));
-    return t;
   }
 
   /* -------------------------------------------------------------- lines */
@@ -960,7 +954,7 @@ class Exporter {
       const h = this.hyp({ node: L.focus, f: phi }, map, pv, pc);
       const pn = this.hypList(P(k), map, pv, pc).map((x) => x.name);
       return app('Proof.Img.rehome', `(Γ := ${pcn})`, `(Δ := ${h.ctx})`, `(ψ := ${h.fml})`, this.incT(h.ctx, pcn),
-        'rfl', this.hypsIn(hl, pcn), this.subOr(pn, h.name, names), this.readingOf.get(prem)!, prem);
+        'rfl', this.reading(hl, pcn), this.subOr(pn, h.name, names), this.readingOf.get(prem)!, prem);
     };
 
     switch (L.rule) {

@@ -373,6 +373,12 @@ theorem Ctx.in_of_ofTO {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty × List Addr
     change Δ.tree.nextSlot = Γ.tree.nextSlot
     rw [hΔ, hΓ, Tree.ofTO_nextSlot, Tree.ofTO_nextSlot]⟩
 
+/-- ⭐**A reading of hypotheses, for the export**: every hypothesis's context within `Γ`, all of
+    them `Ctx.ofTO`s (`Ctx.in_of_ofTO`, the lists read off the named contexts). -/
+macro "hyps_ofTO" : tactic => `(tactic| (
+  repeat (refine HypsIn.cons ?_ (Ctx.in_of_ofTO rfl rfl rfl))
+  exact HypsIn.nil _))
+
 /-! ## Stage 4b: `≡` and `Term.eta` that compute (plan §11.4 item 3)
 
 `WFF.eqH` (`≡`) and `Term.eta` recurse on the type through `B.inst 0 c`, by well-founded
