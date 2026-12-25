@@ -50,15 +50,15 @@ theorem Ok.addEntry {Γ Γ' : Ctx} (h : θ.Ok Γ.tree Γ'.tree) (hf : Γ'.focus 
     exact hfi.mono hle'
 
 /-- A substitution from a place of the tree to the same place of the target. -/
-theorem OnC.place {C C' Γ : Ctx} (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd)
+theorem On.place {C C' Γ : Ctx} (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd)
     (hL : Γ.tree = C.tree) (hb : Γ.bd = C.bd) (hp : C'.tree.Has Γ.focus) :
-    θ.OnC Γ (C'.place Γ.focus hp) :=
-  ⟨⟨rfl, hbd.trans hb.symm, hL ▸ OC⟩⟩
+    θ.On Γ (C'.place Γ.focus hp) :=
+  ⟨rfl, hbd.trans hb.symm, hL ▸ OC⟩
 
 end Subst
 
 /-- ⭐**A formula's substitute depends only on its roots' entries.** -/
-theorem WFF.subst_congr {θ θ' : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (h' : θ'.OnC Γ Δ)
+theorem WFF.subst_congr {θ θ' : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) (h' : θ'.On Γ Δ)
     (e : ∀ r, Γ.tree.HasRoot r → θ.root r = θ'.root r) (φ : WFF σ Γ) :
     WFF.subst h φ = WFF.subst h' φ := by
   have N := (Ctx.Inc.refl Γ).moves
@@ -71,27 +71,27 @@ theorem WFF.subst_congr {θ θ' : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (h'
 
 /-- ⭐**Taking the fresh root, η-expanded, commutes with substitution**, when the new root goes
     to the new root. -/
-theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty}
+theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {T : Ty}
     {hT : Γ.WfTy T} {hT' : Δ.WfTy T} (φ : WFF σ (Γ.bind T hT))
-    (h₁ : (θ.set Γ.newRoot (.ren (.root Δ.newRoot))).OnC (Γ.addEntry T hT) (Δ.addEntry T hT')) :
+    (h₁ : (θ.set Γ.newRoot (.ren (.root Δ.newRoot))).On (Γ.addEntry T hT) (Δ.addEntry T hT')) :
     WFF.subst h₁ φ.instEta = (WFF.subst (h.bind T hT hT') φ).instEta := by
-  have hfr : Term.subst h₁.toOn (Term.freshEta (σ := σ) Γ T hT) = Term.freshEta Δ T hT' := by
+  have hfr : Term.subst h₁ (Term.freshEta (σ := σ) Γ T hT) = Term.freshEta Δ T hT' := by
     unfold Term.freshEta
-    rw [Term.subst_eta T h₁.toOn _ _ _ (h₁.fits (Γ.ty_fresh T hT))
+    rw [Term.subst_eta T h₁ _ _ _ (h₁.fits (Γ.ty_fresh T hT))
       (hT'.mono (Δ.le_addEntry T hT'))]
     exact SubE.toTermT_congr (Subst.set_self _ _ _) _ _ _ _
-  have hk' : (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ (Term.freshEta (σ := σ) Δ T hT').ent).OnC
+  have hk' : (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ (Term.freshEta (σ := σ) Δ T hT').ent).On
       (Γ.bind T hT) (Δ.addEntry T hT') :=
     (h.ok.mono (Δ.le_addEntry T hT')).setSlot Γ.good Γ.here (Tree.slotsBelow_nextSlot _)
       (by rw [← h.focus]; exact (Term.freshEta Δ T hT').ent_fits (.refl _)) |> fun ok =>
-      ⟨⟨h.focus, h.bd, ok⟩⟩
+      ⟨h.focus, h.bd, ok⟩
   refine (eq_of_heq (WFF.subst_subst φ _ h₁ hk' rfl (L := (Γ.addEntry T hT).tree)
     (L' := (Δ.addEntry T hT').tree) (fun _ hr => hr) (fun r hr => ?_)
     fun r hr => h₁.ok.rootIn (Ctx.good _) hr)).trans (WFF.subst_instE h _ hk' φ).symm
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self, ← hfr]
-    exact .tm _ h₁.toOn (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+    exact .tm _ h₁ (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
   · rw [Subst.set_ne hs, Subst.set_ne hs]
     refine .ren _ ?_
     change θ.root r = (θ.set Γ.newRoot _).root r
@@ -100,9 +100,9 @@ theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : 
 
 /-- ⭐**Taking the fresh root commutes with substitution**, when the new root goes to the new
     root (`WFF.subst_instEta`, through `WFF.instEta_eq_instFresh`). -/
-theorem WFF.subst_instFresh {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty}
+theorem WFF.subst_instFresh {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {T : Ty}
     {hT : Γ.WfTy T} {hT' : Δ.WfTy T} (φ : WFF σ (Γ.bind T hT))
-    (h₁ : (θ.set Γ.newRoot (.ren (.root Δ.newRoot))).OnC (Γ.addEntry T hT) (Δ.addEntry T hT')) :
+    (h₁ : (θ.set Γ.newRoot (.ren (.root Δ.newRoot))).On (Γ.addEntry T hT) (Δ.addEntry T hT')) :
     WFF.subst h₁ φ.instFresh = (WFF.subst (h.bind T hT hT') φ).instFresh := by
   rw [← WFF.instEta_eq_instFresh, ← WFF.instEta_eq_instFresh]
   exact WFF.subst_instEta h φ h₁
@@ -116,7 +116,7 @@ theorem Term.subst_eta' {θ : Subst σ} {T : Ty} {V W : Ctx} (h : θ.On V W) (w 
   Term.subst_eta T h w hw hT _ _
 
 /-- ⭐**The box onto law under a substitution**: the slots go to the target's slots. -/
-theorem WFF.ontoBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : Ty} {t : Pos}
+theorem WFF.ontoBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {B : Ty} {t : Pos}
     (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (B.inst 0 t))
     (hB : Γ.WfTy (.nu B)) (ha' : Δ.tree.Arrow Δ.focus t)
     (hT' : Δ.WfTy (B.inst 0 t)) (hB' : Δ.WfTy (.nu B)) :
@@ -144,7 +144,7 @@ theorem WFF.ontoBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : 
     rw [ef]
 
 /-- ⭐**The box injectivity law under a substitution**: the slots go to the target's slots. -/
-theorem WFF.injBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : Ty} {t : Pos}
+theorem WFF.injBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {B : Ty} {t : Pos}
     (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (B.inst 0 t))
     (hB : Γ.WfTy (.nu B)) (ha' : Δ.tree.Arrow Δ.focus t)
     (hT' : Δ.WfTy (B.inst 0 t)) (hB' : Δ.WfTy (.nu B)) :
@@ -199,7 +199,7 @@ theorem SubE.toTermT_dshape_heq {Γ : Ctx} {T U X : Ty} {t : Pos} {y y' w' : Add
   rfl
 
 /-- ⭐**The dia onto law under a substitution**: the slots go to the target's slots. -/
-theorem WFF.ontoDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : Ty} {t : Pos}
+theorem WFF.ontoDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty} {t : Pos}
     (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (.at (.free t) (A.inst 0 t)))
     (hA : Γ.WfTy (.dia A)) (ha' : Δ.tree.Arrow Δ.focus t)
     (hT' : Δ.WfTy (.at (.free t) (A.inst 0 t))) (hA' : Δ.WfTy (.dia A)) :
@@ -262,7 +262,7 @@ theorem SubE.toTermT_ishape_heq {Γ : Ctx} {T X : Ty} {t : Pos} {y y' z z' w' : 
   rfl
 
 /-- ⭐**The dia injectivity law under a substitution**: the slots go to the target's slots. -/
-theorem WFF.injDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : Ty} {t : Pos}
+theorem WFF.injDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty} {t : Pos}
     (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (.at (.free t) (A.inst 0 t)))
     (hA : Γ.WfTy (.dia A)) (ha' : Δ.tree.Arrow Δ.focus t)
     (hT' : Δ.WfTy (.at (.free t) (A.inst 0 t))) (hA' : Δ.WfTy (.dia A)) :
@@ -342,7 +342,7 @@ theorem SubE.toTermT_lshape_heq {Γ : Ctx} {T U X X' : Ty} {m m' u u' : Pos} {w'
   rfl
 
 /-- ⭐**The forward `□A` lift law under a substitution**: the slots go to the target's slots. -/
-theorem WFF.ontoLiftB_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {A : Ty}
+theorem WFF.ontoLiftB_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {A : Ty}
     {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) (hT : Γ.WfTy (.at (.free t) A.boxT))
     (hB : Γ.WfTy A.boxT) (hl' : Δ.tree.LiftK k Δ.focus t)
     (hT' : Δ.WfTy (.at (.free t) A.boxT)) (hB' : Δ.WfTy A.boxT) :
@@ -403,7 +403,7 @@ theorem SubE.toTermT_ldshape_heq {Γ : Ctx} {T U X X' : Ty} {m m' u u' : Pos}
   rfl
 
 /-- ⭐**The forward `◇A` lift law under a substitution**: the slots go to the target's. -/
-theorem WFF.ontoLiftD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {A : Ty}
+theorem WFF.ontoLiftD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {A : Ty}
     {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) (hT : Γ.WfTy (.at (.free t) (.dia A)))
     (hA : Γ.WfTy (.dia A)) (hl' : Δ.tree.LiftK k Δ.focus t)
     (hT' : Δ.WfTy (.at (.free t) (.dia A))) (hA' : Δ.WfTy (.dia A)) :
@@ -457,7 +457,7 @@ theorem WFF.ontoLiftD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k 
   · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_ldshape_heq rfl eu wO wN eX eN)
 
 /-- ⭐**The backward `□A` lift law under a substitution**: the slots go to the target's. -/
-theorem WFF.ontoLiftBE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {A : Ty}
+theorem WFF.ontoLiftBE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {A : Ty}
     {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.WfTy A.boxT)
     (hU : Γ.WfTy (.at (.free s) A.boxT)) (hl' : Δ.tree.LiftK k s Δ.focus)
     (hT' : Δ.WfTy A.boxT) (hU' : Δ.WfTy (.at (.free s) A.boxT)) :
@@ -497,7 +497,7 @@ theorem WFF.ontoLiftBE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k
     rw [eu, ef]
 
 /-- ⭐**The backward `◇A` lift law under a substitution**: the slots go to the target's. -/
-theorem WFF.ontoLiftDE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {A : Ty}
+theorem WFF.ontoLiftDE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {A : Ty}
     {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.WfTy (.dia A))
     (hU : Γ.WfTy (.at (.free s) (.dia A))) (hl' : Δ.tree.LiftK k s Δ.focus)
     (hT' : Δ.WfTy (.dia A)) (hU' : Δ.WfTy (.at (.free s) (.dia A))) :
@@ -553,7 +553,7 @@ theorem WFF.ontoLiftDE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k
       (SubE.toTermT_ldshape_heq ef eu wO wN eX eN)
 
 /-- ⭐**D's box row under a substitution**: K's, under `ν`. -/
-theorem WFF.ontoBoxD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : Ty}
+theorem WFF.ontoBoxD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {B : Ty}
     (hT : (Γ.nu Γ.focus Γ.here).WfTy (B.inst 0 (Γ.newAt Γ.focus)))
     (hB : (Γ.nu Γ.focus Γ.here).WfTy (.nu B))
     (hT' : (Δ.nu Δ.focus Δ.here).WfTy (B.inst 0 (Δ.newAt Δ.focus)))
@@ -569,11 +569,11 @@ theorem WFF.ontoBoxD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B :
   have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
     exact h'.arrow (Γ.arrow_nu Γ.focus Γ.here)
   simp only [WFF.serD, WFF.neg, WFF.subst]
-  rw [WFF.ontoBox_subst h' _ hT hB ha'' (h'.toOn.wfTy hT) (h'.toOn.wfTy hB)]
+  rw [WFF.ontoBox_subst h' _ hT hB ha'' (h'.wfTy hT) (h'.wfTy hB)]
   exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_ontoBox_congr ef et)
 
 /-- ⭐**D's box injectivity row under a substitution**: K's, under `ν`. -/
-theorem WFF.injBoxD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : Ty}
+theorem WFF.injBoxD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {B : Ty}
     (hT : (Γ.nu Γ.focus Γ.here).WfTy (B.inst 0 (Γ.newAt Γ.focus)))
     (hB : (Γ.nu Γ.focus Γ.here).WfTy (.nu B))
     (hT' : (Δ.nu Δ.focus Δ.here).WfTy (B.inst 0 (Δ.newAt Δ.focus)))
@@ -589,11 +589,11 @@ theorem WFF.injBoxD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : 
   have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
     exact h'.arrow (Γ.arrow_nu Γ.focus Γ.here)
   simp only [WFF.serD, WFF.neg, WFF.subst]
-  rw [WFF.injBox_subst h' _ hT hB ha'' (h'.toOn.wfTy hT) (h'.toOn.wfTy hB)]
+  rw [WFF.injBox_subst h' _ hT hB ha'' (h'.wfTy hT) (h'.wfTy hB)]
   exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_injBox_congr ef et)
 
 /-- ⭐**D's dia row under a substitution**: K's, under `ν`. -/
-theorem WFF.ontoDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : Ty}
+theorem WFF.ontoDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty}
     (hT : (Γ.nu Γ.focus Γ.here).WfTy
       (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
     (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A))
@@ -611,11 +611,11 @@ theorem WFF.ontoDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A :
   have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
     exact h'.arrow (Γ.arrow_nu Γ.focus Γ.here)
   simp only [WFF.serD, WFF.neg, WFF.subst]
-  rw [WFF.ontoDia_subst h' _ hT hA ha'' (h'.toOn.wfTy hT) (h'.toOn.wfTy hA)]
+  rw [WFF.ontoDia_subst h' _ hT hA ha'' (h'.wfTy hT) (h'.wfTy hA)]
   exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_ontoDia_congr ef et)
 
 /-- ⭐**D's dia injectivity row under a substitution**: K's, under `ν`. -/
-theorem WFF.injDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : Ty}
+theorem WFF.injDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty}
     (hT : (Γ.nu Γ.focus Γ.here).WfTy
       (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
     (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A))
@@ -633,11 +633,11 @@ theorem WFF.injDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : 
   have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
     exact h'.arrow (Γ.arrow_nu Γ.focus Γ.here)
   simp only [WFF.serD, WFF.neg, WFF.subst]
-  rw [WFF.injDia_subst h' _ hT hA ha'' (h'.toOn.wfTy hT) (h'.toOn.wfTy hA)]
+  rw [WFF.injDia_subst h' _ hT hA ha'' (h'.wfTy hT) (h'.wfTy hA)]
   exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_injDia_congr ef et)
 
 /-- ⭐**A lift law's premise under a substitution**: the body substituted, taken at `t`. -/
-theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {t : Pos}
+theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {t : Pos}
     (hl : Γ.tree.LiftK k Γ.focus t) (hl' : Δ.tree.LiftK k Δ.focus t)
     {ψ : WFF σ (Γ.nu Γ.focus Γ.here)} {ψ' : WFF σ (Δ.nu Δ.focus Δ.here)}
     (hm' : Δ.tree.Has Γ.focus)
@@ -670,7 +670,7 @@ theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : 
 
 /-- ⭐**The injectivity laws carry along substitutions**: the premise as `νL`'s instance
     (`WFF.move_subst`), the conclusion as `≡` (`WFF.subst_eqH`). -/
-theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post : WFF σ Γ}
+theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {pre post : WFF σ Γ}
     (hL : LawInst Γ pre post) : LawInst Δ (WFF.subst h pre) (WFF.subst h post) := by
   cases hL with
   | @box k hs t ha B x y =>
@@ -680,7 +680,7 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
     have ha'' : Δ.tree.Arrow Γ.focus t := h.ok.sk.arrow ha.arrow
     have e₁ := WFF.subst_eqH (.nu B) h x y
     have e₂ : WFF.nu Γ.focus hm' (WFF.subst (h.nu Γ.focus Γ.here hm') (WFF.eqHNu x y)) =
-        WFF.nu Δ.focus Δ.here (WFF.eqHNu (Term.subst h.toOn x) (Term.subst h.toOn y)) := by
+        WFF.nu Δ.focus Δ.here (WFF.eqHNu (Term.subst h x) (Term.subst h y)) := by
       have := e₁
       rw [WFF.eqH_nu, WFF.eqH_nu] at this
       exact this
@@ -713,7 +713,7 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
     have hb' : HEq (WFF.subst (h.nu Γ.focus Γ.here hm') (WFF.goto (Γ.newAt Γ.focus)
         (Γ.arrow_nu Γ.focus Γ.here) (WFF.eqHDiaBoth x y)))
         (WFF.goto _ (Δ.arrow_nu Δ.focus Δ.here)
-          (WFF.eqHDiaBoth (Term.subst h.toOn x) (Term.subst h.toOn y))) := hb
+          (WFF.eqHDiaBoth (Term.subst h x) (Term.subst h y))) := hb
     have en : Δ.newAt Γ.focus = Γ.newAt Γ.focus := by
       change Δ.bd :: Γ.focus = Γ.bd :: Γ.focus
       rw [h.bd]
@@ -738,7 +738,7 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
     have hm' : Δ.tree.Has Γ.focus := h.ok.sk.has _ Γ.here
     have e₁ := WFF.subst_eqH (.nu B) h x y
     have e₂ : WFF.nu Γ.focus hm' (WFF.subst (h.nu Γ.focus Γ.here hm') (WFF.eqHNu x y)) =
-        WFF.nu Δ.focus Δ.here (WFF.eqHNu (Term.subst h.toOn x) (Term.subst h.toOn y)) := by
+        WFF.nu Δ.focus Δ.here (WFF.eqHNu (Term.subst h x) (Term.subst h y)) := by
       have := e₁
       rw [WFF.eqH_nu, WFF.eqH_nu] at this
       exact this
@@ -751,7 +751,7 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
     have hm' : Δ.tree.Has Γ.focus := h.ok.sk.has _ Γ.here
     have e₁ := WFF.subst_eqH (.dia A) h x y
     have e₂ : WFF.nu Γ.focus hm' (WFF.subst (h.nu Γ.focus Γ.here hm') (WFF.eqHDiaNu x y)) =
-        WFF.nu Δ.focus Δ.here (WFF.eqHDiaNu (Term.subst h.toOn x) (Term.subst h.toOn y)) := by
+        WFF.nu Δ.focus Δ.here (WFF.eqHDiaNu (Term.subst h x) (Term.subst h y)) := by
       have := e₁
       rw [WFF.eqH_dia_nu, WFF.eqH_dia_nu] at this
       exact this
@@ -761,15 +761,15 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
   | @ontoBox k hs t ha B hT hB =>
     have ha' : Δ.tree.ArrowK k Δ.focus t := by
       rw [h.focus]; exact h.ok.sk.arrowK ha
-    have hT' : Δ.WfTy (B.inst 0 t) := h.toOn.wfTy hT
-    have hB' : Δ.WfTy (.nu B) := h.toOn.wfTy hB
+    have hT' : Δ.WfTy (B.inst 0 t) := h.wfTy hT
+    have hB' : Δ.WfTy (.nu B) := h.wfTy hB
     rw [WFF.ontoBox_subst h ha.arrow hT hB ha'.arrow hT' hB']
     exact LawInst.ontoBox hs ha' hT' hB'
   | @ontoDia k hs t ha A hT hA =>
     have ha' : Δ.tree.ArrowK k Δ.focus t := by
       rw [h.focus]; exact h.ok.sk.arrowK ha
-    have hT' : Δ.WfTy (.at (.free t) (A.inst 0 t)) := h.toOn.wfTy hT
-    have hA' : Δ.WfTy (.dia A) := h.toOn.wfTy hA
+    have hT' : Δ.WfTy (.at (.free t) (A.inst 0 t)) := h.wfTy hT
+    have hA' : Δ.WfTy (.dia A) := h.wfTy hA
     rw [WFF.ontoDia_subst h ha.arrow hT hA ha'.arrow hT' hA']
     exact LawInst.ontoDia hs ha' hT' hA'
   | @ontoBoxD hD hs B hT hB =>
@@ -778,10 +778,10 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
       rw [h.bd, h.focus]
     have hm := h.ok.sk.has Γ.focus Γ.here
     have h' := h.nu Γ.focus Γ.here hm
-    have hT' := h'.toOn.wfTy hT
+    have hT' := h'.wfTy hT
     rw [et] at hT'
     have hT'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) hT'
-    have hB'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.toOn.wfTy hB)
+    have hB'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.wfTy hB)
     rw [WFF.ontoBoxD_subst h hT hB hT'' hB'']
     exact LawInst.ontoBoxD hD hs hT'' hB''
   | @ontoDiaD hD hs A hT hA =>
@@ -790,10 +790,10 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
       rw [h.bd, h.focus]
     have hm := h.ok.sk.has Γ.focus Γ.here
     have h' := h.nu Γ.focus Γ.here hm
-    have hT' := h'.toOn.wfTy hT
+    have hT' := h'.wfTy hT
     rw [et] at hT'
     have hT'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) hT'
-    have hA'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.toOn.wfTy hA)
+    have hA'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.wfTy hA)
     rw [WFF.ontoDiaD_subst h hT hA hT'' hA'']
     exact LawInst.ontoDiaD hD hs hT'' hA''
   | @injBoxD hD hs B hT hB =>
@@ -802,10 +802,10 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
       rw [h.bd, h.focus]
     have hm := h.ok.sk.has Γ.focus Γ.here
     have h' := h.nu Γ.focus Γ.here hm
-    have hT' := h'.toOn.wfTy hT
+    have hT' := h'.wfTy hT
     rw [et] at hT'
     have hT'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) hT'
-    have hB'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.toOn.wfTy hB)
+    have hB'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.wfTy hB)
     rw [WFF.injBoxD_subst h hT hB hT'' hB'']
     exact LawInst.injBoxD hD hs hT'' hB''
   | @injDiaD hD hs A hT hA =>
@@ -814,38 +814,38 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
       rw [h.bd, h.focus]
     have hm := h.ok.sk.has Γ.focus Γ.here
     have h' := h.nu Γ.focus Γ.here hm
-    have hT' := h'.toOn.wfTy hT
+    have hT' := h'.wfTy hT
     rw [et] at hT'
     have hT'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) hT'
-    have hA'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.toOn.wfTy hA)
+    have hA'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.wfTy hA)
     rw [WFF.injDiaD_subst h hT hA hT'' hA'']
     exact LawInst.injDiaD hD hs hT'' hA''
   | @ontoLiftB hs t hl A hT hB =>
     have hl' : Δ.tree.LiftK .comp Δ.focus t := by
       rw [h.focus]; exact h.ok.sk.liftK hl
-    have hT' : Δ.WfTy (.at (.free t) A.boxT) := h.toOn.wfTy hT
-    have hB' : Δ.WfTy A.boxT := h.toOn.wfTy hB
+    have hT' : Δ.WfTy (.at (.free t) A.boxT) := h.wfTy hT
+    have hB' : Δ.WfTy A.boxT := h.wfTy hB
     rw [WFF.ontoLiftB_subst h hl hT hB hl' hT' hB']
     exact LawInst.ontoLiftB hs hl' hT' hB'
   | @ontoLiftD hs t hl A hT hA =>
     have hl' : Δ.tree.LiftK .comp Δ.focus t := by
       rw [h.focus]; exact h.ok.sk.liftK hl
-    have hT' : Δ.WfTy (.at (.free t) (.dia A)) := h.toOn.wfTy hT
-    have hA' : Δ.WfTy (.dia A) := h.toOn.wfTy hA
+    have hT' : Δ.WfTy (.at (.free t) (.dia A)) := h.wfTy hT
+    have hA' : Δ.WfTy (.dia A) := h.wfTy hA
     rw [WFF.ontoLiftD_subst h hl hT hA hl' hT' hA']
     exact LawInst.ontoLiftD hs hl' hT' hA'
   | @ontoLiftBE hs s hl A hT hU =>
     have hl' : Δ.tree.LiftK .eucl s Δ.focus := by
       rw [h.focus]; exact h.ok.sk.liftK hl
-    have hT' : Δ.WfTy A.boxT := h.toOn.wfTy hT
-    have hU' : Δ.WfTy (.at (.free s) A.boxT) := h.toOn.wfTy hU
+    have hT' : Δ.WfTy A.boxT := h.wfTy hT
+    have hU' : Δ.WfTy (.at (.free s) A.boxT) := h.wfTy hU
     rw [WFF.ontoLiftBE_subst h hl hT hU hl' hT' hU']
     exact LawInst.ontoLiftBE hs hl' hT' hU'
   | @ontoLiftDE hs s hl A hT hU =>
     have hl' : Δ.tree.LiftK .eucl s Δ.focus := by
       rw [h.focus]; exact h.ok.sk.liftK hl
-    have hT' : Δ.WfTy (.dia A) := h.toOn.wfTy hT
-    have hU' : Δ.WfTy (.at (.free s) (.dia A)) := h.toOn.wfTy hU
+    have hT' : Δ.WfTy (.dia A) := h.wfTy hT
+    have hU' : Δ.WfTy (.at (.free s) (.dia A)) := h.wfTy hU
     rw [WFF.ontoLiftDE_subst h hl hT hU hl' hT' hU']
     exact LawInst.ontoLiftDE hs hl' hT' hU'
 
@@ -853,7 +853,7 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
 
 /-- ⭐**A hypothesis and its image under a substitution**: the formula substituted. -/
 def Hyp.Subst (θ : Subst σ) (x x' : Hyp σ) : Prop :=
-  ∃ h : θ.OnC x.1 x'.1, x'.2 = WFF.subst h x.2
+  ∃ h : θ.On x.1 x'.1, x'.2 = WFF.subst h x.2
 
 /-- Every hypothesis of a list has an image in another. -/
 def Hyps.Subst (θ : Subst σ) (H H' : List (Hyp σ)) : Prop :=
@@ -863,17 +863,17 @@ namespace Hyp.Subst
 
 variable {θ : V14.Subst σ}
 
-theorem mk {Γ Γ' : Ctx} (h : θ.OnC Γ Γ') (φ : WFF σ Γ) :
+theorem mk {Γ Γ' : Ctx} (h : θ.On Γ Γ') (φ : WFF σ Γ) :
     Hyp.Subst θ ⟨Γ, φ⟩ ⟨Γ', WFF.subst h φ⟩ := ⟨h, rfl⟩
 
-theorem of {Γ Γ' : Ctx} {φ : WFF σ Γ} {φ' : WFF σ Γ'} (h : θ.OnC Γ Γ')
+theorem of {Γ Γ' : Ctx} {φ : WFF σ Γ} {φ' : WFF σ Γ'} (h : θ.On Γ Γ')
     (e : φ' = WFF.subst h φ) : Hyp.Subst θ ⟨Γ, φ⟩ ⟨Γ', φ'⟩ := ⟨h, e⟩
 
 /-- Only the hypothesis's roots' entries matter. -/
 theorem congr {θ' : V14.Subst σ} {x x' : Hyp σ} (r : Hyp.Subst θ x x')
     (e : ∀ r, x.1.tree.HasRoot r → θ.root r = θ'.root r) : Hyp.Subst θ' x x' := by
   obtain ⟨h, he⟩ := r
-  have h' : θ'.OnC x.1 x'.1 := ⟨h.congr e⟩
+  have h' : θ'.On x.1 x'.1 := h.congr e
   exact ⟨h', he.trans (WFF.subst_congr h h' e _)⟩
 
 /-- A substitution that leaves a hypothesis's roots alone has it for its image. -/
@@ -881,7 +881,7 @@ theorem self (x : Hyp σ) (hid : ∀ r, x.1.tree.HasRoot r → θ.root r = .ren 
     Hyp.Subst θ x x := by
   have hok : θ.Ok x.1.tree x.1.tree :=
     (Subst.Ok.id (Tree.Le.refl _) x.1.good).congr x.1.good fun r hr => (hid r hr).symm
-  have h : θ.OnC x.1 x.1 := ⟨⟨rfl, rfl, hok⟩⟩
+  have h : θ.On x.1 x.1 := ⟨rfl, rfl, hok⟩
   exact ⟨h, (eq_of_heq (WFF.subst_idOn x.2 h rfl fun r hr => hid r hr)).symm⟩
 
 end Hyp.Subst
@@ -903,7 +903,7 @@ theorem cons₂ {x x' z z' : Hyp σ} (hx : Hyp.Subst θ x x') (hz : Hyp.Subst θ
 
 /-- ⭐**A hypothesis's image**, in substituted form. -/
 theorem get (r : Hyps.Subst θ H H') {Γ : Ctx} {φ : WFF σ Γ} (h : ⟨Γ, φ⟩ ∈ H) :
-    ∃ (Γ₁ : Ctx) (h₁ : θ.OnC Γ Γ₁), ⟨Γ₁, WFF.subst h₁ φ⟩ ∈ H' := by
+    ∃ (Γ₁ : Ctx) (h₁ : θ.On Γ Γ₁), ⟨Γ₁, WFF.subst h₁ φ⟩ ∈ H' := by
   obtain ⟨⟨Γ₁, χ⟩, hm, h₁, he⟩ := r _ h
   dsimp only at h₁ he
   subst he
@@ -933,7 +933,7 @@ variable {θ : V14.Subst σ} {H H' : List (Hyp σ)}
 
 /-- ⭐**A hypothesis's image**, in substituted form. -/
 def get (r : Hyps.SubstD θ H H') {Γ : Ctx} {φ : WFF σ Γ} (h : ⟨Γ, φ⟩ ∈ H) :
-    Σ' (Γ₁ : Ctx) (h₁ : θ.OnC Γ Γ₁), (⟨Γ₁, WFF.subst h₁ φ⟩ : Hyp σ) ∈ H' :=
+    Σ' (Γ₁ : Ctx) (h₁ : θ.On Γ Γ₁), (⟨Γ₁, WFF.subst h₁ φ⟩ : Hyp σ) ∈ H' :=
   match r _ h with
   | ⟨⟨Γ₁, _⟩, hm, hS⟩ => ⟨Γ₁, Exists.fst hS, by rw [← Exists.snd hS]; exact hm⟩
 
@@ -961,7 +961,7 @@ variable {C C' : Ctx} {θ : V14.Subst σ}
 theorem Reads.subst (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd) {x x' : Hyp σ} {Γ : Ctx}
     {φ : WFF σ Γ} (r : Hyp.Reads C x ⟨Γ, φ⟩) (hx' : x'.1.In C') (rx : Hyp.Subst θ x x')
     (hp : C'.tree.Has Γ.focus) :
-    Hyp.Reads C' x' ⟨C'.place Γ.focus hp, WFF.subst (Subst.OnC.place OC hbd r.tree r.bd hp) φ⟩ := by
+    Hyp.Reads C' x' ⟨C'.place Γ.focus hp, WFF.subst (Subst.On.place OC hbd r.tree r.bd hp) φ⟩ := by
   have hL := r.tree
   have hb := r.bd
   obtain ⟨hx, e⟩ := r
@@ -988,7 +988,7 @@ theorem Same.subst (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd) {x y x' y' :
 
 end Hyp
 
-theorem WFF.IsAtom.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {φ : WFF σ Γ}
+theorem WFF.IsAtom.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {φ : WFF σ Γ}
     (hφ : φ.IsAtom) : (WFF.subst h φ).IsAtom := by
   cases φ <;> first | exact hφ.elim | trivial
 
@@ -1075,36 +1075,36 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
       hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨x', hm, rx⟩ := rΔ _ h
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (r.tree ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd r.tree r.bd hp
-      have hT' := H.toOn.wfTy hT
+      have H := Subst.On.place OC hbd r.tree r.bd hp
+      have hT' := H.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .all T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
         r.subst OC hbd (hΔ' _ hm) rx hp
       obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
         hΘ' (rΔ.cons (.of H (WFF.subst_inst' H φ t).symm)) rΘ
-      exact ⟨.allL hm r' (Term.subst H.toOn t) d', by simp only [Der.Raw.height]; omega⟩
+      exact ⟨.allL hm r' (Term.subst H t) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .exR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r t d, C', θ, OC, hbd, hsd, Δ', Θ',
       hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨x', hm, rx⟩ := rΘ _ h
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (r.tree ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd r.tree r.bd hp
-      have hT' := H.toOn.wfTy hT
+      have H := Subst.On.place OC hbd r.tree r.bd hp
+      have hT' := H.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .ex T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
         r.subst OC hbd (hΘ' _ hm) rx hp
       obtain ⟨d', hd'⟩ := substHD d OC hbd hsd hΔ (hΘ.cons r.in) hΔ'
         (hΘ'.cons (Ctx.place_in _ _ hp)) rΔ (rΘ.cons (.of H (WFF.subst_inst' H φ t).symm))
-      exact ⟨.exR hm r' (Term.subst H.toOn t) d', by simp only [Der.Raw.height]; omega⟩
+      exact ⟨.exR hm r' (Term.subst H t) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .allR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ',
       hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨x', hm, rx⟩ := rΘ _ h
       have hL := r.tree
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd hL r.bd hp
-      have hT' := H.toOn.wfTy hT
+      have H := Subst.On.place OC hbd hL r.bd hp
+      have hT' := H.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .all T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
         r.subst OC hbd (hΘ' _ hm) rx hp
-      have H₁ : (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).OnC (Γ.addEntry T hT)
+      have H₁ : (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).On (Γ.addEntry T hT)
           ((C'.place _ hp).addEntry T hT') :=
-        ⟨⟨rfl, H.bd, H.ok.addEntry rfl T hT hT'⟩⟩
+        ⟨rfl, H.bd, H.ok.addEntry rfl T hT hT'⟩
       have hC := Ctx.in_addEntry hL T hT
       have hC' := Ctx.in_addEntry (Γ := C'.place _ hp) (C := C') rfl _ hT'
       have en : ∀ r, C.tree.HasRoot r →
@@ -1119,13 +1119,13 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
       obtain ⟨x', hm, rx⟩ := rΔ _ h
       have hL := r.tree
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd hL r.bd hp
-      have hT' := H.toOn.wfTy hT
+      have H := Subst.On.place OC hbd hL r.bd hp
+      have hT' := H.wfTy hT
       have r' : Hyp.Reads C' x' ⟨_, .ex T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
         r.subst OC hbd (hΔ' _ hm) rx hp
-      have H₁ : (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).OnC (Γ.addEntry T hT)
+      have H₁ : (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).On (Γ.addEntry T hT)
           ((C'.place _ hp).addEntry T hT') :=
-        ⟨⟨rfl, H.bd, H.ok.addEntry rfl T hT hT'⟩⟩
+        ⟨rfl, H.bd, H.ok.addEntry rfl T hT hT'⟩
       have hC := Ctx.in_addEntry hL T hT
       have hC' := Ctx.in_addEntry (Γ := C'.place _ hp) (C := C') rfl _ hT'
       have en : ∀ r, C.tree.HasRoot r →
@@ -1138,32 +1138,32 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
   | C, Δ, Θ, .refl (Γ := Γ) hx t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)
       have hx₁ := Ctx.place_in C' _ hp
-      have H : θ.OnC (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
-        Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
+      have H : θ.On (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
+        Subst.On.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
       obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
         (hΔ'.cons (Ctx.on_in _ C' hx₁)) hΘ' (rΔ.cons (.mk H (.eq t t))) rΘ
-      exact ⟨.refl hx₁ (Term.subst H.toOn t) d', by simp only [Der.Raw.height]; omega⟩
+      exact ⟨.refl hx₁ (Term.subst H t) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .repl (Γ := Γ) (φ := φ) hφ s t he ha re ra d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
       hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨e', he', rex⟩ := rΔ _ he
       obtain ⟨a', ha', rax⟩ := rΔ _ ha
       have hL := re.tree
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd hL re.bd hp
+      have H := Subst.On.place OC hbd hL re.bd hp
       have H₁ := H.bind .base Tree.WfTy.base Tree.WfTy.base
       have re' := re.subst OC hbd (hΔ' _ he') rex hp
       have ra' := ra.subst OC hbd (hΔ' _ ha') rax hp
       rw [WFF.subst_inst' (hT' := Tree.WfTy.base) H φ s] at ra'
       obtain ⟨d', hd'⟩ := substHD d OC hbd hsd (hΔ.cons re.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
         hΘ' (rΔ.cons (.of H (WFF.subst_inst' (hT' := Tree.WfTy.base) H φ t).symm)) rΘ
-      exact ⟨.repl (hφ.subst H₁) (Term.subst H.toOn s) (Term.subst H.toOn t) he' ha' re' ra' d',
+      exact ⟨.repl (hφ.subst H₁) (Term.subst H s) (Term.subst H t) he' ha' re' ra' d',
         by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .nuR (Γ := Γ) (m := m) (hm := hm) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ,
       hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨x', hmx, rx⟩ := rΘ _ h
       have hL := r.tree
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have H := Subst.On.place OC hbd hL r.bd hp
       have hm' : (C'.place _ hp).tree.Has m := H.ok.sk.has m hm
       have H₁ := H.nu m hm hm'
       have r' : Hyp.Reads C' x' ⟨_, .nu m hm' (WFF.subst H₁ φ)⟩ :=
@@ -1179,7 +1179,7 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
       obtain ⟨x', hmx, rx⟩ := rΔ _ h
       have hL := r.tree
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have H := Subst.On.place OC hbd hL r.bd hp
       have hm' : (C'.place _ hp).tree.Has m := H.ok.sk.has m hm
       have H₁ := H.nu m hm hm'
       have r' : Hyp.Reads C' x' ⟨_, .nu m hm' (WFF.subst H₁ φ)⟩ :=
@@ -1225,9 +1225,9 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
       obtain ⟨x', hmx, rx⟩ := rΔ _ h
       have hL := r.tree
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have H := Subst.On.place OC hbd hL r.bd hp
       have hy' := H.wit hy
-      have H₁ := H.openW y hy hy'
+      have H₁ := H.openW y hy rfl hy'
       have r' : Hyp.Reads C' x' ⟨_, .opn (θ.wit y) hy' (WFF.subst H₁ φ)⟩ :=
         r.subst OC hbd (hΔ' _ hmx) rx hp
       have hC := Ctx.in_openW hL y hy
@@ -1241,9 +1241,9 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
       obtain ⟨x', hmx, rx⟩ := rΘ _ h
       have hL := r.tree
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
-      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have H := Subst.On.place OC hbd hL r.bd hp
       have hy' := H.wit hy
-      have H₁ := H.openW y hy hy'
+      have H₁ := H.openW y hy rfl hy'
       have r' : Hyp.Reads C' x' ⟨_, .opn (θ.wit y) hy' (WFF.subst H₁ φ)⟩ :=
         r.subst OC hbd (hΘ' _ hmx) rx hp
       have hC := Ctx.in_openW hL y hy
@@ -1269,8 +1269,8 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
       hΔ', hΘ', rΔ, rΘ => by
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)
       have hx₁ := Ctx.place_in C' _ hp
-      have H : θ.OnC (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
-        Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
+      have H : θ.On (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
+        Subst.On.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
       have ho := Ctx.on_in Γ C hx
       have ho₁ := Ctx.on_in _ C' hx₁
       obtain ⟨d₁', hd₁'⟩ := substHD d₁ OC hbd hsd hΔ (hΘ.cons ho) hΔ' (hΘ'.cons ho₁) rΔ
@@ -1283,8 +1283,8 @@ def substHD {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k
       rΔ, rΘ => by
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)
       have hx₁ := Ctx.place_in C' _ hp
-      have H : θ.OnC (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
-        Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
+      have H : θ.On (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
+        Subst.On.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
       have ho := Ctx.on_in Γ C hx
       have ho₁ := Ctx.on_in _ C' hx₁
       obtain ⟨d₁', hd₁'⟩ := substHD d₁ OC hbd hsd hΔ (hΘ.cons ho) hΔ' (hΘ'.cons ho₁) rΔ

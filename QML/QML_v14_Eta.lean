@@ -142,7 +142,7 @@ abbrev Term.freshEta {σ : Signature} (Δ : Ctx) (T : Ty) (hT : Δ.WfTy T) :
     two are the same up to Leibniz (`Proof.Img.instEta_iff`). -/
 def WFF.instEta {σ : Signature} {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) : WFF σ (Γ.addEntry T hT) :=
-  WFF.subst (Subst.OnC.inst (Γ.le_addEntry T hT) rfl rfl
+  WFF.subst (Subst.On.inst (Γ.le_addEntry T hT) rfl rfl
     ((Term.freshEta (σ := σ) Γ T hT).ent_fits (.refl _))) φ
 
 end V14

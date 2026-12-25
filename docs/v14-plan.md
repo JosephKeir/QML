@@ -445,7 +445,7 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   moves renaming roots).  `QML_v14_SubstLaws` (V13's `SubstLaws`, `HEq` style):
   `Term.subst_move_id` (`Subst.IdOn`), composition `Term/WFF.subst_comp` (`SubE.Comp`,
   `Subst.CompOn`, `CompOn.bind`), weakening after substituting `Term/WFF.move_subst_id` (V13's
-  `mono_subst`), the binder equation `WFF.subst_instE` (`Subst.OnC.set`).  No `move_subst` for
+  `mono_subst`), the binder equation `WFF.subst_instE` (`Subst.On.set`; `Subst.OnC` until 2026-12-25).  No `move_subst` for
   general moves is needed: ν's case moves the already substituted body (nu_elim after weakening,
   then `move_move` + `move_fix`).  Next: entries as terms at every type (`SubE.toTermT`: `ren` by
   `Term.eta`), `Term.move_eta`, `≡` moved, then `LeibRel` (facts at a refocused context in place of
@@ -529,7 +529,7 @@ Built, sorry-free, the proof side choice-free (cc14 check over SeqND, MoveSubst,
   `toTerm`/`held`/`wIdx`, ⭐`Term/WFF.subst_subst`, `CompT.set`, `CompTOn.bind`,
   ⭐`WFF.subst_inst'` (instantiation commutes with substitution), `Term/WFF.subst_congr`-style
   `Subst.On.congr`, ⭐`WFF.subst_idOn` (a substitution fixing a formula's roots leaves it alone).
-* `QML_v14_SeqSubst`: `Subst.Ok.addEntry` (new root to new root), `Subst.OnC.place`,
+* `QML_v14_SeqSubst`: `Subst.Ok.addEntry` (new root to new root), `Subst.On.place`,
   `WFF.subst_congr`, ⭐`WFF.subst_instEta`, `Hyp.Subst` (no route: `∃ h, x'.2 = x.2.subst h`),
   `Hyp.Reads.subst` (a reading goes to the same place of the target), `Same.subst`,
   ⭐`Der.substH`/`Der.subst` (no higher).  `Ctx.entry_addEntry_cases` moved from Soundness to Subst.
@@ -1102,7 +1102,7 @@ V13's `SeqCraig` cases.
   * `QML_v14_CraigEigen`: ∀R/∃L.  `Ty.atChain`, `Addr.atChain`, `Term.atmChain`
     (`Subst.at_atChain`: the steps of an `atm` chain lead back to its end, by `rfl`).  The fold
     `Itp.eigen` gives `χ = ∃z. χ'[o := z.at c₁ … at q]`:
-    * first part: the derivation carried along `o ↦ η o` (`Subst.OnC.freshEta`), which fixes the
+    * first part: the derivation carried along `o ↦ η o` (`Subst.On.freshEta`), which fixes the
       principal formula's instance (`WFF.instEta_eta`, new) and the tree's hypotheses; the
       interpolant's image is `body₀.inst (atmChain (η o))` (`WFF.subst_subst`, the abstraction
       being a `.ren`); `∃R`; then relabelled (`Der.relabelR`) to the interpolant at `f`, read on
@@ -2224,7 +2224,8 @@ the focus held), where terms and formulas both live; `View` is gone (user's choi
   given depth) → `Ctx.bindAt` (`Ctx.bind` is it at the next slot name, `sd`); `View.Moves`
   (focus and tree) → `Ctx.MovesT` (`Ctx.Moves` extends it with the next slot name);
   `View.Shrink` → `Ctx.ShrinkT` (`Ctx.Shrink` extends it likewise; until the clean-up of
-  2026-12-25 both held it in a field `view`, as `Subst.OnC` held `Subst.On`).
+  2026-12-25 both held it in a field `view`; `Subst.OnC`, which held `Subst.On` so, is now
+  `Subst.On` itself).
 * **Restatements dropped**: the old `Ctx` copies of `newAt`, `openW`, `addEntry`, `nextEntry`,
   `newRoot`, `not_hasRoot_newRoot`, `entry_addEntry(_cases)`, `le_addEntry`, `openW_congr`, the
   `Countable`/`DecidableEq` instances, and `Ctx.atP` (now `Ctx.at`; `Ctx.In.atP` became

@@ -19,7 +19,7 @@ variable [ModalSys] {σ : Signature}
 /-! ## Stacked formulas, substituted -/
 
 /-- ⭐**Substitutions keep formulas stacked.** -/
-theorem WFF.Stk.subst : {Γ Δ : Ctx} → {θ : Subst σ} → (h : θ.OnC Γ Δ) → (φ : WFF σ Γ) →
+theorem WFF.Stk.subst : {Γ Δ : Ctx} → {θ : Subst σ} → (h : θ.On Γ Δ) → (φ : WFF σ Γ) →
     φ.Stk → (φ.subst h).Stk
   | _, _, _, _, .atom _, _ => trivial
   | _, _, _, _, .eq _ _, _ => trivial

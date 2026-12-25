@@ -20,12 +20,12 @@ variable [ModalSys] {σ : Signature}
     the root then instantiated (`instFresh`'s inverse). -/
 theorem WFF.abstract {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (ψ : WFF σ (Γ.addEntry T hT)) :
     ∃ χ : WFF σ (Γ.bind T hT), χ.instFresh = ψ := by
-  have hκ : (Subst.id.set Γ.newRoot (.ren (.root ⟨Γ.focus, .bnd Γ.sd⟩)) : Subst σ).OnC
+  have hκ : (Subst.id.set Γ.newRoot (.ren (.root ⟨Γ.focus, .bnd Γ.sd⟩)) : Subst σ).On
       (Γ.addEntry T hT) (Γ.bind T hT) :=
-    Subst.OnC.fresh hT (Γ.le_bind T hT) rfl rfl (Γ.ty_slot T hT)
-  have hId : (Subst.id.set Γ.newRoot (.ren Γ.freshAddr) : Subst σ).OnC
+    Subst.On.fresh hT (Γ.le_bind T hT) rfl rfl (Γ.ty_slot T hT)
+  have hId : (Subst.id.set Γ.newRoot (.ren Γ.freshAddr) : Subst σ).On
       (Γ.addEntry T hT) (Γ.addEntry T hT) :=
-    Subst.OnC.fresh hT (Γ.le_addEntry T hT) rfl rfl (Γ.ty_fresh T hT)
+    Subst.On.fresh hT (Γ.le_addEntry T hT) rfl rfl (Γ.ty_fresh T hT)
   refine ⟨WFF.subst hκ ψ, ?_⟩
   unfold WFF.instFresh
   refine eq_of_heq ((WFF.subst_subst' ψ hκ _ hId ?_).trans (WFF.subst_idOn ψ hId rfl ?_))

@@ -20,7 +20,7 @@ for an arbitrary body `φ(x)` at `□`'s branch `c` from the focus.
   objects, naming).
 
 The body at the binder's slot is carried to the other side by a substitution
-(`Subst.OnC.inst`): the slot goes to `y`'s value at `c`, or to `o`'s content there, opened.
+(`Subst.On.inst`): the slot goes to `y`'s value at `c`, or to `o`'s content there, opened.
 -/
 
 namespace V14
@@ -105,8 +105,8 @@ def Proof.Img.all_elimR {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {T : 
   have S : Supply [] Γ ([] : List (Hyp σ)) HypsIn.empty :=
     fun _ _ hi _ => False.elim (by simp at hi)
   have hx : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by cases h
-  have q := Proof.Img.leib φ _ _ Γ (Subst.OnC.inst (Tree.Le.refl _) rfl rfl hη)
-    (Subst.OnC.inst (Tree.Le.refl _) rfl rfl (Ctx.ty_fits hw)) [] [] hx hx R S
+  have q := Proof.Img.leib φ _ _ Γ (Subst.On.inst (Tree.Le.refl _) rfl rfl hη)
+    (Subst.On.inst (Tree.Le.refl _) rfl rfl (Ctx.ty_fits hw)) [] [] hx hx R S
   .imp_elim (Proof.Img.addHyps q.1 fun _ h => by cases h) (.all_elim _ p)
 
 /-- ⭐**`□`, read at its own branch**: `ν` up its own new branch, then the move there. -/
@@ -181,7 +181,7 @@ theorem Ctx.boxVal_fits (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy A.boxT) :
 def WFF.atBoxVal (Γ : Ctx) {A : Ty} (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     WFF σ (WFF.boxCtx (Γ.bind A.boxT hA)) :=
-  WFF.subst (Subst.OnC.inst (Γ.le_boxCtx_bind A.boxT hA) rfl rfl (Γ.boxVal_fits hA)) φ
+  WFF.subst (Subst.On.inst (Γ.le_boxCtx_bind A.boxT hA) rfl rfl (Γ.boxVal_fits hA)) φ
 
 /-! ## The Barcan forms for necessary objects -/
 
@@ -231,7 +231,7 @@ theorem Ctx.diaVal_fits (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy (.dia A)) :
 def WFF.atDiaVal (Γ : Ctx) {A : Ty} (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     WFF σ (Γ.diaValCtx hA) :=
-  WFF.subst (Subst.OnC.inst (Γ.le_diaValCtx hA) rfl rfl (Γ.diaVal_fits hA)) φ
+  WFF.subst (Subst.On.inst (Γ.le_diaValCtx hA) rfl rfl (Γ.diaVal_fits hA)) φ
 
 /-- ⭐**The converse Barcan form for possible objects**:
     `(∃o:◇A ◇_o φ(o's content)) → ◇∃x:A[c] φ(x)`. -/
@@ -291,9 +291,9 @@ def Proof.Img.box_at {Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {χ : WF
 theorem Ctx.allBox_on {Γ Δ : Ctx} {T : V14.Ty} (hT : Γ.WfTy T) (inc : Γ.Inc Δ)
     {w : Addr} (hw : Δ.Ty w T) (ha : Δ.tree.Arrow Δ.focus Γ.bx)
     (hb : Δ.bd = (WFF.boxCtx Γ).bd) :
-    (Subst.inst Δ (SubE.ren w) : Subst σ).OnC (WFF.boxCtx (Γ.bind T hT)) (Δ.goto Γ.bx ha) :=
+    (Subst.inst Δ (SubE.ren w) : Subst σ).On (WFF.boxCtx (Γ.bind T hT)) (Δ.goto Γ.bx ha) :=
   have hT' : Δ.WfTy T := inc.wfTy hT
-  (((Subst.OnC.inst (σ := σ) (Γ := Δ) (hT := hT') (Tree.Le.refl _) rfl rfl
+  (((Subst.On.inst (σ := σ) (Γ := Δ) (hT := hT') (Tree.Le.refl _) rfl rfl
     (Ctx.ty_fits hw)).goto Γ.bx ((Δ.le_bind T hT').sk.arrow ha) ha)).restrict
     ((Ctx.bind_le hT hT' inc.tree inc.focus inc.sd.symm rfl).add_into
       ((Δ.le_bind T hT').sk.has _ ha.has.2)) rfl hb
@@ -317,7 +317,7 @@ def Proof.Img.allBox_at {Γ Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {T
   have p₂ := Proof.Img.box_at ha (Proof.Img.all_elimR w (by rw [Ty.move_id]; exact hw) p₁)
   refine Proof.Img.cast (eq_of_heq ?_) p₂
   have hab : (Δ.bind _ hT₁).tree.Arrow (Δ.bind _ hT₁).focus Γ.bx := (Δ.le_bind _ hT₁).sk.arrow ha
-  have κ₂ := ((Subst.OnC.inst (σ := σ) (Γ := Δ) (hT := hT₁) (Tree.Le.refl _) rfl rfl
+  have κ₂ := ((Subst.On.inst (σ := σ) (Γ := Δ) (hT := hT₁) (Tree.Le.refl _) rfl rfl
     (Ctx.ty_fits (by rw [Ty.move_id]; exact hw))).goto Γ.bx hab ha)
   have hle : (WFF.boxCtx (Γ.bind T hT)).tree.Le ((Δ.bind _ hT₁).goto Γ.bx hab).tree :=
     (Ctx.bind_le hT hT₁ inc.tree inc.focus inc.sd.symm (Ty.move_id T)).add_into
@@ -355,9 +355,9 @@ def Proof.Img.all_wk {Γ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.WfTy T}
 /-- `m`'s content at `c`, for the body of `∀m:@c X. goto c ψ(m's content)`. -/
 theorem Ctx.atUp_on {N : Ctx} {c : Pos} (ha : N.tree.Arrow N.focus c) {X : V14.Ty}
     (hX : (N.goto c ha).WfTy X) (hAX : N.WfTy (.at (.free c) X)) :
-    (Subst.inst (N.goto c ha) (SubE.ren (.step N.slotAddr (.at c))) : Subst σ).OnC
+    (Subst.inst (N.goto c ha) (SubE.ren (.step N.slotAddr (.at c))) : Subst σ).On
       ((N.goto c ha).bind X hX) ((N.bind _ hAX).goto c ((N.le_bind _ hAX).sk.arrow ha)) :=
-  Subst.OnC.inst (Γ := N.goto c ha) (hT := hX)
+  Subst.On.inst (Γ := N.goto c ha) (hT := hX)
     (Δ := (N.bind _ hAX).goto c ((N.le_bind _ hAX).sk.arrow ha)) (N.le_bind _ hAX) rfl rfl
     (Ctx.ty_fits (T := X) (w := .step N.slotAddr (.at c))
       (Γ := (N.bind _ hAX).goto c ((N.le_bind _ hAX).sk.arrow ha))
@@ -402,8 +402,8 @@ def Proof.Img.leibR {Γ₀ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ₀.Wf
     (hb : Δ.bd = Γ₀.bd) {v x : Addr} (hv : Δ.Ty v T) (hx : Δ.Ty x T)
     (hTΔ : Δ.WfTy T) (hin : HypsIn H Δ)
     (e : Proof.Img σ Δ H (WFF.eqH T (Term.eta T v hv hTΔ) (Term.eta T x hx hTΔ)))
-    (p : Proof.Img σ Δ H (WFF.subst (Subst.OnC.inst hle hf hb (hf ▸ Ctx.ty_fits hv)) φ)) :
-    Proof.Img σ Δ H (WFF.subst (Subst.OnC.inst hle hf hb (hf ▸ Ctx.ty_fits hx)) φ) :=
+    (p : Proof.Img σ Δ H (WFF.subst (Subst.On.inst hle hf hb (hf ▸ Ctx.ty_fits hv)) φ)) :
+    Proof.Img σ Δ H (WFF.subst (Subst.On.inst hle hf hb (hf ▸ Ctx.ty_fits hx)) φ) :=
   let y : Hyp σ := ⟨Δ, WFF.eqH T (Term.eta T v hv hTΔ) (Term.eta T x hx hTΔ)⟩
   have hslot : ∀ {r : Root} {U : Ty}, (Γ₀.bind T hT).tree.entry r = some U →
       r = ⟨Γ₀.focus, .bnd Γ₀.sd⟩ → U = T := fun hr e => by
@@ -434,8 +434,8 @@ def Proof.Img.leibR {Γ₀ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ₀.Wf
   have S : Supply [y] Δ H :=
     Supply.cons (fun _ _ hi _ => False.elim (by simp at hi)) y fun _ =>
       Proof.Img.cast (WFF.wk_self _ _).symm e
-  have q := (Proof.Img.leib φ _ _ Δ (Subst.OnC.inst hle hf hb (hf ▸ Ctx.ty_fits hv))
-    (Subst.OnC.inst hle hf hb (hf ▸ Ctx.ty_fits hx)) [y] H (HypsIn.single (Ctx.In.refl Δ)) hin
+  have q := (Proof.Img.leib φ _ _ Δ (Subst.On.inst hle hf hb (hf ▸ Ctx.ty_fits hv))
+    (Subst.On.inst hle hf hb (hf ▸ Ctx.ty_fits hx)) [y] H (HypsIn.single (Ctx.In.refl Δ)) hin
     R S).1
   .imp_elim q p
 

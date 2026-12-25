@@ -75,7 +75,7 @@ theorem WFF.occ_wk (r : σ.RelSyms) {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ : WFF σ
     (φ.wk h).Occ r ↔ φ.Occ r := WFF.occ_move r h.moves φ
 
 /-- ⭐Substitution keeps the relation symbols. -/
-theorem WFF.occ_subst (r : σ.RelSyms) : {Γ Δ : Ctx} → {θ : Subst σ} → (h : θ.OnC Γ Δ) →
+theorem WFF.occ_subst (r : σ.RelSyms) : {Γ Δ : Ctx} → {θ : Subst σ} → (h : θ.On Γ Δ) →
     (φ : WFF σ Γ) → ((φ.subst h).Occ r ↔ φ.Occ r)
   | _, _, _, h, .atom ρ => by simp only [WFF.subst, WFF.Occ, Rel.sym_subst]
   | _, _, _, _, .eq _ _ => Iff.rfl
@@ -88,7 +88,7 @@ theorem WFF.occ_subst (r : σ.RelSyms) : {Γ Δ : Ctx} → {θ : Subst σ} → (
   | _, _, _, h, .ex T _ φ => occ_subst r (h.bind T _ _) φ
   | _, _, _, h, .nu m hm φ => occ_subst r (h.nu m hm _) φ
   | _, _, _, h, .goto t ha φ => occ_subst r (h.goto t ha _) φ
-  | _, _, _, h, .opn y hy φ => occ_subst r (h.openW y hy _) φ
+  | _, _, _, h, .opn y hy φ => occ_subst r (h.openW y hy rfl _) φ
 
 theorem WFF.occ_inst (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ T) : (φ.inst t).Occ r ↔ φ.Occ r :=

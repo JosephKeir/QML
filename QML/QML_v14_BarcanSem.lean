@@ -53,7 +53,7 @@ theorem sat_instOn (hM : M.Full) {Γ Δ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (hle : Γ.tree.Le Δ.tree) (hf : Δ.focus = Γ.focus) (hb : Δ.bd = Γ.bd) {e : SubE σ}
     (he : e.Fits Δ.tree Γ.focus T) {η : Env M} (hη : η.Fits Δ.tree) (φ : WFF σ (Γ.bind T hT))
     {o : M.frame.Obj} (ho : SubE.val η e = some o) :
-    sat η (WFF.subst (Subst.OnC.inst hle hf hb he) φ) ↔
+    sat η (WFF.subst (Subst.On.inst hle hf hb he) φ) ↔
       sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ := by
   rw [sat_subst hM φ _ hη]
   refine sat_agree φ ⟨fun _ _ => rfl, fun r _ => ?_⟩

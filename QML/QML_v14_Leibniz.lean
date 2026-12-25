@@ -37,9 +37,9 @@ def Supply.cons {E H : List (Hyp σ)} {Δ : Ctx} {hin : HypsIn H Δ} (S : Supply
   | i + 1, y, hi, hy => S i y hi hy
 
 /-- A substitution into a larger tree, the focus and next branch number kept. -/
-theorem Subst.OnC.mono {θ : Subst σ} {Γ Δ Δ' : Ctx} (h : θ.OnC Γ Δ) (hle : Δ.tree.Le Δ'.tree)
-    (hf : Δ'.focus = Δ.focus) (hb : Δ'.bd = Δ.bd) : θ.OnC Γ Δ' :=
-  ⟨⟨hf.trans h.focus, hb.trans h.bd, h.ok.mono hle⟩⟩
+theorem Subst.On.mono {θ : Subst σ} {Γ Δ Δ' : Ctx} (h : θ.On Γ Δ) (hle : Δ.tree.Le Δ'.tree)
+    (hf : Δ'.focus = Δ.focus) (hb : Δ'.bd = Δ.bd) : θ.On Γ Δ' :=
+  ⟨hf.trans h.focus, hb.trans h.bd, h.ok.mono hle⟩
 
 theorem Tree.Wit.unique {L : Tree} : ∀ {y : Addr} {X X' : Ty}, L.Wit y X → L.Wit y X' → X = X'
   | .step _ (.dia _), _, _, ⟨_, h, _, e⟩, ⟨_, h', _, e'⟩ => by
@@ -424,14 +424,14 @@ end EqFact
 
 /-- ⭐**A substituted `◇⁰`, weakened**, from its body where the image is opened. -/
 def Proof.Img.opn_subst_wk {Γ Δ Δ' : Ctx} {H : List (Hyp σ)} {θ : Subst σ} {y : Addr}
-    {hy : ∃ X, Γ.tree.Wit y X} (h : θ.OnC Γ Δ) (inc : Δ.Inc Δ') (ψ : WFF σ (Γ.openW y hy))
-    (hin : HypsIn H Δ') (ho : Δ'.tree.Opened (θ.wit y)) (k : θ.OnC (Γ.openW y hy) Δ')
+    {hy : ∃ X, Γ.tree.Wit y X} (h : θ.On Γ Δ) (inc : Δ.Inc Δ') (ψ : WFF σ (Γ.openW y hy))
+    (hin : HypsIn H Δ') (ho : Δ'.tree.Opened (θ.wit y)) (k : θ.On (Γ.openW y hy) Δ')
     (p : Proof.Img σ Δ' H (WFF.subst k ψ)) : Proof.Img σ Δ' H
         ((WFF.subst h (.opn y hy ψ)).wk inc) := by
   have ey : (θ.wit y).move (fun p => p) (fun r => r.name) = θ.wit y := Addr.move_id _
   have inc' := Δ'.inc_openW ((θ.wit y).move (fun p => p) (fun r => r.name))
     ((h.wit hy).elim fun _ hX => ⟨_, inc.moves.tree.wit hX⟩)
-  have k' : θ.OnC (Γ.openW y hy) (Δ'.openW _ _) := k.mono inc'.tree rfl rfl
+  have k' : θ.On (Γ.openW y hy) (Δ'.openW _ _) := k.mono inc'.tree rfl rfl
   exact .opn_intro (by rw [ey]; exact ho) (Proof.Img.cast
       (eq_of_heq ((WFF.move_subst_id inc'.moves k k' rfl rfl (fun _ _ => rfl) ψ).trans
     (WFF.move_subst_id _ _ k' rfl rfl (fun _ _ => rfl) ψ).symm))
@@ -442,7 +442,7 @@ def Proof.Img.opn_subst_wk {Γ Δ Δ' : Ctx} {H : List (Hyp σ)} {θ : Subst σ}
 /-- ⭐**Leibniz at a formula**: related substitutions send it to formulas that imply each other,
     both ways, at every target, given the proofs of their facts. -/
 def LeibAt {Γ : Ctx} (φ : WFF σ Γ) : Type :=
-  ∀ (θ₁ θ₂ : Subst σ) (Δ : Ctx) (h₁ : θ₁.OnC Γ Δ) (h₂ : θ₂.OnC Γ Δ) (E H : List (Hyp σ)),
+  ∀ (θ₁ θ₂ : Subst σ) (Δ : Ctx) (h₁ : θ₁.On Γ Δ) (h₂ : θ₂.On Γ Δ) (E H : List (Hyp σ)),
     ∀ (_ : HypsIn E Δ) (hin : HypsIn H Δ), SubstRel E θ₁ θ₂ Γ.tree → Supply E Δ H →
     Proof.Img σ Δ H (.imp (WFF.subst h₁ φ) (WFF.subst h₂ φ)) ×
     Proof.Img σ Δ H (.imp (WFF.subst h₂ φ) (WFF.subst h₁ φ))
@@ -463,12 +463,12 @@ abbrev hyp1 {Δ : Ctx} {H : List (Hyp σ)} {x : Hyp σ} {φ : WFF σ Δ}
   Proof.Img.hyp (List.mem_cons_of_mem _ List.mem_cons_self) hin
 
 def atom (ρ : Rel σ Γ 0) : LeibAt (.atom ρ) := fun _ _ _ h₁ h₂ _ _ hE _ R S =>
-  have heq := Proof.Img.termEq h₁.toOn h₂.toOn R S hE
-  (.imp_intro (Proof.Img.relCong h₁.toOn h₂.toOn heq ρ .nil),
-    .imp_intro (Proof.Img.relCong h₂.toOn h₁.toOn (fun u => Proof.Img.eq_symm (heq u)) ρ .nil))
+  have heq := Proof.Img.termEq h₁ h₂ R S hE
+  (.imp_intro (Proof.Img.relCong h₁ h₂ heq ρ .nil),
+    .imp_intro (Proof.Img.relCong h₂ h₁ (fun u => Proof.Img.eq_symm (heq u)) ρ .nil))
 
 def eq (s t : Term σ Γ .base) : LeibAt (.eq s t) := fun _ _ _ h₁ h₂ _ _ hE _ R S =>
-  have heq := Proof.Img.termEq h₁.toOn h₂.toOn R S hE
+  have heq := Proof.Img.termEq h₁ h₂ R S hE
   (.imp_intro (Proof.Img.eq_trans (Proof.Img.eq_symm (Proof.Img.lift (heq s)))
       (Proof.Img.eq_trans hyp0 (Proof.Img.lift (heq t)))),
     .imp_intro (Proof.Img.eq_trans (Proof.Img.lift (heq s))
@@ -537,15 +537,15 @@ def goto {t : Pos} {ha : Γ.tree.Arrow Γ.focus t} {ψ : WFF σ (Γ.goto t ha)} 
 def all {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (ih : LeibAt φ) :
     LeibAt (.all T hT φ) :=
   fun θ₁ θ₂ Δ h₁ h₂ E H hE hin R S =>
-    have hT' : Δ.WfTy T := h₁.toOn.wfTy hT
+    have hT' : Δ.WfTy T := h₁.wfTy hT
     have inc := Δ.inc_addEntry T hT'
     have hp : Δ.In (Δ.addEntry T hT') := inc.in
-    have m₁ : θ₁.OnC Γ (Δ.addEntry T hT') := h₁.mono inc.tree rfl rfl
-    have m₂ : θ₂.OnC Γ (Δ.addEntry T hT') := h₂.mono inc.tree rfl rfl
+    have m₁ : θ₁.On Γ (Δ.addEntry T hT') := h₁.mono inc.tree rfl rfl
+    have m₂ : θ₂.On Γ (Δ.addEntry T hT') := h₂.mono inc.tree rfl rfl
     have hη := (Term.freshEta (σ := σ) Δ T hT').ent_fits (.refl _)
     have hr := Δ.ty_fresh T hT'
-    have dir : ∀ (θ θ' : Subst σ) (g : θ.OnC Γ Δ) (g' : θ'.OnC Γ Δ)
-        (m : θ.OnC Γ (Δ.addEntry T hT')) (m' : θ'.OnC Γ (Δ.addEntry T hT')),
+    have dir : ∀ (θ θ' : Subst σ) (g : θ.On Γ Δ) (g' : θ'.On Γ Δ)
+        (m : θ.On Γ (Δ.addEntry T hT')) (m' : θ'.On Γ (Δ.addEntry T hT')),
         Proof.Img σ (Δ.addEntry T hT') H (.imp (WFF.subst (m.set (T := T) (hT := hT) hη) φ)
           (WFF.subst (m'.set (T := T) (hT := hT) (e := .ren Δ.freshAddr) hr) φ)) →
         Proof.Img σ Δ H (.imp (WFF.subst g (.all T hT φ)) (WFF.subst g' (.all T hT φ))) :=
@@ -565,15 +565,15 @@ def all {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (ih : LeibAt φ) 
 def ex {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (ih : LeibAt φ) :
     LeibAt (.ex T hT φ) :=
   fun θ₁ θ₂ Δ h₁ h₂ E H hE hin R S =>
-    have hT' : Δ.WfTy T := h₁.toOn.wfTy hT
+    have hT' : Δ.WfTy T := h₁.wfTy hT
     have inc := Δ.inc_addEntry T hT'
     have hp : Δ.In (Δ.addEntry T hT') := inc.in
-    have m₁ : θ₁.OnC Γ (Δ.addEntry T hT') := h₁.mono inc.tree rfl rfl
-    have m₂ : θ₂.OnC Γ (Δ.addEntry T hT') := h₂.mono inc.tree rfl rfl
+    have m₁ : θ₁.On Γ (Δ.addEntry T hT') := h₁.mono inc.tree rfl rfl
+    have m₂ : θ₂.On Γ (Δ.addEntry T hT') := h₂.mono inc.tree rfl rfl
     have hη := (Term.freshEta (σ := σ) Δ T hT').ent_fits (.refl _)
     have hr := Δ.ty_fresh T hT'
-    have dir : ∀ (θ θ' : Subst σ) (g : θ.OnC Γ Δ) (g' : θ'.OnC Γ Δ)
-        (m : θ.OnC Γ (Δ.addEntry T hT')) (m' : θ'.OnC Γ (Δ.addEntry T hT')),
+    have dir : ∀ (θ θ' : Subst σ) (g : θ.On Γ Δ) (g' : θ'.On Γ Δ)
+        (m : θ.On Γ (Δ.addEntry T hT')) (m' : θ'.On Γ (Δ.addEntry T hT')),
         Proof.Img σ (Δ.addEntry T hT') H
           (.imp (WFF.subst (m.set (T := T) (hT := hT) (e := .ren Δ.freshAddr) hr) φ)
             (WFF.subst (m'.set (T := T) (hT := hT) hη) φ)) →
@@ -617,7 +617,7 @@ def opnDia {w : Addr} {u : Pos} {A : Ty} (hwA : Γ.tree.Ref w (.dia A))
       (_ : ∀ (Ω : Ctx) (_ : Δ₀.Inc Ω) (H₅ : List (Hyp σ)) (_ : HypsIn H₅ Ω)
         (_ : ∀ x ∈ H₀, x ∈ H₅) (_ : Ω.tree.Opened (θ₂.wit (.step w (.dia u))))
         (_ : Ω.tree.Opened (θ₁.wit (.step w (.dia u))))
-        (m₁ : θ₁.OnC (Γ.openW _ hy) Ω) (m₂ : θ₂.OnC (Γ.openW _ hy) Ω),
+        (m₁ : θ₁.On (Γ.openW _ hy) Ω) (m₂ : θ₂.On (Γ.openW _ hy) Ω),
         (Proof.Img σ Ω H₅ (.imp (WFF.subst m₁ ψ) (WFF.subst m₂ ψ)) ×
           Proof.Img σ Ω H₅ (.imp (WFF.subst m₂ ψ) (WFF.subst m₁ ψ))) → Proof.Img σ Ω H₅ .bot),
       Proof.Img σ Δ₀ H₀ .bot := by
@@ -660,10 +660,10 @@ def opnDia {w : Addr} {u : Pos} {A : Ty} (hwA : Γ.tree.Ref w (.dia A))
         ⟨Tree.Le.refl _, rfl⟩
     refine Proof.Img.bot_elim (Γ := ((Δ₀.at u hu₀).openW _ hy₁).openW _ hy₂')
       (Γ' := (Δ₀.openW _ hy₁).openW _ hy₂') rfl _ ?_
-    have m₁ : θ₁.OnC (Γ.openW _ hy) ((Δ₀.openW _ hy₁).openW _ hy₂') :=
-      (h₁.openW _ hy hz₁).mono ((Tree.Le.openW le₀ _).trans (Tree.le_openW _ _)) inc₀.focus hb₀
-    have m₂ : θ₂.OnC (Γ.openW _ hy) ((Δ₀.openW _ hy₁).openW _ hy₂') :=
-      (h₂.openW _ hy hz₂).mono (Tree.Le.openW (le₀.trans (Tree.le_openW _ _)) _) inc₀.focus hb₀
+    have m₁ : θ₁.On (Γ.openW _ hy) ((Δ₀.openW _ hy₁).openW _ hy₂') :=
+      (h₁.openW _ hy rfl hz₁).mono ((Tree.Le.openW le₀ _).trans (Tree.le_openW _ _)) inc₀.focus hb₀
+    have m₂ : θ₂.On (Γ.openW _ hy) ((Δ₀.openW _ hy₁).openW _ hy₂') :=
+      (h₂.openW _ hy rfl hz₂).mono (Tree.Le.openW (le₀.trans (Tree.le_openW _ _)) _) inc₀.focus hb₀
     have hE' : HypsIn (x :: E) ((Δ₀.openW _ hy₁).openW _ hy₂') :=
       (hE.mono (inc₀.trans incΩ).in).cons ⟨Tree.Le.refl _, rfl⟩
     have R' : SubstRel (x :: E) θ₁ θ₂ (Γ.openW _ hy).tree :=
@@ -706,7 +706,7 @@ def opnDia {w : Addr} {u : Pos} {A : Ty} (hwA : Γ.tree.Ref w (.dia A))
     intro Ω inc H₅ hin₅ sub₅ ho₂ _ m₁ m₂ pr
     have q₁ : Proof.Img σ Ω H₅ (WFF.subst m₁ ψ) := Proof.Img.cast
         (eq_of_heq (WFF.move_subst_id inc.moves
-      (h₁.openW _ hy hz₁) m₁ rfl rfl (fun _ _ => rfl) ψ)) (.ax (sub₅ _ List.mem_cons_self) inc)
+      (h₁.openW _ hy rfl hz₁) m₁ rfl rfl (fun _ _ => rfl) ψ)) (.ax (sub₅ _ List.mem_cons_self) inc)
     exact .imp_elim (.ax (sub₅ _ (List.mem_cons_of_mem _ List.mem_cons_self))
         ((Δ.inc_openW _ hz₁).trans inc))
       (Proof.Img.opn_subst_wk h₂ ((Δ.inc_openW _ hz₁).trans inc) ψ hin₅ ho₂ m₂ (.imp_elim pr.1 q₁))
@@ -717,7 +717,7 @@ def opnDia {w : Addr} {u : Pos} {A : Ty} (hwA : Γ.tree.Ref w (.dia A))
     intro Ω inc H₅ hin₅ sub₅ _ ho₁ m₁ m₂ pr
     have q₂ : Proof.Img σ Ω H₅ (WFF.subst m₂ ψ) := Proof.Img.cast
         (eq_of_heq (WFF.move_subst_id inc.moves
-      (h₂.openW _ hy hz₂) m₂ rfl rfl (fun _ _ => rfl) ψ)) (.ax (sub₅ _ List.mem_cons_self) inc)
+      (h₂.openW _ hy rfl hz₂) m₂ rfl rfl (fun _ _ => rfl) ψ)) (.ax (sub₅ _ List.mem_cons_self) inc)
     exact .imp_elim (.ax (sub₅ _ (List.mem_cons_of_mem _ List.mem_cons_self))
         ((Δ.inc_openW _ hz₂).trans inc))
       (Proof.Img.opn_subst_wk h₁ ((Δ.inc_openW _ hz₂).trans inc) ψ hin₅ ho₁ m₁ (.imp_elim pr.2 q₂))
@@ -814,8 +814,8 @@ def Proof.Img.leibniz {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {T : Ty
   have S : Supply [x] Γ [x] :=
     Supply.cons (fun _ _ hi _ => False.elim (by simp at hi)) x fun _ =>
       Proof.Img.cast (WFF.wk_self _ _).symm (Proof.Img.hyp List.mem_cons_self)
-  have p := (Proof.Img.leib φ _ _ Γ (Subst.OnC.inst (Tree.Le.refl _) rfl rfl (t.ent_fits (.refl _)))
-    (Subst.OnC.inst (Tree.Le.refl _) rfl rfl (s.ent_fits (.refl _))) [x] [x] hx hx R S).1
+  have p := (Proof.Img.leib φ _ _ Γ (Subst.On.inst (Tree.Le.refl _) rfl rfl (t.ent_fits (.refl _)))
+    (Subst.On.inst (Tree.Le.refl _) rfl rfl (s.ent_fits (.refl _))) [x] [x] hx hx R S).1
   .imp_elim (.imp_elim (Proof.Img.addHyps (.imp_intro
     (hin := HypsIn.empty) p) fun _ h => by cases h) hts) hφ
 
@@ -860,8 +860,8 @@ def Proof.Img.instEta_iff {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.
     fun _ _ hi _ => False.elim (by simp at hi)
   have hx : HypsIn ([] : List (Hyp σ)) (Γ.addEntry T hT) := fun _ h => by cases h
   have p := Proof.Img.leib φ _ _ (Γ.addEntry T hT)
-    (Subst.OnC.inst (Γ.le_addEntry T hT) rfl rfl hη)
-    (Subst.OnC.inst (Γ.le_addEntry T hT) rfl rfl hr)
+    (Subst.On.inst (Γ.le_addEntry T hT) rfl rfl hη)
+    (Subst.On.inst (Γ.le_addEntry T hT) rfl rfl hr)
     [] [] hx hx R S
   (fun q => .imp_elim (Proof.Img.addHyps p.1 fun _ h => by cases h) q,
     fun q => .imp_elim (Proof.Img.addHyps p.2 fun _ h => by cases h) q)

@@ -47,7 +47,7 @@ theorem WFF.sz_move {Γ : Ctx} (φ : WFF σ Γ) :
   | opn y hy φ ih => intro ρ ν Γ' h; simp only [WFF.move, WFF.sz, ih]
 
 theorem WFF.sz_subst {Γ : Ctx} (φ : WFF σ Γ) :
-    ∀ {θ : Subst σ} {Δ : Ctx} (h : θ.OnC Γ Δ), (WFF.subst h φ).sz = φ.sz := by
+    ∀ {θ : Subst σ} {Δ : Ctx} (h : θ.On Γ Δ), (WFF.subst h φ).sz = φ.sz := by
   induction φ with
   | atom => intros; rfl
   | eq => intros; rfl

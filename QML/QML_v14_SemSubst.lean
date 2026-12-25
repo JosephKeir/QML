@@ -429,7 +429,7 @@ theorem Subst.On.env_push {θ : Subst σ} {V W : Ctx} (h : θ.On V W) (η : Env 
   exact Subst.env_push h.ok W.good (V.not_has_bd _) h.not_has_c η v
 
 /-- ⭐**Under a binder**: the slot's object in both. -/
-theorem Subst.env_set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (η : Env M) (T : Ty)
+theorem Subst.env_set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) (η : Env M) (T : Ty)
     (hT : Γ.WfTy T) (o : M.frame.Obj) :
     Env.Agree (Γ.bind T hT).tree ((θ.under Γ.focus Γ.sd Δ.sd).env (η.set ⟨Δ.focus, .bnd Δ.sd⟩ o))
       ((θ.env η).set ⟨Γ.focus, .bnd Γ.sd⟩ o) := by
@@ -557,18 +557,18 @@ theorem Rel.interp_subst (hM : M.Full) {θ : Subst σ} {V W : Ctx} (h : θ.On V 
 /-- ⭐**The substitution lemma**: a substituted formula holds just when the formula holds in the
     induced environment. -/
 theorem sat_subst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {θ : Subst σ} {Δ : Ctx}
-    (h : θ.OnC Γ Δ) {η : Env M}, η.Fits Δ.tree → (sat η (WFF.subst h φ) ↔ sat (θ.env η) φ)
+    (h : θ.On Γ Δ) {η : Env M}, η.Fits Δ.tree → (sat η (WFF.subst h φ) ↔ sat (θ.env η) φ)
   | _, .atom r, _, _, h, _, hη => by
-      simp only [WFF.subst, sat, Rel.interp_subst hM h.toOn hη r]
+      simp only [WFF.subst, sat, Rel.interp_subst hM h hη r]
   | _, .eq s t, _, _, h, _, hη => by
-      simp only [WFF.subst, sat, Term.interp_subst hM h.toOn hη s, Term.interp_subst hM h.toOn hη t]
+      simp only [WFF.subst, sat, Term.interp_subst hM h hη s, Term.interp_subst hM h hη t]
   | _, .top, _, _, _, _, _ => Iff.rfl
   | _, .bot, _, _, _, _, _ => Iff.rfl
   | _, .and φ ψ, _, _, h, _, hη => and_congr (sat_subst hM φ h hη) (sat_subst hM ψ h hη)
   | _, .or φ ψ, _, _, h, _, hη => or_congr (sat_subst hM φ h hη) (sat_subst hM ψ h hη)
   | _, .imp φ ψ, _, _, h, _, hη => imp_congr (sat_subst hM φ h hη) (sat_subst hM ψ h hη)
   | Γ, .all T hT φ, θ, Δ, h, η, hη => by
-      have hT' : Δ.WfTy T := h.toOn.wfTy hT
+      have hT' : Δ.WfTy T := h.wfTy hT
       simp only [WFF.subst, sat]
       rw [Subst.env_world, Subst.env_sem θ η,
         show η.world Γ.focus = η.world Δ.focus from congrArg η.world h.focus.symm]
@@ -576,7 +576,7 @@ theorem sat_subst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {θ : Subst σ
         (sat_subst hM φ (h.bind T hT hT') (hη.set T hT' x)).trans
           (sat_agree φ (Subst.env_set h η T hT _))
   | Γ, .ex T hT φ, θ, Δ, h, η, hη => by
-      have hT' : Δ.WfTy T := h.toOn.wfTy hT
+      have hT' : Δ.WfTy T := h.wfTy hT
       simp only [WFF.subst, sat]
       rw [Subst.env_world, Subst.env_sem θ η,
         show η.world Γ.focus = η.world Δ.focus from congrArg η.world h.focus.symm]

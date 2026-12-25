@@ -12,7 +12,7 @@ As V13's `QML_v13_SubstLaws`.
 * ⭐`Term.move_subst_id`, `WFF.move_subst_id`: weakening a substituted formula is substituting into
   the larger context (V13's `WFF.mono_subst`).
 * ⭐`WFF.subst_instE`: the binder equation — instantiating after substituting under the binder is
-  substituting with the slot sent to the entry (`Subst.OnC.set`).
+  substituting with the slot sent to the entry (`Subst.On.set`).
 -/
 
 namespace V14
@@ -349,7 +349,7 @@ theorem SubE.Comp.set {κ : Subst σ} {L : Tree} {bd : ℕ} (hg : L.Good bd) {r�
   | hide => exact hc
 
 /-- ⭐**"`κ` after" passes under a binder.** -/
-theorem Subst.CompOn.bind {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.OnC Γ Δ)
+theorem Subst.CompOn.bind {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.On Γ Δ)
     (hc : κ.CompOn θ θ' Γ.tree) (T : Ty) (hT : Γ.WfTy T) :
     (κ.under Δ.focus Δ.sd Ω.sd).CompOn (θ.under Γ.focus Γ.sd Δ.sd) (θ'.under Γ.focus Γ.sd Ω.sd)
       (Γ.bind T hT).tree := fun r hr => by
@@ -367,20 +367,20 @@ theorem Subst.CompOn.bind {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.OnC 
 
 /-- ⭐**Substituting a formula by `θ` then `κ` is substituting it by `κ` after `θ`.** -/
 theorem WFF.subst_comp {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} {Δ Ω Ω' : Ctx}
-    (hθ : θ.OnC Γ Δ) (hκ : κ.OnC Δ Ω) (hθ' : θ'.OnC Γ Ω'), Ω = Ω' → κ.CompOn θ θ' Γ.tree →
+    (hθ : θ.On Γ Δ) (hκ : κ.On Δ Ω) (hθ' : θ'.On Γ Ω'), Ω = Ω' → κ.CompOn θ θ' Γ.tree →
     HEq (WFF.subst hκ (WFF.subst hθ φ)) (WFF.subst hθ' φ) := by
   induction φ with
   | atom r =>
       intro κ θ θ' Δ Ω Ω' hθ hκ hθ' eΩ hc
       subst eΩ
       simp only [WFF.subst]
-      rw [eq_of_heq (Rel.subst_comp hθ.toOn hκ.toOn hθ'.toOn rfl hc r)]
+      rw [eq_of_heq (Rel.subst_comp hθ hκ hθ' rfl hc r)]
   | eq s t =>
       intro κ θ θ' Δ Ω Ω' hθ hκ hθ' eΩ hc
       subst eΩ
       simp only [WFF.subst]
-      rw [eq_of_heq (Term.subst_comp hθ.toOn hκ.toOn hθ'.toOn rfl hc s),
-        eq_of_heq (Term.subst_comp hθ.toOn hκ.toOn hθ'.toOn rfl hc t)]
+      rw [eq_of_heq (Term.subst_comp hθ hκ hθ' rfl hc s),
+        eq_of_heq (Term.subst_comp hθ hκ hθ' rfl hc t)]
   | top => intro _ _ _ _ _ _ _ _ _ eΩ _; subst eΩ; rfl
   | bot => intro _ _ _ _ _ _ _ _ _ eΩ _; subst eΩ; rfl
   | and φ ψ i₁ i₂ =>
@@ -529,17 +529,17 @@ theorem Rel.move_subst_id {θ : Subst σ} :
 /-- ⭐**Weakening a substituted formula is substituting into the larger context.** -/
 theorem WFF.move_subst_id :
     ∀ {Γ Δ Δ' Δ'' : Ctx} {θ θ' : Subst σ} {ρ : Pos → Pos} (M : Δ.Moves ρ Δ' (fun r => r.name))
-      (h : θ.OnC Γ Δ) (h' : θ'.OnC Γ Δ''), θ = θ' → Δ' = Δ'' → (∀ p, Δ.tree.Has p → ρ p = p) →
+      (h : θ.On Γ Δ) (h' : θ'.On Γ Δ''), θ = θ' → Δ' = Δ'' → (∀ p, Δ.tree.Has p → ρ p = p) →
       ∀ φ : WFF σ Γ, HEq ((WFF.subst h φ).move M) (WFF.subst h' φ)
   | _, _, _, _, _, _, _, M, h, h', eθ, eΔ, fix, .atom r => by
       subst eθ eΔ
       simp only [WFF.subst, WFF.move]
-      rw [eq_of_heq (Rel.move_subst_id M.toMovesT h.toOn h'.toOn rfl fix r)]
+      rw [eq_of_heq (Rel.move_subst_id M.toMovesT h h' rfl fix r)]
   | _, _, _, _, _, _, _, M, h, h', eθ, eΔ, fix, .eq s t => by
       subst eθ eΔ
       simp only [WFF.subst, WFF.move]
-      rw [eq_of_heq (Term.move_subst_id M.toMovesT h.toOn h'.toOn rfl fix s),
-        eq_of_heq (Term.move_subst_id M.toMovesT h.toOn h'.toOn rfl fix t)]
+      rw [eq_of_heq (Term.move_subst_id M.toMovesT h h' rfl fix s),
+        eq_of_heq (Term.move_subst_id M.toMovesT h h' rfl fix t)]
   | _, _, _, _, _, _, _, _, _, _, eθ, eΔ, _, .top => by subst eθ eΔ; rfl
   | _, _, _, _, _, _, _, _, _, _, eθ, eΔ, _, .bot => by subst eθ eΔ; rfl
   | _, _, _, _, _, _, _, M, h, h', eθ, eΔ, fix, .and φ ψ => by
@@ -612,19 +612,19 @@ theorem SubE.comp_id (e : SubE σ) : SubE.Comp Subst.id e e := by
   | hide => rfl
 
 /-- ⭐**The slot sent to an entry** that fits the focus. -/
-theorem Subst.OnC.set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty} {hT : Γ.WfTy T}
+theorem Subst.On.set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {T : Ty} {hT : Γ.WfTy T}
     {e : SubE σ} (he : e.Fits Δ.tree Δ.focus T) :
-    (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ e).OnC (Γ.bind T hT) Δ := by
-  refine ⟨⟨h.focus, h.bd, ?_⟩⟩
+    (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ e).On (Γ.bind T hT) Δ := by
+  refine ⟨h.focus, h.bd, ?_⟩
   rw [h.focus] at he
   exact h.ok.setSlot Γ.good Γ.here (Tree.slotsBelow_nextSlot _) he
 
 /-- ⭐**The binder equation**: instantiating after substituting under the binder is substituting
     with the slot sent to the entry. -/
-theorem WFF.subst_instE {θ : Subst σ} {Γ Δ Ω : Ctx} (h : θ.OnC Γ Δ) {T : Ty}
+theorem WFF.subst_instE {θ : Subst σ} {Γ Δ Ω : Ctx} (h : θ.On Γ Δ) {T : Ty}
     {hT : Γ.WfTy T} {hT' : Δ.WfTy T} {e : SubE σ}
-    (hk : (Subst.inst Δ e).OnC (Δ.bind T hT') Ω)
-    (hk' : (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ e).OnC (Γ.bind T hT) Ω) (φ : WFF σ (Γ.bind T hT)) :
+    (hk : (Subst.inst Δ e).On (Δ.bind T hT') Ω)
+    (hk' : (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ e).On (Γ.bind T hT) Ω) (φ : WFF σ (Γ.bind T hT)) :
     WFF.subst hk (WFF.subst (h.bind T hT hT') φ) = WFF.subst hk' φ := by
   refine eq_of_heq (WFF.subst_comp φ _ _ _ rfl fun r hr => ?_)
   rcases Ctx.hasRoot_bind hr with rfl | hr'

@@ -165,15 +165,15 @@ theorem Rel.subst_obs {θ₁ θ₂ : Subst σ} {L₀ : Tree} (hθ : Subst.ObsFro
 
 /-- ⭐⭐**Agreeing substitutions give the same formula.** -/
 theorem WFF.subst_obs : {Γ Δ₁ Δ₂ : Ctx} → {θ₁ θ₂ : Subst σ} → {L₀ : Tree} →
-    Subst.ObsFrom L₀ θ₁ θ₂ → (h₁ : θ₁.OnC Γ Δ₁) → (h₂ : θ₂.OnC Γ Δ₂) → Δ₁ = Δ₂ →
+    Subst.ObsFrom L₀ θ₁ θ₂ → (h₁ : θ₁.On Γ Δ₁) → (h₂ : θ₂.On Γ Δ₂) → Δ₁ = Δ₂ →
     L₀.Le Δ₁.tree → (φ : WFF σ Γ) → HEq (WFF.subst h₁ φ) (WFF.subst h₂ φ)
   | _, _, _, _, _, _, hθ, h₁, h₂, e, hL, .atom r => by
-      have i := Rel.subst_obs hθ h₁.toOn h₂.toOn e hL r
+      have i := Rel.subst_obs hθ h₁ h₂ e hL r
       subst e
       exact heq_of_eq (congrArg WFF.atom (eq_of_heq i))
   | _, _, _, _, _, _, hθ, h₁, h₂, e, hL, .eq s t => by
-      have i₁ := Term.subst_obs hθ h₁.toOn h₂.toOn e hL s
-      have i₂ := Term.subst_obs hθ h₁.toOn h₂.toOn e hL t
+      have i₁ := Term.subst_obs hθ h₁ h₂ e hL s
+      have i₂ := Term.subst_obs hθ h₁ h₂ e hL t
       subst e
       exact heq_of_eq (congrArg₂ WFF.eq (eq_of_heq i₁) (eq_of_heq i₂))
   | _, _, _, _, _, _, _, _, _, e, _, .top => by subst e; rfl
@@ -195,7 +195,7 @@ theorem WFF.subst_obs : {Γ Δ₁ Δ₂ : Ctx} → {θ₁ θ₂ : Subst σ} → 
       exact heq_of_eq (congrArg₂ WFF.imp (eq_of_heq i₁) (eq_of_heq i₂))
   | Γ, Δ₁, _, _, _, _, hθ, h₁, h₂, e, hL, .all T hT φ => by
       subst e
-      have hT₁ : Δ₁.WfTy T := h₁.toOn.wfTy hT
+      have hT₁ : Δ₁.WfTy T := h₁.wfTy hT
       have i := WFF.subst_obs (hθ.under Γ.focus Γ.sd Δ₁.sd) (h₁.bind T hT hT₁)
         (h₂.bind T hT hT₁) rfl
         (hL.trans (Tree.le_modify fun ℓ _ => Layer.le_bindF
@@ -203,7 +203,7 @@ theorem WFF.subst_obs : {Γ Δ₁ Δ₂ : Ctx} → {θ₁ θ₂ : Subst σ} → 
       exact heq_of_eq (congrArg (WFF.all T _) (eq_of_heq i))
   | Γ, Δ₁, _, _, _, _, hθ, h₁, h₂, e, hL, .ex T hT φ => by
       subst e
-      have hT₁ : Δ₁.WfTy T := h₁.toOn.wfTy hT
+      have hT₁ : Δ₁.WfTy T := h₁.wfTy hT
       have i := WFF.subst_obs (hθ.under Γ.focus Γ.sd Δ₁.sd) (h₁.bind T hT hT₁)
         (h₂.bind T hT hT₁) rfl
         (hL.trans (Tree.le_modify fun ℓ _ => Layer.le_bindF
@@ -225,7 +225,7 @@ theorem WFF.subst_obs : {Γ Δ₁ Δ₂ : Ctx} → {θ₁ θ₂ : Subst σ} → 
         subst e
         exact (hθ.at hL y).here.wIdx (h₁.ok.fitsW Γ.good Δ₁.good hX)
           (h₂.ok.fitsW Γ.good Δ₁.good hX)
-      have i := WFF.subst_obs hθ (h₁.openW y hy (h₁.wit hy)) (h₂.openW y hy (h₂.wit hy))
+      have i := WFF.subst_obs hθ (h₁.openW y hy rfl (h₁.wit hy)) (h₂.openW y hy rfl (h₂.wit hy))
         (by subst e; exact Ctx.openW_congr' rfl hwit _ _) (hL.trans (Tree.le_openW _ _)) φ
       subst e
       exact WFF.opn_heq rfl hwit _ _ i

@@ -475,7 +475,7 @@ theorem Rel.move_subst {θ θ' : Subst σ} :
       rw [k₁, k₂]
 
 /-- Corresponding entries under a binder: the new slots correspond. -/
-theorem Subst.OnC.moved_under {θ θ' : Subst σ} {π ρ : Pos → Pos} {μ ν : Root → Name}
+theorem Subst.On.moved_under {θ θ' : Subst σ} {π ρ : Pos → Pos} {μ ν : Root → Name}
     {Γ Δ Γ' Δ' : Ctx} (N : Γ.Moves π Γ' μ) (M : Δ.Moves ρ Δ' ν) (hf : Γ.focus = Δ.focus)
     (e : ∀ p, Γ.tree.Has p → π p = ρ p)
     (hr : ∀ r, Γ.tree.HasRoot r → SubE.Moved ρ ν (θ.root r) (θ'.root ⟨π r.pos, μ r⟩))
@@ -504,19 +504,19 @@ theorem Subst.OnC.moved_under {θ θ' : Subst σ} {π ρ : Pos → Pos} {μ ν :
     entry of its image. -/
 theorem WFF.move_subst :
     ∀ {Γ Δ Γ' Δ' Δ'' : Ctx} {θ θ' : Subst σ} {π ρ : Pos → Pos} {μ ν : Root → Name}
-      (h : θ.OnC Γ Δ) (h' : θ'.OnC Γ' Δ'') (N : Γ.Moves π Γ' μ) (M : Δ.Moves ρ Δ' ν),
+      (h : θ.On Γ Δ) (h' : θ'.On Γ' Δ'') (N : Γ.Moves π Γ' μ) (M : Δ.Moves ρ Δ' ν),
       Δ' = Δ'' → (∀ p, Γ.tree.Has p → π p = ρ p) →
       (∀ r, Γ.tree.HasRoot r → SubE.Moved ρ ν (θ.root r) (θ'.root ⟨π r.pos, μ r⟩)) →
       ∀ φ : WFF σ Γ, HEq ((WFF.subst h φ).move M) (WFF.subst h' (φ.move N))
   | _, _, _, _, _, _, _, _, _, _, _, h, h', N, M, eΔ, e, hr, .atom r => by
       subst eΔ
       simp only [WFF.subst, WFF.move]
-      rw [eq_of_heq (Rel.move_subst h.toOn h'.toOn N.toMovesT M.toMovesT rfl e hr r)]
+      rw [eq_of_heq (Rel.move_subst h h' N.toMovesT M.toMovesT rfl e hr r)]
   | _, _, _, _, _, _, _, _, _, _, _, h, h', N, M, eΔ, e, hr, .eq s t => by
       subst eΔ
       simp only [WFF.subst, WFF.move]
-      rw [eq_of_heq (Term.move_subst h.toOn h'.toOn N.toMovesT M.toMovesT rfl e hr s),
-        eq_of_heq (Term.move_subst h.toOn h'.toOn N.toMovesT M.toMovesT rfl e hr t)]
+      rw [eq_of_heq (Term.move_subst h h' N.toMovesT M.toMovesT rfl e hr s),
+        eq_of_heq (Term.move_subst h h' N.toMovesT M.toMovesT rfl e hr t)]
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, eΔ, _, _, .top => by subst eΔ; rfl
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, eΔ, _, _, .bot => by subst eΔ; rfl
   | _, _, _, _, _, _, _, _, _, _, _, h, h', N, M, eΔ, e, hr, .and φ ψ => by
@@ -542,7 +542,7 @@ theorem WFF.move_subst :
       exact heq_of_eq (WFF.all_congr eT _ _ (WFF.move_subst _ _ _ _ (Ctx.bind_congr eT _ _)
         (fun p hp => e p ((Tree.sk_modify (Layer.bindF Γ.sd T)
           Γ.tree Γ.focus).2.has p hp))
-        (Subst.OnC.moved_under N M h.focus.symm e hr T hT) φ))
+        (Subst.On.moved_under N M h.focus.symm e hr T hT) φ))
   | Γ, _, _, _, _, _, _, _, _, μ, ν, h, h', N, M, eΔ, e, hr, .ex T hT φ => by
       subst eΔ
       have eT := Ty.move_congr_pos (ν := ν) (ν' := μ) (fun p hp => (e p hp).symm)
@@ -551,7 +551,7 @@ theorem WFF.move_subst :
       exact heq_of_eq (WFF.ex_congr eT _ _ (WFF.move_subst _ _ _ _ (Ctx.bind_congr eT _ _)
         (fun p hp => e p ((Tree.sk_modify (Layer.bindF Γ.sd T)
           Γ.tree Γ.focus).2.has p hp))
-        (Subst.OnC.moved_under N M h.focus.symm e hr T hT) φ))
+        (Subst.On.moved_under N M h.focus.symm e hr T hT) φ))
   | Γ, Δ, Γ', Δ', _, θ, θ', π, ρ, μ, ν, h, h', N, M, eΔ, e, hr, .nu m hm φ => by
       subst eΔ
       have em := (e m hm).symm

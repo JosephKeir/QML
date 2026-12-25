@@ -647,5 +647,6 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `N.focus` and a bare part is `N.toMovesT`, `h.toShrinkT`, `h.toOn` (about 800 sites).
   `Ctx.atP_congr` (a copy of `Ctx.at_congr`) is gone and `Ctx.inc_atP` is `Ctx.inc_at`.  The
   formers' aliases `Ctx.nu`, `Ctx.goto`, `Ctx.bind` stay (formula-facing names, §7.2t).
-  Left: `Subst.OnC` now adds nothing to `Subst.On`; the two could be one structure (`OnC.openW`
-  is `On.openW` at `rfl`, the only clash of names).
+  Then `Subst.OnC`, adding nothing to `Subst.On`, was merged into it (2026-12-25): its lemmas are
+  `Subst.On`'s, its `openW` (the only clash) is `On.openW` at `rfl`, and the double constructors
+  `⟨⟨…⟩⟩` are single.

@@ -72,8 +72,8 @@ namespace USubst
 /-- The renaming of `ψ`'s slot to `d`. -/
 abbrev ren (d : ℕ) : Subst σ := Subst.inst Ctx.root (.ren (.root ⟨[], .bnd d⟩))
 
-theorem ren_onC (n d : ℕ) : (ren (σ := σ) d).OnC (Ctx.holeRoot n) (Ctx.hole n d) :=
-  Subst.OnC.inst (Ctx.root_le_hole n d) rfl rfl
+theorem ren_onC (n d : ℕ) : (ren (σ := σ) d).On (Ctx.holeRoot n) (Ctx.hole n d) :=
+  Subst.On.inst (Ctx.root_le_hole n d) rfl rfl
     ⟨rfl, Tree.entry_bind_self Ctx.root.here d (Ty.tup n)⟩
 
 /-- The root's empty layer into any context's focus. -/

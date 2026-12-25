@@ -377,40 +377,33 @@ end
 
 namespace Subst
 
-/-- ⭐**A substitution from a context to another.** -/
-structure OnC (θ : Subst σ) (Γ Δ : Ctx) : Prop extends On θ Γ Δ
-
-namespace OnC
+namespace On
 
 variable {θ : Subst σ} {Γ Δ : Ctx}
 
-theorem nu (h : θ.OnC Γ Δ) (m : Pos) (hm : Γ.tree.Has m) (hm' : Δ.tree.Has m) :
-    θ.OnC (Γ.nu m hm) (Δ.nu m hm') := by
-  refine ⟨⟨h.focus, congrArg (· + 1) h.bd, ?_⟩⟩
+theorem nu (h : θ.On Γ Δ) (m : Pos) (hm : Γ.tree.Has m) (hm' : Δ.tree.Has m) :
+    θ.On (Γ.nu m hm) (Δ.nu m hm') := by
+  refine ⟨h.focus, congrArg (· + 1) h.bd, ?_⟩
   change θ.Ok (Γ.tree.add (Γ.bd :: m)) (Δ.tree.add (Δ.bd :: m))
   rw [h.bd]
   refine h.ok.add (Γ.not_has_bd m) ?_
   rw [← h.bd]
   exact Δ.not_has_bd m
 
-theorem goto (h : θ.OnC Γ Δ) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t)
-    (ha' : Δ.tree.Arrow Δ.focus t) : θ.OnC (Γ.goto t ha) (Δ.goto t ha') :=
-  ⟨⟨rfl, h.bd, h.ok⟩⟩
-
-theorem openW (h : θ.OnC Γ Δ) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X)
-    (hy' : ∃ X, Δ.tree.Wit (θ.wit y) X) : θ.OnC (Γ.openW y hy) (Δ.openW (θ.wit y) hy') :=
-  ⟨h.toOn.openW y hy rfl hy'⟩
+theorem goto (h : θ.On Γ Δ) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t)
+    (ha' : Δ.tree.Arrow Δ.focus t) : θ.On (Γ.goto t ha) (Δ.goto t ha') :=
+  ⟨rfl, h.bd, h.ok⟩
 
 /-- ⭐**Under binders**: the slot goes to the target's. -/
-theorem bind (h : θ.OnC Γ Δ) (T : Ty) (hT : Γ.WfTy T) (hT' : Δ.WfTy T) :
-    (θ.under Γ.focus Γ.sd Δ.sd).OnC (Γ.bind T hT) (Δ.bind T hT') := by
-  refine ⟨⟨h.focus, h.bd, ?_⟩⟩
+theorem bind (h : θ.On Γ Δ) (T : Ty) (hT : Γ.WfTy T) (hT' : Δ.WfTy T) :
+    (θ.under Γ.focus Γ.sd Δ.sd).On (Γ.bind T hT) (Δ.bind T hT') := by
+  refine ⟨h.focus, h.bd, ?_⟩
   change Subst.Ok _ (Γ.tree.modify (Layer.bindF Γ.sd T) Γ.focus)
     (Δ.tree.modify (Layer.bindF Δ.sd T) Δ.focus)
   rw [h.focus]
   exact h.ok.bindF Γ.good Γ.here (Tree.slotsBelow_nextSlot _) (Tree.slotsBelow_nextSlot _) T
 
-end OnC
+end On
 
 end Subst
 
@@ -420,25 +413,25 @@ def Rel.subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) : {n : ℕ} → Rel σ
   | _, .eval r t => .eval (Rel.subst h r) (Term.subst h t)
 
 /-- ⭐**Substituting formulas.** -/
-def WFF.subst : {Γ Δ : Ctx} → {θ : Subst σ} → θ.OnC Γ Δ → WFF σ Γ → WFF σ Δ
-  | _, _, _, h, .atom r => .atom (Rel.subst h.toOn r)
-  | _, _, _, h, .eq s t => .eq (Term.subst h.toOn s) (Term.subst h.toOn t)
+def WFF.subst : {Γ Δ : Ctx} → {θ : Subst σ} → θ.On Γ Δ → WFF σ Γ → WFF σ Δ
+  | _, _, _, h, .atom r => .atom (Rel.subst h r)
+  | _, _, _, h, .eq s t => .eq (Term.subst h s) (Term.subst h t)
   | _, _, _, _, .top => .top
   | _, _, _, _, .bot => .bot
   | _, _, _, h, .and φ ψ => .and (WFF.subst h φ) (WFF.subst h ψ)
   | _, _, _, h, .or φ ψ => .or (WFF.subst h φ) (WFF.subst h ψ)
   | _, _, _, h, .imp φ ψ => .imp (WFF.subst h φ) (WFF.subst h ψ)
   | _, Δ, _, h, .all T hT φ =>
-      have hT' : Δ.WfTy T := h.toOn.wfTy hT
+      have hT' : Δ.WfTy T := h.wfTy hT
       .all T hT' (WFF.subst (h.bind T _ _) φ)
   | _, Δ, _, h, .ex T hT φ =>
-      have hT' : Δ.WfTy T := h.toOn.wfTy hT
+      have hT' : Δ.WfTy T := h.wfTy hT
       .ex T hT' (WFF.subst (h.bind T _ _) φ)
   | _, _, _, h, .nu m hm φ =>
       .nu m (h.ok.sk.has m hm) (WFF.subst (h.nu m hm (h.ok.sk.has m hm)) φ)
   | _, _, _, h, .goto t ha φ => .goto t (h.arrow ha) (WFF.subst (h.goto t ha _) φ)
   | _, _, θ, h, .opn y hy φ =>
-      .opn (θ.wit y) (h.wit hy) (WFF.subst (h.openW y hy (h.wit hy)) φ)
+      .opn (θ.wit y) (h.wit hy) (WFF.subst (h.openW y hy rfl (h.wit hy)) φ)
 
 /-! ## Instantiation -/
 
@@ -448,10 +441,10 @@ namespace Subst
 def inst (Γ : Ctx) (e : SubE σ) : Subst σ := Subst.id.set ⟨Γ.focus, .bnd Γ.sd⟩ e
 
 /-- ⭐**Instantiation fits** into any larger tree with the same focus and next branch number. -/
-theorem OnC.inst {Γ Δ : Ctx} {T : Ty} {hT : Γ.WfTy T} (hle : Γ.tree.Le Δ.tree)
+theorem On.inst {Γ Δ : Ctx} {T : Ty} {hT : Γ.WfTy T} (hle : Γ.tree.Le Δ.tree)
     (hf : Δ.focus = Γ.focus) (hb : Δ.bd = Γ.bd) {e : SubE σ} (he : e.Fits Δ.tree Γ.focus T) :
-    (Subst.inst Γ e).OnC (Γ.bind T hT) Δ := by
-  refine ⟨⟨hf, hb, ?_⟩⟩
+    (Subst.inst Γ e).On (Γ.bind T hT) Δ := by
+  refine ⟨hf, hb, ?_⟩
   exact (Ok.id hle Γ.good).setSlot Γ.good Γ.here (Tree.slotsBelow_nextSlot _) he
 
 end Subst
@@ -459,7 +452,7 @@ end Subst
 /-- ⭐**A binder's body with an entry for its slot.** -/
 def WFF.instE {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) (e : SubE σ)
     (he : e.Fits Γ.tree Γ.focus T) : WFF σ Γ :=
-  WFF.subst (Subst.OnC.inst (Tree.Le.refl _) rfl rfl he) φ
+  WFF.subst (Subst.On.inst (Tree.Le.refl _) rfl rfl he) φ
 
 /-! ## A new free root at a context's focus -/
 
@@ -535,7 +528,7 @@ end Ctx
 /-- ⭐**A binder's body with a new free root for its slot** (∀-introduction, ∃-elimination). -/
 def WFF.instFresh {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
     WFF σ (Γ.addEntry T hT) :=
-  WFF.subst (Subst.OnC.inst (e := .ren (.root ⟨Γ.focus, .free Γ.nextEntry⟩))
+  WFF.subst (Subst.On.inst (e := .ren (.root ⟨Γ.focus, .free Γ.nextEntry⟩))
     (Γ.le_addEntry T hT) rfl rfl ⟨rfl, Γ.entry_addEntry T hT⟩) φ
 
 /-! ## Terms' types are well formed -/
