@@ -23,8 +23,8 @@ variable [ModalSys] {σ : Signature}
 /-! ## Weakened binders, inverted -/
 
 theorem WFF.wk_eq_all {Γ Γ' : Ctx} {h : Γ.Inc Γ'} {y : WFF σ Γ} {T : Ty}
-    {hT : Γ'.toView.WfTy T} {φ : WFF σ (Γ'.bind T hT)} (e : y.wk h = .all T hT φ) :
-    ∃ (hT' : Γ.toView.WfTy T) (φ' : WFF σ (Γ.bind T hT')), y = .all T hT' φ' := by
+    {hT : Γ'.WfTy T} {φ : WFF σ (Γ'.bind T hT)} (e : y.wk h = .all T hT φ) :
+    ∃ (hT' : Γ.WfTy T) (φ' : WFF σ (Γ.bind T hT')), y = .all T hT' φ' := by
   cases y <;> try (cases e; done)
   case all T' hT' φ' =>
     injection e with _ e₁ _
@@ -33,8 +33,8 @@ theorem WFF.wk_eq_all {Γ Γ' : Ctx} {h : Γ.Inc Γ'} {y : WFF σ Γ} {T : Ty}
     exact ⟨hT', φ', rfl⟩
 
 theorem WFF.wk_eq_ex {Γ Γ' : Ctx} {h : Γ.Inc Γ'} {y : WFF σ Γ} {T : Ty}
-    {hT : Γ'.toView.WfTy T} {φ : WFF σ (Γ'.bind T hT)} (e : y.wk h = .ex T hT φ) :
-    ∃ (hT' : Γ.toView.WfTy T) (φ' : WFF σ (Γ.bind T hT')), y = .ex T hT' φ' := by
+    {hT : Γ'.WfTy T} {φ : WFF σ (Γ'.bind T hT)} (e : y.wk h = .ex T hT φ) :
+    ∃ (hT' : Γ.WfTy T) (φ' : WFF σ (Γ.bind T hT')), y = .ex T hT' φ' := by
   cases y <;> try (cases e; done)
   case ex T' hT' φ' =>
     injection e with _ e₁ _
@@ -58,8 +58,8 @@ theorem WFF.wk_eq_opn {Γ Γ' : Ctx} {h : Γ.Inc Γ'} {w : WFF σ Γ} {y : Addr}
 
 /-- ⭐**Weakening through `∃`** (`WFF.wk_quant`). -/
 theorem WFF.wk_ex {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus)
-    {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
-    ∃ (hT' : Γ'.toView.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
+    {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+    ∃ (hT' : Γ'.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
       (WFF.ex T hT φ).wk h = .ex T hT' χ ∧
       ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT'), φ.instFresh.wk h₂ = χ.instFresh :=
   let ⟨hT', χ, _, h₁, h₂⟩ := WFF.wk_quant h e φ; ⟨hT', χ, h₁, h₂⟩
@@ -167,7 +167,7 @@ theorem LinPr.grown {P P' : Ctx} (ι : P.Inc P') {B : List (Hyp σ)} (hin : Hyps
 /-- ⭐⭐**`∀R`**: the premise's packing is the grown body under a `∀`; instantiated at the
     fresh entry, it gives the `∀`'s leaf at the fresh entry. -/
 theorem Claim.allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
-    {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
+    {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
     (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (hst : x.2.Stk)
     (ih : Claim ⟨Γ.addEntry T hT, Δ, ⟨_, φ.instFresh⟩ :: Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
   obtain ⟨Γx, χ0⟩ := x
@@ -254,7 +254,7 @@ theorem Claim.allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
 /-- ⭐⭐**`∃L`**: as `∀R`, the new leaf on the left; under the negated conclusion the `∃`'s leaf
     is eliminated at the fresh entry. -/
 theorem Claim.exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
-    {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
+    {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
     (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (hst : x.2.Stk)
     (ih : Claim ⟨Γ.addEntry T hT, ⟨_, φ.instFresh⟩ :: Δ, Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
   obtain ⟨Γx, χ0⟩ := x

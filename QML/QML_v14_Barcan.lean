@@ -29,8 +29,8 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐**Every term names an object**: `∃m:T. m ≡ t`, by `∃`-introduction at `t` and the
     reflexivity of `≡`. -/
-def Proof.Img.name {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {T : Ty} (hT : Γ.toView.WfTy T)
-    (t : Term σ Γ.toView T) :
+def Proof.Img.name {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {T : Ty} (hT : Γ.WfTy T)
+    (t : Term σ Γ T) :
     Proof.Img σ Γ H (.ex T hT (WFF.eqH T (Term.eta T (.root ⟨Γ.focus, .bnd Γ.sd⟩) (Γ.ty_slot T hT)
       (hT.mono (Γ.le_bind T hT))) (Term.wkB hT t))) := by
   refine .ex_intro t (Proof.Img.cast ?_ (Proof.Img.thm' (Proof.Img.eqH_refl T t)))
@@ -52,27 +52,27 @@ def Proof.Img.name {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {T : Ty} (
 abbrev Ctx.bx (Γ : Ctx) : Pos := Γ.newAt Γ.focus
 
 /-- A `□A` object's value type at `□`'s branch is well formed there. -/
-theorem Ctx.wfTy_boxVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT) :
-    (WFF.boxCtx Γ).toView.WfTy (A.inst 0 Γ.bx) :=
-  (Tree.WfTy.at_inv (hA.nu_inv _ (Γ.toView.good.freshB (Nat.le_refl _)))).2
+theorem Ctx.wfTy_boxVal (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy A.boxT) :
+    (WFF.boxCtx Γ).WfTy (A.inst 0 Γ.bx) :=
+  (Tree.WfTy.at_inv (hA.nu_inv _ (Γ.good.freshB (Nat.le_refl _)))).2
 
 /-- A `◇A` object's content type at `□`'s branch is well formed there. -/
-theorem Ctx.wfTy_diaVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
-    (WFF.boxCtx Γ).toView.WfTy (A.inst 0 Γ.bx) :=
-  hA.dia_inv _ (Γ.toView.good.freshB (Nat.le_refl _))
+theorem Ctx.wfTy_diaVal (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy (.dia A)) :
+    (WFF.boxCtx Γ).WfTy (A.inst 0 Γ.bx) :=
+  hA.dia_inv _ (Γ.good.freshB (Nat.le_refl _))
 
 /-! ## Derived rules -/
 
 /-- A typed address, as a renaming entry. -/
-theorem Ctx.ty_fits {Γ : Ctx} {w : Addr} {T : Ty} (hw : Γ.toView.Ty w T) :
+theorem Ctx.ty_fits {Γ : Ctx} {w : Addr} {T : V14.Ty} (hw : Γ.Ty w T) :
     (SubE.ren w : SubE σ).Fits Γ.tree Γ.focus T := hw
 
 /-- ⭐**`∀`-elimination at an address**: the body with its slot renamed to the address, by
     `∀`-elimination at the address's η-expansion and Leibniz (the two entries read as the same
     term, `SubE.toTermT_eta_ent`), as `Proof.Img.instEta_iff`. -/
 def Proof.Img.all_elimR {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {T : Ty}
-    {hT : Γ.toView.WfTy T}
-    {φ : WFF σ (Γ.bind T hT)} (w : Addr) (hw : Γ.toView.Ty w T)
+    {hT : Γ.WfTy T}
+    {φ : WFF σ (Γ.bind T hT)} (w : Addr) (hw : Γ.Ty w T)
     (p : Proof.Img σ Γ H (.all T hT φ)) : Proof.Img σ Γ H (φ.instE (.ren w) (Ctx.ty_fits hw)) :=
   have hη := (Term.eta (σ := σ) T w hw hT).ent_fits (.refl _)
   have hslot : ∀ {r : Root} {U : Ty}, (Γ.bind T hT).tree.entry r = some U →
@@ -165,12 +165,12 @@ abbrev Ctx.boxVal (Γ : Ctx) : Addr :=
   .step (.step Γ.slotAddr (.app Γ.bx)) (.at Γ.bx)
 
 /-- `□`'s context grows with a binder. -/
-theorem Ctx.le_boxCtx_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
+theorem Ctx.le_boxCtx_bind (Γ : Ctx) (T : V14.Ty) (hT : Γ.WfTy T) :
     (WFF.boxCtx Γ).tree.Le (WFF.boxCtx (Γ.bind T hT)).tree :=
   Tree.Le.add (Γ.le_bind T hT) _
 
 /-- The bound necessary object's value fits the value type at `□`'s branch. -/
-theorem Ctx.boxVal_fits (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT) :
+theorem Ctx.boxVal_fits (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy A.boxT) :
     (SubE.ren Γ.boxVal : SubE σ).Fits (WFF.boxCtx (Γ.bind A.boxT hA)).tree
       (WFF.boxCtx Γ).focus (A.inst 0 Γ.bx) :=
   ⟨rfl, _, ((Γ.bind A.boxT hA).inc_nu _ (Γ.bind A.boxT hA).here).tree.ref
@@ -178,7 +178,7 @@ theorem Ctx.boxVal_fits (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT) :
 
 /-- ⭐**A body, read at the bound necessary object's value**: the slot of `φ(x)` (at `□`'s
     branch) sent to `y`'s value there, in `□`'s context under `y`'s binder. -/
-def WFF.atBoxVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT)
+def WFF.atBoxVal (Γ : Ctx) {A : Ty} (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     WFF σ (WFF.boxCtx (Γ.bind A.boxT hA)) :=
   WFF.subst (Subst.OnC.inst (Γ.le_boxCtx_bind A.boxT hA) rfl rfl (Γ.boxVal_fits hA)) φ
@@ -187,55 +187,55 @@ def WFF.atBoxVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT)
 
 /-- ⭐**The converse Barcan form for necessary objects**:
     `□∀x:A[c] φ(x) → ∀y:□A □φ(y's value)`. -/
-def WFF.cbfBox (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT)
+def WFF.cbfBox (Γ : Ctx) {A : Ty} (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) : WFF σ Γ :=
   (WFF.box (.all _ _ φ)).imp (.all A.boxT hA (WFF.box (WFF.atBoxVal Γ hA φ)))
 
 /-- ⭐**The Barcan form for necessary objects**: `∀y:□A □φ(y's value) → □∀x:A[c] φ(x)`. -/
-def WFF.bfBox (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT)
+def WFF.bfBox (Γ : Ctx) {A : Ty} (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) : WFF σ Γ :=
   (WFF.all A.boxT hA (WFF.box (WFF.atBoxVal Γ hA φ))).imp (WFF.box (.all _ _ φ))
 
 /-! ## The Barcan forms for possible objects -/
 
 /-- The bound possible object, in its binder's body. -/
-theorem Ctx.slot_dia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
-    ∃ X, (Γ.bind (.dia A) hA).toView.Ty Γ.slotAddr (.dia X) :=
+theorem Ctx.slot_dia (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy (.dia A)) :
+    ∃ X, (Γ.bind (.dia A) hA).Ty Γ.slotAddr (.dia X) :=
   ⟨A, Γ.ty_slot (.dia A) hA⟩
 
 /-- The bound possible object's content at `□`'s branch is a possible content there. -/
-theorem Ctx.wit_diaVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
+theorem Ctx.wit_diaVal (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy (.dia A)) :
     (WFF.boxCtx (Γ.bind (.dia A) hA)).tree.Wit ((Γ.bind (.dia A) hA).cont Γ.slotAddr)
       (A.inst 0 Γ.bx) :=
   ⟨A, ((Γ.bind (.dia A) hA).inc_nu _ (Γ.bind (.dia A) hA).here).tree.ref
     (Γ.ty_slot (.dia A) hA).2, (Γ.bind (.dia A) hA).arrow_nu _ (Γ.bind (.dia A) hA).here, rfl⟩
 
 /-- `◇_o`'s body context, under `o`'s binder: `□`'s branch with `o`'s content there opened. -/
-abbrev Ctx.diaValCtx (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) : Ctx :=
+abbrev Ctx.diaValCtx (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy (.dia A)) : Ctx :=
   WFF.diaXCtx (Γ.bind (.dia A) hA) Γ.slotAddr (Γ.slot_dia hA)
 
 /-- `□`'s context grows into `◇_o`'s body context. -/
-theorem Ctx.le_diaValCtx (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
+theorem Ctx.le_diaValCtx (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy (.dia A)) :
     (WFF.boxCtx Γ).tree.Le (Γ.diaValCtx hA).tree :=
   (Γ.le_boxCtx_bind (.dia A) hA).trans
     (Tree.le_openW (WFF.boxCtx (Γ.bind (.dia A) hA)).tree ((Γ.bind (.dia A) hA).cont Γ.slotAddr))
 
 /-- The bound possible object's opened content fits the content type at `□`'s branch. -/
-theorem Ctx.diaVal_fits (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
+theorem Ctx.diaVal_fits (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy (.dia A)) :
     (SubE.ren ((Γ.bind (.dia A) hA).cont Γ.slotAddr) : SubE σ).Fits (Γ.diaValCtx hA).tree
       (WFF.boxCtx Γ).focus (A.inst 0 Γ.bx) :=
   ⟨rfl, ((Tree.le_openW _ _).wit (Γ.wit_diaVal hA)).ref (Γ.wit_diaVal hA).opened_openW⟩
 
 /-- ⭐**A body, read at the bound possible object's content**: the slot of `φ(x)` (at `□`'s
     branch) sent to `o`'s content there, opened, in `◇_o`'s body under `o`'s binder. -/
-def WFF.atDiaVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+def WFF.atDiaVal (Γ : Ctx) {A : Ty} (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     WFF σ (Γ.diaValCtx hA) :=
   WFF.subst (Subst.OnC.inst (Γ.le_diaValCtx hA) rfl rfl (Γ.diaVal_fits hA)) φ
 
 /-- ⭐**The converse Barcan form for possible objects**:
     `(∃o:◇A ◇_o φ(o's content)) → ◇∃x:A[c] φ(x)`. -/
-def WFF.cbfDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+def WFF.cbfDia (Γ : Ctx) {A : Ty} (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) : WFF σ Γ :=
   (WFF.ex (.dia A) hA (WFF.diaX _ (Γ.slot_dia hA) (WFF.atDiaVal Γ hA φ))).imp
     (WFF.dia (.ex _ _ φ))
@@ -243,7 +243,7 @@ def WFF.cbfDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
 /-- ⭐**The possibilist Barcan form** (what strong surjective K for possible objects, naming,
     gives; `docs/writeup-notes.md` §0):
     `◇∃x:A[c] φ(x) → ∃o:◇A ◇_o φ(o's content)`. -/
-def WFF.bfDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+def WFF.bfDia (Γ : Ctx) {A : Ty} (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) : WFF σ Γ :=
   (WFF.dia (.ex _ _ φ)).imp
     (WFF.ex (.dia A) hA (WFF.diaX _ (Γ.slot_dia hA) (WFF.atDiaVal Γ hA φ)))
@@ -255,8 +255,8 @@ abbrev Ctx.freshBoxVal (Γ : Ctx) : Addr :=
   .step (.step (.root ⟨Γ.focus, .free Γ.nextEntry⟩) (.app Γ.bx)) (.at Γ.bx)
 
 /-- The fresh value has the value type at `□`'s branch. -/
-theorem Ctx.ty_freshBoxVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT) :
-    (WFF.boxCtx (Γ.addEntry A.boxT hA)).toView.Ty Γ.freshBoxVal (A.inst 0 Γ.bx) :=
+theorem Ctx.ty_freshBoxVal (Γ : Ctx) {A : V14.Ty} (hA : Γ.WfTy A.boxT) :
+    (WFF.boxCtx (Γ.addEntry A.boxT hA)).Ty Γ.freshBoxVal (A.inst 0 Γ.bx) :=
   ⟨rfl, _, ((Γ.addEntry A.boxT hA).inc_nu _ (Γ.addEntry A.boxT hA).here).tree.ref
     (Γ.entry_addEntry A.boxT hA), (Γ.addEntry A.boxT hA).arrow_nu _
       (Γ.addEntry A.boxT hA).here, rfl⟩
@@ -288,11 +288,11 @@ def Proof.Img.box_at {Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {χ : WF
   exact WFF.move_tgt_heq (Ctx.goto_congr' rfl (upd_self _ _ _) _ _) _ _ χ
 
 /-- The instance of a `∀□` body at an address of a larger context, read at `□`'s branch. -/
-theorem Ctx.allBox_on {Γ Δ : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) (inc : Γ.Inc Δ)
-    {w : Addr} (hw : Δ.toView.Ty w T) (ha : Δ.tree.Arrow Δ.focus Γ.bx)
+theorem Ctx.allBox_on {Γ Δ : Ctx} {T : V14.Ty} (hT : Γ.WfTy T) (inc : Γ.Inc Δ)
+    {w : Addr} (hw : Δ.Ty w T) (ha : Δ.tree.Arrow Δ.focus Γ.bx)
     (hb : Δ.bd = (WFF.boxCtx Γ).bd) :
     (Subst.inst Δ (SubE.ren w) : Subst σ).OnC (WFF.boxCtx (Γ.bind T hT)) (Δ.goto Γ.bx ha) :=
-  have hT' : Δ.toView.WfTy T := inc.wfTy hT
+  have hT' : Δ.WfTy T := inc.wfTy hT
   (((Subst.OnC.inst (σ := σ) (Γ := Δ) (hT := hT') (Tree.Le.refl _) rfl rfl
     (Ctx.ty_fits hw)).goto Γ.bx ((Δ.le_bind T hT').sk.arrow ha) ha)).restrict
     ((Ctx.bind_le hT hT' inc.tree inc.focus inc.sd.symm rfl).add_into
@@ -302,12 +302,12 @@ theorem Ctx.allBox_on {Γ Δ : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) (inc : Γ.I
     `∀y:T □ψ(y)` at `Γ`, in a larger context with an address `w : T` at the focus and a move to
     `Γ`'s `□` branch, `ψ(w)` there. -/
 def Proof.Img.allBox_at {Γ Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {T : Ty}
-    {hT : Γ.toView.WfTy T}
+    {hT : Γ.WfTy T}
     {ψ : WFF σ (WFF.boxCtx (Γ.bind T hT))} (hm : ⟨Γ, .all T hT (WFF.box ψ)⟩ ∈ H)
-    (inc : Γ.Inc Δ) {w : Addr} (hw : Δ.toView.Ty w T)
+    (inc : Γ.Inc Δ) {w : Addr} (hw : Δ.Ty w T)
     (ha : Δ.tree.Arrow Δ.focus Γ.bx) (hb : Δ.bd = (WFF.boxCtx Γ).bd) :
     Proof.Img σ (Δ.goto Γ.bx ha) H (WFF.subst (Ctx.allBox_on hT inc hw ha hb) ψ) := by
-  have hT₁ : Δ.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
+  have hT₁ : Δ.WfTy (T.move (fun p => p) (fun r => r.name)) := by
     rw [Ty.move_id]; exact inc.wfTy hT
   have Mb := inc.moves.bind T hT hT₁
   have p₁ : Proof.Img σ Δ H (.all _ hT₁ (WFF.box (ψ.move Mb.box))) := by
@@ -329,10 +329,10 @@ def Proof.Img.allBox_at {Γ Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {T
   · intro r hr
     have hr₀ : (Δ.bind _ hT₁).tree.HasRoot r := Tree.hasRoot_add hr
     have hp : upd (fun p => p) (Δ.bind _ hT₁).bx Γ.bx r.pos = r.pos :=
-      upd_ne ((Δ.bind _ hT₁).toView.ne_newAt hr₀.has _)
+      upd_ne ((Δ.bind _ hT₁).ne_newAt hr₀.has _)
     rw [hp]
-    exact SubE.Moved.refl (fun q hq => upd_ne (Δ.toView.ne_newAt hq _))
-      (κ₂.view.ok.rootIn (View.good _) hr₀)
+    exact SubE.Moved.refl (fun q hq => upd_ne (Δ.ne_newAt hq _))
+      (κ₂.view.ok.rootIn (Ctx.good _) hr₀)
   · refine heq_of_eq (congrArg (WFF.subst κ₂) (eq_of_heq ?_))
     refine WFF.move_move _ _ Minc.moves rfl (fun p hp => ?_) (fun _ _ => rfl) ψ
     have hΔ : (Δ.bind _ hT₁).tree.Has p := hle.sk.has _ hp
@@ -340,11 +340,11 @@ def Proof.Img.allBox_at {Γ Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {T
     split_ifs with h₁ h₂ h₂
     · exact h₁.symm
     · exact absurd (congrArg ((Δ.bind _ hT₁).bd :: ·) inc.focus.symm) h₂
-    · exact absurd h₂ ((Δ.bind _ hT₁).toView.ne_newAt hΔ _)
+    · exact absurd h₂ ((Δ.bind _ hT₁).ne_newAt hΔ _)
     · rfl
 
 /-- ⭐**`∀`, weakened**: a `∀` in a larger context, its type kept. -/
-def Proof.Img.all_wk {Γ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
+def Proof.Img.all_wk {Γ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.WfTy T}
     {φ : WFF σ (Γ.bind T hT)} (inc : Γ.Inc Δ) (hin : HypsIn H Γ) (p : Proof.Img σ Γ H (.all T hT φ))
         :
     Proof.Img σ Δ H (.all T (inc.wfTy hT) (φ.move ((Ctx.bind_congr (Ty.move_id T) _ _) ▸
@@ -353,8 +353,8 @@ def Proof.Img.all_wk {Γ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.
     _ _) _ _ φ)) (Proof.Img.weakTo inc hin p)
 
 /-- `m`'s content at `c`, for the body of `∀m:@c X. goto c ψ(m's content)`. -/
-theorem Ctx.atUp_on {N : Ctx} {c : Pos} (ha : N.tree.Arrow N.focus c) {X : Ty}
-    (hX : (N.goto c ha).toView.WfTy X) (hAX : N.toView.WfTy (.at (.free c) X)) :
+theorem Ctx.atUp_on {N : Ctx} {c : Pos} (ha : N.tree.Arrow N.focus c) {X : V14.Ty}
+    (hX : (N.goto c ha).WfTy X) (hAX : N.WfTy (.at (.free c) X)) :
     (Subst.inst (N.goto c ha) (SubE.ren (.step N.slotAddr (.at c))) : Subst σ).OnC
       ((N.goto c ha).bind X hX) ((N.bind _ hAX).goto c ((N.le_bind _ hAX).sk.arrow ha)) :=
   Subst.OnC.inst (Γ := N.goto c ha) (hT := hX)
@@ -368,7 +368,7 @@ theorem Ctx.atUp_on {N : Ctx} {c : Pos} (ha : N.tree.Arrow N.focus c) {X : Ty}
     (`atm c x`), whose content is `x` (as `Subst.at_atChain`); then `η`
     (`Proof.Img.instEta_iff`). -/
 def Proof.Img.all_at {N : Ctx} {H : List (Hyp σ)} {c : Pos} (ha : N.tree.Arrow N.focus c) {X : Ty}
-    {hX : (N.goto c ha).toView.WfTy X} {hAX : N.toView.WfTy (.at (.free c) X)}
+    {hX : (N.goto c ha).WfTy X} {hAX : N.WfTy (.at (.free c) X)}
     {ψ : WFF σ ((N.goto c ha).bind X hX)} (hin : HypsIn H N)
     (p : Proof.Img σ N H (.all _ hAX (.goto c _ (WFF.subst (Ctx.atUp_on ha hX hAX) ψ)))) :
     Proof.Img σ N H (.goto c ha (.all X hX ψ)) := by
@@ -383,7 +383,7 @@ def Proof.Img.all_at {N : Ctx} {H : List (Hyp σ)} {c : Pos} (ha : N.tree.Arrow 
 
 /-- ⭐**The converse Barcan form for necessary objects is a theorem of K**: `□∀x:A[c] φ(x)`
     gives `φ` at every necessary object's value. -/
-def Proof.cbfBox (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT)
+def Proof.cbfBox (Γ : Ctx) {A : Ty} (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     Proof σ Γ [] (WFF.cbfBox Γ hA φ) := by
   change Proof.Img σ Γ [] _
@@ -397,10 +397,10 @@ def Proof.cbfBox (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT)
 
 /-- ⭐**Leibniz, the body in a smaller context**: from `v ≡ x` (as η-expansions) and `φ(v)`,
     `φ(x)`, where `φ`'s binder lies in a context `Γ₀` below `Δ` (same focus and next branch). -/
-def Proof.Img.leibR {Γ₀ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ₀.toView.WfTy T}
+def Proof.Img.leibR {Γ₀ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ₀.WfTy T}
     (φ : WFF σ (Γ₀.bind T hT)) (hle : Γ₀.tree.Le Δ.tree) (hf : Δ.focus = Γ₀.focus)
-    (hb : Δ.bd = Γ₀.bd) {v x : Addr} (hv : Δ.toView.Ty v T) (hx : Δ.toView.Ty x T)
-    (hTΔ : Δ.toView.WfTy T) (hin : HypsIn H Δ)
+    (hb : Δ.bd = Γ₀.bd) {v x : Addr} (hv : Δ.Ty v T) (hx : Δ.Ty x T)
+    (hTΔ : Δ.WfTy T) (hin : HypsIn H Δ)
     (e : Proof.Img σ Δ H (WFF.eqH T (Term.eta T v hv hTΔ) (Term.eta T x hx hTΔ)))
     (p : Proof.Img σ Δ H (WFF.subst (Subst.OnC.inst hle hf hb (hf ▸ Ctx.ty_fits hv)) φ)) :
     Proof.Img σ Δ H (WFF.subst (Subst.OnC.inst hle hf hb (hf ▸ Ctx.ty_fits hx)) φ) :=
@@ -441,24 +441,24 @@ def Proof.Img.leibR {Γ₀ Δ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ₀.to
 
 /-- ⭐**`≡` at `@c X`, η-expanded**: `≡` of the two contents at `c`. -/
 theorem WFF.eqH_at_eta {Γ : Ctx} {c : Pos} {X : Ty} {v x : Addr}
-    (hv : Γ.toView.Ty v (.at (.free c) X)) (hx : Γ.toView.Ty x (.at (.free c) X))
-    (hT : Γ.toView.WfTy (.at (.free c) X)) :
+    (hv : Γ.Ty v (.at (.free c) X)) (hx : Γ.Ty x (.at (.free c) X))
+    (hT : Γ.WfTy (.at (.free c) X)) :
     WFF.eqH (σ := σ) (.at (.free c) X) (Term.eta _ v hv hT) (Term.eta _ x hx hT) =
       .goto c hT.at_inv.1 (WFF.eqH X (Term.eta X (.step v (.at c)) ⟨rfl, hv.2⟩
         hT.at_inv.2) (Term.eta X (.step x (.at c)) ⟨rfl, hx.2⟩ hT.at_inv.2)) := by
   rw [Term.eta, Term.eta, WFF.eqH]
 
 /-- The fact naming a term gives at a fresh root `m₀`: `m₀ ≡ t`. -/
-abbrev WFF.nameFact (Δ : Ctx) {T : Ty} (hT : Δ.toView.WfTy T) (t : Term σ Δ.toView T) :
+abbrev WFF.nameFact (Δ : Ctx) {T : Ty} (hT : Δ.WfTy T) (t : Term σ Δ T) :
     WFF σ (Δ.addEntry T hT) :=
   WFF.eqH T (Term.eta T Δ.freshAddr (Δ.ty_fresh T hT) (hT.mono (Δ.le_addEntry T hT)))
-    (Term.wkTo (V := Δ.toView) (W := (Δ.addEntry T hT).toView) rfl (Δ.le_addEntry T hT) t)
+    (Term.wkTo (V := Δ) (W := (Δ.addEntry T hT)) rfl (Δ.le_addEntry T hT) t)
 
 /-- ⭐**Naming a term** (`∃`-elimination on `Proof.Img.name`): a fresh root `m₀` with `m₀ ≡ t`
     (`WFF.nameFact`). -/
 def Proof.Img.name_elim {Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {T : Ty}
-    (hT : Δ.toView.WfTy T)
-    (t : Term σ Δ.toView T) {χ : WFF σ Δ}
+    (hT : Δ.WfTy T)
+    (t : Term σ Δ T) {χ : WFF σ Δ}
     (p : let F := WFF.nameFact Δ hT t
       Proof.Img σ (Δ.addEntry T hT) (⟨_, F⟩ :: H) F →
         Proof.Img σ (Δ.addEntry T hT) (⟨_, F⟩ :: H) (χ.wk (Δ.inc_addEntry T hT))) :
@@ -470,8 +470,8 @@ def Proof.Img.name_elim {Δ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Δ} {T : 
 
 /-- The fact the box onto law gives at a fresh necessary object `y₀`: `y₀.app t ≡ m`. -/
 abbrev WFF.ontoFact (Δ : Ctx) {t : Pos} (ha : Δ.tree.Arrow Δ.focus t) {B : Ty}
-    (hT : Δ.toView.WfTy (B.inst 0 t)) (hB : Δ.toView.WfTy (.nu B)) {m : Addr}
-    (hm : Δ.toView.Ty m (B.inst 0 t)) : WFF σ (Δ.addEntry (.nu B) hB) :=
+    (hT : Δ.WfTy (B.inst 0 t)) (hB : Δ.WfTy (.nu B)) {m : Addr}
+    (hm : Δ.Ty m (B.inst 0 t)) : WFF σ (Δ.addEntry (.nu B) hB) :=
   WFF.eqH (B.inst 0 t)
     (Term.eta _ (.step Δ.freshAddr (.app t))
       ⟨rfl, B, Δ.entry_addEntry _ hB, (Δ.le_addEntry _ hB).sk.arrow ha, rfl⟩
@@ -482,8 +482,8 @@ abbrev WFF.ontoFact (Δ : Ctx) {t : Pos} (ha : Δ.tree.Arrow Δ.focus t) {B : Ty
     the focus, a fresh necessary object `y₀ : ν.B` with `y₀.app t ≡ m` (`WFF.ontoFact`). -/
 def Proof.Img.onto_elim {k : Kind} (hs : ModalSys.onto .box k = true) {Δ : Ctx} {H : List (Hyp σ)}
     {hin : HypsIn H Δ}
-    {t : Pos} (ha : Δ.tree.ArrowK k Δ.focus t) {B : Ty} {hT : Δ.toView.WfTy (B.inst 0 t)}
-    (hB : Δ.toView.WfTy (.nu B)) {m : Addr} (hm : Δ.toView.Ty m (B.inst 0 t)) {χ : WFF σ Δ}
+    {t : Pos} (ha : Δ.tree.ArrowK k Δ.focus t) {B : Ty} {hT : Δ.WfTy (B.inst 0 t)}
+    (hB : Δ.WfTy (.nu B)) {m : Addr} (hm : Δ.Ty m (B.inst 0 t)) {χ : WFF σ Δ}
     (p : let F := WFF.ontoFact Δ ha.arrow hT hB hm
       Proof.Img σ (Δ.addEntry (.nu B) hB) (⟨_, F⟩ :: H) F →
         Proof.Img σ (Δ.addEntry (.nu B) hB) (⟨_, F⟩ :: H) (χ.wk (Δ.inc_addEntry _ hB))) :
@@ -512,12 +512,12 @@ macro "discharge" : tactic => `(tactic| first
 /-- ⭐**The Barcan form for necessary objects is a theorem of K with strong surjective K for
     necessary objects** (`onto box edge`, comprehension). -/
 def Proof.bfBox (hs : ModalSys.onto .box .edge = true) (Γ : Ctx) {A : Ty}
-    (hA : Γ.toView.WfTy A.boxT)
+    (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     Proof σ Γ [] (WFF.bfBox Γ hA φ) := by
   change Proof.Img σ Γ [] _
   have hc := Γ.arrow_nu _ Γ.here
-  have hAX : (Γ.nu _ Γ.here).toView.WfTy (.at (.free Γ.bx) (A.inst 0 Γ.bx)) :=
+  have hAX : (Γ.nu _ Γ.here).WfTy (.at (.free Γ.bx) (A.inst 0 Γ.bx)) :=
     .at hc (Γ.wfTy_boxVal hA)
   refine .imp_intro (.nu_intro (Proof.Img.all_at hc (HypsIn.single (Γ.inc_nu _ Γ.here).in)
     (hAX := hAX) (.all_intro ?_)))
@@ -536,7 +536,7 @@ def Proof.bfBox (hs : ModalSys.onto .box .edge = true) (Γ : Ctx) {A : Ty}
     there `x₀` (at `c`) named `m₀ : @c A`, and `m₀` a necessary object `y₀`'s value at `c` (the
     onto law on the arrow and its converse); the hypothesis at `y₀`, read at `c`; Leibniz twice. -/
 def Proof.bfBoxB (hB : ModalSys.B = true) (hs : ModalSys.onto .box .conv = true) (Γ : Ctx)
-    {A : Ty} (hA : Γ.toView.WfTy A.boxT)
+    {A : Ty} (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     Proof σ Γ [] (WFF.bfBox Γ hA φ) := by
   change Proof.Img σ Γ [] _
@@ -552,7 +552,7 @@ def Proof.bfBoxB (hB : ModalSys.B = true) (hs : ModalSys.onto .box .conv = true)
     HypsIn.single ⟨by tree_le, by ctx_simp⟩
   refine Proof.Img.goto_elim (Γ := ((WFF.boxCtx Γ).addEntry _ hA').goto Γ.focus hback) (ha := hfc)
     (hin := hin₀) ?_
-  have hX : (((WFF.boxCtx Γ).addEntry _ hA').goto Γ.focus hback).toView.WfTy
+  have hX : (((WFF.boxCtx Γ).addEntry _ hA').goto Γ.focus hback).WfTy
       (.at (.free Γ.bx) (A.inst 0 Γ.bx)) := .at hfc (hA'.mono hle)
   refine Proof.Img.name_elim hX (.atm Γ.bx hfc (Term.eta _ (WFF.boxCtx Γ).freshAddr
     ((WFF.boxCtx Γ).ty_fresh _ hA') (hA'.mono hle))) fun _ => ?_

@@ -111,7 +111,7 @@ theorem WFF.wk_nuE {Γ Γ' : Ctx} (h : Γ.Inc Γ') {m : Pos} (hm : Γ.tree.Has m
       · subst e
         simp only [upd_self]
       · have hp' : Γ.tree.Has p := (Tree.has_add hp).resolve_left e
-        have hne : p ≠ Γ'.newAt m := fun e' => Γ'.toView.not_has_bd m (by
+        have hne : p ≠ Γ'.newAt m := fun e' => Γ'.not_has_bd m (by
           have h' := h.tree.sk.has _ hp'
           rw [e'] at h'
           exact h')
@@ -210,27 +210,27 @@ theorem LinPr.nu_leaf {C P Q Γ : Ctx} (hP : PathOK C P)
     {ht : (Γ.nu m hm).tree.Arrow (Γ.nu m hm).focus t} {ψ : WFF σ ((Γ.nu m hm).goto t ht)}
     (hψ : ψ.Stk) (htn : t = Γ.newAt m) {l : Pos} (ha : Γ.tree.Arrow m l) (hf : P.focus = l)
     {y : WFF σ Q} (hQ : Q.Inc Γ) (ey : y.wk hQ = .nu m hm (.goto t ht ψ))
-    (hmP : P.tree.Has m) (hQP : Q.Inc (P.atP m hmP)) {B : List (Hyp σ)}
-    (hy : LinPr (P.atP m hmP) B (y.wk hQP)) :
+    (hmP : P.tree.Has m) (hQP : Q.Inc (P.at m hmP)) {B : List (Hyp σ)}
+    (hy : LinPr (P.at m hmP) B (y.wk hQP)) :
     ∃ w, LinPr P B w ∧ Emb C P w (Hyp.strip ⟨Γ, (WFF.goto t ht ψ).move (Γ.nuE m hm ha)⟩) := by
-  have hPΓ : (P.atP m hmP).Inc Γ :=
+  have hPΓ : (P.at m hmP).Inc Γ :=
     ⟨by rw [hΓ]; exact hP.le hl, hmf.symm, hP.sd.trans (Ctx.sd_of_tree hΓ).symm⟩
   have e1 : (y.wk hQP).wk hPΓ = .nu m hm (.goto t ht ψ) := by rw [WFF.wk_wk]; exact ey
   obtain ⟨hm₁, φ₁, e2, e3⟩ := WFF.wk_eq_nu e1
-  have ha' : (P.atP m hmP).tree.Arrow m l :=
+  have ha' : (P.at m hmP).tree.Arrow m l :=
     Tree.Arrow.restrict hB h5 P.good ha (hf ▸ P.here : P.tree.Has l)
   have hw := LinPr.nu_elim ha' (e2 ▸ hy)
   have ha₃ := nuE_arrow ha hmf htn
-  have e4 : (φ₁.move ((P.atP m hmP).nuE m hm₁ ha')).wk hPΓ =
+  have e4 : (φ₁.move ((P.at m hmP).nuE m hm₁ ha')).wk hPΓ =
       .goto _ ha₃ (ψ.move ((Γ.nuE m hm ha).goto t ht ha₃)) := by
     rw [WFF.wk_nuE hPΓ hm₁ ha' ha]
     exact WFF.move_nuE_heq rfl ha ha e3
   obtain ⟨ht₂, ψw, e5, e6⟩ := WFF.wk_eq_goto e4
   have hg := LinPr.goto_elim (e5 ▸ hw)
-  have eP : (P.atP m hmP).goto _ ht₂ = P := Ctx.ext_of rfl rfl (by
+  have eP : (P.at m hmP).goto _ ht₂ = P := Ctx.ext_of rfl rfl (by
     change upd (fun p => p) (Γ.newAt m) l t = P.focus
     rw [htn, upd_self, hf])
-  have hemb : Emb C ((P.atP m hmP).goto _ ht₂) ψw
+  have hemb : Emb C ((P.at m hmP).goto _ ht₂) ψw
       (Hyp.strip ⟨Γ, (WFF.goto t ht ψ).move (Γ.nuE m hm ha)⟩) := by
     rw [nuE_strip hψ ha hmf htn]
     exact Emb.of_wk ⟨by change Γ.tree.Le C.tree; rw [hΓ]; exact Tree.Le.refl _,
@@ -275,7 +275,7 @@ theorem Claim.nuL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {m : Pos} {h
     exact .cons hy' hls
   -- the box's leaf, derivable at the packed context refocused at `m`
   obtain ⟨Q, yx, hmP, hQP, hyx, hE⟩ : ∃ (Q : Ctx) (yx : WFF σ Q) (hmP : P.tree.Has m)
-      (hQP : Q.Inc (P.atP m hmP)), LinPr (P.atP m hmP) B (yx.wk hQP) ∧
+      (hQP : Q.Inc (P.at m hmP)), LinPr (P.at m hmP) B (yx.wk hQP) ∧
         Emb C Q yx ⟨Γx, χ⟩ := by
     by_cases eml : m = l
     · have hls' : List.Forall₂ (Emb C P) ls (Hyps.at Δ (Hyp.strip ⟨Γx, χ⟩).1.focus) := by
@@ -283,16 +283,16 @@ theorem Claim.nuL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {m : Pos} {h
       obtain ⟨yx, hyx, hE⟩ := leaf_of h hls'
       rw [hxs] at hE
       have hmP : P.tree.Has m := by rw [eml, ← hf]; exact P.here
-      have hQP : P.Inc (P.atP m hmP) := ⟨Tree.Le.refl _, eml.trans hf.symm, rfl⟩
+      have hQP : P.Inc (P.at m hmP) := ⟨Tree.Le.refl _, eml.trans hf.symm, rfl⟩
       exact ⟨P, yx, hmP, hQP,
-        LinPr.weakTo (Γ' := P.atP m hmP) hP.lin hQP hin (LinPr.conj_elim hc hyx), hE⟩
+        LinPr.weakTo (Γ' := P.at m hmP) hP.lin hQP hin (LinPr.conj_elim hc hyx), hE⟩
     · have hml : m <:+ P.focus := hf ▸ Tree.Arrow.suffix hB h5 ha
       obtain ⟨hmP, Pm, lsm, hmem, hinc, hlsm⟩ := hA m hml (fun e => eml (e.trans hf))
       have hlsm' : List.Forall₂ (Emb C Pm) lsm (Hyps.at Δ (Hyp.strip ⟨Γx, χ⟩).1.focus) := by
         rw [hxf]; exact hlsm
       obtain ⟨yx, hyx, hE⟩ := leaf_of h hlsm'
       rw [hxs] at hE
-      have q := LinPr.ax (Γ := P.atP m hmP) hP.lin hmem hinc
+      have q := LinPr.ax (Γ := P.at m hmP) hP.lin hmem hinc
       rw [WFF.wk_conj] at q
       exact ⟨Pm, yx, hmP, hinc, LinPr.conj_elim q (List.mem_map_of_mem hyx), hE⟩
   obtain ⟨_, hQ, eQ⟩ := hE

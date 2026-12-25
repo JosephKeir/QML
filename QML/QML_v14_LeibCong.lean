@@ -23,18 +23,18 @@ variable [ModalSys] {σ : Signature}
 /-! ## The newest slot -/
 
 /-- The newest slot, as a base term. -/
-abbrev Term.slot (Γ : Ctx) : Term σ (Γ.bind .base .base).toView .base :=
+abbrev Term.slot (Γ : Ctx) : Term σ (Γ.bind .base .base) .base :=
   .var _ (Γ.ty_slot .base .base)
 
 /-- Into a binder's body: the identity. -/
-theorem Ctx.bindMoves (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
-    Γ.toView.Moves (fun p => p) (Γ.bind T hT).toView (fun r => r.name) :=
+theorem Ctx.bindMoves (Γ : Ctx) (T : V14.Ty) (hT : Γ.WfTy T) :
+    Γ.MovesT (fun p => p) (Γ.bind T hT) (fun r => r.name) :=
   ⟨rfl, Tree.Moves.of_le (Γ.le_bind T hT)⟩
 
 /-- A term weakened under a binder. -/
-abbrev Term.wkB {Γ : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) {U : Ty} (u : Term σ Γ.toView U) :
-    Term σ (Γ.bind T hT).toView U :=
-  Term.wkTo (V := Γ.toView) (W := (Γ.bind T hT).toView) rfl (Γ.le_bind T hT) u
+abbrev Term.wkB {Γ : Ctx} {T : Ty} (hT : Γ.WfTy T) {U : Ty} (u : Term σ Γ U) :
+    Term σ (Γ.bind T hT) U :=
+  Term.wkTo (V := Γ) (W := (Γ.bind T hT)) rfl (Γ.le_bind T hT) u
 
 /-- Instantiation leaves the context's own roots alone. -/
 theorem Subst.inst_idOn (Γ : Ctx) (e : SubE σ) :
@@ -43,14 +43,14 @@ theorem Subst.inst_idOn (Γ : Ctx) (e : SubE σ) :
     Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot Γ.tree) Γ.focus (h ▸ hr)
 
 /-- A base term's entry, read back, is the term. -/
-theorem SubE.toTerm_ent {V : View} (t : Term σ V .base) (h : t.ent.Fits V.tree V.focus .base) :
+theorem SubE.toTerm_ent {V : Ctx} (t : Term σ V .base) (h : t.ent.Fits V.tree V.focus .base) :
     t.ent.toTerm h = t := by
   change Term.move (⟨h.focus, h.moves⟩ :
-    V.Moves (fun q => q) V (fun r => r.name)) t = t
+    V.MovesT (fun q => q) V (fun r => r.name)) t = t
   exact eq_of_heq (Term.move_fix _ rfl (fun _ _ => rfl) t)
 
 /-- A base-type entry read as a term at any type is read as a base term. -/
-theorem SubE.toTermT_base (e : SubE σ) {W : View} (h : e.Fits W.tree W.focus .base)
+theorem SubE.toTermT_base (e : SubE σ) {W : Ctx} (h : e.Fits W.tree W.focus .base)
     (hT : W.tree.WfTy W.focus .base) : e.toTermT h hT = e.toTerm h := by
   cases e with
   | ren w =>
@@ -62,28 +62,28 @@ theorem SubE.toTermT_base (e : SubE σ) {W : View} (h : e.Fits W.tree W.focus .b
 
 section Inst
 
-variable {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {e : SubE σ}
-  (h : (Subst.inst Γ e).On (Γ.bind T hT).toView Γ.toView)
+variable {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} {e : SubE σ}
+  (h : (Subst.inst Γ e).On (Γ.bind T hT) Γ)
 
-theorem Term.subst_inst_move {U : Ty} (u : Term σ Γ.toView U) :
+theorem Term.subst_inst_move {U : Ty} (u : Term σ Γ U) :
     HEq (Term.subst h (Term.move (Γ.bindMoves T hT) u)) u :=
   (Term.subst_move_id _
-    (⟨rfl, Tree.Moves.of_le (.refl _)⟩ : Γ.toView.Moves (fun p => p) Γ.toView (fun r => r.name))
+    (⟨rfl, Tree.Moves.of_le (.refl _)⟩ : Γ.MovesT (fun p => p) Γ (fun r => r.name))
     h rfl (fun _ _ => rfl) (Subst.inst_idOn Γ e) u).trans
     (Term.move_fix _ rfl (fun _ _ => rfl) u)
 
-theorem Term.subst_inst_wk {U : Ty} (u : Term σ Γ.toView U) :
+theorem Term.subst_inst_wk {U : Ty} (u : Term σ Γ U) :
     Term.subst h (Term.wkB hT u) = u :=
   eq_of_heq ((Term.subst_cast_heq _ _ _).trans (Term.subst_inst_move h u))
 
-theorem Func.subst_inst_move {n : ℕ} (g : Func σ Γ.toView n) :
+theorem Func.subst_inst_move {n : ℕ} (g : Func σ Γ n) :
     Func.subst h (Func.move (Γ.bindMoves T hT) g) = g :=
   eq_of_heq ((Func.subst_move_id _
-    (⟨rfl, Tree.Moves.of_le (.refl _)⟩ : Γ.toView.Moves (fun p => p) Γ.toView (fun r => r.name))
+    (⟨rfl, Tree.Moves.of_le (.refl _)⟩ : Γ.MovesT (fun p => p) Γ (fun r => r.name))
     h rfl (fun _ _ => rfl) (Subst.inst_idOn Γ e) g).trans
     (Func.move_fix _ rfl (fun _ _ => rfl) g))
 
-theorem Rel.subst_inst_move : {n : ℕ} → (ρ : Rel σ Γ.toView n) →
+theorem Rel.subst_inst_move : {n : ℕ} → (ρ : Rel σ Γ n) →
     Rel.subst h (Rel.move (Γ.bindMoves T hT) ρ) = ρ
   | _, .R _ => rfl
   | _, .eval ρ t => by
@@ -95,41 +95,41 @@ theorem Rel.subst_inst_move : {n : ℕ} → (ρ : Rel σ Γ.toView n) →
 end Inst
 
 /-- Instantiation sends the slot to the term. -/
-theorem Term.subst_inst_slot {Γ : Ctx} (t : Term σ Γ.toView .base)
-    (h : (Subst.inst Γ t.ent).On (Γ.bind .base .base).toView Γ.toView) :
+theorem Term.subst_inst_slot {Γ : Ctx} (t : Term σ Γ .base)
+    (h : (Subst.inst Γ t.ent).On (Γ.bind .base .base) Γ) :
     Term.subst h (Term.slot Γ) = t := by
   change SubE.toTerm ((Subst.inst Γ t.ent).root ⟨Γ.focus, .bnd Γ.sd⟩) _ = t
   rw [SubE.toTerm_congr (show (Subst.inst Γ t.ent).root _ = t.ent from Subst.set_self _ _ _) _
     (t.ent_fits (.refl _)), SubE.toTerm_ent]
 
-theorem Term.subst_func {θ : Subst σ} {V W : View} (h : θ.On V W) (f : Func σ V 0) :
+theorem Term.subst_func {θ : Subst σ} {V W : Ctx} (h : θ.On V W) (f : Func σ V 0) :
     Term.subst h (.func f) = .func (Func.subst h f) := rfl
 
 /-- `x = u` with `x` the newest slot. -/
-abbrev WFF.eqSlotL (Γ : Ctx) (u : Term σ Γ.toView .base) : WFF σ (Γ.bind .base .base) :=
+abbrev WFF.eqSlotL (Γ : Ctx) (u : Term σ Γ .base) : WFF σ (Γ.bind .base .base) :=
   .eq (Term.slot Γ) (Term.wkB .base u)
 
 /-- `u = x` with `x` the newest slot. -/
-abbrev WFF.eqSlotR (Γ : Ctx) (u : Term σ Γ.toView .base) : WFF σ (Γ.bind .base .base) :=
+abbrev WFF.eqSlotR (Γ : Ctx) (u : Term σ Γ .base) : WFF σ (Γ.bind .base .base) :=
   .eq (Term.wkB .base u) (Term.slot Γ)
 
-theorem WFF.inst_eqSlotL {Γ : Ctx} (u t : Term σ Γ.toView .base) :
+theorem WFF.inst_eqSlotL {Γ : Ctx} (u t : Term σ Γ .base) :
     (WFF.eqSlotL Γ u).inst t = .eq t u := by
   simp only [WFF.inst, WFF.instE, WFF.subst, Term.subst_inst_slot, Term.subst_inst_wk]
 
-theorem WFF.inst_eqSlotR {Γ : Ctx} (u t : Term σ Γ.toView .base) :
+theorem WFF.inst_eqSlotR {Γ : Ctx} (u t : Term σ Γ .base) :
     (WFF.eqSlotR Γ u).inst t = .eq u t := by
   simp only [WFF.inst, WFF.instE, WFF.subst, Term.subst_inst_slot, Term.subst_inst_wk]
 
 namespace Proof.Img
 
 /-- ⭐**Symmetry of `=`.** -/
-def eq_symm {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {a b : Term σ Γ.toView .base}
+def eq_symm {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {a b : Term σ Γ .base}
     (p : Proof.Img σ Γ H (.eq a b)) : Proof.Img σ Γ H (.eq b a) :=
   cast (WFF.inst_eqSlotL a b) (.eq_elim a b p (cast (WFF.inst_eqSlotL a a).symm (.eq_intro a)))
 
 /-- ⭐**Transitivity of `=`.** -/
-def eq_trans {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {a b c : Term σ Γ.toView .base}
+def eq_trans {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {a b c : Term σ Γ .base}
     (p : Proof.Img σ Γ H (.eq a b)) (q : Proof.Img σ Γ H (.eq b c)) : Proof.Img σ Γ H (.eq a c) :=
   cast (WFF.inst_eqSlotR a c) (.eq_elim b c q (cast (WFF.inst_eqSlotR a b).symm p))
 
@@ -138,13 +138,13 @@ end Proof.Img
 /-! ## Spines -/
 
 /-- The arguments still to come, outermost last. -/
-inductive Spine (σ : Signature) (V : View) : ℕ → Type where
+inductive Spine (σ : Signature) (V : Ctx) : ℕ → Type where
   | nil : Spine σ V 0
   | cons {n : ℕ} : Term σ V .base → Spine σ V n → Spine σ V (n + 1)
 
 namespace Spine
 
-variable {V : View}
+variable {V : Ctx}
 
 /-- A function applied to the spine. -/
 def fill : {n : ℕ} → Spine σ V n → Func σ V n → Func σ V 0
@@ -157,8 +157,8 @@ def fillR : {n : ℕ} → Spine σ V n → Rel σ V n → Rel σ V 0
   | _, .cons t S, ρ => fillR S (.eval ρ t)
 
 /-- A spine under a binder. -/
-def wk {Γ : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) :
-    {n : ℕ} → Spine σ Γ.toView n → Spine σ (Γ.bind T hT).toView n
+def wk {Γ : Ctx} {T : Ty} (hT : Γ.WfTy T) :
+    {n : ℕ} → Spine σ Γ n → Spine σ (Γ.bind T hT) n
   | _, .nil => .nil
   | _, .cons t S => .cons (Term.wkB hT t) (wk hT S)
 
@@ -166,10 +166,10 @@ end Spine
 
 section Hole
 
-variable {Γ : Ctx} {e : SubE σ} (h : (Subst.inst Γ e).On (Γ.bind .base .base).toView Γ.toView)
+variable {Γ : Ctx} {e : SubE σ} (h : (Subst.inst Γ e).On (Γ.bind .base .base) Γ)
 
-theorem Func.subst_inst_fill : {n : ℕ} → (S : Spine σ Γ.toView n) →
-    (g : Func σ (Γ.bind .base .base).toView n) →
+theorem Func.subst_inst_fill : {n : ℕ} → (S : Spine σ Γ n) →
+    (g : Func σ (Γ.bind .base .base) n) →
     Func.subst h ((S.wk .base).fill g) = S.fill (Func.subst h g)
   | _, .nil, _ => rfl
   | _, .cons u S, g => by
@@ -177,8 +177,8 @@ theorem Func.subst_inst_fill : {n : ℕ} → (S : Spine σ Γ.toView n) →
       rw [Func.subst_inst_fill S]
       simp only [Func.subst, Term.subst_inst_wk h]
 
-theorem Rel.subst_inst_fill : {n : ℕ} → (S : Spine σ Γ.toView n) →
-    (ρ : Rel σ (Γ.bind .base .base).toView n) →
+theorem Rel.subst_inst_fill : {n : ℕ} → (S : Spine σ Γ n) →
+    (ρ : Rel σ (Γ.bind .base .base) n) →
     Rel.subst h ((S.wk .base).fillR ρ) = S.fillR (Rel.subst h ρ)
   | _, .nil, _ => rfl
   | _, .cons u S, ρ => by
@@ -189,24 +189,24 @@ theorem Rel.subst_inst_fill : {n : ℕ} → (S : Spine σ Γ.toView n) →
 end Hole
 
 /-- `c = S[g x]`, the hole `x` the newest slot. -/
-abbrev WFF.funcHole (Γ : Ctx) (c : Term σ Γ.toView .base) {n : ℕ} (S : Spine σ Γ.toView n)
-    (g : Func σ Γ.toView (n + 1)) : WFF σ (Γ.bind .base .base) :=
+abbrev WFF.funcHole (Γ : Ctx) (c : Term σ Γ .base) {n : ℕ} (S : Spine σ Γ n)
+    (g : Func σ Γ (n + 1)) : WFF σ (Γ.bind .base .base) :=
   .eq (Term.wkB .base c)
     (.func ((S.wk .base).fill (.eval (Func.move (Γ.bindMoves _ _) g) (Term.slot Γ))))
 
 /-- `S[ρ x]`, the hole `x` the newest slot. -/
-abbrev WFF.relHole (Γ : Ctx) {n : ℕ} (S : Spine σ Γ.toView n) (ρ : Rel σ Γ.toView (n + 1)) :
+abbrev WFF.relHole (Γ : Ctx) {n : ℕ} (S : Spine σ Γ n) (ρ : Rel σ Γ (n + 1)) :
     WFF σ (Γ.bind .base .base) :=
   .atom ((S.wk .base).fillR (.eval (Rel.move (Γ.bindMoves _ _) ρ) (Term.slot Γ)))
 
-theorem WFF.inst_funcHole {Γ : Ctx} (c : Term σ Γ.toView .base) {n : ℕ} (S : Spine σ Γ.toView n)
-    (g : Func σ Γ.toView (n + 1)) (t : Term σ Γ.toView .base) :
+theorem WFF.inst_funcHole {Γ : Ctx} (c : Term σ Γ .base) {n : ℕ} (S : Spine σ Γ n)
+    (g : Func σ Γ (n + 1)) (t : Term σ Γ .base) :
     (WFF.funcHole Γ c S g).inst t = .eq c (.func (S.fill (.eval g t))) := by
   simp only [WFF.inst, WFF.instE, WFF.subst, Term.subst_func, Func.subst_inst_fill, Func.subst,
     Term.subst_inst_slot, Term.subst_inst_wk, Func.subst_inst_move]
 
-theorem WFF.inst_relHole {Γ : Ctx} {n : ℕ} (S : Spine σ Γ.toView n) (ρ : Rel σ Γ.toView (n + 1))
-    (t : Term σ Γ.toView .base) : (WFF.relHole Γ S ρ).inst t = .atom (S.fillR (.eval ρ t)) := by
+theorem WFF.inst_relHole {Γ : Ctx} {n : ℕ} (S : Spine σ Γ n) (ρ : Rel σ Γ (n + 1))
+    (t : Term σ Γ .base) : (WFF.relHole Γ S ρ).inst t = .atom (S.fillR (.eval ρ t)) := by
   simp only [WFF.inst, WFF.instE, WFF.subst, Rel.subst_inst_fill, Rel.subst,
     Term.subst_inst_slot, Rel.subst_inst_move]
 
@@ -214,13 +214,13 @@ theorem WFF.inst_relHole {Γ : Ctx} {n : ℕ} (S : Spine σ Γ.toView n) (ρ : R
 
 section Cong
 
-variable {V : View} {Δ : Ctx} {θ₁ θ₂ : Subst σ} (h₁ : θ₁.On V Δ.toView) (h₂ : θ₂.On V Δ.toView)
+variable {V : Ctx} {Δ : Ctx} {θ₁ θ₂ : Subst σ} (h₁ : θ₁.On V Δ) (h₂ : θ₂.On V Δ)
   {E H : List (Hyp σ)} {hin : HypsIn H Δ} (R : SubstRel E θ₁ θ₂ V.tree) (S : Supply E Δ H)
   (hE : HypsIn E Δ)
 
 mutual
   /-- Related substitutions give provably equal applications. -/
-  def Proof.Img.funcCong : {n : ℕ} → (g : Func σ V n) → (P : Spine σ Δ.toView n) →
+  def Proof.Img.funcCong : {n : ℕ} → (g : Func σ V n) → (P : Spine σ Δ n) →
       Proof.Img σ Δ H (.eq (.func (P.fill (Func.subst h₁ g))) (.func (P.fill (Func.subst h₂ g))))
     | _, .F _, _ => .eq_intro _
     | _, .eval g t, P =>
@@ -261,10 +261,10 @@ def Proof.Img.termEq (u : Term σ V .base) :
 end Cong
 
 /-- Related substitutions give equivalent atoms. -/
-def Proof.Img.relCong {V : View} {Δ : Ctx} {θ₁ θ₂ : Subst σ} (h₁ : θ₁.On V Δ.toView)
-    (h₂ : θ₂.On V Δ.toView) {H : List (Hyp σ)} {hin : HypsIn H Δ}
+def Proof.Img.relCong {V : Ctx} {Δ : Ctx} {θ₁ θ₂ : Subst σ} (h₁ : θ₁.On V Δ)
+    (h₂ : θ₂.On V Δ) {H : List (Hyp σ)} {hin : HypsIn H Δ}
     (heq : ∀ u : Term σ V .base, Proof.Img σ Δ H (.eq (Term.subst h₁ u) (Term.subst h₂ u))) :
-    {n : ℕ} → (ρ : Rel σ V n) → (P : Spine σ Δ.toView n) →
+    {n : ℕ} → (ρ : Rel σ V n) → (P : Spine σ Δ n) →
     Proof.Img σ Δ (⟨Δ, .atom (P.fillR (Rel.subst h₁ ρ))⟩ :: H)
       (.atom (P.fillR (Rel.subst h₂ ρ)))
   | _, .R _, _ => Proof.Img.hyp List.mem_cons_self

@@ -91,7 +91,7 @@ theorem _root_.V14.Env.Agree.set_slot {Γ : Ctx} (η : Env M) (o : M.frame.Obj) 
     Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot Γ.tree) _ (e ▸ hr)).symm⟩
 
 /-- ⭐**Under a binder**, the slot given an object of its type. -/
-theorem set {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty) (hT : Γ.toView.WfTy T)
+theorem set {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty) (hT : Γ.WfTy T)
     (x : M.frame.Dom (η.world Γ.focus) (η.sem T)) :
     (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).Fits (Γ.bind T hT).tree := by
   have ha := Env.Agree.set_slot (Γ := Γ) η ⟨_, _, x⟩
@@ -178,7 +178,7 @@ theorem Model.diaVal_congr {w : M.frame.W} {G : SemTy M.frame.W}
 /-! ## Typed values -/
 
 /-- A function application's predicate sits at the focus's world. -/
-theorem Func.interp_world {η : Env M} : ∀ {V : View} {n : ℕ} (g : Func σ V n)
+theorem Func.interp_world {η : Env M} : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n)
     {G : M.frame.FObj n}, Func.interp η g = some G → G.1 = η.world V.focus
   | _, _, .F _, _, h => by
       simp only [Func.interp] at h
@@ -191,7 +191,7 @@ theorem Func.interp_world {η : Env M} : ∀ {V : View} {n : ℕ} (g : Func σ V
       exact Func.interp_world g hG'
 
 /-- ⭐**A term's value has its type's meaning** at the focus. -/
-theorem Term.interp_typed {η : Env M} : ∀ {V : View} {T : Ty} (t : Term σ V T),
+theorem Term.interp_typed {η : Env M} : ∀ {V : Ctx} {T : Ty} (t : Term σ V T),
     η.Fits V.tree → ∀ {o : M.frame.Obj}, Term.interp η t = some o →
       ∃ x : M.frame.Dom (η.world V.focus) (η.sem T), o = ⟨_, _, x⟩
   | V, _, .var v hv, hη, _, h => by
@@ -235,7 +235,7 @@ theorem Term.interp_typed {η : Env M} : ∀ {V : View} {T : Ty} (t : Term σ V 
       exact ⟨q, rfl⟩
 
 /-- ⭐**In a full model every term has a value of its type.** -/
-theorem Term.interp_some (hM : M.Full) {η : Env M} {V : View} {T : Ty} (t : Term σ V T)
+theorem Term.interp_some (hM : M.Full) {η : Env M} {V : Ctx} {T : Ty} (t : Term σ V T)
     (hη : η.Fits V.tree) :
     ∃ x : M.frame.Dom (η.world V.focus) (η.sem T),
       Term.interp η t = some ⟨_, _, x⟩ := by

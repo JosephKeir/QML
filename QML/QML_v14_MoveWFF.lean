@@ -5,7 +5,7 @@ import QML.QML_v14_WFF
 # QML v14 — moving types, contexts and formulas
 
 * (`Tree.WfTy.move` is in `QML_v14_MoveTerm`: `diatm` carries a well-formed type.)
-* `Ctx.Moves`: a view map with the same next bound name, passing into `ν_m`, `goto`, `◇⁰` and
+* `Ctx.Moves`: a context map with the same next bound name, passing into `ν_m`, `goto`, `◇⁰` and
   binders.
 * ⭐`WFF.move`.
 -/
@@ -60,7 +60,7 @@ theorem Tree.nextSlot_bind (d : ℕ) (T : Ty) (p : Pos) :
 
 /-- ⭐**A context moved into another**, with the same next bound name. -/
 structure Ctx.Moves (ρ : Pos → Pos) (Γ Γ' : Ctx) (ν : Root → Name) : Prop where
-  view : Γ.toView.Moves ρ Γ'.toView ν
+  view : Γ.MovesT ρ Γ' ν
   sd : Γ.sd = Γ'.sd
 
 namespace Ctx.Moves
@@ -75,7 +75,7 @@ theorem nu (h : Γ.Moves ρ Γ' ν) (m : Pos) (hm : Γ.tree.Has m) :
     (Γ.nu m hm).Moves (upd ρ (Γ.newAt m) (Γ'.newAt (ρ m))) (Γ'.nu (ρ m) (h.has hm)) ν := by
   refine ⟨⟨?_, h.view.tree.addFresh Γ.good Γ'.good hm⟩, h.sd⟩
   change Γ'.focus = upd ρ (Γ.newAt m) (Γ'.newAt (ρ m)) Γ.focus
-  rw [upd_ne (Γ.toView.ne_newAt Γ.here m), h.view.focus]
+  rw [upd_ne (Γ.ne_newAt Γ.here m), h.view.focus]
 
 theorem goto (h : Γ.Moves ρ Γ' ν) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t)
     (ha' : Γ'.tree.Arrow Γ'.focus (ρ t)) : (Γ.goto t ha).Moves ρ (Γ'.goto (ρ t) ha') ν :=
@@ -89,14 +89,14 @@ theorem openW (h : Γ.Moves ρ Γ' ν) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X)
   rw [Tree.nextSlot_openW, Tree.nextSlot_openW]
   exact h.sd
 
-theorem bind (h : Γ.Moves ρ Γ' ν) (T : Ty) (hT : Γ.toView.WfTy T)
-    (hT' : Γ'.toView.WfTy (T.move ρ ν)) : (Γ.bind T hT).Moves ρ (Γ'.bind (T.move ρ ν) hT') ν := by
+theorem bind (h : Γ.Moves ρ Γ' ν) (T : V14.Ty) (hT : Γ.WfTy T)
+    (hT' : Γ'.WfTy (T.move ρ ν)) : (Γ.bind T hT).Moves ρ (Γ'.bind (T.move ρ ν) hT') ν := by
   refine ⟨?_, ?_⟩
-  · change (Γ.toView.bind Γ.sd (Tree.slotsBelow_nextSlot _) T hT).Moves ρ
-      (Γ'.toView.bind Γ'.sd (Tree.slotsBelow_nextSlot _) _ hT') ν
+  · change (Γ.bindAt Γ.sd (Tree.slotsBelow_nextSlot _) T hT).MovesT ρ
+      (Γ'.bindAt Γ'.sd (Tree.slotsBelow_nextSlot _) _ hT') ν
     have key : ∀ {d d' : ℕ} (e : d = d') (hd : Γ.tree.SlotsBelow d)
         (hd' : Γ'.tree.SlotsBelow d'),
-        (Γ.toView.bind d hd T hT).Moves ρ (Γ'.toView.bind d' hd' (T.move ρ ν) hT') ν := by
+        (Γ.bindAt d hd T hT).MovesT ρ (Γ'.bindAt d' hd' (T.move ρ ν) hT') ν := by
       intro d d' e hd hd'
       subst e
       exact h.view.bind hd hd' T hT hT'
@@ -112,7 +112,7 @@ end Ctx.Moves
 /-! ## Moving formulas -/
 
 /-- Moving relation applications. -/
-def Rel.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
+def Rel.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT ρ V' ν) :
     {n : ℕ} → Rel σ V n → Rel σ V' n
   | _, .R r => .R r
   | _, .eval r t => .eval (Rel.move h r) (Term.move h t)
@@ -128,13 +128,13 @@ def WFF.move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} → {�
   | _, _, _, _, h, .or φ ψ => .or (WFF.move h φ) (WFF.move h ψ)
   | _, _, _, _, h, .imp φ ψ => .imp (WFF.move h φ) (WFF.move h ψ)
   | Γ, ρ, ν, Γ', h, .all T hT φ =>
-      have hT' : Γ'.toView.WfTy (T.move ρ ν) := by
+      have hT' : Γ'.WfTy (T.move ρ ν) := by
         have := hT.move h.view.tree Γ.good Γ'.good Γ.here
         rw [← h.view.focus] at this
         exact this
       .all (T.move ρ ν) hT' (WFF.move (h.bind T _ _) φ)
   | Γ, ρ, ν, Γ', h, .ex T hT φ =>
-      have hT' : Γ'.toView.WfTy (T.move ρ ν) := by
+      have hT' : Γ'.WfTy (T.move ρ ν) := by
         have := hT.move h.view.tree Γ.good Γ'.good Γ.here
         rw [← h.view.focus] at this
         exact this

@@ -18,13 +18,13 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Moves that agree -/
 
-/-- The identity move of a view. -/
-theorem View.movesId (W : View) : W.Moves (fun p => p) W (fun r => r.name) :=
+/-- The identity move of a context. -/
+theorem Ctx.movesId (W : Ctx) : W.MovesT (fun p => p) W (fun r => r.name) :=
   ⟨rfl, Tree.Moves.of_le (Tree.Le.refl _)⟩
 
 /-- ⭐**Two moves agreeing on the tree move a term alike.** -/
-theorem Term.move_agree {V W : View} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} (N : V.Moves ρ W ν)
-    (N' : V.Moves ρ' W ν') (e : ∀ p, V.tree.Has p → ρ p = ρ' p)
+theorem Term.move_agree {V W : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} (N : V.MovesT ρ W ν)
+    (N' : V.MovesT ρ' W ν') (e : ∀ p, V.tree.Has p → ρ p = ρ' p)
     (en : ∀ r, V.tree.HasRoot r → ν r = ν' r) {T : Ty} (t : Term σ V T) :
     HEq (Term.move N t) (Term.move N' t) :=
   (Term.move_fix W.movesId rfl (fun _ _ => rfl) (Term.move N t)).symm.trans
@@ -33,84 +33,84 @@ theorem Term.move_agree {V W : View} {ρ ρ' : Pos → Pos} {ν ν' : Root → N
 /-! ## Grafting -/
 
 /-- ⭐**A `ν`-term's value one move away**: its body, the new branch sent there. -/
-def Term.graft {V : View} {B : Ty} (t : Term σ V (.nu B)) {l : Pos}
+def Term.graft {V : Ctx} {B : Ty} (t : Term σ V (.nu B)) {l : Pos}
     (ha : V.tree.Arrow V.focus l) : Term σ V (B.inst 0 l) :=
   Ty.inst_c_move (V := V) (show B.Supp _ _ 1 from (Term.wfTy t).supp V.good V.here) l ▸
     Term.move (V.graftMoves ha) t.nuBody
 
-theorem Term.graft_heq {V : View} {B : Ty} (t : Term σ V (.nu B)) {l : Pos}
+theorem Term.graft_heq {V : Ctx} {B : Ty} (t : Term σ V (.nu B)) {l : Pos}
     (ha : V.tree.Arrow V.focus l) : HEq (t.graft ha) (Term.move (V.graftMoves ha) t.nuBody) :=
   Term.cast_heq _ _
 
 /-- ⭐**`≡` grafts**: `ν`-elimination. -/
 def Proof.Img.eqH_graft {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {B : Ty}
-    {t t' : Term σ Γ.toView (.nu B)}
+    {t t' : Term σ Γ (.nu B)}
     {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (p : Proof.Img σ Γ H (WFF.eqH (.nu B) t t')) :
     Proof.Img σ Γ H (WFF.eqH (B.inst 0 l) (t.graft ha) (t'.graft ha)) :=
-  have P := Proof.Img.nu_elim ha (φ := WFF.eqH (B.inst 0 Γ.toView.c)
-    (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+  have P := Proof.Img.nu_elim ha (φ := WFF.eqH (B.inst 0 Γ.c)
+    (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
       (Tree.Le.refl _) t.nuBody)
-    (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+    (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
       (Tree.Le.refl _) t'.nuBody))
     (Proof.Img.cast (by rw [WFF.eqH]) p)
-  have side : ∀ s : Term σ Γ.toView (.nu B),
+  have side : ∀ s : Term σ Γ (.nu B),
       HEq (Term.move (Γ.nuE Γ.focus Γ.here ha).view
-          (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+          (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
             (Tree.Le.refl _) s.nuBody))
         (s.graft ha) := fun s =>
     (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
-      ((Term.move_move _ _ (Γ.toView.graftMoves ha) rfl (fun _ _ => rfl) (fun _ _ => rfl)
+      ((Term.move_move _ _ (Γ.graftMoves ha) rfl (fun _ _ => rfl) (fun _ _ => rfl)
         _).trans (Term.graft_heq s ha).symm)
   Proof.Img.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
-    (Ty.inst_c_move (V := Γ.toView) (show B.Supp _ _ 1 from (Term.wfTy t).supp Γ.good Γ.here) l)
+    (Ty.inst_c_move (V := Γ) (show B.Supp _ _ 1 from (Term.wfTy t).supp Γ.good Γ.here) l)
     (side t) (side t')))) P
 
 /-- ⭐**Grafting does not depend on the context**: in a larger one, the same graft. -/
-theorem Term.graft_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t : Term σ Γ.toView (.nu B))
+theorem Term.graft_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t : Term σ Γ (.nu B))
     {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (ha' : Γ'.tree.Arrow Γ'.focus l) :
     (t.wk h).graft ha' = (t.graft ha).wk h := by
   have hB : B.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (Term.wfTy t).supp Γ.good Γ.here
-  have N : Γ.toView.child.Moves (upd (fun q => q) Γ.toView.c l) Γ'.toView (fun r => r.name) :=
-    ⟨h.focus.trans (Γ.toView.graftMoves ha).focus,
-      (Γ.toView.graftMoves ha).tree.comp h.moves.view.tree⟩
+  have N : Γ.child.MovesT (upd (fun q => q) Γ.c l) Γ' (fun r => r.name) :=
+    ⟨h.focus.trans (Γ.graftMoves ha).focus,
+      (Γ.graftMoves ha).tree.comp h.moves.view.tree⟩
   refine eq_of_heq (((Term.graft_heq _ ha').trans ?_).trans (Term.wk_heq h _).symm)
-  have e₁ : B.inst 0 Γ'.toView.c =
-      (B.inst 0 Γ.toView.c).move (upd (fun q => q) Γ.toView.c Γ'.toView.c) (fun r => r.name) :=
+  have e₁ : B.inst 0 Γ'.c =
+      (B.inst 0 Γ.c).move (upd (fun q => q) Γ.c Γ'.c) (fun r => r.name) :=
     (Ty.inst_c_move hB _).symm
   refine (Term.move_heq _ e₁ ((Term.nuBody_heq (Ty.move_id B).symm (Term.wk_heq h t)).trans
     (Term.nuBody_move _ t))).trans ?_
   refine (Term.move_move _ _ N rfl (fun p hp => ?_) (fun _ _ => rfl) _).trans ?_
-  · by_cases e : p = Γ.toView.c
+  · by_cases e : p = Γ.c
     · subst e
       simp only [upd_self]
     · rw [upd_ne e, upd_ne e]
-      exact upd_ne fun e' => Γ'.toView.not_has_bd _ (e' ▸ h.tree.sk.has _
+      exact upd_ne fun e' => Γ'.not_has_bd _ (e' ▸ h.tree.sk.has _
         ((Tree.has_add hp).resolve_left e))
   · refine HEq.symm ((Term.move_heq _ (Ty.inst_c_move hB l).symm (Term.graft_heq t ha)).trans ?_)
-    exact Term.move_move (Γ.toView.graftMoves ha) h.moves.view N rfl (fun _ _ => rfl)
+    exact Term.move_move (Γ.graftMoves ha) h.moves.view N rfl (fun _ _ => rfl)
       (fun _ _ => rfl) _
 
 /-- ⭐**A `ν`-body moved to a successor in a larger context is a graft.** -/
-theorem Term.graft_of_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t : Term σ Γ.toView (.nu B))
+theorem Term.graft_of_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t : Term σ Γ (.nu B))
     {l : Pos} (ha' : Γ'.tree.Arrow Γ'.focus l) {ρ : Pos → Pos} {ν : Root → Name}
-    (N : Γ.toView.child.Moves ρ Γ'.toView ν)
-    (e : ∀ p, Γ.toView.child.tree.Has p → ρ p = upd (fun q => q) Γ.toView.c l p)
-    (en : ∀ r, Γ.toView.child.tree.HasRoot r → ν r = r.name) :
+    (N : Γ.child.MovesT ρ Γ' ν)
+    (e : ∀ p, Γ.child.tree.Has p → ρ p = upd (fun q => q) Γ.c l p)
+    (en : ∀ r, Γ.child.tree.HasRoot r → ν r = r.name) :
     HEq (Term.move N t.nuBody) ((t.wk h).graft ha') := by
   have hB : B.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (Term.wfTy t).supp Γ.good Γ.here
-  have e₁ : B.inst 0 Γ'.toView.c =
-      (B.inst 0 Γ.toView.c).move (upd (fun q => q) Γ.toView.c Γ'.toView.c) (fun r => r.name) :=
+  have e₁ : B.inst 0 Γ'.c =
+      (B.inst 0 Γ.c).move (upd (fun q => q) Γ.c Γ'.c) (fun r => r.name) :=
     (Ty.inst_c_move hB _).symm
   refine HEq.symm ((Term.graft_heq _ ha').trans ?_)
   refine (Term.move_heq _ e₁ ((Term.nuBody_heq (Ty.move_id B).symm (Term.wk_heq h t)).trans
     (Term.nuBody_move _ t))).trans ?_
   refine Term.move_move _ _ N rfl (fun p hp => ?_) (fun r hr => (en r hr).symm) _
   rw [e p hp]
-  by_cases e : p = Γ.toView.c
+  by_cases e : p = Γ.c
   · subst e
     simp only [upd_self]
   · rw [upd_ne e, upd_ne e]
-    exact upd_ne fun e' => Γ'.toView.not_has_bd _ (e' ▸ h.tree.sk.has _
+    exact upd_ne fun e' => Γ'.not_has_bd _ (e' ▸ h.tree.sk.has _
       ((Tree.has_add hp).resolve_left e))
 
 /-- `ν`'s move into a larger context, its new branch sent to a successor there. -/
@@ -119,7 +119,7 @@ theorem Ctx.nuE_inc {Γ Γ' : Ctx} (h : Γ.Inc Γ') {l : Pos} (ha : Γ'.tree.Arr
   refine ⟨⟨?_, (Tree.Moves.of_le h.tree).graft Γ.good Γ.here (h.focus ▸ ha)
    ⟩, h.sd⟩
   change Γ'.focus = upd (fun p => p) (Γ.newAt Γ.focus) l Γ.focus
-  rw [upd_ne (Γ.toView.ne_newAt Γ.here Γ.focus), h.focus]
+  rw [upd_ne (Γ.ne_newAt Γ.here Γ.focus), h.focus]
 
 /-- `ν_m`'s move into a larger context, its new branch sent to a successor of `m` there. -/
 theorem Ctx.nuE_inc_at {Γ Γ' : Ctx} (h : Γ.Inc Γ') {m : Pos} (hm : Γ.tree.Has m) {l : Pos}
@@ -128,7 +128,7 @@ theorem Ctx.nuE_inc_at {Γ Γ' : Ctx} (h : Γ.Inc Γ') {m : Pos} (hm : Γ.tree.H
   refine ⟨⟨?_, (Tree.Moves.of_le h.tree).graft Γ.good hm ha
    ⟩, h.sd⟩
   change Γ'.focus = upd (fun p => p) (Γ.newAt m) l Γ.focus
-  rw [upd_ne (Γ.toView.ne_newAt Γ.here m), h.focus]
+  rw [upd_ne (Γ.ne_newAt Γ.here m), h.focus]
 
 /-- ⭐**The lift, then `ν`'s move at `t`, is `ν`'s move at the focus.** -/
 theorem WFF.move_liftE_nuE {Γ Γ' : Ctx} (h : Γ.Inc Γ') {t : Pos} (ht : Γ.tree.Has t)
@@ -141,31 +141,31 @@ theorem WFF.move_liftE_nuE {Γ Γ' : Ctx} (h : Γ.Inc Γ') {t : Pos} (ht : Γ.tr
     · subst e
       simp only [upd_self]
     · have hp' : Γ.tree.Has p := (Tree.has_add hp).resolve_left e
-      rw [upd_ne e, upd_ne e, upd_ne (Γ.toView.ne_newAt hp' t)]) (fun _ _ => rfl) φ)
+      rw [upd_ne e, upd_ne e, upd_ne (Γ.ne_newAt hp' t)]) (fun _ _ => rfl) φ)
 
 /-- ⭐**`≡`'s `ν`-body, moved to a successor, is `≡` of the grafts.** -/
-theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ Γ.toView (.nu B))
+theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ Γ (.nu B))
     {l : Pos} (ha : Γ'.tree.Arrow Γ'.focus l) :
-    (WFF.eqH (B.inst 0 Γ.toView.c)
-      (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+    (WFF.eqH (B.inst 0 Γ.c)
+      (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
         (Tree.Le.refl _) t.nuBody)
-      (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+      (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
         (Tree.Le.refl _) s.nuBody)).move (Ctx.nuE_inc h ha) =
     WFF.eqH (B.inst 0 l) ((t.wk h).graft ha) ((s.wk h).graft ha) := by
   have hB : B.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (Term.wfTy t).supp Γ.good Γ.here
-  have N : Γ.toView.child.Moves (upd (fun q => q) Γ.toView.c l) Γ'.toView (fun r => r.name) :=
+  have N : Γ.child.MovesT (upd (fun q => q) Γ.c l) Γ' (fun r => r.name) :=
     ⟨(Ctx.nuE_inc h ha).view.focus,
       (Tree.Moves.of_le (Tree.Le.refl _)).comp (Ctx.nuE_inc h ha).view.tree⟩
-  have side : ∀ u : Term σ Γ.toView (.nu B),
+  have side : ∀ u : Term σ Γ (.nu B),
       HEq (Term.move (Ctx.nuE_inc h ha).view
-          (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+          (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
             (Tree.Le.refl _) u.nuBody))
         ((u.wk h).graft ha) := fun u =>
     (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
       ((Term.move_move _ _ N rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
         (Term.graft_of_move h u ha N (fun _ _ => rfl) (fun _ _ => rfl)))
   exact (WFF.eqH_move _ _ _ _).trans
-    (eq_of_heq (WFF.eqH_heq rfl (Ty.inst_c_move (V := Γ.toView) hB l) (side t) (side s)))
+    (eq_of_heq (WFF.eqH_heq rfl (Ty.inst_c_move (V := Γ) hB l) (side t) (side s)))
 
 namespace Canon
 
@@ -182,8 +182,8 @@ theorem csem_inst (v : g.World) (B : Ty) : csem g (B.inst 0 v.1) = (csemB g B).i
 
 /-- A `ν`-object's grafts at one successor have the same object, whatever its term and stage. -/
 theorem val_graft {B : Ty} {w : g.World} {v : Pos} {n n' : ℕ} {h : (g.L n).Has w.1}
-    {h' : (g.L n').Has w.1} (t : Term σ (g.cx n w.1 h).toView (.nu B))
-    (t' : Term σ (g.cx n' w.1 h').toView (.nu B)) (ha : (g.L n).Arrow w.1 v)
+    {h' : (g.L n').Has w.1} (t : Term σ (g.cx n w.1 h) (.nu B))
+    (t' : Term σ (g.cx n' w.1 h') (.nu B)) (ha : (g.L n).Arrow w.1 v)
     (ha' : (g.L n').Arrow w.1 v) (e : ob (S := S) t = ob t') :
     val (S := S) (H := H) _ (t.graft ha) = val _ (t'.graft ha') := by
   have l₁ := Nat.le_max_left n n'
@@ -199,7 +199,7 @@ theorem val_graft {B : Ty} {w : g.World} {v : Pos} {n n' : ℕ} {h : (g.L n).Has
 structure NuRep (w : g.World) {B : Ty} (q : Obj (σ := σ) g S w.1 (.nu B)) (v : Pos) : Type where
   n : ℕ
   h : (g.L n).Has w.1
-  t : Term σ (g.cx n w.1 h).toView (.nu B)
+  t : Term σ (g.cx n w.1 h) (.nu B)
   eq : q = ob t
   ha : (g.L n).Arrow w.1 v
 
@@ -220,7 +220,7 @@ noncomputable def ev {w : g.World} {F : SemTy g.World} (x : (frame g S H).Nec w 
 /-- ⭐**The value of a term's `ν`-object** is its graft's. -/
 theorem ev_val {w : g.World} {B : Ty} {F : SemTy g.World}
     (hB : csemB g B = F)
-    {n : ℕ} {h : (g.L n).Has w.1} (t : Term σ (g.cx n w.1 h).toView (.nu B)) (v : g.World)
+    {n : ℕ} {h : (g.L n).Has w.1} (t : Term σ (g.cx n w.1 h) (.nu B)) (v : g.World)
     (hv : Acc g w.1 v.1) (ha : (g.L n).Arrow w.1 v.1) :
     ev (S := S) (H := H) (⟨⟨B, hB⟩, ob t⟩ : (frame g S H).Nec w F) v hv =
       cast (congrArg ((frame g S H).Dom w) ((csem_inst v B).trans
@@ -246,7 +246,8 @@ theorem nu_witness (H : Henk g S) {n : ℕ} {w : Pos} {h : (g.L n).Has w}
   have hN' := hN₀.up ((Nat.le_max_left _ _).trans hN)
   have hw := Grow.has_up hn h
   have h₄ : Holds g S ⟨g.cx _ w hw, _⟩ := (Holds.wk_iff (Ctx.inc_on hN') (Grow.cx_lim hw)).mpr h₃
-  have ha := hN'.tree.sk.arrow (Ctx.arrow_nu _ _ _)
+  have ha := hN'.tree.sk.arrow
+    (Ctx.arrow_nu ((g.cx n w h).on (g.C k) hx) w ((g.cx n w h).on (g.C k) hx).here)
   refine ⟨hn, hw, ha, ?_⟩
   rw [← eq_of_heq (WFF.move_move ((Ctx.inc_on hx).moves.nu _ _) (Ctx.inc_on hN').moves _ rfl
     (fun _ _ => rfl) (fun _ _ => rfl) _)]
@@ -268,7 +269,8 @@ theorem nu_witness_at (H : Henk g S) {n : ℕ} {w m : Pos} {h : (g.L n).Has w}
   have hN' := hN₀.up ((Nat.le_max_left _ _).trans hN)
   have hw := Grow.has_up hn h
   have h₄ : Holds g S ⟨g.cx _ w hw, _⟩ := (Holds.wk_iff (Ctx.inc_on hN') (Grow.cx_lim hw)).mpr h₃
-  have ha := hN'.tree.sk.arrow (Ctx.arrow_nu _ _ _)
+  have ha := hN'.tree.sk.arrow
+    (Ctx.arrow_nu ((g.cx n w h).on (g.C k) hx) m (hx.tree.sk.has _ hm))
   refine ⟨hn, hw, ha, ?_⟩
   rw [← eq_of_heq (WFF.move_move ((Ctx.inc_on hx).moves.nu _ _) (Ctx.inc_on hN').moves _ rfl
     (fun _ _ => rfl) (fun _ _ => rfl) _)]
@@ -276,7 +278,7 @@ theorem nu_witness_at (H : Henk g S) {n : ℕ} {w m : Pos} {h : (g.L n).Has w}
 
 /-- ⭐**`≡` at `ν` from `≡` of the grafts**, by `henk_nu`: a witness of `¬≡` is a new branch. -/
 theorem eqAt_nu (H : Henk g S) {n : ℕ} {w : Pos} {h : (g.L n).Has w} {B : Ty}
-    (t s : Term σ (g.cx n w h).toView (.nu B))
+    (t s : Term σ (g.cx n w h) (.nu B))
     (hv : ∀ (N : ℕ) (hn : n ≤ N) (hN : (g.L N).Has w) (l : Pos) (ha : (g.L N).Arrow w l),
       EqAt g S ((t.wk (Grow.cx_inc hn h hN)).graft ha)
         ((s.wk (Grow.cx_inc hn h hN)).graft ha)) :
@@ -340,7 +342,7 @@ theorem ev_injK {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
 /-- ⭐**The lift law's premise from `≡` of the grafts** at every successor of `v`, by
     `henk_nu` at `v`: a witness of its failure is a new branch of `v`, one of the focus's. -/
 theorem holds_liftB (H : Henk g S) {n : ℕ} {w v : Pos} {h : (g.L n).Has w} {k : Kind}
-    (hK : (g.L n).LiftK k w v) {B : Ty} (t s : Term σ (g.cx n w h).toView (.nu B))
+    (hK : (g.L n).LiftK k w v) {B : Ty} (t s : Term σ (g.cx n w h) (.nu B))
     (hv : ∀ (N : ℕ) (hn : n ≤ N) (hN : (g.L N).Has w) (l : Pos), (g.L N).Arrow v l →
       ∀ ha : (g.L N).Arrow w l, EqAt g S ((t.wk (Grow.cx_inc hn h hN)).graft ha)
         ((s.wk (Grow.cx_inc hn h hN)).graft ha)) :

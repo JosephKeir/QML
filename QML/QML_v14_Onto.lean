@@ -26,14 +26,14 @@ variable [ModalSys] {σ : Signature}
     `Model` (`ev_injK`, `cont_injK`, …); these are stated over types, and the canonical model
     proves them through the truth lemma. -/
 structure Model.Laws (M : Model.{u} σ) : Prop where
-  box : ∀ {k : Kind}, ModalSys.onto .box k = true → ∀ (V : View) (B : Ty)
+  box : ∀ {k : Kind}, ModalSys.onto .box k = true → ∀ (V : Ctx) (B : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
     V.WfTy (.nu B) → ∀ {v : M.frame.W}, M.frame.RelK k (ws (.free V.focus)) v →
     ∀ x : M.frame.Dom (ws (.free V.focus)) ((SemTy.ofTyK ws 1 B).inst 0 v),
       ∃ n : M.frame.Nec (ws (.free V.focus)) (SemTy.ofTyK ws 1 B), ∀ h, M.ev n v h = x
   /-- At a value pair of an axiom whose flag is on, every object of a well-formed `◇`-type's
       content type at the successor is some possible object's content there. -/
-  dia : ∀ {k : Kind}, ModalSys.onto .dia k = true → ∀ (V : View) (A : Ty)
+  dia : ∀ {k : Kind}, ModalSys.onto .dia k = true → ∀ (V : Ctx) (A : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
     V.WfTy (.dia A) → ∀ {v : M.frame.W}, M.frame.RelK k (ws (.free V.focus)) v →
     ∀ x : M.frame.Dom v ((SemTy.ofTyK ws 1 A).inst 0 v),
@@ -42,7 +42,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
   /-- Strong 4's lift for `□A`: at a comp lift pair from the focus's world, every `□A` object at
       the second world is the lift of one at the first, with the same values at the second's
       successors. -/
-  liftB : ModalSys.onto .box .comp = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+  liftB : ModalSys.onto .box .comp = true → ∀ (V : Ctx) (A : Ty) (ws : WRef → M.frame.W),
     (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {t : Pos},
     V.tree.LiftK .comp V.focus t → V.WfTy (.at (.free t) A.boxT) → V.WfTy A.boxT →
     ∀ x : M.frame.Nec (ws (.free t)) (SemTy.ofTyK ws 1 (.at (.bnd 0) A)),
@@ -52,7 +52,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
   /-- Strong 4's lift for `◇A`: at a comp lift pair from the focus, every `◇A` object at the
       second world is the lift of one at the first, with the same presence and contents at the
       second's successors. -/
-  liftD : ModalSys.onto .dia .comp = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+  liftD : ModalSys.onto .dia .comp = true → ∀ (V : Ctx) (A : Ty) (ws : WRef → M.frame.W),
     (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {t : Pos},
     V.tree.LiftK .comp V.focus t → V.WfTy (.at (.free t) (.dia A)) → V.WfTy (.dia A) →
     ∀ x : M.frame.Pos (ws (.free t)) (SemTy.ofTyK ws 1 A),
@@ -61,7 +61,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
           (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx
   /-- Strong 5's lift for `□A`: at a eucl lift pair into the focus, every `□A` object at the
       focus's world is the lift of one at the first world. -/
-  liftBE : ModalSys.onto .box .eucl = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+  liftBE : ModalSys.onto .box .eucl = true → ∀ (V : Ctx) (A : Ty) (ws : WRef → M.frame.W),
     (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {s : Pos},
     V.tree.LiftK .eucl s V.focus → V.WfTy A.boxT → V.WfTy (.at (.free s) A.boxT) →
     ∀ x : M.frame.Nec (ws (.free V.focus)) (SemTy.ofTyK ws 1 (.at (.bnd 0) A)),
@@ -69,7 +69,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
         ∀ u (hv : M.frame.R (ws (.free V.focus)) u) (hw : M.frame.R (ws (.free s)) u),
           M.ev n u hw = M.ev x u hv
   /-- Strong 5's lift for `◇A`. -/
-  liftDE : ModalSys.onto .dia .eucl = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+  liftDE : ModalSys.onto .dia .eucl = true → ∀ (V : Ctx) (A : Ty) (ws : WRef → M.frame.W),
     (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {s : Pos},
     V.tree.LiftK .eucl s V.focus → V.WfTy (.dia A) → V.WfTy (.at (.free s) (.dia A)) →
     ∀ x : M.frame.Pos (ws (.free V.focus)) (SemTy.ofTyK ws 1 A),
@@ -78,7 +78,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
           (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx
   /-- D's box row (strong D, `docs/v14-plan.md` §8 item 3): some successor of the focus's world
       is a value pair for the `ν`-type, read with `ν`'s new branch there. -/
-  boxD : ModalSys.D = true → ModalSys.onto .box .ser = true → ∀ (V : View) (B : Ty)
+  boxD : ModalSys.D = true → ModalSys.onto .box .ser = true → ∀ (V : Ctx) (B : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
     (V.addChild V.focus V.here).WfTy (.nu B) → ∃ v, M.frame.R (ws (.free V.focus)) v ∧
       ∀ x : M.frame.Dom (ws (.free V.focus))
@@ -88,7 +88,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
           ∀ h, M.ev n v h = x
   /-- D's dia row: some successor of the focus's world is a value pair for the `◇`-type, read
       with `ν`'s new branch there. -/
-  diaD : ModalSys.D = true → ModalSys.onto .dia .ser = true → ∀ (V : View) (A : Ty)
+  diaD : ModalSys.D = true → ModalSys.onto .dia .ser = true → ∀ (V : Ctx) (A : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
     (V.addChild V.focus V.here).WfTy (.dia A) → ∃ v, M.frame.R (ws (.free V.focus)) v ∧
       ∀ x : M.frame.Dom v ((SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 A).inst 0 v),
@@ -98,7 +98,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
   /-- D's box injectivity row: at some successor of the focus's world, `ν`-objects of the type
       (read with `ν`'s new branch there) with one value there are the same.  An injectivity
       condition, kept with the onto ones since its canonical proof needs the truth lemma. -/
-  injBoxD : ModalSys.D = true → ModalSys.inj .box .ser = true → ∀ (V : View) (B : Ty)
+  injBoxD : ModalSys.D = true → ModalSys.inj .box .ser = true → ∀ (V : Ctx) (B : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
     (V.addChild V.focus V.here).WfTy (.nu B) →
       ∃ v, ∃ hv : M.frame.R (ws (.free V.focus)) v,
@@ -108,7 +108,7 @@ structure Model.Laws (M : Model.{u} σ) : Prop where
   /-- D's dia injectivity row: at some successor of the focus's world, possible objects of the
       type (read with `ν`'s new branch there), both present there with one content, are the
       same. -/
-  injDiaD : ModalSys.D = true → ModalSys.inj .dia .ser = true → ∀ (V : View) (A : Ty)
+  injDiaD : ModalSys.D = true → ModalSys.inj .dia .ser = true → ∀ (V : Ctx) (A : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
     (V.addChild V.focus V.here).WfTy (.dia A) →
       ∃ v, M.frame.R (ws (.free V.focus)) v ∧
@@ -126,22 +126,22 @@ theorem Frame.Obj.mk_cast {F : Frame.{u} σ} {w : F.W} {S S' : SemTy F.W} (e : S
 
 /-- ⭐**The box onto condition in an environment's terms.** -/
 theorem Model.Laws.box_env (hO : M.Laws) {k : Kind} (hs : ModalSys.onto .box k = true)
-    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {B : Ty} (hB : Γ.toView.WfTy (.nu B)) {t : Pos}
+    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {B : Ty} (hB : Γ.WfTy (.nu B)) {t : Pos}
     (hk : M.frame.RelK k (η.world Γ.focus) (η.world t))
     (x : M.frame.Dom (η.world Γ.focus) ((η.semB η.ρ₀ B).inst 0 (η.world t))) :
     ∃ y : M.frame.Nec (η.world Γ.focus)
         (η.semB η.ρ₀ B),
       ∀ h, M.ev y (η.world t) h = x :=
-  hO.box hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB hk x
+  hO.box hs Γ B (η.wsem η.ρ₀) hη.arrowW hB hk x
 
 /-- ⭐**The dia onto condition in an environment's terms.** -/
 theorem Model.Laws.dia_env (hO : M.Laws) {k : Kind} (hs : ModalSys.onto .dia k = true)
-    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) {t : Pos}
+    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} (hA : Γ.WfTy (.dia A)) {t : Pos}
     (hk : M.frame.RelK k (η.world Γ.focus) (η.world t))
     (x : M.frame.Dom (η.world t) ((η.semB η.ρ₀ A).inst 0 (η.world t))) :
     ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
       ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x :=
-  hO.dia hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hk x
+  hO.dia hs Γ A (η.wsem η.ρ₀) hη.arrowW hA hk x
 
 theorem Env.set_root_eq (η : Env M) {r r' : Root} (o : M.frame.Obj) (h : r' = r) :
     (η.set r o).root r' = some o := if_pos h
@@ -164,8 +164,8 @@ theorem Model.nec_transfer {w v : M.frame.W} {G₁ G₂ : SemTy M.frame.W}
 
 /-- ⭐**A satisfied box onto axiom gives the preimages** (the converse of its soundness). -/
 theorem Model.box_of_sat (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {B : Ty}
-    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (B.inst 0 t))
-    (hB : Γ.toView.WfTy (.nu B)) (h : sat η (WFF.ontoBox (σ := σ) Γ ha hT hB))
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (B.inst 0 t))
+    (hB : Γ.WfTy (.nu B)) (h : sat η (WFF.ontoBox (σ := σ) Γ ha hT hB))
     (x : M.frame.Dom (η.world Γ.focus) ((η.semB η.ρ₀ B).inst 0 (η.world t))) :
     ∃ y : M.frame.Nec (η.world Γ.focus)
         (η.semB η.ρ₀ B),
@@ -200,8 +200,8 @@ theorem Model.box_of_sat (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
 
 /-- ⭐**The box injectivity law's meaning**: `ν`-objects with one value at `t` are the same. -/
 theorem Model.sat_injBox (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {B : Ty}
-    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (B.inst 0 t))
-    (hB : Γ.toView.WfTy (.nu B)) :
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (B.inst 0 t))
+    (hB : Γ.WfTy (.nu B)) :
     sat η (WFF.injBox (σ := σ) Γ ha hT hB) ↔
       ∀ x y : M.frame.Nec (η.world Γ.focus)
           (η.semB η.ρ₀ B),
@@ -253,8 +253,8 @@ theorem Model.stepObj_dia_eq (ws : Pos → M.frame.W) {w v : M.frame.W} {G : Sem
 /-- ⭐**The dia injectivity law's meaning**: possible objects both present at `t` with one
     content there are the same. -/
 theorem Model.sat_injDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
-    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
-    (hA : Γ.toView.WfTy (.dia A)) :
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.WfTy (.dia A)) :
     sat η (WFF.injDia (σ := σ) Γ ha hT hA) ↔
       ∀ x y : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
         ∀ (hy : M.ext y (η.world t)) (hx : M.ext x (η.world t)),
@@ -363,8 +363,8 @@ theorem Model.pos_transfer {w v : M.frame.W} {G₁ G₂ : SemTy M.frame.W}
 /-- ⭐**A satisfied dia onto axiom gives the possible objects** (the converse of its
     soundness). -/
 theorem Model.dia_of_sat (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
-    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
-    (hA : Γ.toView.WfTy (.dia A)) (h : sat η (WFF.ontoDia (σ := σ) Γ ha hT hA))
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.WfTy (.dia A)) (h : sat η (WFF.ontoDia (σ := σ) Γ ha hT hA))
     (x : M.frame.Dom (η.world t) ((η.semB η.ρ₀ A).inst 0 (η.world t))) :
     ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
       ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x := by
@@ -447,7 +447,7 @@ theorem Model.sat_dStrong {Γ : Ctx} (η : Env M) :
     sat η (WFF.dStrong (σ := σ) Γ) ↔
       ∃ p : M.frame.Pos (η.world Γ.focus) .unit, ∃ v, M.ext p v := by
   have hne : Γ.focus ≠ (Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus :=
-    (Γ.bind _ Γ.wfTy_diaUnit).toView.ne_newAt (Γ.bind _ Γ.wfTy_diaUnit).here Γ.focus
+    (Γ.bind _ Γ.wfTy_diaUnit).ne_newAt (Γ.bind _ Γ.wfTy_diaUnit).here Γ.focus
   have key : ∀ (x : M.frame.Pos (η.world Γ.focus) .unit) (v : M.frame.W),
       (((η.set ⟨Γ.focus, .bnd Γ.sd⟩
         ⟨η.world Γ.focus, η.sem (.dia .unit), x⟩).push
@@ -489,12 +489,12 @@ theorem Frame.Obj.mk_heq {F : Frame.{u} σ} {w : F.W} {S S' : SemTy F.W} {a : F.
 /-- ⭐**The forward `□A` lift condition in an environment's terms.** -/
 theorem Model.Laws.liftB_env (hO : M.Laws) (hs : ModalSys.onto .box .comp = true) {Γ : Ctx}
     {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {t : Pos} (hl : Γ.tree.LiftK .comp Γ.focus t)
-    (hT : Γ.toView.WfTy (.at (.free t) A.boxT)) (hB : Γ.toView.WfTy A.boxT)
+    (hT : Γ.WfTy (.at (.free t) A.boxT)) (hB : Γ.WfTy A.boxT)
     (x : M.frame.Nec (η.world t) (η.semB η.ρ₀ (.at (.bnd 0) A))) :
     ∃ n : M.frame.Nec (η.world Γ.focus) (η.semB η.ρ₀ (.at (.bnd 0) A)),
       ∀ u (hv : M.frame.R (η.world t) u) (hw : M.frame.R (η.world Γ.focus) u),
         M.ev n u hw = M.ev x u hv :=
-  hO.liftB hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hB x
+  hO.liftB hs Γ A (η.wsem η.ρ₀) hη.arrowW hl hT hB x
 
 /-- Lift preimages carry along equal worlds and families. -/
 theorem Model.liftB_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {F₁ F₂ : SemTy M.frame.W}
@@ -512,7 +512,7 @@ theorem Model.liftB_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {F₁ F₂ : SemT
     the focus. -/
 theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
     {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t)
-    (hT : Γ.toView.WfTy (.at (.free t) A.boxT)) (hB : Γ.toView.WfTy A.boxT) :
+    (hT : Γ.WfTy (.at (.free t) A.boxT)) (hB : Γ.WfTy A.boxT) :
     sat η (WFF.ontoLiftB (σ := σ) Γ hl hT hB) ↔
       ∀ x : M.frame.Nec (η.world t) (η.semB η.ρ₀ (.at (.bnd 0) A)),
         ∃ n : M.frame.Nec (η.world Γ.focus) (η.semB η.ρ₀ (.at (.bnd 0) A)),
@@ -526,9 +526,9 @@ theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     injection e with e
     omega
   have hnf : Γ.focus ≠ (Γ.bind₂ hT hB).newAt t :=
-    (Γ.bind₂ hT hB).toView.ne_newAt (Γ.bind₂ hT hB).here t
+    (Γ.bind₂ hT hB).ne_newAt (Γ.bind₂ hT hB).here t
   have hnt : t ≠ (Γ.bind₂ hT hB).newAt t :=
-    (Γ.bind₂ hT hB).toView.ne_newAt (Γ.liftK_bind₂ hl hT hB).has t
+    (Γ.bind₂ hT hB).ne_newAt (Γ.liftK_bind₂ hl hT hB).has t
   unfold WFF.ontoLiftB
   simp only [sat]
   -- the two terms' objects at a successor `u` of `t`, for `n` and `o`
@@ -603,19 +603,19 @@ theorem Model.liftD_transfer' {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : Sem
 /-- ⭐**The forward `◇A` lift condition in an environment's terms.** -/
 theorem Model.Laws.liftD_env (hO : M.Laws) (hs : ModalSys.onto .dia .comp = true) {Γ : Ctx}
     {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {t : Pos} (hl : Γ.tree.LiftK .comp Γ.focus t)
-    (hT : Γ.toView.WfTy (.at (.free t) (.dia A))) (hA : Γ.toView.WfTy (.dia A))
+    (hT : Γ.WfTy (.at (.free t) (.dia A))) (hA : Γ.WfTy (.dia A))
     (x : M.frame.Pos (η.world t) (η.semB η.ρ₀ A)) :
     ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
       ∀ u, M.frame.R (η.world t) u →
         (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx :=
-  hO.liftD hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hA x
+  hO.liftD hs Γ A (η.wsem η.ρ₀) hη.arrowW hl hT hA x
 
 open Classical in
 /-- ⭐**The forward `◇A` lift law's meaning**: every `◇A` object at `t` is the lift of one at
     the focus. -/
 theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
     {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t)
-    (hT : Γ.toView.WfTy (.at (.free t) (.dia A))) (hA : Γ.toView.WfTy (.dia A)) :
+    (hT : Γ.WfTy (.at (.free t) (.dia A))) (hA : Γ.WfTy (.dia A)) :
     sat η (WFF.ontoLiftD (σ := σ) Γ hl hT hA) ↔
       ∀ x : M.frame.Pos (η.world t) (η.semB η.ρ₀ A),
         ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
@@ -629,7 +629,7 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     injection e with e
     omega
   have hnf : Γ.focus ≠ (Γ.bind₂ hT hA).newAt t :=
-    (Γ.bind₂ hT hA).toView.ne_newAt (Γ.bind₂ hT hA).here t
+    (Γ.bind₂ hT hA).ne_newAt (Γ.bind₂ hT hA).here t
   -- the two contents' objects at a successor `u` of `t`, for `n` and `o`
   have gets : ∀ (x : M.frame.Pos (η.world t) (η.semB η.ρ₀ A))
       (o : M.frame.Dom (η.world Γ.focus)
@@ -704,30 +704,30 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
 /-- ⭐**The backward `□A` lift condition in an environment's terms.** -/
 theorem Model.Laws.liftBE_env (hO : M.Laws) (hs : ModalSys.onto .box .eucl = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {s : Pos}
-    (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.toView.WfTy A.boxT)
-    (hU : Γ.toView.WfTy (.at (.free s) A.boxT))
+    (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.WfTy A.boxT)
+    (hU : Γ.WfTy (.at (.free s) A.boxT))
     (x : M.frame.Nec (η.world Γ.focus) (η.semB η.ρ₀ (.at (.bnd 0) A))) :
     ∃ n : M.frame.Nec (η.world s) (η.semB η.ρ₀ (.at (.bnd 0) A)),
       ∀ u (hv : M.frame.R (η.world Γ.focus) u) (hw : M.frame.R (η.world s) u),
         M.ev n u hw = M.ev x u hv :=
-  hO.liftBE hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hU x
+  hO.liftBE hs Γ A (η.wsem η.ρ₀) hη.arrowW hl hT hU x
 
 /-- ⭐**The backward `◇A` lift condition in an environment's terms.** -/
 theorem Model.Laws.liftDE_env (hO : M.Laws) (hs : ModalSys.onto .dia .eucl = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {s : Pos}
-    (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.toView.WfTy (.dia A))
-    (hU : Γ.toView.WfTy (.at (.free s) (.dia A)))
+    (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.WfTy (.dia A))
+    (hU : Γ.WfTy (.at (.free s) (.dia A)))
     (x : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A)) :
     ∃ p : M.frame.Pos (η.world s) (η.semB η.ρ₀ A),
       ∀ u, M.frame.R (η.world Γ.focus) u →
         (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx :=
-  hO.liftDE hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hU x
+  hO.liftDE hs Γ A (η.wsem η.ρ₀) hη.arrowW hl hT hU x
 
 /-- ⭐**The backward `□A` lift law's meaning**: every `□A` object at the focus is the lift of one
     at `s`. -/
 theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
-    {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.toView.WfTy A.boxT)
-    (hU : Γ.toView.WfTy (.at (.free s) A.boxT)) :
+    {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.WfTy A.boxT)
+    (hU : Γ.WfTy (.at (.free s) A.boxT)) :
     sat η (WFF.ontoLiftBE (σ := σ) Γ hl hT hU) ↔
       ∀ x : M.frame.Nec (η.world Γ.focus) (η.semB η.ρ₀ (.at (.bnd 0) A)),
         ∃ n : M.frame.Nec (η.world s) (η.semB η.ρ₀ (.at (.bnd 0) A)),
@@ -741,7 +741,7 @@ theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     injection e with e
     omega
   have hnf : Γ.focus ≠ (Γ.bind₂ hT hU).newAt Γ.focus :=
-    (Γ.bind₂ hT hU).toView.ne_newAt (Γ.bind₂ hT hU).here Γ.focus
+    (Γ.bind₂ hT hU).ne_newAt (Γ.bind₂ hT hU).here Γ.focus
   have gets : ∀ (x : M.frame.Nec (η.world Γ.focus)
         (η.semB η.ρ₀ (.at (.bnd 0) A)))
       (o : M.frame.Dom (η.world Γ.focus)
@@ -810,8 +810,8 @@ open Classical in
 /-- ⭐**The backward `◇A` lift law's meaning**: every `◇A` object at the focus is the lift of one
     at `s`. -/
 theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
-    {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.toView.WfTy (.dia A))
-    (hU : Γ.toView.WfTy (.at (.free s) (.dia A))) :
+    {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.WfTy (.dia A))
+    (hU : Γ.WfTy (.at (.free s) (.dia A))) :
     sat η (WFF.ontoLiftDE (σ := σ) Γ hl hT hU) ↔
       ∀ x : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
         ∃ p : M.frame.Pos (η.world s) (η.semB η.ρ₀ A),
@@ -824,7 +824,7 @@ theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     injection e with e
     omega
   have hnf : Γ.focus ≠ (Γ.bind₂ hT hU).newAt Γ.focus :=
-    (Γ.bind₂ hT hU).toView.ne_newAt (Γ.bind₂ hT hU).here Γ.focus
+    (Γ.bind₂ hT hU).ne_newAt (Γ.bind₂ hT hU).here Γ.focus
   have gets : ∀ (x : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A))
       (o : M.frame.Dom (η.world Γ.focus)
         ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (.dia A), x⟩).sem

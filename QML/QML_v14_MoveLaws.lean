@@ -48,17 +48,17 @@ theorem fix_modify {L : Tree} {ρ : Pos → Pos} (hρ : ∀ p, L.Has p → ρ p 
 
 /-! ## Congruence of the term formers -/
 
-theorem Term.cast_heq {V : View} {T T' : Ty} (e : T = T') (t : Term σ V T) :
+theorem Term.cast_heq {V : Ctx} {T T' : Ty} (e : T = T') (t : Term σ V T) :
     HEq (e ▸ t : Term σ V T') t := by
   subst e
   rfl
 
-theorem Term.var_congr {V : View} {v v' : Addr} (e : v = v') (hv : V.Ty v .base)
+theorem Term.var_congr {V : Ctx} {v v' : Addr} (e : v = v') (hv : V.Ty v .base)
     (hv' : V.Ty v' .base) : (Term.var v hv : Term σ V .base) = .var v' hv' := by
   subst e
   rfl
 
-theorem Term.pair_heq {V : View} {A A' B B' : Ty} (eA : A = A') (eB : B = B')
+theorem Term.pair_heq {V : Ctx} {A A' B B' : Ty} (eA : A = A') (eB : B = B')
     {t : Term σ V A} {t' : Term σ V A'} {s : Term σ V B} {s' : Term σ V B'}
     (ht : HEq t t') (hs : HEq s s') : HEq (Term.pair t s) (Term.pair t' s') := by
   subst eA eB
@@ -66,13 +66,13 @@ theorem Term.pair_heq {V : View} {A A' B B' : Ty} (eA : A = A') (eB : B = B')
   cases hs
   rfl
 
-theorem Term.nutm_heq {V : View} {B B' : Ty} (e : B = B') {t : Term σ V.child B}
+theorem Term.nutm_heq {V : Ctx} {B B' : Ty} (e : B = B') {t : Term σ V.child B}
     {t' : Term σ V.child B'} (h : HEq t t') : HEq (Term.nutm t) (Term.nutm t') := by
   subst e
   cases h
   rfl
 
-theorem Term.atm_heq {V : View} {A A' : Ty} {t t' : Pos} (et : t = t') (eA : A = A')
+theorem Term.atm_heq {V : Ctx} {A A' : Ty} {t t' : Pos} (et : t = t') (eA : A = A')
     (ha : V.tree.Arrow V.focus t) (ha' : V.tree.Arrow V.focus t')
     {u : Term σ (V.at t ha.has.2) A} {u' : Term σ (V.at t' ha'.has.2) A'} (h : HEq u u') :
     HEq (Term.atm t ha u) (Term.atm t' ha' u') := by
@@ -80,7 +80,7 @@ theorem Term.atm_heq {V : View} {A A' : Ty} {t t' : Pos} (et : t = t') (eA : A =
   cases h
   rfl
 
-theorem Term.diatm_heq {V : View} {A A' : Ty} {x x' : Addr} (ex : x = x') (eA : A = A')
+theorem Term.diatm_heq {V : Ctx} {A A' : Ty} {x x' : Addr} (ex : x = x') (eA : A = A')
     (hx : ∃ X, V.Ty x (.dia X)) (hx' : ∃ X, V.Ty x' (.dia X)) (hA : V.child.tree.WfTy V.c A)
     (hA' : V.child.tree.WfTy V.c A') {u : Term σ (V.diaBody x hx) A}
     {u' : Term σ (V.diaBody x' hx') A'} (h : HEq u u') :
@@ -89,17 +89,17 @@ theorem Term.diatm_heq {V : View} {A A' : Ty} {x x' : Addr} (ex : x = x') (eA : 
   cases h
   rfl
 
-theorem View.at_congr {V : View} {t t' : Pos} (e : t = t') (ht : V.tree.Has t)
+theorem Ctx.at_congr {V : Ctx} {t t' : Pos} (e : t = t') (ht : V.tree.Has t)
     (ht' : V.tree.Has t') : V.at t ht = V.at t' ht' := by
   subst e
   rfl
 
-theorem View.openW_congr {V : View} {y y' : Addr} (e : y = y') (hy : ∃ X, V.tree.Wit y X)
+theorem Ctx.openW_congr {V : Ctx} {y y' : Addr} (e : y = y') (hy : ∃ X, V.tree.Wit y X)
     (hy' : ∃ X, V.tree.Wit y' X) : V.openW y hy = V.openW y' hy' := by
   subst e
   rfl
 
-theorem View.diaBody_congr {V : View} {x x' : Addr} (e : x = x') (hx : ∃ X, V.Ty x (.dia X))
+theorem Ctx.diaBody_congr {V : Ctx} {x x' : Addr} (e : x = x') (hx : ∃ X, V.Ty x (.dia X))
     (hx' : ∃ X, V.Ty x' (.dia X)) : V.diaBody x hx = V.diaBody x' hx' := by
   subst e
   rfl
@@ -108,7 +108,7 @@ theorem View.diaBody_congr {V : View} {x x' : Addr} (e : x = x') (hx : ∃ X, V.
 
 mutual
   theorem Func.move_fix :
-      ∀ {V W : View} {ρ : Pos → Pos} (h : V.Moves ρ W (fun r => r.name)), V = W →
+      ∀ {V W : Ctx} {ρ : Pos → Pos} (h : V.MovesT ρ W (fun r => r.name)), V = W →
         (∀ p, V.tree.Has p → ρ p = p) → ∀ {n : ℕ} (g : Func σ V n), HEq (Func.move h g) g
     | _, _, _, _, e, _, _, .F _ => by subst e; rfl
     | _, _, _, h, e, hρ, _, .eval g t => by
@@ -120,7 +120,7 @@ mutual
 
   /-- ⭐**A move fixing the context changes no term.** -/
   theorem Term.move_fix :
-      ∀ {V W : View} {ρ : Pos → Pos} (h : V.Moves ρ W (fun r => r.name)), V = W →
+      ∀ {V W : Ctx} {ρ : Pos → Pos} (h : V.MovesT ρ W (fun r => r.name)), V = W →
         (∀ p, V.tree.Has p → ρ p = p) → ∀ {T : Ty} (t : Term σ V T), HEq (Term.move h t) t
     | V, _, _, h, e, hρ, _, .var v hv => by
         subst e
@@ -146,7 +146,7 @@ mutual
         have et := hρ t ha.has.2
         simp only [Term.move]
         exact Term.atm_heq et (Ty.move_fix hρ (Term.suppTy (V := V.at t ha.has.2) u)) _ _
-          (Term.move_fix _ (View.at_congr et.symm _ _) hρ u)
+          (Term.move_fix _ (Ctx.at_congr et.symm _ _) hρ u)
     | V, _, ρ, h, e, hρ, _, .diatm (A := A) x hx hA u => by
         subst e
         have hρ' := fix_add hρ V.c
@@ -154,15 +154,15 @@ mutual
           Addr.move_fix hρ (hx.elim fun _ hX => (V.good.ref hX.2).1)
         simp only [Term.move]
         refine (Term.cast_heq _ _).trans (Term.diatm_heq ex ?_ _ _ _ _
-          (Term.move_fix (V := V.diaBody x hx) _ (View.diaBody_congr ex.symm _ _)
+          (Term.move_fix (V := V.diaBody x hx) _ (Ctx.diaBody_congr ex.symm _ _)
             (fix_openW (y := V.contC x) hρ') u))
         exact Ty.move_fix hρ' (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u))
 end
 
 /-! ## Congruence of the formula formers -/
 
-theorem Ctx.bind_congr {Γ : Ctx} {T T' : Ty} (e : T = T') (hT : Γ.toView.WfTy T)
-    (hT' : Γ.toView.WfTy T') : Γ.bind T hT = Γ.bind T' hT' := by
+theorem Ctx.bind_congr {Γ : Ctx} {T T' : V14.Ty} (e : T = T') (hT : Γ.WfTy T)
+    (hT' : Γ.WfTy T') : Γ.bind T hT = Γ.bind T' hT' := by
   subst e
   rfl
 
@@ -176,20 +176,15 @@ theorem Ctx.goto_congr {Γ : Ctx} {t t' : Pos} (e : t = t') (ha : Γ.tree.Arrow 
   subst e
   rfl
 
-theorem Ctx.openW_congr {Γ : Ctx} {y y' : Addr} (e : y = y') (hy : ∃ X, Γ.tree.Wit y X)
-    (hy' : ∃ X, Γ.tree.Wit y' X) : Γ.openW y hy = Γ.openW y' hy' := by
-  subst e
-  rfl
-
-theorem WFF.all_congr {Γ : Ctx} {T T' : Ty} (e : T = T') (hT : Γ.toView.WfTy T)
-    (hT' : Γ.toView.WfTy T') {φ : WFF σ (Γ.bind T hT)} {φ' : WFF σ (Γ.bind T' hT')}
+theorem WFF.all_congr {Γ : Ctx} {T T' : Ty} (e : T = T') (hT : Γ.WfTy T)
+    (hT' : Γ.WfTy T') {φ : WFF σ (Γ.bind T hT)} {φ' : WFF σ (Γ.bind T' hT')}
     (h : HEq φ φ') : WFF.all T hT φ = WFF.all T' hT' φ' := by
   subst e
   cases h
   rfl
 
-theorem WFF.ex_congr {Γ : Ctx} {T T' : Ty} (e : T = T') (hT : Γ.toView.WfTy T)
-    (hT' : Γ.toView.WfTy T') {φ : WFF σ (Γ.bind T hT)} {φ' : WFF σ (Γ.bind T' hT')}
+theorem WFF.ex_congr {Γ : Ctx} {T T' : Ty} (e : T = T') (hT : Γ.WfTy T)
+    (hT' : Γ.WfTy T') {φ : WFF σ (Γ.bind T hT)} {φ' : WFF σ (Γ.bind T' hT')}
     (h : HEq φ φ') : WFF.ex T hT φ = WFF.ex T' hT' φ' := by
   subst e
   cases h
@@ -219,7 +214,7 @@ theorem WFF.opn_congr {Γ : Ctx} {y y' : Addr} (e : y = y') (hy : ∃ X, Γ.tree
 /-! ## Fixed formulas -/
 
 theorem Rel.move_fix :
-    ∀ {V W : View} {ρ : Pos → Pos} (h : V.Moves ρ W (fun r => r.name)), V = W →
+    ∀ {V W : Ctx} {ρ : Pos → Pos} (h : V.MovesT ρ W (fun r => r.name)), V = W →
       (∀ p, V.tree.Has p → ρ p = p) → ∀ {n : ℕ} (r : Rel σ V n), HEq (Rel.move h r) r
   | _, _, _, _, e, _, _, .R _ => by subst e; rfl
   | _, _, _, h, e, hρ, _, .eval r t => by
@@ -295,7 +290,7 @@ theorem WFF.move_fix :
 theorem WFF.wk_self {Γ : Ctx} (h : Γ.Inc Γ) (φ : WFF σ Γ) : φ.wk h = φ :=
   eq_of_heq (WFF.move_fix _ rfl (fun _ _ => rfl) φ)
 
-theorem View.contC_move_upd {V : View} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X))
+theorem Ctx.contC_move_upd {V : Ctx} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X))
     (ρ : Pos → Pos) (ν : Root → Name) (l : Pos) :
     (V.contC x).move (upd ρ V.c l) ν = .step (x.move ρ ν) (.dia l) := by
   have hc : ¬ V.tree.Has V.c := V.not_has_bd _

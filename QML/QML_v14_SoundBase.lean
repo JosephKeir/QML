@@ -59,13 +59,13 @@ theorem sat_cons {B : Board} {H : List (HypOn σ B)} {η : Env M} {y : HypOn σ 
 /-! ## The fresh root -/
 
 /-- The fresh root is no root of the tree. -/
-theorem Env.agree_newRootV (η : Env M) (V : View) (o : M.frame.Obj) :
+theorem Env.agree_newRootV (η : Env M) (V : Ctx) (o : M.frame.Obj) :
     Env.Agree V.tree η (η.set V.newRoot o) :=
   ⟨fun _ _ => rfl, fun r hr =>
     (if_neg fun (e : r = V.newRoot) => V.not_hasRoot_newRoot (e ▸ hr)).symm⟩
 
-/-- ⭐**A fresh root of a view given an object of its type.** -/
-theorem Env.Fits.addEntryV {η : Env M} {V : View} (h : η.Fits V.tree) (T : Ty)
+/-- ⭐**A fresh root of a context given an object of its type.** -/
+theorem Env.Fits.addEntryV {η : Env M} {V : Ctx} (h : η.Fits V.tree) (T : Ty)
     (hT : V.WfTy T) (x : M.frame.Dom (η.world V.focus) (η.sem T)) :
     (η.set V.newRoot ⟨_, _, x⟩).Fits (V.addEntry T hT).tree := by
   have ha := Env.agree_newRootV η V ⟨_, _, x⟩
@@ -73,7 +73,7 @@ theorem Env.Fits.addEntryV {η : Env M} {V : View} (h : η.Fits V.tree) (T : Ty)
   have hs := (Tree.sk_modify (Layer.addE T) V.tree V.focus).2
   refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
     fun y hy => h'.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)⟩
-  rcases View.entry_addEntry_cases V T hT hr with ⟨rfl, rfl⟩ | hr
+  rcases Ctx.entry_addEntry_cases V T hT hr with ⟨rfl, rfl⟩ | hr
   · have e : η.sem U =
         (η.set V.newRoot ⟨_, _, x⟩).sem U :=
       ha.sem (hT.supp V.good V.here)
@@ -85,22 +85,22 @@ theorem Env.Fits.addEntryV {η : Env M} {V : View} (h : η.Fits V.tree) (T : Ty)
 /-- The fresh root is no root of the tree. -/
 theorem Env.agree_newRoot (η : Env M) (Γ : Ctx) (o : M.frame.Obj) :
     Env.Agree Γ.tree η (η.set Γ.newRoot o) :=
-  η.agree_newRootV Γ.toView o
+  η.agree_newRootV Γ o
 
 /-- ⭐**A fresh root given an object of its type.** -/
 theorem Env.Fits.addEntry {η : Env M} {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty)
-    (hT : Γ.toView.WfTy T) (x : M.frame.Dom (η.world Γ.focus) (η.sem T)) :
+    (hT : Γ.WfTy T) (x : M.frame.Dom (η.world Γ.focus) (η.sem T)) :
     (η.set Γ.newRoot ⟨_, _, x⟩).Fits (Γ.addEntry T hT).tree :=
   h.addEntryV T hT x
 
 /-! ## Instantiation, semantically -/
 
 /-- A term as an entry has the term's value. -/
-theorem SubE.val_ent {η : Env M} {V : View} {T : Ty} (t : Term σ V T) :
+theorem SubE.val_ent {η : Env M} {V : Ctx} {T : Ty} (t : Term σ V T) :
     SubE.val η t.ent = Term.interp η t := rfl
 
 /-- ⭐**Instantiation at an entry**: the slot gets the entry's value. -/
-theorem sat_instE (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
+theorem sat_instE (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} {η : Env M}
     (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT)) (e : SubE σ) (he : e.Fits Γ.tree Γ.focus T)
     {o : M.frame.Obj} (ho : SubE.val η e = some o) :
     sat η (φ.instE e he) ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ := by
@@ -117,14 +117,14 @@ theorem sat_instE (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η 
     exact congrArg (SubE.val η) (Subst.set_ne (θ := Subst.id) (e := e) hr)
 
 /-- ⭐**Instantiation at a term**: the slot gets the term's value. -/
-theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
-    (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ.toView T)
+theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} {η : Env M}
+    (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ T)
     {o : M.frame.Obj} (ho : Term.interp η t = some o) :
     sat η (φ.inst t) ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ :=
   sat_instE hM hη φ _ _ ((SubE.val_ent t).trans ho)
 
 /-- ⭐**Instantiation at a fresh root** given an object: the slot gets the object. -/
-theorem sat_instFresh (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
+theorem sat_instFresh (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} {η : Env M}
     (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT))
     (x : M.frame.Dom (η.world Γ.focus) (η.sem T)) :
     sat (η.set Γ.newRoot ⟨_, _, x⟩) φ.instFresh ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩) φ := by
@@ -159,7 +159,7 @@ theorem Env.along_nuE (η : Env M) (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) (l 
       exact (if_pos rfl).symm
     · rw [upd_ne e]
       exact (if_neg e).symm
-  · have e : r.pos ≠ Γ.newAt m := Γ.toView.ne_newAt (Tree.hasRoot_add hr).has m
+  · have e : r.pos ≠ Γ.newAt m := Γ.ne_newAt (Tree.hasRoot_add hr).has m
     rw [upd_ne e]
     exact (if_neg e).symm
 
@@ -176,10 +176,10 @@ theorem Env.along_liftE (η : Env M) (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) (
       exact (if_pos rfl).trans (if_pos rfl).symm
     · have hq : Γ.tree.Has q := (Tree.has_add hq).resolve_left e
       rw [upd_ne e]
-      exact (if_neg (Γ.toView.ne_newAt hq t)).trans (if_neg e).symm
+      exact (if_neg (Γ.ne_newAt hq t)).trans (if_neg e).symm
   · have hr' := (Tree.hasRoot_add hr).has
-    have e : r.pos ≠ Γ.newAt m := Γ.toView.ne_newAt hr' m
+    have e : r.pos ≠ Γ.newAt m := Γ.ne_newAt hr' m
     rw [upd_ne e]
-    exact (if_neg (Γ.toView.ne_newAt hr' t)).trans (if_neg e).symm
+    exact (if_neg (Γ.ne_newAt hr' t)).trans (if_neg e).symm
 
 end V14

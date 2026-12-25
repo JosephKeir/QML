@@ -22,7 +22,7 @@ variable [ModalSys] {σ : Signature}
 /-! ## Relation symbols -/
 
 /-- The relation symbol of an atom. -/
-def Rel.sym {V : View} : {n : ℕ} → Rel σ V n → σ.RelSyms
+def Rel.sym {V : Ctx} : {n : ℕ} → Rel σ V n → σ.RelSyms
   | _, .R r => r.1
   | _, .eval ρ _ => Rel.sym ρ
 
@@ -44,12 +44,12 @@ def WFF.Occ (r : σ.RelSyms) {Γ : Ctx} : WFF σ Γ → Prop
 /-- The relation symbol `r` occurs in some hypothesis of a list. -/
 def Hyps.Occ (r : σ.RelSyms) (H : List (Hyp σ)) : Prop := ∃ x ∈ H, x.2.Occ r
 
-theorem Rel.sym_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
+theorem Rel.sym_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT ρ V' ν) :
     {n : ℕ} → (r : Rel σ V n) → (Rel.move h r).sym = r.sym
   | _, .R _ => rfl
   | _, .eval r _ => Rel.sym_move h r
 
-theorem Rel.sym_subst {θ : Subst σ} {V W : View} (h : θ.On V W) :
+theorem Rel.sym_subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) :
     {n : ℕ} → (r : Rel σ V n) → (Rel.subst h r).sym = r.sym
   | _, .R _ => rfl
   | _, .eval r _ => Rel.sym_subst h r
@@ -90,11 +90,11 @@ theorem WFF.occ_subst (r : σ.RelSyms) : {Γ Δ : Ctx} → {θ : Subst σ} → (
   | _, _, _, h, .goto t ha φ => occ_subst r (h.goto t ha _) φ
   | _, _, _, h, .opn y hy φ => occ_subst r (h.openW y hy _) φ
 
-theorem WFF.occ_inst (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
-    (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ.toView T) : (φ.inst t).Occ r ↔ φ.Occ r :=
+theorem WFF.occ_inst (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
+    (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ T) : (φ.inst t).Occ r ↔ φ.Occ r :=
   WFF.occ_subst r _ φ
 
-theorem WFF.occ_instFresh (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+theorem WFF.occ_instFresh (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) : φ.instFresh.Occ r ↔ φ.Occ r :=
   WFF.occ_subst r _ φ
 
@@ -261,7 +261,7 @@ end Der.Raw
 /-! ## `≡` and the injectivity laws have no relation symbol -/
 
 /-- ⭐**`≡` is logical**: no relation symbol occurs in it. -/
-theorem WFF.not_occ_eqH (r : σ.RelSyms) : ∀ (T : Ty) {Γ : Ctx} (t s : Term σ Γ.toView T),
+theorem WFF.not_occ_eqH (r : σ.RelSyms) : ∀ (T : Ty) {Γ : Ctx} (t s : Term σ Γ T),
     ¬ (WFF.eqH T t s).Occ r
   | .base, _, _, _ => by rw [WFF.eqH]; exact id
   | .unit, _, _, _ => by rw [WFF.eqH]; exact id

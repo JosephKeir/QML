@@ -6,7 +6,7 @@ import QML.QML_v14_Move
 As V13's `Term.move` (`QML_v13_Move`), with the type moved too.  At the introductions that close
 (`nutm`, `diatm`) the moved type is the moved body's type closed over the new branch: moving
 commutes with closing, since no old position goes where the new branch goes
-(`View.Moves.close`).  That is the one cast.
+(`Ctx.MovesT.close`).  That is the one cast.
 -/
 
 namespace V14
@@ -15,14 +15,14 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-namespace View.Moves
+namespace Ctx.MovesT
 
-variable {ρ : Pos → Pos} {ν : Root → Name} {V V' : View}
+variable {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx}
 
 /-- Into `◇⁰`, with the target's content given up to equality. -/
-theorem openW' (h : V.Moves ρ V' ν) (y : Addr) (hy : ∃ X, V.tree.Wit y X) {y' : Addr}
+theorem openW' (h : V.MovesT ρ V' ν) (y : Addr) (hy : ∃ X, V.tree.Wit y X) {y' : Addr}
     (e : y.move ρ ν = y') (hy' : ∃ X, V'.tree.Wit y' X) :
-    (V.openW y hy).Moves ρ (V'.openW y' hy') ν := by
+    (V.openW y hy).MovesT ρ (V'.openW y' hy') ν := by
   subst e
   exact h.openW y hy hy'
 
@@ -56,29 +56,29 @@ theorem _root_.V14.Tree.Moves.close {L L' : Tree} (h : Tree.Moves ρ L L' ν) {b
   h.closeB hg (hg'.freshB (Nat.le_refl _)) m hB
 
 /-- ⭐**Moving commutes with closing over a term's new branch.** -/
-theorem close (h : V.Moves ρ V' ν) {B : V14.Ty} (hB : V.child.tree.SuppTy B) :
+theorem close (h : V.MovesT ρ V' ν) {B : V14.Ty} (hB : V.child.tree.SuppTy B) :
     (B.move (upd ρ V.c V'.c) ν).abst 0 V'.c = (B.abst 0 V.c).move ρ ν := by
   have := h.tree.close V.good V'.good V.focus hB
   rw [← h.focus] at this
   exact this
 
 /-- Seen from another position, given up to equality. -/
-theorem at' (h : V.Moves ρ V' ν) (t : Pos) (ht : V.tree.Has t) {t' : Pos} (e : ρ t = t')
-    (ht' : V'.tree.Has t') : (V.at t ht).Moves ρ (V'.at t' ht') ν := by
+theorem at' (h : V.MovesT ρ V' ν) (t : Pos) (ht : V.tree.Has t) {t' : Pos} (e : ρ t = t')
+    (ht' : V'.tree.Has t') : (V.at t ht).MovesT ρ (V'.at t' ht') ν := by
   subst e
   exact h.at t ht ht'
 
 /-- The possible content a moved possible object is built on. -/
-theorem contC_move (_h : V.Moves ρ V' ν) {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X)) :
+theorem contC_move (_h : V.MovesT ρ V' ν) {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X)) :
     (V.contC x).move (upd ρ V.c V'.c) ν = V'.contC (x.move ρ ν) := by
   have hc : ¬ V.tree.Has V.c := V.not_has_bd _
   have hold : ∀ q, V.tree.Has q → upd ρ V.c V'.c q = ρ q := fun q hq =>
     upd_ne fun e => hc (e ▸ hq)
-  simp only [View.contC, Addr.move, Step.move, upd_self]
+  simp only [Ctx.contC, Addr.move, Step.move, upd_self]
   rw [Addr.move_congr (ρ' := ρ) (ν' := ν) (fun q hq => hold q hq)
     (fun r hr => ⟨hold _ hr.has, rfl⟩) (V.good.ref hx.2).1]
 
-end View.Moves
+end Ctx.MovesT
 
 /-! ## Moving well-formed types -/
 
@@ -130,13 +130,13 @@ theorem Tree.WfTy.move {ν : Root → Name} {L : Tree} {p : Pos} {A : Ty} (hA : 
 
 mutual
   /-- Moving function applications. -/
-  def Func.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
+  def Func.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT ρ V' ν) :
       {n : ℕ} → Func σ V n → Func σ V' n
     | _, .F f => .F f
     | _, .eval f t => .eval (Func.move h f) (Term.move h t)
 
   /-- ⭐**Moving terms**, their types moved. -/
-  def Term.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
+  def Term.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT ρ V' ν) :
       {T : Ty} → Term σ V T → Term σ V' (T.move ρ ν)
     | _, .var v hv => .var (v.move ρ ν) (h.ty hv)
     | _, .func f => .func (Func.move h f)
@@ -151,7 +151,7 @@ mutual
         .atm (ρ t) ha' (Term.move (h.at t ha.has.2 ha'.has.2) u)
     | _, .diatm (A := A) x hx hA u =>
         have hx' : ∃ X, V'.Ty (x.move ρ ν) (.dia X) := hx.elim fun _ hX => ⟨_, h.ty hX⟩
-        have hm : (V.diaBody x hx).Moves (upd ρ V.c V'.c) (V'.diaBody (x.move ρ ν) hx') ν :=
+        have hm : (V.diaBody x hx).MovesT (upd ρ V.c V'.c) (V'.diaBody (x.move ρ ν) hx') ν :=
           (h.child.at' V.c V.child_has_c (upd_self _ _ _) V'.child_has_c).openW' _ _
             (hx.elim fun _ hX => h.contC_move hX) _
         have e : Ty.dia ((A.move (upd ρ V.c V'.c) ν).abst 0 V'.c) =

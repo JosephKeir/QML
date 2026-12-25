@@ -5,7 +5,7 @@ import QML.QML_v14_ProofImg
 # QML v14 — related substitutions, for Leibniz
 
 As V13's `QML_v13_LeibRel`, without the walk: a fact about two entries at the position `p` of the
-target's tree is proved at the target refocused there (`Ctx.atP`, V13's `Ctx.lone`).
+target's tree is proved at the target refocused there (`Ctx.at`, V13's `Ctx.lone`).
 
 * Entries read as terms through their steps: `SubE.toTermT_pair`, `toTermT_at`, `toTermT_app` (a
   `ν`-object's value one move away), weakening (`toTermT_move_id`).
@@ -23,36 +23,33 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Refocusing -/
 
-/-- ⭐**The context refocused** at a position of its tree. -/
-def Ctx.atP (Δ : Ctx) (p : Pos) (hp : Δ.tree.Has p) : Ctx := ⟨Δ.toView.at p hp⟩
-
 theorem Ctx.atP_congr {Δ : Ctx} {p p' : Pos} (e : p = p') (hp : Δ.tree.Has p)
-    (hp' : Δ.tree.Has p') : Δ.atP p hp = Δ.atP p' hp' := by
+    (hp' : Δ.tree.Has p') : Δ.at p hp = Δ.at p' hp' := by
   subst e
   rfl
 
 /-! ## `ν`'s graft from a term's own branch -/
 
 /-- ⭐**A term's own branch sent to `l`**, one move from the focus. -/
-theorem View.graftMoves (V : View) {l : Pos} (ha : V.tree.Arrow V.focus l) :
-    V.child.Moves (upd (fun q => q) V.c l) V (fun r => r.name) :=
+theorem Ctx.graftMoves (V : Ctx) {l : Pos} (ha : V.tree.Arrow V.focus l) :
+    V.child.MovesT (upd (fun q => q) V.c l) V (fun r => r.name) :=
   ⟨(upd_ne (ρ := fun q => q) (b := l) (V.ne_newAt V.here V.focus)).symm,
     (Tree.Moves.of_le (Tree.Le.refl V.tree)).graft V.good V.here ha⟩
 
-theorem Ty.inst_c_move {V : View} {B : Ty} (hB : B.Supp V.tree.Has V.tree.HasRoot 1) (l : Pos) :
+theorem Ty.inst_c_move {V : Ctx} {B : Ty} (hB : B.Supp V.tree.Has V.tree.HasRoot 1) (l : Pos) :
     (B.inst 0 V.c).move (upd (fun q => q) V.c l) (fun r => r.name) = B.inst 0 l := by
   rw [Ty.inst_move, upd_self, Ty.move_fix (fun q hq => upd_ne (V.ne_newAt hq V.focus)) hB]
 
 /-- `ν.B`'s value one move away is well formed. -/
-theorem Tree.WfTy.inst_arrow {V : View} {B : Ty} (h : V.tree.WfTy V.focus (.nu B)) {l : Pos}
+theorem Tree.WfTy.inst_arrow {V : Ctx} {B : Ty} (h : V.tree.WfTy V.focus (.nu B)) {l : Pos}
     (ha : V.tree.Arrow V.focus l) : V.tree.WfTy V.focus (B.inst 0 l) := by
   have := (V.graftMoves ha).wfTy (h.nu_inv V.bd (V.good.freshB (Nat.le_refl _)))
   rwa [Ty.inst_c_move (show B.Supp _ _ 1 from h.supp V.good V.here)] at this
 
 /-- `◇A`'s content one move away is well formed there. -/
-theorem Tree.WfTy.inst_arrow_dia {V : View} {A : Ty} (h : V.tree.WfTy V.focus (.dia A))
+theorem Tree.WfTy.inst_arrow_dia {V : Ctx} {A : Ty} (h : V.tree.WfTy V.focus (.dia A))
     {u : Pos} (ha : V.tree.Arrow V.focus u) : V.tree.WfTy u (A.inst 0 u) := by
-  have M : (V.child.at V.c V.child_has_c).Moves (upd (fun q => q) V.c u) (V.at u ha.has.2)
+  have M : (V.child.at V.c V.child_has_c).MovesT (upd (fun q => q) V.c u) (V.at u ha.has.2)
       (fun r => r.name) := ⟨(upd_self _ _ _).symm, (V.graftMoves ha).tree⟩
   have := M.wfTy (h.dia_inv V.bd (V.good.freshB (Nat.le_refl _)))
   rwa [Ty.inst_c_move (show A.Supp _ _ 1 from h.supp V.good V.here)] at this
@@ -93,7 +90,7 @@ theorem Fits.wfTy {e : SubE σ} {L : Tree} {p : Pos} {T : Ty} {bd : ℕ} (hg : L
   | hide => exact h.elim
 
 /-- A pair's entry, read as a term, is the pair of its components'. -/
-theorem toTermT_pair (e : SubE σ) {W : View} {A B : Ty} (h : e.Fits W.tree W.focus (.prod A B))
+theorem toTermT_pair (e : SubE σ) {W : Ctx} {A B : Ty} (h : e.Fits W.tree W.focus (.prod A B))
     (hT : W.tree.WfTy W.focus (.prod A B)) :
     e.toTermT h hT = .pair ((e.proj .fst).toTermT h.fst hT.prod_inv.1)
       ((e.proj .snd).toTermT h.snd hT.prod_inv.2) := by
@@ -116,7 +113,7 @@ theorem toTermT_pair (e : SubE σ) {W : View} {A B : Ty} (h : e.Fits W.tree W.fo
   | hide => exact h.elim
 
 /-- An entry of `@t A`, read as a term, is `@t`'s introduction of its body's. -/
-theorem toTermT_at (e : SubE σ) {W : View} {t : Pos} {A : Ty}
+theorem toTermT_at (e : SubE σ) {W : Ctx} {t : Pos} {A : Ty}
     (h : e.Fits W.tree W.focus (.at (.free t) A)) (hT : W.tree.WfTy W.focus (.at (.free t) A)) :
     e.toTermT h hT = .atm t hT.at_inv.1
       ((e.proj (.at t)).toTermT (W := W.at t hT.at_inv.1.has.2) h.at hT.at_inv.2) := by
@@ -141,8 +138,8 @@ theorem toTermT_at (e : SubE σ) {W : View} {t : Pos} {A : Ty}
   | hide => exact h.elim
 
 /-- ⭐**An entry read in a larger tree**, the focus kept: the same term, weakened. -/
-theorem toTermT_move_id (e : SubE σ) {W W' : View} {T : Ty}
-    (M : W.Moves (fun p => p) W' (fun r => r.name))
+theorem toTermT_move_id (e : SubE σ) {W W' : Ctx} {T : Ty}
+    (M : W.MovesT (fun p => p) W' (fun r => r.name))
     (h : e.Fits W.tree W.focus T) (hT : W.tree.WfTy W.focus T)
     (h' : e.Fits W'.tree W'.focus T) (hT' : W'.tree.WfTy W'.focus T) :
     HEq (Term.move M (e.toTermT h hT)) (e.toTermT h' hT') := by
@@ -152,24 +149,24 @@ theorem toTermT_move_id (e : SubE σ) {W W' : View} {T : Ty}
         (Term.eta_heq (Ty.move_id T) (Addr.move_id w) _ _ _ _)
   | tm V U t f ν =>
       exact (Term.move_cast_heq _ _ _).trans ((Term.move_move
-        (⟨h.focus, h.moves⟩ : V.Moves f W ν) M
-        (⟨h'.focus, h'.moves⟩ : V.Moves f W' ν) rfl (fun _ _ => rfl) (fun _ _ => rfl)
+        (⟨h.focus, h.moves⟩ : V.MovesT f W ν) M
+        (⟨h'.focus, h'.moves⟩ : V.MovesT f W' ν) rfl (fun _ _ => rfl) (fun _ _ => rfl)
         t).trans (Term.cast_heq _ _).symm)
   | body z V U t f ν =>
       exact (Term.move_cast_heq _ _ _).trans ((Term.move_move
-        (⟨h.1.focus, h.1.moves⟩ : V.Moves f W ν) M
-        (⟨h'.1.focus, h'.1.moves⟩ : V.Moves f W' ν) rfl (fun _ _ => rfl)
+        (⟨h.1.focus, h.1.moves⟩ : V.MovesT f W ν) M
+        (⟨h'.1.focus, h'.1.moves⟩ : V.MovesT f W' ν) rfl (fun _ _ => rfl)
         (fun _ _ => rfl) t).trans (Term.cast_heq _ _).symm)
   | hide => exact h.elim
 
 end SubE
 
 /-- An η-expansion of `ν.B`, at its own branch: the η-expansion of its value there. -/
-theorem Term.eta_nuBody {V : View} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
+theorem Term.eta_nuBody {V : Ctx} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
     (hT : V.tree.WfTy V.focus (.nu B)) :
     HEq (Term.eta (σ := σ) (.nu B) w h hT).nuBody
       (Term.eta (σ := σ) (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
-        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)))) := by
+        (Ctx.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)))) := by
   rw [Term.eta]
   refine (Term.nuBody_heq (Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2).symm
     (Term.nu_cast_heq _ _)).trans ?_
@@ -179,16 +176,16 @@ theorem Term.eta_nuBody {V : View} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
 namespace SubE
 
 /-- A `ν`-object's term entry, read at its own branch and moved one move away. -/
-theorem tmTermT_app {V₀ V W : View} {B₁ : Ty} (t₁ : Term σ V₀.child B₁) {f : Pos → Pos}
+theorem tmTermT_app {V₀ V W : Ctx} {B₁ : Ty} (t₁ : Term σ V₀.child B₁) {f : Pos → Pos}
     {ν : Root → Name} {B : Ty} {l : Pos}
     (h : TmFits V.tree V.focus V₀ (.nu (B₁.abst 0 V₀.c)) f ν (.nu B))
-    (M : V.child.Moves (upd (fun q => q) V.c l) W (fun r => r.name))
+    (M : V.child.MovesT (upd (fun q => q) V.c l) W (fun r => r.name))
     (h' : TmFits W.tree W.focus V₀.child B₁ (upd f V₀.c l) ν (B.inst 0 l)) :
-    HEq (Term.move M (h.ty ▸ Term.move (⟨h.focus, h.moves⟩ : V₀.Moves f V ν)
+    HEq (Term.move M (h.ty ▸ Term.move (⟨h.focus, h.moves⟩ : V₀.MovesT f V ν)
         (Term.nutm t₁) : Term σ V (.nu B)).nuBody)
       (h'.ty ▸ Term.move (⟨h'.focus, h'.moves⟩ :
-        V₀.child.Moves ((upd f V₀.c l)) W ν) t₁ : Term σ W (B.inst 0 l)) := by
-  have M₀ : V₀.Moves f V ν := ⟨h.focus, h.moves⟩
+        V₀.child.MovesT ((upd f V₀.c l)) W ν) t₁ : Term σ W (B.inst 0 l)) := by
+  have M₀ : V₀.MovesT f V ν := ⟨h.focus, h.moves⟩
   have eB := (Ty.nu.inj h.ty).symm
   have hc : ¬ V.tree.Has V.c := V.not_has_bd V.focus
   have eT : B.inst 0 V.c = B₁.move (upd f V₀.c V.c) ν := by
@@ -198,15 +195,15 @@ theorem tmTermT_app {V₀ V W : View} {B₁ : Ty} (t₁ : Term σ V₀.child B�
       (Term.move_heq M₀.child (Ty.inst_abst 0 V₀.c _) (t := (Term.nutm t₁).nuBody) (t' := t₁)
         (Term.cast_heq _ _))))).trans ?_
   refine (Term.move_move M₀.child M (⟨h'.focus, h'.moves⟩ :
-    V₀.child.Moves ((upd f V₀.c l)) W ν) rfl (fun p hp => ?_)
+    V₀.child.MovesT ((upd f V₀.c l)) W ν) rfl (fun p hp => ?_)
     (fun _ _ => rfl) t₁).trans (Term.cast_heq _ _).symm
   exact upd_comp (ρ' := fun q => q) (fun _ hq => h.moves.has hq) hc (fun _ _ => rfl) p hp
 
 /-- ⭐**A `ν`-object's value one move away**: the entry's term at its own branch, the branch sent
     to `l`, is the value's entry's term. -/
-theorem toTermT_app (e : SubE σ) {V W : View} {B : Ty} {l : Pos}
+theorem toTermT_app (e : SubE σ) {V W : Ctx} {B : Ty} {l : Pos}
     (h : e.Fits V.tree V.focus (.nu B)) (hT : V.tree.WfTy V.focus (.nu B))
-    (M : V.child.Moves (upd (fun q => q) V.c l) W (fun r => r.name))
+    (M : V.child.MovesT (upd (fun q => q) V.c l) W (fun r => r.name))
     (h' : (e.proj (.app l)).Fits W.tree W.focus (B.inst 0 l))
     (hT' : W.tree.WfTy W.focus (B.inst 0 l)) :
     HEq (Term.move M (e.toTermT h hT).nuBody) ((e.proj (.app l)).toTermT h' hT') := by
@@ -223,7 +220,7 @@ theorem toTermT_app (e : SubE σ) {V W : View} {B : Ty} {l : Pos}
         rw [Addr.move_fix hfix hs.1]
       have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))
       exact (Term.move_heq M rfl (Term.eta_nuBody w h hT)).trans
-        ((Term.move_eta _ M _ _ hB (M.ty (View.ty_app h)) (M.wfTy hB)).trans
+        ((Term.move_eta _ M _ _ hB (M.ty (Ctx.ty_app h)) (M.wfTy hB)).trans
           (Term.eta_heq eT ew _ _ _ _))
   | tm V₀ U t f ν =>
       cases t
@@ -238,23 +235,25 @@ theorem toTermT_app (e : SubE σ) {V W : View} {B : Ty} {l : Pos}
 end SubE
 
 /-- Reflexivity of `≡`, from no hypotheses. -/
-abbrev Proof.Img.eqH_refl (T : Ty) {Γ : Ctx} (t : Term σ Γ.toView T) :
+abbrev Proof.Img.eqH_refl (T : Ty) {Γ : Ctx} (t : Term σ Γ T) :
     Proof.Img σ Γ [] (WFF.eqH T t t) :=
   Proof.eqH_refl T t
 
 /-! ## Supplies -/
 
 /-- Hypotheses within a tree are within it at any focus. -/
-theorem HypsIn.atP {H : List (Hyp σ)} {Δ : Ctx} (hin : HypsIn H Δ) (p : Pos) (hp : Δ.tree.Has p) :
-    HypsIn H (Δ.atP p hp) := fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩
+theorem HypsIn.at {H : List (Hyp σ)} {Δ : Ctx} (hin : HypsIn H Δ) (p : Pos) (hp : Δ.tree.Has p) :
+    HypsIn H (Δ.at p hp) := fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩
 
-theorem Ctx.In.atP {Δ X : Ctx} (h : Δ.In X) (p : Pos) (hp : X.tree.Has p) : Δ.In (X.atP p hp) :=
+/-- A context within another is within it at any focus. -/
+theorem Ctx.In.refocus {Δ X : Ctx} (h : Δ.In X) (p : Pos) (hp : X.tree.Has p) :
+    Δ.In (X.at p hp) :=
   ⟨h.tree, h.sd⟩
 
 /-- `ctx_in` through a refocusing (one step, over the base cases: every context is its own
     refocusing at its focus). -/
 macro_rules
-  | `(tactic| ctx_in) => `(tactic| exact Ctx.In.atP (by ctx_in0) _ _)
+  | `(tactic| ctx_in) => `(tactic| exact Ctx.In.refocus (by ctx_in0) _ _)
 
 /-- More hypotheses. -/
 def Supply.lift {E H H' : List (Hyp σ)} {Δ : Ctx} {hin : HypsIn H Δ} (S : Supply E Δ H hin)
@@ -277,8 +276,8 @@ def EqFact (H : List (Hyp σ)) (Δ : Ctx) (p : Pos) (U : Ty) (e₁ e₂ : SubE �
     (hin : HypsIn H Δ := by hyps_in) : Type :=
   ∀ (hp : Δ.tree.Has p) (h₁ : e₁.Fits Δ.tree p U) (h₂ : e₂.Fits Δ.tree p U)
     (hU : Δ.tree.WfTy p U),
-    Proof.Img σ (Δ.atP p hp) H
-      (WFF.eqH U (e₁.toTermT (W := (Δ.atP p hp).toView) h₁ hU) (e₂.toTermT h₂ hU))
+    Proof.Img σ (Δ.at p hp) H
+      (WFF.eqH U (e₁.toTermT (W := (Δ.at p hp)) h₁ hU) (e₂.toTermT h₂ hU))
 
 namespace EqFact
 
@@ -288,7 +287,7 @@ variable {H : List (Hyp σ)} {Δ : Ctx} {hin : HypsIn H Δ} {p : Pos} {e₁ e₂
 def fst {A B : Ty} (F : EqFact H Δ p (.prod A B) e₁ e₂) (k₁ : e₁.Fits Δ.tree p (.prod A B))
     (k₂ : e₂.Fits Δ.tree p (.prod A B)) (kU : Δ.tree.WfTy p (.prod A B)) :
     EqFact H Δ p A (e₁.proj .fst) (e₂.proj .fst) := fun hp _ _ _ =>
-  Pf.and_elim1 (ψ := WFF.eqH B ((e₁.proj .snd).toTermT (W := (Δ.atP p hp).toView) k₁.snd
+  Pf.and_elim1 (ψ := WFF.eqH B ((e₁.proj .snd).toTermT (W := (Δ.at p hp)) k₁.snd
       kU.prod_inv.2) ((e₂.proj .snd).toTermT k₂.snd kU.prod_inv.2))
     (Proof.Img.cast (by rw [SubE.toTermT_pair e₁ k₁ kU, SubE.toTermT_pair e₂ k₂ kU, WFF.eqH])
       (F hp k₁ k₂ kU))
@@ -297,7 +296,7 @@ def fst {A B : Ty} (F : EqFact H Δ p (.prod A B) e₁ e₂) (k₁ : e₁.Fits �
 def snd {A B : Ty} (F : EqFact H Δ p (.prod A B) e₁ e₂) (k₁ : e₁.Fits Δ.tree p (.prod A B))
     (k₂ : e₂.Fits Δ.tree p (.prod A B)) (kU : Δ.tree.WfTy p (.prod A B)) :
     EqFact H Δ p B (e₁.proj .snd) (e₂.proj .snd) := fun hp _ _ _ =>
-  Pf.and_elim2 (φ := WFF.eqH A ((e₁.proj .fst).toTermT (W := (Δ.atP p hp).toView) k₁.fst
+  Pf.and_elim2 (φ := WFF.eqH A ((e₁.proj .fst).toTermT (W := (Δ.at p hp)) k₁.fst
       kU.prod_inv.1) ((e₂.proj .fst).toTermT k₂.fst kU.prod_inv.1))
     (Proof.Img.cast (by rw [SubE.toTermT_pair e₁ k₁ kU, SubE.toTermT_pair e₂ k₂ kU, WFF.eqH])
       (F hp k₁ k₂ kU))
@@ -309,7 +308,7 @@ def «at» {t : Pos} {A : Ty} (F : EqFact H Δ p (.at (.free t) A) e₁ e₂)
     EqFact H Δ t A (e₁.proj (.at t)) (e₂.proj (.at t)) := fun _ _ _ _ =>
   have hp := kU.at_inv.1.has.1
   Pf.goto_elim (B := Δ.board) (p := p) (hp := hp) (t := t) (ha := kU.at_inv.1)
-    (φ := WFF.eqH A ((e₁.proj (.at t)).toTermT (W := (Δ.toView.at p hp).at t _) k₁.at
+    (φ := WFF.eqH A ((e₁.proj (.at t)).toTermT (W := (Δ.at p hp).at t _) k₁.at
       kU.at_inv.2) ((e₂.proj (.at t)).toTermT k₂.at kU.at_inv.2))
     (Pf.cast rfl (by rw [SubE.toTermT_at e₁ k₁ kU, SubE.toTermT_at e₂ k₂ kU, WFF.eqH])
       (F hp k₁ k₂ kU))
@@ -319,24 +318,24 @@ def app {B : Ty} {l : Pos} (F : EqFact H Δ p (.nu B) e₁ e₂) (k₁ : e₁.Fi
     (k₂ : e₂.Fits Δ.tree p (.nu B)) (kU : Δ.tree.WfTy p (.nu B)) (ha : Δ.tree.Arrow p l) :
     EqFact H Δ p (B.inst 0 l) (e₁.proj (.app l)) (e₂.proj (.app l)) :=
   fun hp h₁ h₂ hU =>
-    have P := Pf.nu_elim ha (φ := WFF.eqH (B.inst 0 (Δ.atP p hp).toView.c)
-      (Term.wkTo (V := (Δ.atP p hp).toView.child) (W := ((Δ.atP p hp).nu p hp).toView) rfl
+    have P := Pf.nu_elim ha (φ := WFF.eqH (B.inst 0 (Δ.at p hp).c)
+      (Term.wkTo (V := (Δ.at p hp).child) (W := ((Δ.at p hp).nu p hp)) rfl
         (Tree.Le.refl _) (e₁.toTermT k₁ kU).nuBody)
-      (Term.wkTo (V := (Δ.atP p hp).toView.child) (W := ((Δ.atP p hp).nu p hp).toView) rfl
+      (Term.wkTo (V := (Δ.at p hp).child) (W := ((Δ.at p hp).nu p hp)) rfl
         (Tree.Le.refl _) (e₂.toTermT k₂ kU).nuBody))
       (Proof.Img.cast (by rw [WFF.eqH]; rfl) (F hp k₁ k₂ kU))
-    have M := (Δ.atP p hp).toView.graftMoves (l := l) ha
+    have M := (Δ.at p hp).graftMoves (l := l) ha
     have side : ∀ (e : SubE σ) (k : e.Fits Δ.tree p (.nu B))
         (h : (e.proj (.app l)).Fits Δ.tree p (B.inst 0 l)),
-        HEq (Term.move ((Δ.atP p hp).nuE p hp ha).view
-            (Term.wkTo (V := (Δ.atP p hp).toView.child) (W := ((Δ.atP p hp).nu p hp).toView) rfl
+        HEq (Term.move ((Δ.at p hp).nuE p hp ha).view
+            (Term.wkTo (V := (Δ.at p hp).child) (W := ((Δ.at p hp).nu p hp)) rfl
               (Tree.Le.refl _) (e.toTermT k kU).nuBody))
-          ((e.proj (.app l)).toTermT (W := (Δ.atP p hp).toView) h hU) := fun e k h =>
+          ((e.proj (.app l)).toTermT (W := (Δ.at p hp)) h hU) := fun e k h =>
       (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
         ((Term.move_move _ _ M rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
           (SubE.toTermT_app e k kU M h hU))
     Proof.Img.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
-      (Ty.inst_c_move (V := (Δ.atP p hp).toView) (show B.Supp _ _ 1 from kU.supp Δ.good hp) l)
+      (Ty.inst_c_move (V := (Δ.at p hp)) (show B.Supp _ _ 1 from kU.supp Δ.good hp) l)
       (side e₁ k₁ h₁) (side e₂ k₂ h₂)))) P
 
 end EqFact
@@ -346,7 +345,7 @@ end EqFact
 /-- ⭐**Related entries** at `p`: the same terms wherever they fit, or with their `≡` in `E`, at a
     context of its own focused at `p`. -/
 inductive EntRel (E : List (Hyp σ)) (p : Pos) (U : Ty) (e₁ e₂ : SubE σ) : Type where
-  | same (he : ∀ {W : View} (h₁ : e₁.Fits W.tree W.focus U) (h₂ : e₂.Fits W.tree W.focus U)
+  | same (he : ∀ {W : Ctx} (h₁ : e₁.Fits W.tree W.focus U) (h₂ : e₂.Fits W.tree W.focus U)
       (hU : W.tree.WfTy W.focus U), e₁.toTermT h₁ hU = e₂.toTermT h₂ hU)
   | fact (i : ℕ) (X : Ctx) (hf : X.focus = p) (h₁ : e₁.Fits X.tree X.focus U)
       (h₂ : e₂.Fits X.tree X.focus U) (hU : X.tree.WfTy X.focus U)

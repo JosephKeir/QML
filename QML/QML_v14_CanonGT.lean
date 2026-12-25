@@ -36,11 +36,11 @@ def GTb (σ : Signature) (L : Tree) (bd : ℕ) (hg : L.Good bd) : Pos → Ty →
   | _, .at (.bnd _) _ => PEmpty
   | p, .dia A => (hp : L.Has p) ×' Term σ ⟨L, bd, p, hg, hp⟩ (.dia A)
 
-/-- Generalised terms over a view's tree (its focus aside). -/
-abbrev GT (σ : Signature) (V : View) : Pos → Ty → Type := GTb σ V.tree V.bd V.good
+/-- Generalised terms over a context's tree (its focus aside). -/
+abbrev GT (σ : Signature) (V : Ctx) : Pos → Ty → Type := GTb σ V.tree V.bd V.good
 
 /-- ⭐**A term as a generalised term.** -/
-def GT.ofTerm : {V : View} → {T : Ty} → Term σ V T → GT σ V V.focus T
+def GT.ofTerm : {V : Ctx} → {T : Ty} → Term σ V T → GT σ V V.focus T
   | V, _, .var v hv => ⟨V.here, .var v hv⟩
   | V, _, .func f => ⟨V.here, .func f⟩
   | _, _, .unit => PUnit.unit
@@ -74,9 +74,9 @@ def GT.wk {L L' : Tree} {bd bd' : ℕ} {hg : L.Good bd} {hg' : L'.Good bd'} (hle
   | p, .dia _, ⟨hp, t⟩ => ⟨hle.sk.has _ hp, Term.wkTo (V := ⟨L, bd, p, hg, hp⟩)
       (W := ⟨L', bd', p, hg', hle.sk.has _ hp⟩) rfl hle t⟩
 
-/-- Two moves agreeing on the tree, into equal views, move a term alike. -/
-theorem Term.move_agree' {V W W' : View} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} (ev : W = W')
-    (N : V.Moves ρ W ν) (N' : V.Moves ρ' W' ν') (e : ∀ p, V.tree.Has p → ρ p = ρ' p)
+/-- Two moves agreeing on the tree, into equal contexts, move a term alike. -/
+theorem Term.move_agree' {V W W' : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} (ev : W = W')
+    (N : V.MovesT ρ W ν) (N' : V.MovesT ρ' W' ν') (e : ∀ p, V.tree.Has p → ρ p = ρ' p)
     (en : ∀ r, V.tree.HasRoot r → ν r = ν' r) {T : Ty} (t : Term σ V T) :
     HEq (Term.move N t) (Term.move N' t) := by
   subst ev
@@ -90,18 +90,18 @@ variable {g : Grow} {S : Set (Hyp σ)} {H : Henk g S}
 
 /-- ⭐**A stage term's object**, at its own world. -/
 noncomputable def tob {n : ℕ} {p : Pos} {h : (g.L n).Has p} {T : Ty}
-    (t : Term σ (g.cx n p h).toView T) : (frame g S H).Obj :=
+    (t : Term σ (g.cx n p h) T) : (frame g S H).Obj :=
   ⟨⟨p, n, h⟩, csem g T, val (S := S) (H := H) T (w := ⟨p, n, h⟩) t⟩
 
 theorem tob_heq {n : ℕ} {p p' : Pos} {h : (g.L n).Has p} {h' : (g.L n).Has p'} {T T' : Ty}
-    {t : Term σ (g.cx n p h).toView T} {t' : Term σ (g.cx n p' h').toView T'} (ep : p = p')
+    {t : Term σ (g.cx n p h) T} {t' : Term σ (g.cx n p' h') T'} (ep : p = p')
     (eT : T = T') (ht : HEq t t') : tob (S := S) (H := H) t = tob t' := by
   subst ep eT
   cases ht
   rfl
 
 theorem tob_wk {n m : ℕ} (hm : n ≤ m) {p : Pos} {h : (g.L n).Has p} {h' : (g.L m).Has p}
-    {T : Ty} (t : Term σ (g.cx n p h).toView T) :
+    {T : Ty} (t : Term σ (g.cx n p h) T) :
     tob (S := S) (H := H) (t.wk (Grow.cx_inc hm h h')) = tob t := by
   exact congrArg (fun x => (⟨⟨p, n, h⟩, csem g T, x⟩ : (frame g S H).Obj))
     (val_wk T hm (w := ⟨p, n, h⟩) t)
@@ -111,17 +111,17 @@ theorem stage_moves {L : Tree} {ρ : Pos → Pos} {ν : Root → Name} {n m : �
     (N : Tree.Moves ρ L (g.L n) ν) : Tree.Moves ρ L (g.L m) ν :=
   N.comp (Tree.Moves.of_le (g.mono hm))
 
-/-- The view of a stage at a position, as a move's target. -/
-abbrev stageAt (g : Grow) (n : ℕ) (p : Pos) (h : (g.L n).Has p) : View := (g.cx n p h).toView
+/-- The context of a stage at a position, as a move's target. -/
+abbrev stageAt (g : Grow) (n : ℕ) (p : Pos) (h : (g.L n).Has p) : Ctx := (g.cx n p h)
 
 /-- ⭐**A term moved into stages: its object depends only on where the tree goes.** -/
-theorem tob_move_agree {V : View} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {n n' : ℕ}
+theorem tob_move_agree {V : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {n n' : ℕ}
     (N : Tree.Moves ρ V.tree (g.L n) ν) (N' : Tree.Moves ρ' V.tree (g.L n') ν')
     (e : ∀ p, V.tree.Has p → ρ p = ρ' p) (en : ∀ r, V.tree.HasRoot r → ν r = ν' r)
     {T : Ty} (t : Term σ V T) :
-    tob (S := S) (H := H) (Term.move (⟨rfl, N⟩ : V.Moves ρ
+    tob (S := S) (H := H) (Term.move (⟨rfl, N⟩ : V.MovesT ρ
       (stageAt g n (ρ V.focus) (N.has V.here)) ν) t) =
-    tob (Term.move (⟨rfl, N'⟩ : V.Moves ρ' (stageAt g n' (ρ' V.focus) (N'.has V.here)) ν') t) := by
+    tob (Term.move (⟨rfl, N'⟩ : V.MovesT ρ' (stageAt g n' (ρ' V.focus) (N'.has V.here)) ν') t) := by
   have l₁ := Nat.le_max_left n n'
   have l₂ := Nat.le_max_right n n'
   have hf := e _ V.here
@@ -129,11 +129,11 @@ theorem tob_move_agree {V : View} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name
   have h₂ : (g.L (max n n')).Has (ρ' V.focus) := Grow.has_up l₂ (N'.has V.here)
   rw [← tob_wk l₁ (h' := h₁), ← tob_wk l₂ (h' := h₂)]
   refine tob_heq hf (Ty.move_congr e (fun r hr => ⟨e _ hr.has, en r hr⟩) (Term.suppTy t)) ?_
-  have M₁ : V.Moves ρ (stageAt g _ (ρ V.focus) h₁) ν := ⟨rfl, stage_moves l₁ N⟩
-  have M₂ : V.Moves ρ' (stageAt g _ (ρ' V.focus) h₂) ν' := ⟨rfl, stage_moves l₂ N'⟩
-  have k₁ := Term.move_move (⟨rfl, N⟩ : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν)
+  have M₁ : V.MovesT ρ (stageAt g _ (ρ V.focus) h₁) ν := ⟨rfl, stage_moves l₁ N⟩
+  have M₂ : V.MovesT ρ' (stageAt g _ (ρ' V.focus) h₂) ν' := ⟨rfl, stage_moves l₂ N'⟩
+  have k₁ := Term.move_move (⟨rfl, N⟩ : V.MovesT ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν)
     (Grow.cx_inc l₁ (N.has V.here) h₁).moves.view M₁ rfl (fun _ _ => rfl) (fun _ _ => rfl) t
-  have k₂ := Term.move_move (⟨rfl, N'⟩ : V.Moves ρ' (stageAt g n' (ρ' V.focus) (N'.has V.here)) ν')
+  have k₂ := Term.move_move (⟨rfl, N'⟩ : V.MovesT ρ' (stageAt g n' (ρ' V.focus) (N'.has V.here)) ν')
     (Grow.cx_inc l₂ (N'.has V.here) h₂).moves.view M₂ rfl (fun _ _ => rfl) (fun _ _ => rfl) t
   refine (Term.wk_heq _ _).trans (k₁.trans (HEq.trans ?_ (k₂.symm.trans (Term.wk_heq _ _).symm)))
   have ev : stageAt g (max n n') (ρ V.focus) h₁ = stageAt g (max n n') (ρ' V.focus) h₂ := by
@@ -184,15 +184,15 @@ noncomputable def gm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree
     {p : Pos} → {T : Ty} → GTb σ L bd hg p T →
       (frame g S H).Dom (wd g (ρ p)) (csem g (T.move ρ ν))
   | p, .base, ⟨hp, t⟩ => cast (dom_eq (N.has hp) _) (val _ (w := ⟨ρ p, n, N.has hp⟩)
-      (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩ (stageAt g n (ρ p) (N.has hp)) ν) t))
+      (Term.move (⟨rfl, N⟩ : Ctx.MovesT ρ ⟨L, bd, p, hg, hp⟩ (stageAt g n (ρ p) (N.has hp)) ν) t))
   | _, .unit, _ => PUnit.unit
   | _, .prod _ _, (a, b) => (gm N a, gm N b)
   | p, .nu _, ⟨hp, t⟩ => cast (dom_eq (N.has hp) _) (val _ (w := ⟨ρ p, n, N.has hp⟩)
-      (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩ (stageAt g n (ρ p) (N.has hp)) ν) t))
+      (Term.move (⟨rfl, N⟩ : Ctx.MovesT ρ ⟨L, bd, p, hg, hp⟩ (stageAt g n (ρ p) (N.has hp)) ν) t))
   | _, .at (.free q) A, G => gm N (p := q) (T := A) G
   | _, .at (.bnd _) _, G => PEmpty.elim G
   | p, .dia _, ⟨hp, t⟩ => cast (dom_eq (N.has hp) _) (val _ (w := ⟨ρ p, n, N.has hp⟩)
-      (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩ (stageAt g n (ρ p) (N.has hp)) ν) t))
+      (Term.move (⟨rfl, N⟩ : Ctx.MovesT ρ ⟨L, bd, p, hg, hp⟩ (stageAt g n (ρ p) (N.has hp)) ν) t))
 
 /-- ⭐**A generalised term moved into a stage: its object.** -/
 noncomputable def gom {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν)
@@ -204,10 +204,10 @@ theorem gom_piece {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Mo
     {p : Pos} (hp : L.Has p) {T : Ty} (t : Term σ ⟨L, bd, p, hg, hp⟩ T)
     (G : GTb σ L bd hg p T)
     (hG : gm (S := S) (H := H) N G = cast (dom_eq (N.has hp) _)
-      (val _ (w := ⟨ρ p, n, N.has hp⟩) (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩
+      (val _ (w := ⟨ρ p, n, N.has hp⟩) (Term.move (⟨rfl, N⟩ : Ctx.MovesT ρ ⟨L, bd, p, hg, hp⟩
         (stageAt g n (ρ p) (N.has hp)) ν) t))) :
     gom (S := S) (H := H) N G =
-      tob (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩
+      tob (Term.move (⟨rfl, N⟩ : Ctx.MovesT ρ ⟨L, bd, p, hg, hp⟩
         (stageAt g n (ρ p) (N.has hp)) ν) t) := by
   unfold gom
   rw [hG]
@@ -258,9 +258,9 @@ theorem _root_.V14.GT.ofTerm_toTerm :
 
 /-- ⭐**A term's generalised term has the term's object.** -/
 theorem gom_ofTerm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} :
-    ∀ {V : View} (N : Tree.Moves ρ V.tree (g.L n) ν) {T : Ty} (t : Term σ V T),
+    ∀ {V : Ctx} (N : Tree.Moves ρ V.tree (g.L n) ν) {T : Ty} (t : Term σ V T),
       gom (S := S) (H := H) (L := V.tree) (bd := V.bd) (hg := V.good) N (GT.ofTerm t) =
-        tob (Term.move (⟨rfl, N⟩ : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) t)
+        tob (Term.move (⟨rfl, N⟩ : V.MovesT ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) t)
   | V, N, _, .var v hv => gom_piece N V.here (Term.var (V := V) v hv) _ rfl
   | V, N, _, .func f => gom_piece N V.here (Term.func (V := V) f) _ rfl
   | V, N, _, .unit => by
@@ -286,7 +286,7 @@ theorem gom_ofTerm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} :
 theorem gom_toTerm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν)
     {p : Pos} {T : Ty} (G : GTb σ L bd hg p T) (hs : T.SpineL L p) (hp : L.Has p) :
     gom (S := S) (H := H) N G =
-      tob (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩
+      tob (Term.move (⟨rfl, N⟩ : Ctx.MovesT ρ ⟨L, bd, p, hg, hp⟩
         (stageAt g n (ρ p) (N.has hp)) ν) (GT.toTerm G hs hp)) := by
   have := gom_ofTerm (S := S) (H := H) (V := ⟨L, bd, p, hg, hp⟩) N (GT.toTerm G hs hp)
   rwa [GT.ofTerm_toTerm] at this
@@ -295,10 +295,10 @@ theorem gom_toTerm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.M
 theorem tob_wkTo {L' : Tree} {bd' : ℕ} {hg' : L'.Good bd'} (hle : L.Le L') {p : Pos}
     (hp : L.Has p) (hp' : L'.Has p) {ρ ν} {n : ℕ} (N : Tree.Moves ρ L' (g.L n) ν) {T : Ty}
     (t : Term σ ⟨L, bd, p, hg, hp⟩ T) :
-    tob (S := S) (H := H) (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L', bd', p, hg', hp'⟩
+    tob (S := S) (H := H) (Term.move (⟨rfl, N⟩ : Ctx.MovesT ρ ⟨L', bd', p, hg', hp'⟩
       (stageAt g n (ρ p) (N.has hp')) ν) (Term.wkTo (V := ⟨L, bd, p, hg, hp⟩)
         (W := ⟨L', bd', p, hg', hp'⟩) rfl hle t)) =
-    tob (Term.move (⟨rfl, (Tree.Moves.of_le hle).comp N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩
+    tob (Term.move (⟨rfl, (Tree.Moves.of_le hle).comp N⟩ : Ctx.MovesT ρ ⟨L, bd, p, hg, hp⟩
       (stageAt g n (ρ p) (N.has hp')) ν) t) :=
   tob_heq rfl rfl ((Term.move_heq _ (Ty.move_id T).symm (Term.wkTo_heq _ _ t)).trans
     (Term.move_move _ _ _ rfl (fun _ _ => rfl) (fun _ _ => rfl) t))

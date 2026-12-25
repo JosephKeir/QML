@@ -269,7 +269,7 @@ end Holds
     of the translated type. -/
 structure FEmb (Γ : FCtx) (Δ : Ctx) where
   e : FPath → Addr
-  ty : ∀ p A, Γ p = some A → Δ.toView.Ty (e p) A.tr
+  ty : ∀ p A, Γ p = some A → Δ.Ty (e p) A.tr
 
 namespace FEmb
 
@@ -283,7 +283,7 @@ def path (E : FEmb Γ Δ) : FPath → Addr
 
 /-- ⭐**A typed path's address has the translated type.** -/
 theorem ty_path (E : FEmb Γ Δ) : ∀ {p : FPath} {A : FTy}, Γ.ty p = some A →
-    Δ.toView.Ty (E.path p) A.tr
+    Δ.Ty (E.path p) A.tr
   | .root _, _, h => E.ty _ _ h
   | .box _, _, h => E.ty _ _ h
   | .dia _, _, h => E.ty _ _ h
@@ -311,7 +311,7 @@ theorem ty_path (E : FEmb Γ Δ) : ∀ {p : FPath} {A : FTy}, Γ.ty p = some A �
           | _ => cases h
 
 /-- Under `∀n:A`: the root `n` at the new slot. -/
-def ins (E : FEmb Γ Δ) (n : ℕ) (A : FTy) (hA : Δ.toView.WfTy A.tr) :
+def ins (E : FEmb Γ Δ) (n : ℕ) (A : FTy) (hA : Δ.WfTy A.tr) :
     FEmb (Γ.ins n A) (Δ.bind A.tr hA) where
   e p := if p = .root n then .root ⟨Δ.focus, .bnd Δ.sd⟩ else E.e p
   ty p B h := by
@@ -329,7 +329,7 @@ abbrev boxVal (E : FEmb Γ Δ) (q : FPath) : Addr :=
 
 /-- The content is typed at `□`'s branch. -/
 theorem ty_boxVal (E : FEmb Γ Δ) {q : FPath} {A : FTy} (h : Γ.ty q = some (.box A)) :
-    (WFF.boxCtx Δ).toView.Ty (E.boxVal q) A.tr := by
+    (WFF.boxCtx Δ).Ty (E.boxVal q) A.tr := by
   have hq := E.ty_path h
   refine ⟨rfl, .at (.bnd 0) A.tr, (Δ.inc_nu _ Δ.here).tree.ref hq.2, ?_, ?_⟩
   · change (Δ.nu _ Δ.here).tree.Arrow (E.path q).pos (Δ.newAt Δ.focus)
@@ -355,12 +355,12 @@ def box (E : FEmb Γ Δ) : FEmb Γ.boxIn (WFF.boxCtx Δ) where
 
 /-- A typed possible object, in the logic. -/
 theorem dia_ty (E : FEmb Γ Δ) {x : FPath} (hx : ∃ A, Γ.ty x = some (.dia A)) :
-    ∃ X, Δ.toView.Ty (E.path x) (.dia X) :=
+    ∃ X, Δ.Ty (E.path x) (.dia X) :=
   hx.elim fun A h => ⟨A.tr, E.ty_path h⟩
 
 /-- `x`'s content at `□`'s branch is typed in `◇_x`'s body. -/
 theorem ty_cont (E : FEmb Γ Δ) {x : FPath} {A : FTy} (h : Γ.ty x = some (.dia A)) :
-    (WFF.diaXCtx Δ (E.path x) (E.dia_ty ⟨A, h⟩)).toView.Ty (Δ.cont (E.path x)) A.tr := by
+    (WFF.diaXCtx Δ (E.path x) (E.dia_ty ⟨A, h⟩)).Ty (Δ.cont (E.path x)) A.tr := by
   have hw : (Δ.nu Δ.focus Δ.here).tree.Wit (Δ.cont (E.path x)) A.tr := by
     obtain ⟨hp, hr⟩ := E.ty_path h
     refine ⟨A.tr, (Δ.inc_nu _ Δ.here).tree.ref hr, ?_, (FTy.tr_inst _ A 0).symm⟩
@@ -406,18 +406,18 @@ variable {Γ : FCtx} {Δ : Ctx}
 
 mutual
   /-- A function application, translated. -/
-  def FFunc.tr (E : FEmb Γ Δ) : {n : ℕ} → FFunc σ Γ n → Func σ Δ.toView n
+  def FFunc.tr (E : FEmb Γ Δ) : {n : ℕ} → FFunc σ Γ n → Func σ Δ n
     | _, .F f => .F f
     | _, .eval g t => .eval (FFunc.tr E g) (FTerm.tr E t)
 
   /-- ⭐**A flat term, translated**: paths as their addresses. -/
-  def FTerm.tr (E : FEmb Γ Δ) : FTerm σ Γ → Term σ Δ.toView .base
+  def FTerm.tr (E : FEmb Γ Δ) : FTerm σ Γ → Term σ Δ .base
     | .var p h => .var (E.path p) (E.ty_path h)
     | .func f => .func (FFunc.tr E f)
 end
 
 /-- A relation application, translated. -/
-def FRel.tr (E : FEmb Γ Δ) : {n : ℕ} → FRel σ Γ n → Rel σ Δ.toView n
+def FRel.tr (E : FEmb Γ Δ) : {n : ℕ} → FRel σ Γ n → Rel σ Δ n
   | _, .R r => .R r
   | _, .eval ρ t => .eval (FRel.tr E ρ) (FTerm.tr E t)
 
@@ -508,7 +508,7 @@ theorem FRel.interp_tr {Γ : FCtx} {Δ : Ctx} (E : FEmb Γ Δ) {η : Env M}
 /-- Under `∀n:A`, the slot given `o`: the updated assignment matches. -/
 theorem FEmb.matches_ins {Γ : FCtx} {Δ : Ctx} (E : FEmb Γ Δ) {η : Env M}
     {α : FPath → Option M.frame.Obj} (h : E.Matches η α) (n : ℕ) (A : FTy)
-    (hA : Δ.toView.WfTy A.tr) (o : M.frame.Obj) :
+    (hA : Δ.WfTy A.tr) (o : M.frame.Obj) :
     (E.ins n A hA).Matches (η.set ⟨Δ.focus, .bnd Δ.sd⟩ o) (FPath.upd M α n o) := by
   intro p B hp
   simp only [FPath.upd, FEmb.ins]
@@ -530,7 +530,7 @@ theorem FEmb.get_boxVal {Γ : FCtx} {Δ : Ctx} (E : FEmb Γ Δ) {η : Env M}
   change (((η.push (Δ.newAt Δ.focus) v).get (E.path q)).bind
     (M.stepObj (η.push (Δ.newAt Δ.focus) v).world · _)).bind
       (M.stepObj (η.push (Δ.newAt Δ.focus) v).world · _) = _
-  rw [← (Env.Agree.push_self η (Δ.toView.not_has_bd Δ.focus) v).get (E.supp_path hq)]
+  rw [← (Env.Agree.push_self η (Δ.not_has_bd Δ.focus) v).get (E.supp_path hq)]
   simp only [Model.stepObj, hw, FPath.boxAt, E.val_path h hq]
 
 /-- Into `□`'s view, at the successor `v`: the assignment matches. -/
@@ -567,7 +567,7 @@ theorem FEmb.matches_dia {Γ : FCtx} {Δ : Ctx} (E : FEmb Γ Δ) {η : Env M}
         simp only [FPath.diaAt, ↓reduceIte]
         change _ = ((η.push (Δ.newAt Δ.focus) v).get (E.path q)).bind
           (M.stepObj (η.push (Δ.newAt Δ.focus) v).world · _)
-        rw [← (Env.Agree.push_self η (Δ.toView.not_has_bd Δ.focus) v).get (E.supp_path hA)]
+        rw [← (Env.Agree.push_self η (Δ.not_has_bd Δ.focus) v).get (E.supp_path hA)]
         simp only [Model.stepObj, hw, E.val_path h hA]
       · cases hp
   | box q => exact E.matches_box h v (.box q) B hp

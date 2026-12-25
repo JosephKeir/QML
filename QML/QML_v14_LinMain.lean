@@ -57,8 +57,8 @@ theorem WFF.stk_strip {Γ : Ctx} {φ : WFF σ Γ} (hs : φ.Stk) :
   change φ.strip.2.Stk
   rw [WFF.strip_of_stk hs]; exact hs
 
-theorem WFF.IsAtom.notGoto_inst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
-    {φ : WFF σ (Γ.bind T hT)} (h : φ.IsAtom) (t : Term σ Γ.toView T) : (φ.inst t).NotGoto := by
+theorem WFF.IsAtom.notGoto_inst {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
+    {φ : WFF σ (Γ.bind T hT)} (h : φ.IsAtom) (t : Term σ Γ T) : (φ.inst t).NotGoto := by
   cases φ <;> trivial
 
 /-- ⭐**The invariants**: hypotheses in the tree, stacked roots, stacked strips. -/

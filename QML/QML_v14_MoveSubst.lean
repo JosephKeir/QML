@@ -4,7 +4,7 @@ import QML.QML_v14_SubstLaws
 # QML v14 — maps of trees and substitution
 
 As V13's `QML_v13_MoveSubst`.  A map of trees moves positions along `ρ` and renames roots along
-`ν` (`View.Moves ρ V V' ν`).  Here: two maps in turn are one map (`Tree.Moves.comp`), and moving
+`ν` (`Ctx.MovesT ρ V V' ν`).  Here: two maps in turn are one map (`Tree.Moves.comp`), and moving
 commutes with substitution when the entries correspond (`SubE.Moved`, `WFF.move_subst`), so with
 instantiation (`WFF.move_inst`) and with a fresh root (`WFF.move_instFresh`, along
 `Ctx.Moves.addEntry`, which sends the new root to the image's).
@@ -139,25 +139,25 @@ theorem Fits.in {e : SubE σ} {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} {
 inductive Moved (ρ : Pos → Pos) (ν : Root → Name) : SubE σ → SubE σ → Prop
   | hide : Moved ρ ν .hide .hide
   | ren (w : Addr) {w' : Addr} (hw : w' = w.move ρ ν) : Moved ρ ν (.ren w) (.ren w')
-  | tm {V V' : View} {T : Ty} (t : Term σ V T) {f f' : Pos → Pos} {π : Pos → Pos}
-      {ν₀ ν₁ μ : Root → Name} (M : V.Moves π V' μ)
+  | tm {V V' : Ctx} {T : Ty} (t : Term σ V T) {f f' : Pos → Pos} {π : Pos → Pos}
+      {ν₀ ν₁ μ : Root → Name} (M : V.MovesT π V' μ)
       (e : ∀ q, V.tree.Has q → f' (π q) = ρ (f q))
       (en : ∀ r, V.tree.HasRoot r → ν₁ ⟨π r.pos, μ r⟩ = ν ⟨f r.pos, ν₀ r⟩) :
       Moved ρ ν (.tm V T t f ν₀) (.tm V' (T.move π μ) (t.move M) f' ν₁)
-  | body {z z' : Addr} {V V' : View} {T : Ty} (t : Term σ V T) {f f' : Pos → Pos}
-      {π : Pos → Pos} {ν₀ ν₁ μ : Root → Name} (M : V.Moves π V' μ)
+  | body {z z' : Addr} {V V' : Ctx} {T : Ty} (t : Term σ V T) {f f' : Pos → Pos}
+      {π : Pos → Pos} {ν₀ ν₁ μ : Root → Name} (M : V.MovesT π V' μ)
       (e : ∀ q, V.tree.Has q → f' (π q) = ρ (f q))
       (en : ∀ r, V.tree.HasRoot r → ν₁ ⟨π r.pos, μ r⟩ = ν ⟨f r.pos, ν₀ r⟩)
       (hz : z' = z.move ρ ν) :
       Moved ρ ν (.body z V T t f ν₀) (.body z' V' (T.move π μ) (t.move M) f' ν₁)
 
-theorem tm_heq {V : View} {T T' : Ty} {t : Term σ V T} {t' : Term σ V T'} {f : Pos → Pos}
+theorem tm_heq {V : Ctx} {T T' : Ty} {t : Term σ V T} {t' : Term σ V T'} {f : Pos → Pos}
     {ν : Root → Name} (e : T = T') (h : HEq t t') : SubE.tm V T t f ν = SubE.tm V T' t' f ν := by
   subst e
   cases h
   rfl
 
-theorem body_heq {z : Addr} {V : View} {T T' : Ty} {t : Term σ V T} {t' : Term σ V T'}
+theorem body_heq {z : Addr} {V : Ctx} {T T' : Ty} {t : Term σ V T} {t' : Term σ V T'}
     {f : Pos → Pos} {ν : Root → Name} (e : T = T') (h : HEq t t') :
     SubE.body z V T t f ν = SubE.body z V T' t' f ν := by
   subst e
@@ -182,14 +182,14 @@ theorem congr {e e' : SubE σ} (h : Moved ρ ν e e') {L : Tree} (hi : e.In L) {
         (hz.trans (Addr.move_congr hρ (fun r hr => ⟨hρ _ hr.has, rfl⟩) hi.1))
 
 /-- A step into a term, read through a cast. -/
-theorem _root_.V14.SubE.projTm_heq {V : View} {f : Pos → Pos} {ν₀ : Root → Name} {T T' : Ty}
+theorem _root_.V14.SubE.projTm_heq {V : Ctx} {f : Pos → Pos} {ν₀ : Root → Name} {T T' : Ty}
     (eT : T = T') {t : Term σ V T} {t' : Term σ V T'} (h : HEq t t') (s : Step) :
     projTm V f ν₀ T t s = projTm V f ν₀ T' t' s := by
   subst eT
   cases h
   rfl
 
-theorem _root_.V14.SubE.heldTm_heq {V : View} {f : Pos → Pos} {ν₀ : Root → Name} {T T' : Ty}
+theorem _root_.V14.SubE.heldTm_heq {V : Ctx} {f : Pos → Pos} {ν₀ : Root → Name} {T T' : Ty}
     (eT : T = T') {t : Term σ V T} {t' : Term σ V T'} (h : HEq t t') :
     heldTm V f ν₀ T t = heldTm V f ν₀ T' t' := by
   subst eT
@@ -197,8 +197,8 @@ theorem _root_.V14.SubE.heldTm_heq {V : View} {f : Pos → Pos} {ν₀ : Root �
   rfl
 
 /-- The maps of a term entry, up a term's new branch on both sides. -/
-theorem child_maps {V V' : View} {f f' : Pos → Pos} {π : Pos → Pos} {ν₀ ν₁ μ : Root → Name}
-    (M : V.Moves π V' μ) (e : ∀ q, V.tree.Has q → f' (π q) = ρ (f q))
+theorem child_maps {V V' : Ctx} {f f' : Pos → Pos} {π : Pos → Pos} {ν₀ ν₁ μ : Root → Name}
+    (M : V.MovesT π V' μ) (e : ∀ q, V.tree.Has q → f' (π q) = ρ (f q))
     (en : ∀ r, V.tree.HasRoot r → ν₁ ⟨π r.pos, μ r⟩ = ν ⟨f r.pos, ν₀ r⟩)
     (l : Pos) :
     (∀ q, V.child.tree.Has q → upd f' V'.c (ρ l) (upd π V.c V'.c q) = ρ (upd f V.c l q)) ∧
@@ -219,8 +219,8 @@ theorem child_maps {V V' : View} {f f' : Pos → Pos} {π : Pos → Pos} {ν₀ 
     exact en r hr'
 
 /-- ⭐**A step into a term entry and into its image.** -/
-theorem projTm {V V' : View} {T : Ty} (t : Term σ V T) {f f' : Pos → Pos} {π : Pos → Pos}
-    {ν₀ ν₁ μ : Root → Name} (M : V.Moves π V' μ)
+theorem projTm {V V' : Ctx} {T : Ty} (t : Term σ V T) {f f' : Pos → Pos} {π : Pos → Pos}
+    {ν₀ ν₁ μ : Root → Name} (M : V.MovesT π V' μ)
     (e : ∀ q, V.tree.Has q → f' (π q) = ρ (f q))
     (en : ∀ r, V.tree.HasRoot r → ν₁ ⟨π r.pos, μ r⟩ = ν ⟨f r.pos, ν₀ r⟩) (s : Step) :
     Moved ρ ν (projTm V f ν₀ T t s) (projTm V' f' ν₁ (T.move π μ) (t.move M) (s.move ρ)) := by
@@ -295,8 +295,8 @@ theorem wIdx {e e' : SubE σ} (h : Moved ρ ν e e') {L : Tree} {p : Pos} {X : T
 /-- The image's possible object is the moved one. -/
 theorem held {e e' : SubE σ} (h : Moved ρ ν e e') {L : Tree} {p : Pos} {A : Ty}
     (hf : e.Fits L p (.dia A)) : e'.held = e.held.move ρ ν := by
-  have key : ∀ {V V' : View} {U : Ty} (t : Term σ V U) {f f' : Pos → Pos} {π : Pos → Pos}
-      {ν₀ ν₁ μ : Root → Name} (M : V.Moves π V' μ),
+  have key : ∀ {V V' : Ctx} {U : Ty} (t : Term σ V U) {f f' : Pos → Pos} {π : Pos → Pos}
+      {ν₀ ν₁ μ : Root → Name} (M : V.MovesT π V' μ),
       (∀ q, V.tree.Has q → f' (π q) = ρ (f q)) →
       (∀ r, V.tree.HasRoot r → ν₁ ⟨π r.pos, μ r⟩ = ν ⟨f r.pos, ν₀ r⟩) →
       U.move f ν₀ = .dia A →
@@ -319,11 +319,11 @@ theorem held {e e' : SubE σ} (h : Moved ρ ν e e') {L : Tree} {p : Pos} {A : T
   | body t M e en _ => exact key t M e en hf.1.ty
 
 /-- ⭐**The terms of corresponding entries**: the image's is the moved term. -/
-theorem toTerm {e e' : SubE σ} (h : Moved ρ ν e e') {W W' : View} (M : W.Moves ρ W' ν)
+theorem toTerm {e e' : SubE σ} (h : Moved ρ ν e e') {W W' : Ctx} (M : W.MovesT ρ W' ν)
     (hf : e.Fits W.tree W.focus .base) (hf' : e'.Fits W'.tree W'.focus .base) :
     Term.move M (e.toTerm hf) = e'.toTerm hf' := by
-  have key : ∀ {V V' : View} {U : Ty} (t : Term σ V U) {f f' : Pos → Pos} {π : Pos → Pos}
-      {ν₀ ν₁ μ : Root → Name} (N : V.Moves π V' μ),
+  have key : ∀ {V V' : Ctx} {U : Ty} (t : Term σ V U) {f f' : Pos → Pos} {π : Pos → Pos}
+      {ν₀ ν₁ μ : Root → Name} (N : V.MovesT π V' μ),
       (∀ q, V.tree.Has q → f' (π q) = ρ (f q)) →
       (∀ r, V.tree.HasRoot r → ν₁ ⟨π r.pos, μ r⟩ = ν ⟨f r.pos, ν₀ r⟩) →
       (h₁ : TmFits W.tree W.focus V U f ν₀ .base) →
@@ -331,7 +331,7 @@ theorem toTerm {e e' : SubE σ} (h : Moved ρ ν e e') {W W' : View} (M : W.Move
       HEq (Term.move M (Term.move ⟨h₁.focus, h₁.moves⟩ t))
         (Term.move ⟨h₂.focus, h₂.moves⟩ (Term.move N t)) := by
     intro V V' U t f f' π ν₀ ν₁ μ N e en h₁ h₂
-    have C : V.Moves (fun q => ρ (f q)) W' (fun r => ν ⟨f r.pos, ν₀ r⟩) :=
+    have C : V.MovesT (fun q => ρ (f q)) W' (fun r => ν ⟨f r.pos, ν₀ r⟩) :=
       ⟨by rw [M.focus, h₁.focus], h₁.moves.comp M.tree⟩
     refine (Term.move_move _ M C rfl (fun _ _ => rfl) (fun _ _ => rfl) t).trans
       (Term.move_move N _ C rfl (fun q hq => ?_) en t).symm
@@ -363,7 +363,7 @@ section MoveSubst
 
 /-- Corresponding entries, up a term's new branch on both sides. -/
 theorem Subst.On.moved_child {θ θ' : Subst σ} {π ρ : Pos → Pos} {μ ν : Root → Name}
-    {V W V' W' : View} (h : θ.On V W)
+    {V W V' W' : Ctx} (h : θ.On V W)
     (hr : ∀ r, V.tree.HasRoot r → SubE.Moved ρ ν (θ.root r) (θ'.root ⟨π r.pos, μ r⟩)) :
     ∀ r, V.child.tree.HasRoot r → SubE.Moved (upd ρ W.c W'.c) ν (θ.root r)
       (θ'.root ⟨upd π V.c V'.c r.pos, μ r⟩) := fun r hr' => by
@@ -372,7 +372,7 @@ theorem Subst.On.moved_child {θ θ' : Subst σ} {π ρ : Pos → Pos} {μ ν : 
   exact (hr r ht).congr (h.ok.rootIn W.good ht) fun q hq => (upd_ne (W.ne_newAt hq W.focus)).symm
 
 /-- The two maps, up a term's new branch on both sides. -/
-theorem Subst.On.agree_child {θ θ' : Subst σ} {π ρ : Pos → Pos} {V W V' W' : View}
+theorem Subst.On.agree_child {θ θ' : Subst σ} {π ρ : Pos → Pos} {V W V' W' : Ctx}
     (h : θ.On V W) (h' : θ'.On V' W') (e : ∀ p, V.tree.Has p → π p = ρ p) :
     ∀ p, V.child.tree.Has p → upd π V.c V'.c p = upd ρ W.c W'.c p := by
   rw [h.c]
@@ -380,8 +380,8 @@ theorem Subst.On.agree_child {θ θ' : Subst σ} {π ρ : Pos → Pos} {V W V' W
 
 mutual
   theorem Func.move_subst {θ θ' : Subst σ} :
-      ∀ {V W V' W' W'' : View} {π ρ : Pos → Pos} {μ ν : Root → Name}
-        (h : θ.On V W) (h' : θ'.On V' W'') (N : V.Moves π V' μ) (M : W.Moves ρ W' ν),
+      ∀ {V W V' W' W'' : Ctx} {π ρ : Pos → Pos} {μ ν : Root → Name}
+        (h : θ.On V W) (h' : θ'.On V' W'') (N : V.MovesT π V' μ) (M : W.MovesT ρ W' ν),
         W' = W'' → (∀ p, V.tree.Has p → π p = ρ p) →
         (∀ r, V.tree.HasRoot r → SubE.Moved ρ ν (θ.root r) (θ'.root ⟨π r.pos, μ r⟩)) →
         ∀ {n : ℕ} (g : Func σ V n),
@@ -396,8 +396,8 @@ mutual
 
   /-- ⭐⭐**Moving commutes with substitution**, when the entries correspond. -/
   theorem Term.move_subst {θ θ' : Subst σ} :
-      ∀ {V W V' W' W'' : View} {π ρ : Pos → Pos} {μ ν : Root → Name}
-        (h : θ.On V W) (h' : θ'.On V' W'') (N : V.Moves π V' μ) (M : W.Moves ρ W' ν),
+      ∀ {V W V' W' W'' : Ctx} {π ρ : Pos → Pos} {μ ν : Root → Name}
+        (h : θ.On V W) (h' : θ'.On V' W'') (N : V.MovesT π V' μ) (M : W.MovesT ρ W' ν),
         W' = W'' → (∀ p, V.tree.Has p → π p = ρ p) →
         (∀ r, V.tree.HasRoot r → SubE.Moved ρ ν (θ.root r) (θ'.root ⟨π r.pos, μ r⟩)) →
         ∀ {T : Ty} (t : Term σ V T),
@@ -431,14 +431,14 @@ mutual
         simp only [Term.move, Term.subst]
         exact Term.atm_heq et (Ty.move_congr_pos (fun p hp => (e p hp).symm)
             (Term.suppTy (V := V.at t ha.has.2) u)) _ _
-          (Term.move_subst (V := V.at t ha.has.2) _ _ _ _ (View.at_congr et _ _) e hr u)
+          (Term.move_subst (V := V.at t ha.has.2) _ _ _ _ (Ctx.at_congr et _ _) e hr u)
     | V, W, V', W', _, π, ρ, μ, ν, h, h', N, M, eW, e, hr, _, .diatm (A := A) x hx hA u => by
         subst eW
         have e' := h.agree_child h' e
         have ex : ((θ.at x).held).move ρ ν = (θ'.at (x.move π μ)).held := hx.elim fun _ hX =>
           ((SubE.Moved.at hr e (V.good.ref hX.2).1).held (h.fits hX)).symm
         have hx' : ∃ X, V'.Ty (x.move π μ) (.dia X) := hx.elim fun _ hX => ⟨_, N.ty hX⟩
-        have hm : (V.diaBody x hx).Moves (upd π V.c V'.c) (V'.diaBody (x.move π μ) hx') μ :=
+        have hm : (V.diaBody x hx).MovesT (upd π V.c V'.c) (V'.diaBody (x.move π μ) hx') μ :=
           (N.child.at' V.c V.child_has_c (upd_self _ _ _) V'.child_has_c).openW' _ _
             (hx.elim fun _ hX => N.contC_move hX) _
         have hA₁ : V'.child.tree.WfTy V'.c (A.move (upd π V.c V'.c) μ) := by
@@ -450,7 +450,7 @@ mutual
         refine (Term.move_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
           ((Term.diatm_heq ex ?_ _ _ _ hA₂
             (Term.move_subst (V := V.diaBody x hx) (h.diaBody hx (h.held hx))
-              (h'.diaBody hx' (h'.held hx')) hm _ (View.diaBody_congr ex _ _)
+              (h'.diaBody hx' (h'.held hx')) hm _ (Ctx.diaBody_congr ex _ _)
               (fun p hp => e' p (Tree.has_openW (L := V.child.tree) (y := V.contC x) hp))
               (fun r hr' => h.moved_child (W' := W') hr r
                 (Tree.hasRoot_openW (L := V.child.tree) (y := V.contC x) hr')) u)).trans ?_))
@@ -461,8 +461,8 @@ mutual
 end
 
 theorem Rel.move_subst {θ θ' : Subst σ} :
-    ∀ {V W V' W' W'' : View} {π ρ : Pos → Pos} {μ ν : Root → Name}
-      (h : θ.On V W) (h' : θ'.On V' W'') (N : V.Moves π V' μ) (M : W.Moves ρ W' ν),
+    ∀ {V W V' W' W'' : Ctx} {π ρ : Pos → Pos} {μ ν : Root → Name}
+      (h : θ.On V W) (h' : θ'.On V' W'') (N : V.MovesT π V' μ) (M : W.MovesT ρ W' ν),
       W' = W'' → (∀ p, V.tree.Has p → π p = ρ p) →
       (∀ r, V.tree.HasRoot r → SubE.Moved ρ ν (θ.root r) (θ'.root ⟨π r.pos, μ r⟩)) →
       ∀ {n : ℕ} (g : Rel σ V n), HEq (Rel.move M (Rel.subst h g)) (Rel.subst h' (Rel.move N g))
@@ -479,7 +479,7 @@ theorem Subst.OnC.moved_under {θ θ' : Subst σ} {π ρ : Pos → Pos} {μ ν :
     {Γ Δ Γ' Δ' : Ctx} (N : Γ.Moves π Γ' μ) (M : Δ.Moves ρ Δ' ν) (hf : Γ.focus = Δ.focus)
     (e : ∀ p, Γ.tree.Has p → π p = ρ p)
     (hr : ∀ r, Γ.tree.HasRoot r → SubE.Moved ρ ν (θ.root r) (θ'.root ⟨π r.pos, μ r⟩))
-    (T : Ty) (hT : Γ.toView.WfTy T) :
+    (T : Ty) (hT : Γ.WfTy T) :
     ∀ r, (Γ.bind T hT).tree.HasRoot r → SubE.Moved ρ ν ((θ.under Γ.focus Γ.sd Δ.sd).root r)
       ((θ'.under Γ'.focus Γ'.sd Δ'.sd).root ⟨π r.pos, μ r⟩) := by
   intro r hr'
@@ -569,9 +569,9 @@ theorem WFF.move_subst :
           ν (θ.root r) (θ'.root ⟨upd π (Γ.newAt m) (Γ'.newAt (π m)) r.pos, μ r⟩) := by
         intro r hr'
         have ht := Tree.hasRoot_add hr'
-        rw [upd_ne (Γ.toView.ne_newAt ht.has m)]
+        rw [upd_ne (Γ.ne_newAt ht.has m)]
         exact (hr r ht).congr (h.view.ok.rootIn Δ.good ht) fun q hq =>
-          (upd_ne (Δ.toView.ne_newAt hq m)).symm
+          (upd_ne (Δ.ne_newAt hq m)).symm
       simp only [WFF.subst, WFF.move]
       exact heq_of_eq (WFF.nu_congr em _ _ (WFF.move_subst _ _ _ _ (Ctx.nu_congr em _ _) e'
         hr' φ))
@@ -601,8 +601,8 @@ theorem Ctx.Moves.slot {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx} (M
 
 /-- ⭐⭐**Moving commutes with instantiation.** -/
 theorem WFF.move_inst {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (M : Γ.Moves ρ Γ' ν)
-    {T : Ty} {hT : Γ.toView.WfTy T} (hT' : Γ'.toView.WfTy (T.move ρ ν))
-    (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ.toView T) :
+    {T : Ty} {hT : Γ.WfTy T} (hT' : Γ'.WfTy (T.move ρ ν))
+    (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ T) :
     WFF.move M (φ.inst t) = (φ.move (M.bind T hT hT')).inst (t.move M.view) := by
   refine eq_of_heq (WFF.move_subst _ _ (M.bind T hT hT') M rfl (fun _ _ => rfl) ?_ φ)
   intro r hr
@@ -736,16 +736,16 @@ theorem Ctx.freshNames_ne {Γ Γ' : Ctx} {ν : Root → Name} {r : Root} (hr : �
 
 /-- ⭐**Into a new free root**: it goes to the image's new root. -/
 theorem Ctx.Moves.addEntry {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx} (h : Γ.Moves ρ Γ' ν)
-    (T : Ty) (hT : Γ.toView.WfTy T) (hT' : Γ'.toView.WfTy (T.move ρ ν)) :
+    (T : V14.Ty) (hT : Γ.WfTy T) (hT' : Γ'.WfTy (T.move ρ ν)) :
     (Γ.addEntry T hT).Moves ρ (Γ'.addEntry (T.move ρ ν) hT') (Γ.freshNames Γ' ν) := by
   obtain ⟨ℓ, hℓ⟩ := Γ.here
   obtain ⟨ℓ', hℓ', -⟩ := h.view.tree.layer _ ℓ hℓ
   have hn : Γ.nextEntry = ℓ.entries.length := by
-    unfold Ctx.nextEntry View.nextEntry
+    unfold Ctx.nextEntry
     rw [hℓ]
     rfl
   have hn' : Γ'.nextEntry = ℓ'.entries.length := by
-    unfold Ctx.nextEntry View.nextEntry
+    unfold Ctx.nextEntry
     rw [h.view.focus, hℓ']
     rfl
   refine ⟨⟨h.view.focus, ?_⟩,
@@ -762,7 +762,7 @@ theorem Ctx.Moves.addEntry {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx
 
 /-- ⭐⭐**Moving commutes with taking a fresh root.** -/
 theorem WFF.move_instFresh {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (M : Γ.Moves ρ Γ' ν)
-    {T : Ty} {hT : Γ.toView.WfTy T} (hT' : Γ'.toView.WfTy (T.move ρ ν))
+    {T : Ty} {hT : Γ.WfTy T} (hT' : Γ'.WfTy (T.move ρ ν))
     (φ : WFF σ (Γ.bind T hT)) :
     WFF.move (M.addEntry T hT hT') φ.instFresh = (φ.move (M.bind T hT hT')).instFresh := by
   refine eq_of_heq (WFF.move_subst _ _ (M.bind T hT hT') (M.addEntry T hT hT') rfl
@@ -786,7 +786,7 @@ theorem WFF.move_instFresh {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
     rw [Ctx.freshNames_ne ht]
 
 /-- A body with its new branch abstracted, moved and opened at `l`: the branch sent to `l`. -/
-theorem Ty.abst_move_inst {V : View} {B : Ty}
+theorem Ty.abst_move_inst {V : Ctx} {B : Ty}
     (hX : (B.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1) (ρ : Pos → Pos) (ν : Root → Name)
     (l : Pos) : ((B.abst 0 V.c).move ρ ν).inst 0 l = B.move (upd ρ V.c l) ν := by
   conv_rhs => rw [← Ty.inst_abst 0 V.c B]

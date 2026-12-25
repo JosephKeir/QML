@@ -81,7 +81,7 @@ theorem Tree.Wit.opened_openW {L : Tree} :
 /-! ## η-expansion -/
 
 /-- The family applied at the term's own branch is typed in the child. -/
-theorem View.ty_app {V : View} {w : Addr} {B : V14.Ty} (h : V.Ty w (.nu B)) :
+theorem Ctx.ty_app {V : Ctx} {w : Addr} {B : V14.Ty} (h : V.Ty w (.nu B)) :
     V.child.Ty (.step w (.app V.c)) (B.inst 0 V.c) := by
   refine ⟨h.1, B, V.tree_child.ref h.2, ?_, rfl⟩
   change V.child.tree.Arrow w.pos V.c
@@ -89,12 +89,12 @@ theorem View.ty_app {V : View} {w : Addr} {B : V14.Ty} (h : V.Ty w (.nu B)) :
   exact V.arrow_child
 
 /-- A possible object's content is typed in its body. -/
-theorem View.ty_contC {V : View} {w : Addr} {A : V14.Ty} (h : V.Ty w (.dia A)) :
+theorem Ctx.ty_contC {V : Ctx} {w : Addr} {A : V14.Ty} (h : V.Ty w (.dia A)) :
     (V.diaBody w ⟨A, h⟩).Ty (V.contC w) (A.inst 0 V.c) :=
-  ⟨rfl, ((Tree.le_openW _ _).wit (View.wit_contC h)).ref (View.wit_contC h).opened_openW⟩
+  ⟨rfl, ((Tree.le_openW _ _).wit (Ctx.wit_contC h)).ref (Ctx.wit_contC h).opened_openW⟩
 
 /-- ⭐**η-expansion**: an address visible at the focus, of a type well formed there, as a term. -/
-def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty w T →
+def Term.eta {σ : Signature} : (T : Ty) → {V : Ctx} → (w : Addr) → V.Ty w T →
     V.tree.WfTy V.focus T → Term σ V T
   | .base, _, w, h, _ => .var w h
   | .unit, _, _, _, _ => .unit
@@ -105,7 +105,7 @@ def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty 
       have e : (B.inst 0 V.c).abst 0 V.c = B :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2
       e ▸ .nutm (Term.eta (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
-        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))))
+        (Ctx.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))))
   | .at (.free t) A, V, w, h, hT =>
       .atm t hT.at_inv.1
         (Term.eta A (V := V.at t hT.at_inv.1.has.2) (.step w (.at t)) ⟨rfl, h.2⟩
@@ -116,7 +116,7 @@ def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty 
       have e : (A.inst 0 V.c).abst 0 V.c = A :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref h.2).2
       e ▸ .diatm w ⟨A, h⟩ hA
-        (Term.eta (A.inst 0 V.c) (V := V.diaBody w ⟨A, h⟩) (V.contC w) (View.ty_contC h)
+        (Term.eta (A.inst 0 V.c) (V := V.diaBody w ⟨A, h⟩) (V.contC w) (Ctx.ty_contC h)
           (hA.mono (Tree.le_openW V.child.tree (V.contC w))))
   termination_by T => T.size
   decreasing_by
@@ -128,19 +128,19 @@ def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty 
 /-- The fresh root `∀`-introduction and `∃`-elimination add. -/
 abbrev Ctx.freshAddr (Δ : Ctx) : Addr := .root ⟨Δ.focus, .free Δ.nextEntry⟩
 
-theorem Ctx.ty_fresh (Δ : Ctx) (T : Ty) (hT : Δ.toView.WfTy T) :
-    (Δ.addEntry T hT).toView.Ty Δ.freshAddr T :=
+theorem Ctx.ty_fresh (Δ : Ctx) (T : V14.Ty) (hT : Δ.WfTy T) :
+    (Δ.addEntry T hT).Ty Δ.freshAddr T :=
   ⟨rfl, Δ.entry_addEntry T hT⟩
 
 /-- The fresh root, η-expanded. -/
-abbrev Term.freshEta {σ : Signature} (Δ : Ctx) (T : Ty) (hT : Δ.toView.WfTy T) :
-    Term σ (Δ.addEntry T hT).toView T :=
+abbrev Term.freshEta {σ : Signature} (Δ : Ctx) (T : Ty) (hT : Δ.WfTy T) :
+    Term σ (Δ.addEntry T hT) T :=
   Term.eta T Δ.freshAddr (Δ.ty_fresh T hT) (hT.mono (Δ.le_addEntry T hT))
 
 /-- ⭐**A binder's body at the fresh root, η-expanded**: the sequent calculus's `∀R` and `∃L`
     (V13's `instFresh`).  Natural deduction's `WFF.instFresh` renames the slot to the root; the
     two are the same up to Leibniz (`Proof.Img.instEta_iff`). -/
-def WFF.instEta {σ : Signature} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+def WFF.instEta {σ : Signature} {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) : WFF σ (Γ.addEntry T hT) :=
   WFF.subst (Subst.OnC.inst (Γ.le_addEntry T hT) rfl rfl
     ((Term.freshEta (σ := σ) Γ T hT).ent_fits (.refl _))) φ

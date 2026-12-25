@@ -29,7 +29,7 @@ theorem lim_on {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) : (Δ.on (g.C n) hin).
 
 /-- A binder's body, weakened: the slot keeps its object. -/
 theorem sat_bind_wk {M : Model σ} (η : Env M) {Δ Δ' : Ctx} (inc : Δ.Inc Δ') {T : Ty}
-    {hT : Δ.toView.WfTy T} (hT' : Δ'.toView.WfTy (T.move (fun p => p) (fun r => r.name)))
+    {hT : Δ.WfTy T} (hT' : Δ'.WfTy (T.move (fun p => p) (fun r => r.name)))
     (φ : WFF σ (Δ.bind T hT)) (o : M.frame.Obj) :
     sat (η.set ⟨Δ'.focus, .bnd Δ'.sd⟩ o) (φ.move (inc.moves.bind T hT hT')) ↔
       sat (η.set ⟨Δ.focus, .bnd Δ.sd⟩ o) φ := by
@@ -47,24 +47,24 @@ theorem agree_set_self {M : Model σ} (η : Env M) (L : Tree) {r : Root} {o : M.
 
 /-- A stage term's value is its object. -/
 theorem interp_stage (H : Henk g S) {n : ℕ} {p : Pos} (h : (g.L n).Has p) {T : Ty}
-    (t : Term σ (g.cx n p h).toView T) :
+    (t : Term σ (g.cx n p h) T) :
     Term.interp (env H) t = some (tob (S := S) (H := H) t) :=
   (Term.interp_canon H t (Tree.Moves.of_le (Tree.Le.refl (g.L n)))).trans
     (congrArg some ((gom_ofTerm _ t).trans (tob_move_refl h t)))
 
-theorem wfTy_on {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T : Ty} (hT : Δ.toView.WfTy T) :
-    (Δ.on (g.C n) hin).toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
+theorem wfTy_on {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T : Ty} (hT : Δ.WfTy T) :
+    (Δ.on (g.C n) hin).WfTy (T.move (fun p => p) (fun r => r.name)) := by
   change (g.L n).WfTy Δ.focus _
   rw [Ty.move_id]
   exact Tree.WfTy.mono hT hin.tree
 
 /-- An object of the focus's world is a term's value, at a later stage. -/
 theorem term_of_obj (H : Henk g S) {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T : Ty}
-    (hT : Δ.toView.WfTy T)
+    (hT : Δ.WfTy T)
     (x : (frame g S H).Dom ((env H).world Δ.focus)
       ((env H).sem T)) :
     ∃ m, ∃ hinm : Δ.In (g.C m),
-      ∃ t : Term σ (Δ.on (g.C m) hinm).toView (T.move (fun p => p) (fun r => r.name)),
+      ∃ t : Term σ (Δ.on (g.C m) hinm) (T.move (fun p => p) (fun r => r.name)),
         Term.interp (env H) t = some ⟨_, _, x⟩ := by
   have hf : (g.L n).Has Δ.focus := hin.tree.sk.has _ Δ.here
   have hw : (g.L n).Has (wd g Δ.focus).1 := by rw [wd_stage hf]; exact hf
@@ -74,8 +74,8 @@ theorem term_of_obj (H : Henk g S) {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T
   obtain ⟨m, h, t, ht⟩ := exists_val (S := S) (H := H) T hw hwf
     (cast (congrArg ((frame g S H).Dom _) (env_sem H T)) x)
   have hinm : Δ.In (g.C (max n m)) := hin.up (Nat.le_max_left n m)
-  have M₀ : (g.cx m (wd g Δ.focus).1 h).toView.Moves (fun p => p)
-      (Δ.on (g.C (max n m)) hinm).toView (fun r => r.name) :=
+  have M₀ : (g.cx m (wd g Δ.focus).1 h).MovesT (fun p => p)
+      (Δ.on (g.C (max n m)) hinm) (fun r => r.name) :=
     ⟨(congrArg Subtype.val (wd_stage hf)).symm, Tree.Moves.of_le (g.mono (Nat.le_max_right n m))⟩
   refine ⟨max n m, hinm, Term.move M₀ t, ?_⟩
   rw [Term.interp_move M₀ ⟨fun _ _ => rfl, fun _ _ => rfl⟩ t, interp_stage H h t]
@@ -110,7 +110,7 @@ theorem nu_moves {Δ : Ctx} {K : ℕ} (hin : Δ.In (g.C K)) {m : Pos} (hm : Δ.t
   refine ⟨⟨?_, (Tree.Moves.of_le hin.tree).graft Δ.good hm ha
    ⟩, (Δ.inc_nu m hm).sd.symm.trans hin.sd⟩
   change Δ.focus = upd (fun p => p) (Δ.newAt m) l Δ.focus
-  rw [upd_ne (Δ.toView.ne_newAt Δ.here m)]
+  rw [upd_ne (Δ.ne_newAt Δ.here m)]
 
 /-- `ν_m`'s body, read at a world one move from `m`. -/
 theorem holds_body {Δ : Ctx} {m : Pos} {hm : Δ.tree.Has m} {φ : WFF σ (Δ.nu m hm)}
@@ -126,11 +126,11 @@ theorem holds_body {Δ : Ctx} {m : Pos} {hm : Δ.tree.Has m} {φ : WFF σ (Δ.nu
     simp only [upd_self]
   · have hp' : Δ.tree.Has p := (Tree.has_add hp).resolve_left e
     simp only [upd_ne e]
-    exact upd_ne ((Δ.on (g.C K) hin).toView.ne_newAt (hin.tree.sk.has _ hp') m)
+    exact upd_ne ((Δ.on (g.C K) hin).ne_newAt (hin.tree.sk.has _ hp') m)
 
 /-! ## Atoms, equality -/
 
-theorem truth_atom (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) (r : Rel σ Δ.toView 0) :
+theorem truth_atom (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) (r : Rel σ Δ 0) :
     sat (env H) (.atom r) ↔ Holds g S ⟨Δ, .atom r⟩ := by
   obtain ⟨n, hin⟩ := hl
   obtain ⟨P, hP, hss⟩ := Rel.interp_canon H r (ν := fun r => r.name)
@@ -144,7 +144,7 @@ theorem truth_atom (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) (r : Rel σ Δ.toVi
   subst this
   exact hs.mp hp
 
-theorem truth_eq (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) (s t : Term σ Δ.toView .base) :
+theorem truth_eq (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) (s t : Term σ Δ .base) :
     sat (env H) (.eq s t) ↔ Holds g S ⟨Δ, .eq s t⟩ := by
   obtain ⟨n, hin⟩ := hl
   have hf : (g.L n).Has Δ.focus := hin.tree.sk.has _ Δ.here
@@ -203,7 +203,7 @@ theorem truth_nu {Δ : Ctx} (hl : Δ.Lim g) {m : Pos} {hm : Δ.tree.Has m}
     have hC := hK₀.up (Nat.le_max_left K₀ k')
     have hinK : Δ.In (g.C (max K₀ k')) := hx.up (Nat.le_max_right K₀ k')
     have ha : (g.L (max K₀ k')).Arrow m ((Δ.on (g.C k') hx).newAt m) :=
-      hC.tree.sk.arrow ((Δ.on (g.C k') hx).arrow_nu m _)
+      hC.tree.sk.arrow ((Δ.on (g.C k') hx).arrow_nu m (hx.tree.sk.has _ hm))
     have hb := (body hinK ⟨_, _, ha.has.2⟩ ha).mp (hs _ ⟨_, ha⟩)
     have inc : ((Δ.on (g.C k') hx).nu m (hx.tree.sk.has _ hm)).Inc
         (Δ.on (g.C (max K₀ k')) hinK) := ⟨hC.tree, rfl, hC.sd⟩
@@ -267,7 +267,7 @@ theorem truth_opn {Δ : Ctx} (hl : Δ.Lim g) {y : Addr} {hy : ∃ X, Δ.tree.Wit
     rw [Addr.move_id] at ho
     exact (env_fits H K).opened y ho
 
-theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
+theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.WfTy T}
     (φ : WFF σ (Δ.bind T hT)) (hφ : φ.sz < k) :
     sat (env H) (.ex T hT φ) ↔ Holds g S ⟨Δ, .ex T hT φ⟩ := by
   have hM : (model g S H).Full := Model.Closed.full (closed H)
@@ -287,7 +287,8 @@ theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
     have hl₂ := hk'.lim
     have h1 := (ih _ (by unfold WFF.instFresh; rw [WFF.sz_subst, WFF.sz_move]; exact hφ)
       hl₂).mpr hk'
-    obtain ⟨x, hx₀⟩ := (env_fits_lim H hl₂).decl _ _ (Ctx.entry_addEntry _ _ _)
+    obtain ⟨x, hx₀⟩ := (env_fits_lim H hl₂).decl _ _
+      (Ctx.entry_addEntry _ _ (wfTy_on hx hT))
     have h2 := (sat_agree _ (agree_set_self (env H) _ hx₀)).mp h1
     have h3 := (sat_instFresh hM (Γ := Δ.on (g.C k') hx) (env_fits H k') _ x).mp h2
     have h4 := (sat_bind_wk (env H) (Ctx.inc_on hx) (wfTy_on hx hT) φ _).mp h3
@@ -296,7 +297,7 @@ theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
     rw [hx'] at h4
     exact ⟨x', h4⟩
 
-theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
+theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.WfTy T}
     (φ : WFF σ (Δ.bind T hT)) (hφ : φ.sz < k) :
     sat (env H) (.all T hT φ) ↔ Holds g S ⟨Δ, .all T hT φ⟩ := by
   have hM : (model g S H).Full := Model.Closed.full (closed H)
@@ -311,7 +312,8 @@ theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
     refine (Holds.neg_iff H.cons H.comp hl₂
       (φ := (φ.move ((Ctx.inc_on hx).moves.bind T hT (wfTy_on hx hT))).instFresh)).mp hk'
       ((ih _ (by unfold WFF.instFresh; rw [WFF.sz_subst, WFF.sz_move]; exact hφ) hl₂).mp ?_)
-    obtain ⟨x, hx₀⟩ := (env_fits_lim H hl₂).decl _ _ (Ctx.entry_addEntry _ _ _)
+    obtain ⟨x, hx₀⟩ := (env_fits_lim H hl₂).decl _ _
+      (Ctx.entry_addEntry _ _ (wfTy_on hx hT))
     refine (sat_agree _ (agree_set_self (env H) _ hx₀)).mpr
       ((sat_instFresh hM (Γ := Δ.on (g.C k') hx) (env_fits H k') _ x).mpr
         ((sat_bind_wk (env H) (Ctx.inc_on hx) (wfTy_on hx hT) φ _).mpr ?_))

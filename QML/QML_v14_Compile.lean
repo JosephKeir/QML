@@ -13,10 +13,10 @@ a combinator on the support's values, typed and respecting the tree's arrows; in
 V13's `QML_v13_Full`, with world parameters.
 
 * A term's own `ν` compiles to `nuLam`: the body's support, read off the focus
-  (`View.Body.exit`): an address of the body is one of the tree's, or one built from a `ν`-object
+  (`Ctx.Body.exit`): an address of the body is one of the tree's, or one built from a `ν`-object
   of the focus applied at the new branch (and, under `◇`, from the opened content).
 * Every system (step 5, `docs/v14-plan.md` §7.2h): a body's moves are those of the tree with the
-  new branch added (`View.Body.sk`), so a combinator respects that tree; the axioms'
+  new branch added (`Ctx.Body.sk`), so a combinator respects that tree; the axioms'
   arrows need no keep combinators.
 -/
 
@@ -31,7 +31,7 @@ variable [ModalSys] {σ : Signature}
 /-! ## A term's own branch: new -/
 
 /-- ⭐**A term's own branch is a binder's new world**: nothing is held above it. -/
-theorem View.newAt_c (V : View) : Comb.NewAt V.tree V.c (.free V.focus) :=
+theorem Ctx.newAt_c (V : Ctx) : Comb.NewAt V.tree V.c (.free V.focus) :=
   ⟨⟨V.bd, V.focus, rfl, rfl⟩, fun _ h =>
     Nat.lt_irrefl _ (V.good.boxes _ h V.bd (List.mem_cons_of_mem _ List.mem_cons_self))⟩
 
@@ -257,7 +257,7 @@ theorem Frame.Obj.wrapAt_fst {F : Frame.{u} σ} (v : F.W) (o : F.Obj) : (o.wrapA
 
 /-- ⭐**The body of a term's own branch**: the tree `L` adds the new branch `V.c`, with nothing in
     it but the contents `O`, of type `X`, read at `h`. -/
-structure View.Body (V : View) (L : Tree) (bd : ℕ) (h : Pos) (O : Addr → Prop) (X : V14.Ty) :
+structure Ctx.Body (V : Ctx) (L : Tree) (bd : ℕ) (h : Pos) (O : Addr → Prop) (X : V14.Ty) :
     Prop where
   good : L.Good bd
   le : V.tree.Le L
@@ -268,18 +268,18 @@ structure View.Body (V : View) (L : Tree) (bd : ℕ) (h : Pos) (O : Addr → Pro
   cont : ∀ y A, O y → L.Ref y A → A = X ∧ y.pos = h
 
 /-- ⭐**A body's moves are the tree's with the new branch added.** -/
-theorem View.Body.sk {V : View} {L : Tree} {bd : ℕ} {h : Pos} {O : Addr → Prop} {X : V14.Ty}
+theorem Ctx.Body.sk {V : Ctx} {L : Tree} {bd : ℕ} {h : Pos} {O : Addr → Prop} {X : V14.Ty}
     (hB : V.Body L bd h O X) : L.Sk (V.tree.add V.c) :=
   ⟨fun q hq => (hB.has q hq).elim (fun h => V.tree_child.sk.has q h)
       fun e => by subst e; exact V.child_has_c⟩
 
 /-- A body holds every position of the tree with the new branch. -/
-theorem View.Body.has_add {V : View} {L : Tree} {bd : ℕ} {h : Pos} {O : Addr → Prop}
+theorem Ctx.Body.has_add {V : Ctx} {L : Tree} {bd : ℕ} {h : Pos} {O : Addr → Prop}
     {X : V14.Ty} (hB : V.Body L bd h O X) : ∀ q, (V.tree.add V.c).Has q → L.Has q :=
   fun q hq => (Tree.has_add hq).elim (fun e => by subst e; exact hB.has_c) fun h => hB.le.sk.has q h
 
 /-- What a body's address reads, from the support at the focus and the content. -/
-def View.Exits (V : View) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (a : Addr) (p : Pos)
+def Ctx.Exits (V : Ctx) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (a : Addr) (p : Pos)
     (A : V14.Ty) (S : Supp) (H : Comb σ) : Prop :=
   S.Typed V.tree ∧ H.Has (.prod (.at (.free V.focus) S.ty) X) (.at (.free p) A) ∧
     H.Ok (V.tree.add V.c) (.free h) ∧
@@ -295,9 +295,9 @@ theorem Comb.eval_comp_bind (M : Model.{u} σ) (g h : Comb σ) (ws : WRef → M.
   cases x <;> rfl
 
 /-- An address of the tree is read from the support. -/
-theorem View.exits_old (V : View) {h : Pos} {O : Addr → Prop} {X : V14.Ty} {a : Addr} {p : Pos}
+theorem Ctx.exits_old (V : Ctx) {h : Pos} {O : Addr → Prop} {X : V14.Ty} {a : Addr} {p : Pos}
     {A : V14.Ty} (e : a.pos = p) (hold : V.tree.Ref a A) :
-    View.Exits.{u} (σ := σ) V h O X a p A (.leaf a p A) (.comp .atJoin .fst) := by
+    Ctx.Exits.{u} (σ := σ) V h O X a p A (.leaf a p A) (.comp .atJoin .fst) := by
   refine ⟨⟨e, hold⟩, .comp (.atJoin _ _ _) (.fst _ _), ⟨trivial, trivial⟩,
     fun M η o ho v z _ => ?_⟩
   simp only [Supp.val] at ho ⊢
@@ -309,7 +309,7 @@ theorem View.exits_old (V : View) {h : Pos} {O : Addr → Prop} {X : V14.Ty} {a 
     Model.fstObj_mk, Option.bind_some]
 
 /-- One step inside `@p`, from a body's address read from the support. -/
-theorem View.exit_step {M : Model.{u} σ} (η : Env M) {c : Pos} (hc : c ≠ []) (v : M.frame.W)
+theorem Ctx.exit_step {M : Model.{u} σ} (η : Env M) {c : Pos} (hc : c ≠ []) (v : M.frame.W)
     (u : Addr) (s : Step) (w : M.frame.W) (p : WRef) (C : Comb σ)
     (hC : ∀ g, C.eval M (RefMap.upd (η.wsem η.ρ₀) c v) g =
       M.stepObj (fun q => RefMap.upd (η.wsem η.ρ₀) c v (.free q)) g s) :
@@ -327,10 +327,10 @@ theorem View.exit_step {M : Model.{u} σ} (η : Env M) {c : Pos} (hc : c ≠ [])
 
 /-- ⭐**Where a body's address comes from**: an address of the tree, a `ν`-object's value at the
     new branch, steps that follow, or the opened content. -/
-theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : Pos}
+theorem Ctx.Body.exit {V : Ctx} {L : Tree} {bd : ℕ} {h : Pos}
     {O : Addr → Prop} {X : V14.Ty} (hB : V.Body L bd h O X) :
     ∀ (a : Addr) (p : Pos) (A : V14.Ty), a.pos = p → L.Ref a A →
-      ∃ (S : Supp) (H : Comb σ), View.Exits.{u} V h O X a p A S H
+      ∃ (S : Supp) (H : Comb σ), Ctx.Exits.{u} V h O X a p A S H
   | .root r, p, A, e, hr => ⟨_, _, V.exits_old e (hB.entry r A hr)⟩
   | .step u .fst, p, A, e, hr => by
       by_cases hold : V.tree.Ref (.step u .fst) A
@@ -342,7 +342,7 @@ theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : Pos}
       have := hv M η o ho v z hz
       simp only [Supp.val] at this ⊢
       rw [Comb.eval_comp_bind, ← this]
-      exact View.exit_step η (List.cons_ne_nil _ _) v u .fst _ _ _ fun _ => rfl
+      exact Ctx.exit_step η (List.cons_ne_nil _ _) v u .fst _ _ _ fun _ => rfl
   | .step u .snd, p, A, e, hr => by
       by_cases hold : V.tree.Ref (.step u .snd) A
       · exact ⟨_, _, V.exits_old e hold⟩
@@ -353,7 +353,7 @@ theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : Pos}
       have := hv M η o ho v z hz
       simp only [Supp.val] at this ⊢
       rw [Comb.eval_comp_bind, ← this]
-      exact View.exit_step η (List.cons_ne_nil _ _) v u .snd _ _ _ fun _ => rfl
+      exact Ctx.exit_step η (List.cons_ne_nil _ _) v u .snd _ _ _ fun _ => rfl
   | .step u (.app l), p, A, e, hr => by
       by_cases hold : V.tree.Ref (.step u (.app l)) A
       · exact ⟨_, _, V.exits_old e hold⟩
@@ -370,7 +370,7 @@ theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : Pos}
       have := hv M η o ho v z hz
       simp only [Supp.val] at this ⊢
       rw [Comb.eval_comp_bind, ← this]
-      exact View.exit_step η (List.cons_ne_nil _ _) v u _ _ _ _ fun _ => rfl
+      exact Ctx.exit_step η (List.cons_ne_nil _ _) v u _ _ _ _ fun _ => rfl
   | .step u (.at w'), p, A, e, hr => by
       by_cases hold : V.tree.Ref (.step u (.at w')) A
       · exact ⟨_, _, V.exits_old e hold⟩
@@ -413,7 +413,7 @@ theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : Pos}
         Model.sndObj_mk]
 
 /-- What a body's support reads, from the support at the focus and the content. -/
-def View.ExitsS (V : View) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (S' S : Supp)
+def Ctx.ExitsS (V : Ctx) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (S' S : Supp)
     (H : Comb σ) : Prop :=
   S.Typed V.tree ∧ H.Has (.prod (.at (.free V.focus) S.ty) X) S'.ty ∧
     H.Ok (V.tree.add V.c) (.free h) ∧
@@ -424,9 +424,9 @@ def View.ExitsS (V : View) (h : Pos) (O : Addr → Prop) (X : V14.Ty) (S' S : Su
             (Frame.Obj.pair (o.wrapAt z.1) z).bind (H.eval M (RefMap.upd (η.wsem η.ρ₀) V.c v))
 
 /-- ⭐**A body's support, read off the focus**: from a support of the tree, and the content. -/
-theorem View.Body.supp {V : View} {L : Tree} {bd : ℕ} {h : Pos}
+theorem Ctx.Body.supp {V : Ctx} {L : Tree} {bd : ℕ} {h : Pos}
     {O : Addr → Prop} {X : V14.Ty} (hB : V.Body L bd h O X) :
-    ∀ S' : Supp, S'.Typed L → ∃ (S : Supp) (H : Comb σ), View.ExitsS.{u} V h O X S' S H
+    ∀ S' : Supp, S'.Typed L → ∃ (S : Supp) (H : Comb σ), Ctx.ExitsS.{u} V h O X S' S H
   | .none, _ => ⟨.none, .unit, trivial, .unit _, trivial, fun M η o _ v z _ => by
       obtain ⟨zw, zS, zd⟩ := z
       obtain ⟨ow, oS, od⟩ := o
@@ -505,7 +505,7 @@ theorem Tree.WfTy.spine {L : Tree} {p : Pos} {T : V14.Ty} (h : L.WfTy p T)
   | dia _ _ => trivial
 
 /-- ⭐**A term's own `ν`'s body.** -/
-theorem View.body_child (V : View) :
+theorem Ctx.body_child (V : Ctx) :
     V.Body V.child.tree (V.bd + 1) V.focus (fun _ => False) .unit where
   good := V.child.good
   le := V.tree_child
@@ -516,7 +516,7 @@ theorem View.body_child (V : View) :
   cont := fun _ _ h _ => h.elim
 
 /-- ⭐**A possible object's body**, its content opened. -/
-theorem View.body_dia (V : View) {x : Addr} {X : V14.Ty} (hX : V.Ty x (.dia X))
+theorem Ctx.body_dia (V : Ctx) {x : Addr} {X : V14.Ty} (hX : V.Ty x (.dia X))
     (hx : ∃ X, V.Ty x (.dia X)) :
     V.Body (V.child.tree.openW (V.contC x)) (V.bd + 1) V.c (· = V.contC x)
       (X.inst 0 V.c) where
@@ -528,14 +528,14 @@ theorem View.body_dia (V : View) {x : Addr} {X : V14.Ty} (hX : V.Ty x (.dia X))
   opened := fun _ h => (Tree.opened_openW h).imp Tree.opened_add id
   cont := fun y A hy hA => by
     subst hy
-    refine ⟨Tree.Ref.unique hA (((Tree.le_openW _ _).wit (View.wit_contC hX)).ref
+    refine ⟨Tree.Ref.unique hA (((Tree.le_openW _ _).wit (Ctx.wit_contC hX)).ref
       (Tree.opened_openW_self V.child_has_c rfl)), rfl⟩
 
 open Classical in
 mutual
   /-- Function applications compile: a support, and the combinator of the remaining arguments. -/
   theorem Func.compiles (M : Model.{u} σ) (hM : M.Closed) :
-      ∀ {V : View} {n : ℕ} (g : Func σ V n), ∃ (S : Supp)
+      ∀ {V : Ctx} {n : ℕ} (g : Func σ V n), ∃ (S : Supp)
         (Φ : Comb σ → (Fin n → Comb σ) → Comb σ), S.Typed V.tree ∧
         (∀ B k args, Comb.Has k B S.ty → (∀ i, Comb.Has (args i) B .base) →
           Comb.Has (Φ k args) B .base) ∧
@@ -612,7 +612,7 @@ mutual
   /-- ⭐**Every term compiles**: a support at the focus and a typed combinator respecting the
       tree's arrows, whose value on the support's values is the term's. -/
   theorem Term.compiles (M : Model.{u} σ) (hM : M.Closed) :
-      ∀ {V : View} {T : V14.Ty} (t : Term σ V T), ∃ (S : Supp) (G : Comb σ),
+      ∀ {V : Ctx} {T : V14.Ty} (t : Term σ V T), ∃ (S : Supp) (G : Comb σ),
         S.Typed V.tree ∧ G.Has S.ty T ∧ G.Ok V.tree (.free V.focus) ∧
         ∀ (η : Env M), η.Fits V.tree → ∀ o, Supp.val η (η.world V.focus) S = some o →
           Term.interp η t = G.eval M (η.wsem η.ρ₀) o

@@ -130,7 +130,7 @@ theorem PathOK.modify {C P P' : Ctx} (h : PathOK C P) {f : Layer → Layer}
   rw [Tree.at_modify, if_neg (hf ▸ hne)]
   exact h.agree q (Tree.has_modify_iff.mp hq) (hf ▸ hne)
 
-theorem PathOK.addEntry {C P : Ctx} (h : PathOK C P) (T : Ty) (hT : P.toView.WfTy T) :
+theorem PathOK.addEntry {C P : Ctx} (h : PathOK C P) (T : Ty) (hT : P.WfTy T) :
     PathOK C (P.addEntry T hT) :=
   h.modify rfl rfl (P.inc_addEntry T hT).sd.symm
 
@@ -156,11 +156,11 @@ theorem PathOK.boxCtx {C P : Ctx} (h : PathOK C P) (hl : P.tree.at P.focus = C.t
     there includes. -/
 def AncOK (C : Ctx) (Δ : List (Hyp σ)) (H : List (Hyp σ)) (P : Ctx) : Prop :=
   ∀ m, m <:+ P.focus → m ≠ P.focus → ∃ (hm : P.tree.Has m) (Pm : Ctx) (ls : List (WFF σ Pm)),
-    ⟨Pm, WFF.conj ls⟩ ∈ H ∧ Pm.Inc (P.atP m hm) ∧ List.Forall₂ (Emb C Pm) ls (Hyps.at Δ m)
+    ⟨Pm, WFF.conj ls⟩ ∈ H ∧ Pm.Inc (P.at m hm) ∧ List.Forall₂ (Emb C Pm) ls (Hyps.at Δ m)
 
 /-- Refocused contexts, along a larger tree. -/
 theorem Ctx.inc_atP {P P' : Ctx} (hL : P.tree.Le P'.tree) (hsd : P.sd = P'.sd) {m : Pos}
-    (hm : P.tree.Has m) (hm' : P'.tree.Has m) : (P.atP m hm).Inc (P'.atP m hm') :=
+    (hm : P.tree.Has m) (hm' : P'.tree.Has m) : (P.at m hm).Inc (P'.at m hm') :=
   ⟨hL, rfl, hsd⟩
 
 /-- The places above stay above, along a larger tree with the same focus. -/
@@ -220,7 +220,7 @@ theorem List.forall₂_imp_mem {α β : Type*} {R R' : α → β → Prop} :
         (List.mem_cons_of_mem _ ha))
 
 /-- Every list of formulas at a new free root abstracts. -/
-theorem WFF.abstract_list {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} :
+theorem WFF.abstract_list {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} :
     ∀ φs : List (WFF σ (Γ.addEntry T hT)), ∃ χs : List (WFF σ (Γ.bind T hT)),
       χs.map WFF.instFresh = φs
   | [] => ⟨[], rfl⟩
@@ -234,7 +234,7 @@ section Descent
 variable {S : Sq σ} {Ss : List (Sq σ)}
 
 /-- ⭐**A mirror through a `∀`.** -/
-theorem Mirror.ent {P : Ctx} {T : Ty} {hT : P.toView.WfTy T} {φ : WFF σ (P.bind T hT)}
+theorem Mirror.ent {P : Ctx} {T : Ty} {hT : P.WfTy T} {φ : WFF σ (P.bind T hT)}
     (hP : PathOK S.C P) (h : Mirror Ss S.C S.Δ (P.addEntry T hT) φ.instFresh) :
     Mirror Ss S.C S.Δ P (.all T hT φ) := by
   obtain ⟨φs, hF, hpr⟩ := h

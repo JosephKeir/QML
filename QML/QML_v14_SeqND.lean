@@ -22,7 +22,7 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Places with the sequent's tree -/
 
-theorem Ctx.in_addEntry {Γ C : Ctx} (hL : Γ.tree = C.tree) (T : Ty) (hT : Γ.toView.WfTy T) :
+theorem Ctx.in_addEntry {Γ C : Ctx} (hL : Γ.tree = C.tree) (T : V14.Ty) (hT : Γ.WfTy T) :
     C.In (Γ.addEntry T hT) := (Ctx.In.of_tree hL).trans (Γ.inc_addEntry T hT).in
 
 theorem Ctx.in_nu {Γ C : Ctx} (hL : Γ.tree = C.tree) (m : Pos) (hm : Γ.tree.Has m) :

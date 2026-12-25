@@ -228,8 +228,8 @@ end Der.Raw
 /-! ## The fresh root sent to a term -/
 
 /-- ⭐**The η-expanded fresh root, then sent to `t`, is the binder instantiated at `t`.** -/
-theorem WFF.instEta_subst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
-    (t : Term σ Γ.toView T) (hκ : (Subst.id.set Γ.newRoot t.ent).OnC (Γ.addEntry T hT) Γ) :
+theorem WFF.instEta_subst {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT))
+    (t : Term σ Γ T) (hκ : (Subst.id.set Γ.newRoot t.ent).OnC (Γ.addEntry T hT) Γ) :
     WFF.subst hκ φ.instEta = φ.inst t := by
   have hfr : Term.subst hκ.view (Term.freshEta (σ := σ) Γ T hT) = t := by
     unfold Term.freshEta
@@ -238,7 +238,7 @@ theorem WFF.instEta_subst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF 
       (Term.wfTy t)).trans (SubE.toTermT_ent t _ (Term.wfTy t))
   unfold WFF.instEta WFF.inst WFF.instE
   refine eq_of_heq (WFF.subst_subst φ _ hκ _ rfl (L := (Γ.addEntry T hT).tree) (L' := Γ.tree)
-    (fun _ hr => hr) (fun r hr => ?_) fun r hr => hκ.view.ok.rootIn (View.good _) hr)
+    (fun _ hr => hr) (fun r hr => ?_) fun r hr => hκ.view.ok.rootIn (Ctx.good _) hr)
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self]
@@ -251,8 +251,8 @@ theorem WFF.instEta_subst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF 
 
 /-- ⭐**The fresh root, then sent to `t`, is the binder instantiated at `t`**
     (`WFF.instEta_subst`, through `WFF.instEta_eq_instFresh`). -/
-theorem WFF.instFresh_subst_inst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
-    (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ.toView T)
+theorem WFF.instFresh_subst_inst {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
+    (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ T)
     (hκ : (Subst.id.set Γ.newRoot t.ent).OnC (Γ.addEntry T hT) Γ) :
     WFF.subst hκ φ.instFresh = φ.inst t := by
   rw [← WFF.instEta_eq_instFresh]; exact WFF.instEta_subst φ t hκ
@@ -701,12 +701,12 @@ def prinGoto {Γ : Ctx} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t} {φ : WFF σ (
   exact ihs ⟨Γ.goto t ha, φ⟩ (by simp only [WFF.sz]; omega) _ e f le_rfl hd hΔ hΘ
     (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
 
-def prinAll {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+def prinAll {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     {φ : WFF σ (Γ.bind T hT)} (ihx : ∀ m' < m, CutStmt x m')
     (ihs : ∀ y : Hyp σ, y.2.sz < x.2.sz → ∀ m, CutStmt y m)
     (h : x ∈ Θ₁) (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩)
     (a : Der.Raw σ false (Γ.addEntry T hT) Δ₁ (⟨_, φ.instFresh⟩ :: Θ₁))
-    (h' : x ∈ Δ₂) (r' : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (t : Term σ Γ.toView T)
+    (h' : x ∈ Δ₂) (r' : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (t : Term σ Γ T)
     (c : Der.Raw σ false C (⟨Γ, φ.inst t⟩ :: Δ₂) Θ₂)
     (hm : (Der.Raw.allR h r a).height + (Der.Raw.allL h' r' t c).height ≤ m)
     (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX x Θ₁ Θ)
@@ -735,10 +735,10 @@ def prinAll {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
   exact ihs _ (by rw [r.sz]; simp only [WFF.sz_inst, WFF.sz]; omega) _ e' f le_rfl hΓ hΔ hΘ
     (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
 
-def prinEx {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+def prinEx {x : Hyp σ} {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     {φ : WFF σ (Γ.bind T hT)} (ihx : ∀ m' < m, CutStmt x m')
     (ihs : ∀ y : Hyp σ, y.2.sz < x.2.sz → ∀ m, CutStmt y m)
-    (h : x ∈ Θ₁) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (t : Term σ Γ.toView T)
+    (h : x ∈ Θ₁) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (t : Term σ Γ T)
     (a : Der.Raw σ false C Δ₁ (⟨Γ, φ.inst t⟩ :: Θ₁))
     (h' : x ∈ Δ₂) (r' : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩)
     (c : Der.Raw σ false (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: Δ₂) Θ₂)
@@ -796,7 +796,7 @@ def prinNu {x : Hyp σ} {Γ : Ctx} {m₀ : Pos} {hm₀ : Γ.tree.Has m₀} {φ :
   -- the new branch sent along the graft
   have N := Γ.nuE m₀ hm₀ ha
   have fix : ∀ p, C.tree.Has p → p = upd (fun p => p) (Γ.newAt m₀) l p := fun p hp =>
-    (upd_ne (ρ := fun p => p) (Γ.toView.ne_newAt (by rw [r.tree]; exact hp) m₀)).symm
+    (upd_ne (ρ := fun p => p) (Γ.ne_newAt (by rw [r.tree]; exact hp) m₀)).symm
   have e' := Der.Raw.mapD (C' := C) e (by rw [← r.tree]; exact N.view.tree)
     (N.sd.trans (Ctx.sd_of_tree r.tree)) (HypsIn.mono hΔ hC)
     (HypsIn.cons (hx := Ctx.In.refl _) (HypsIn.mono hΘ hC)) hΔ (HypsIn.cons (hx := hΓ) hΘ)

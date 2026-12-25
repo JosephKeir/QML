@@ -276,18 +276,18 @@ def raa {φ : WFF σ Γ} {hin : HypsIn H Γ}
     Proof.Img σ Γ H φ hin :=
   or_elim (lem φ hin) (hyp List.mem_cons_self (hin.cons (Ctx.In.refl Γ))) (exfalso p)
 
-def all_elim {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T)
+def all_elim {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ T)
     {hin : HypsIn H Γ} (p : Proof.Img σ Γ H (.all T hT φ) hin) :
     Proof.Img σ Γ H (φ.inst t) hin := Pf.all_elim t p
 
-def ex_intro {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T)
+def ex_intro {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ T)
     {hin : HypsIn H Γ} (p : Proof.Img σ Γ H (φ.inst t) hin) :
     Proof.Img σ Γ H (.ex T hT φ) hin := Pf.ex_intro t p
 
-def eq_intro (t : Term σ Γ.toView .base) (hin : HypsIn H Γ := by hyps_in) :
+def eq_intro (t : Term σ Γ .base) (hin : HypsIn H Γ := by hyps_in) :
     Proof.Img σ Γ H (.eq t t) hin := Pf.eq_intro (B := Γ.board) (p := Γ.focus) (hp := Γ.here) t
 
-def eq_elim {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (s t : Term σ Γ.toView .base)
+def eq_elim {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (s t : Term σ Γ .base)
     {hin : HypsIn H Γ} (p : Proof.Img σ Γ H (.eq s t) hin) (q : Proof.Img σ Γ H (φ.inst s) hin) :
     Proof.Img σ Γ H (φ.inst t) hin :=
   Pf.eq_elim (B := Γ.board) (p := Γ.focus) (hp := Γ.here) (φ := φ) s t p q
@@ -325,13 +325,13 @@ def cutAt {Δ : Ctx} (hL : Δ.tree = Γ.tree) {ψ : WFF σ Δ} {φ : WFF σ Γ} 
 /-! ### The rules that grow the tree -/
 
 /-- `∀`-introduction: the slot instantiated at a fresh root of the focus. -/
-def all_intro {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
+def all_intro {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)}
     {hin : HypsIn H Γ} (p : Proof.Img σ (Γ.addEntry T hT) H φ.instFresh
       (hin.inc (Γ.inc_addEntry T hT))) : Proof.Img σ Γ H (.all T hT φ) hin :=
   Pf.all_intro (Pf.cast (Hyps.img_wk H hin (Γ.inc_addEntry T hT)).symm rfl p)
 
 /-- `∃`-elimination: a fresh root of the focus. -/
-def ex_elim {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ}
+def ex_elim {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ}
     {hin : HypsIn H Γ} (p : Proof.Img σ Γ H (.ex T hT φ) hin)
     (q : Proof.Img σ (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: H) (χ.wk (Γ.inc_addEntry T hT))
       ((hin.inc (Γ.inc_addEntry T hT)).cons (Ctx.In.refl _))) :

@@ -98,28 +98,28 @@ inductive Der.Raw (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (
   | impR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Θ) :
       Der.Raw σ k C (⟨Γ, φ⟩ :: Δ) (⟨Γ, ψ⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- `∀L`, at a term of the slot's type at the focus. -/
-  | allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
+  | allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ) (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩)
-      (t : Term σ Γ.toView T) : Der.Raw σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
+      (t : Term σ Γ T) : Der.Raw σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- `∀R`: a new root at the focus, new for the whole tree. -/
-  | allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
+  | allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) :
       Der.Raw σ k (Γ.addEntry T hT) Δ (⟨_, φ.instFresh⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- `∃L`: a new root at the focus, new for the whole tree. -/
-  | exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
+  | exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) :
       Der.Raw σ k (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- `∃R`, at a term of the slot's type at the focus. -/
-  | exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
+  | exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩)
-      (t : Term σ Γ.toView T) : Der.Raw σ k C Δ (⟨Γ, φ.inst t⟩ :: Θ) → Der.Raw σ k C Δ Θ
+      (t : Term σ Γ T) : Der.Raw σ k C Δ (⟨Γ, φ.inst t⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- Reflexivity, on the left, at a place of the tree. -/
-  | refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView .base) :
+  | refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) (t : Term σ (Γ.on C hx) .base) :
       Der.Raw σ k C (⟨Γ.on C hx, .eq t t⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- ⭐**Replacement in atoms**: from hypotheses that read as `s = t` and as `φ(s)` at a place of
       the tree, `φ(t)` there. -/
   | repl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)}
-      (hφ : φ.IsAtom) (s t : Term σ Γ.toView .base) {e a : Hyp σ} (he : e ∈ Δ) (ha : a ∈ Δ)
+      (hφ : φ.IsAtom) (s t : Term σ Γ .base) {e a : Hyp σ} (he : e ∈ Δ) (ha : a ∈ Δ)
       (re : Hyp.Reads C e ⟨Γ, .eq s t⟩) (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) :
       Der.Raw σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- ⭐**`νR`**: a new branch of `m`, new for the whole tree; the focus stays. -/

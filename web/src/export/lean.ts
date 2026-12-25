@@ -23,7 +23,7 @@
  * * Arrows are given as proof terms built from the closure (`Tree.Arrow` constructors), membership
  *   and inclusion as explicit chains or `decide`.
  * * **Stage 3** (plan §10.6): each entry's type is proved well formed on the positions alone.  A quantifier's type is written with
- *   its `hT` (`View.wfTy_*`, the view found from the expected type; `ν.B`'s body at the view's next
+ *   its `hT` (`Ctx.wfTy_*`, the view found from the expected type; `ν.B`'s body at the view's next
  *   branch, `Tree.WfTy.nu_of_bd`).  Addresses are typed step by step (`Tree.Ref`), terms written by
  *   their introductions (`Term.nutm (V := …)` naming its view), a variable of another type η-long
  *   (`Term.eta`).  A term line of stage 3 is written from its term.
@@ -33,7 +33,7 @@
  *   `Γ.openW y`, a repeat if it is there already), as has a `◇⁰`'s body and a `diatm` body (its
  *   own branch's list is the held object's content).  A content's `Ref` proof finds it in the list;
  *   a hypothesis's smallest context has the openings its formula needs (found by writing it once).
- *   `◇A` is proved well formed by `View.wfTy_dia`, and an address of `◇A` is η-long `Term.diatm`.
+ *   `◇A` is proved well formed by `Ctx.wfTy_dia`, and an address of `◇A` is η-long `Term.diatm`.
  */
 import { isTermLine, type Derivation, type FormulaLine, type Hyp, type Line, type TermLine } from '../core/line';
 import { isTheorem, openedOf, sameCtx, sameHyps, sortOpened, unionHyps } from '../core/line';
@@ -50,7 +50,7 @@ import { anon, app, flat, list, named, render, tuple, type T } from './layout';
  *  type is formed through a Euclidean arrow: Lean rechecks that proof while comparing contexts
  *  (`docs/v12-cleanup.md`, "Slow binder proofs in the web export"). */
 function slowCheck(stmt: string): string {
-  return stmt.includes('View.wfTy_at (.eucl')
+  return stmt.includes('Ctx.wfTy_at (.eucl')
     ? 'set_option maxHeartbeats 800000 in\n-- a binder type formed through a Euclidean arrow: slow to compare\n'
     : '';
 }
@@ -426,7 +426,7 @@ class Exporter {
       const ts = entList(c, p);
       for (let j = ts.length - 1; j >= 0; j--) {
         const v = app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(p), '(by decide)', '(by decide)', '(by decide)');
-        const pf = app('show', app('View.WfTy', `${flat(v)}.toView`, ltyLean(ts[j])), 'from',
+        const pf = app('show', app('Ctx.WfTy', flat(v), ltyLean(ts[j])), 'from',
           this.wfTy(ts[j], { ps: c.ps, bd: c.bd, focus: p, expr: null, op: {} }));
         inner = app('List.forall_mem_cons.mpr', anon(pf, inner));
       }
@@ -452,29 +452,29 @@ class Exporter {
     return outer;
   }
 
-  /** `V.WfTy T` at a view found from the expected type (`View.wfTy_*`): `ν.B` from its body at the
+  /** `V.WfTy T` at a view found from the expected type (`Ctx.wfTy_*`): `ν.B` from its body at the
    *  view's next branch, `@t A` from an arrow and `A` at `t`. */
   private wfTy(t: LTy, v: TV): T {
     switch (t.k) {
       case 'base': return '.base';
       case 'unit': return '.unit';
-      case 'prod': return app('View.wfTy_prod', this.wfTy(t.a, v), this.wfTy(t.b, v));
+      case 'prod': return app('Ctx.wfTy_prod', this.wfTy(t.a, v), this.wfTy(t.b, v));
       case 'at': {
         if (!('free' in t.w)) throw new ExportError('internal: @ at a bound world');
         const w = t.w.free;
-        return app('View.wfTy_at', this.arrow(v.ps, v.focus, w), this.wfTy(t.a, { ...v, focus: w }));
+        return app('Ctx.wfTy_at', this.arrow(v.ps, v.focus, w), this.wfTy(t.a, { ...v, focus: w }));
       }
       case 'nu': {
         const c = [v.bd, ...v.focus];
         const inner = this.wfTy(ltyInst(t.b, c), { ps: [c, ...v.ps], bd: v.bd + 1, focus: v.focus,
           expr: null, op: v.op });
-        return app('View.wfTy_nu', this.supp(t.b, 1), inner);
+        return app('Ctx.wfTy_nu', this.supp(t.b, 1), inner);
       }
       case 'dia': {
         const c = [v.bd, ...v.focus];
         const inner = this.wfTy(ltyInst(t.a, c), { ps: [c, ...v.ps], bd: v.bd + 1, focus: c,
           expr: null, op: v.op });
-        return app('View.wfTy_dia', this.supp(t.a, 1), inner);
+        return app('Ctx.wfTy_dia', this.supp(t.a, 1), inner);
       }
     }
   }
@@ -635,32 +635,32 @@ class Exporter {
     }
   }
 
-  /** A `diatm` body's view (Lean `View.diaBody`): the term's own branch `c` (`ch`, the child view),
+  /** A `diatm` body's view (Lean `Ctx.diaBody`): the term's own branch `c` (`ch`, the child view),
    *  moved to, with `x⦃c⦄` opened there. */
   private diaBody(v: TV, ch: TV, x: LAddr, hx: T): TV {
     const c = ch.ps[0];
     const y: LAddr = { root: x.root, steps: [...x.steps, { k: 'dia', w: c }] };
     const ex = v.expr && (v.expr.includes(' ') ? `(${v.expr})` : v.expr);
     return { ...ch, focus: c, op: withOpening(ch.op, y),
-      expr: ex && `(View.diaBody ${ex} ${flat(laddrLean(x))} ${flat(hx)})` };
+      expr: ex && `(Ctx.diaBody ${ex} ${flat(laddrLean(x))} ${flat(hx)})` };
   }
 
   /** `Tree.WfTy` of a type at position `c` of a view's tree (as `Term.diatm`'s `hA` asks), through
-   *  `View.WfTy` at that view seen from `c`. */
+   *  `Ctx.WfTy` at that view seen from `c`. */
   private wfTyAt(t: LTy, v: TV, c: Pos): T {
     const pf = this.wfTy(t, { ...v, focus: c, expr: null });
     if (t.k === 'base' || t.k === 'unit') return pf;
     if (!v.expr) throw new ExportError('internal: a possible object\'s term with no view to name');
-    return app('show', app('View.WfTy', `(${v.expr}.at ${plit(c)} ⟨_, rfl⟩)`, ltyLean(t)), 'from', pf);
+    return app('show', app('Ctx.WfTy', `(${v.expr}.at ${plit(c)} ⟨_, rfl⟩)`, ltyLean(t)), 'from', pf);
   }
 
-  /** A term's own branch: a new child of the focus (Lean `View.child`). */
+  /** A term's own branch: a new child of the focus (Lean `Ctx.child`). */
   private child(v: TV): TV {
     const c = [v.bd, ...v.focus];
     return { ps: [c, ...v.ps], bd: v.bd + 1, focus: v.focus, op: v.op,
       miss: v.miss, expr: v.expr && `${v.expr.includes(' ') ? `(${v.expr})` : v.expr}.child` };
   }
-  /** The same view seen from `w` (Lean `View.at`). */
+  /** The same view seen from `w` (Lean `Ctx.at`). */
   private atView(v: TV, w: Pos): TV {
     return { ...v, focus: w, expr: v.expr && `(${v.expr}.at ${plit(w)} ⟨_, rfl⟩)` };
   }
@@ -756,14 +756,14 @@ class Exporter {
   /** A term a rule takes, as a `def` of its own at context `c`, typed. */
   private termDef(t: Term, c: LCtx, map: Map<number, Pos>, vmap: VMap): string {
     const cn = this.ctx(c);
-    const r = this.term(t, { ps: c.ps, bd: c.bd, focus: c.focus, expr: `${cn}.toView`, op: c.op ?? {} },
+    const r = this.term(t, { ps: c.ps, bd: c.bd, focus: c.focus, expr: `${cn}`, op: c.op ?? {} },
       vmap, [], map, []);
     const k = `${cn}|${flat(r.e)}`;
     let n = this.termNames.get(k);
     if (!n) {
       n = `t${this.termNames.size}`;
       this.termNames.set(k, n);
-      this.out.push(`def ${n} : Term σ ${cn}.toView ${flat(ltyLean(r.ty))} :=\n  ${render(r.e, 2, true)}`);
+      this.out.push(`def ${n} : Term σ ${cn} ${flat(ltyLean(r.ty))} :=\n  ${render(r.e, 2, true)}`);
     }
     return n;
   }
@@ -926,7 +926,7 @@ class Exporter {
       default: throw new ExportError(`line ${i + 1}: term rule ${L.rule} cannot be exported`);
     }
     const name = this.newName(i, key);
-    this.out.push(`/-- Line ${i + 1} (${L.rule}), a term. -/\ndef ${name} : Term σ ${cn}.toView .base :=\n  ${render(body, 2, true)}`);
+    this.out.push(`/-- Line ${i + 1} (${L.rule}), a term. -/\ndef ${name} : Term σ ${cn} .base :=\n  ${render(body, 2, true)}`);
     return name;
   }
 

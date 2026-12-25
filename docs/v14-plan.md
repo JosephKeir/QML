@@ -2209,6 +2209,34 @@ places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
   (proof irrelevance settles `Hyps.img H ?hin =?= Hyps.img H h` without assigning), so callers
   pass `(hin := …)`; an auto-parameter given as `_` becomes an ordinary metavariable.
 
+### 7.2t `View` and `Ctx` one type (user, 2026-12-25; built 2026-12-25)
+
+With the frozen rule gone (§7.2r) a context had no field of its own (`structure Ctx extends
+View`), so the two are merged: **one structure, `Ctx`** (tree, branch number, focus, goodness,
+the focus held), where terms and formulas both live; `View` is gone (user's choice of name).
+* **Why one namespace, not `abbrev Ctx := View`.**  Lean's dot notation finds `Ctx.*` names only
+  on terms whose type is written `Ctx`, so with an alias `(Γ.openW y hy).Moves` (an operation
+  returning `View`) silently meant `View.Moves`.  One type with one namespace leaves every name
+  one meaning.
+* **The three notions that differed** were renamed on the old `View` side before the merge, while
+  the types were still apart (so Lean flagged every use precisely): `View.bind` (a slot at a
+  given depth) → `Ctx.bindAt` (`Ctx.bind` is it at the next slot name, `sd`); `View.Moves`
+  (focus and tree) → `Ctx.MovesT` (`Ctx.Moves` adds the next slot name, field `view`);
+  `View.Shrink` → `Ctx.ShrinkT` (`Ctx.Shrink`, field `view`, adds it likewise).
+* **Restatements dropped**: the old `Ctx` copies of `newAt`, `openW`, `addEntry`, `nextEntry`,
+  `newRoot`, `not_hasRoot_newRoot`, `entry_addEntry(_cases)`, `le_addEntry`, `openW_congr`, the
+  `Countable`/`DecidableEq` instances, and `Ctx.atP` (now `Ctx.at`; `Ctx.In.atP` became
+  `Ctx.In.refocus`).  About 1,450 `toView`s gone.  The formers' names stay as aliases with a
+  formula-facing reading: `Ctx.nu` (= `addChild`), `Ctx.goto` (= `at`), `Ctx.bind` (= `bindAt`
+  at `sd`).
+* **Lean lesson.**  Inside `namespace Ctx` (and in declarations named `Ctx.*`) a bare `Ty` now
+  means `Ctx.Ty` (the addresses visible at the focus), so the type of types is written `V14.Ty`
+  there, as the old `View` code already did.  Proof arguments that unification used to fill
+  through a pair's `.fst` (`Ctx.arrow_nu _ _ _`, `Ctx.entry_addEntry _ _ _`) are now given
+  (four sites, CanonNec and CanonTruth).
+* **Web export**: `Term σ cN` (no `.toView`), `Ctx.wfTy_*`, `Ctx.diaBody`.  Checked: `qbuild
+  --strict`, the web tests, WebExamples and FlatExamples rebuilt.
+
 ## 8. Work list (agreed with the user, 2026-12-15)
 
 In order.

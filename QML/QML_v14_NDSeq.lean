@@ -60,7 +60,7 @@ theorem Hyp.Moved.on (x : Hyp σ) {C : Ctx} (hx : x.1.In C) :
 
 /-- ⭐**The fresh root sent to an entry**, the rest fixed: into any tree with the old one, the
     same focus and the same next branch number. -/
-theorem Subst.OnC.fresh {Γ Δ : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) (hle : Γ.tree.Le Δ.tree)
+theorem Subst.OnC.fresh {Γ Δ : Ctx} {T : Ty} (hT : Γ.WfTy T) (hle : Γ.tree.Le Δ.tree)
     (hf : Δ.focus = Γ.focus) (hb : Δ.bd = Γ.bd) {e : SubE σ} (he : e.Fits Δ.tree Γ.focus T) :
     (Subst.id.set Γ.newRoot e).OnC (Γ.addEntry T hT) Δ := by
   have h := Subst.Ok.id (σ := σ) hle Γ.good
@@ -78,13 +78,13 @@ theorem Subst.OnC.fresh {Γ Δ : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) (hle : Γ
 
 /-- ⭐**A binder's body at the fresh root, the root then sent to an entry**, is the body with the
     slot sent to that entry. -/
-theorem WFF.instFresh_subst {Γ Δ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {e : SubE σ}
+theorem WFF.instFresh_subst {Γ Δ : Ctx} {T : Ty} {hT : Γ.WfTy T} {e : SubE σ}
     (φ : WFF σ (Γ.bind T hT)) (hκ : (Subst.id.set Γ.newRoot e).OnC (Γ.addEntry T hT) Δ)
     (hi : (Subst.inst Γ e).OnC (Γ.bind T hT) Δ) :
     WFF.subst hκ φ.instFresh = WFF.subst hi φ := by
   unfold WFF.instFresh
   refine eq_of_heq (WFF.subst_subst φ _ hκ hi rfl (L := (Γ.addEntry T hT).tree) (L' := Δ.tree)
-    (fun _ hr => hr) (fun r hr => ?_) fun r hr => hκ.view.ok.rootIn (View.good _) hr)
+    (fun _ hr => hr) (fun r hr => ?_) fun r hr => hκ.view.ok.rootIn (Ctx.good _) hr)
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self]
@@ -95,7 +95,7 @@ theorem WFF.instFresh_subst {Γ Δ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {e : 
     exact (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e]; exact hr')).symm
 
 /-- The fresh root sent to its η-expansion. -/
-theorem Subst.OnC.freshEta (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
+theorem Subst.OnC.freshEta (Γ : Ctx) (T : Ty) (hT : Γ.WfTy T) :
     (Subst.id.set Γ.newRoot (Term.freshEta (σ := σ) Γ T hT).ent).OnC (Γ.addEntry T hT)
       (Γ.addEntry T hT) :=
   Subst.OnC.fresh hT (Γ.le_addEntry T hT) rfl rfl

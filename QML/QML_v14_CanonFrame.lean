@@ -25,13 +25,13 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Terms in a larger context, through their introductions -/
 
-theorem Term.wk_pair {Γ Γ' : Ctx} (h : Γ.Inc Γ') {A B : Ty} (a : Term σ Γ.toView A)
-    (b : Term σ Γ.toView B) : (Term.pair a b).wk h = .pair (a.wk h) (b.wk h) :=
+theorem Term.wk_pair {Γ Γ' : Ctx} (h : Γ.Inc Γ') {A B : Ty} (a : Term σ Γ A)
+    (b : Term σ Γ B) : (Term.pair a b).wk h = .pair (a.wk h) (b.wk h) :=
   eq_of_heq ((Term.wk_heq h _).trans (Term.pair_heq (Ty.move_id A) (Ty.move_id B)
     (Term.wk_heq h a).symm (Term.wk_heq h b).symm))
 
 theorem Term.wk_atm {Γ Γ' : Ctx} (h : Γ.Inc Γ') {A : Ty} {p : Pos} (ha : Γ.tree.Arrow Γ.focus p)
-    (ha' : Γ'.tree.Arrow Γ'.focus p) (u : Term σ (Γ.goto p ha).toView A) :
+    (ha' : Γ'.tree.Arrow Γ'.focus p) (u : Term σ (Γ.goto p ha) A) :
     (Term.atm p ha u).wk h =
       .atm p ha' (u.wk (Γ := Γ.goto p ha) (Γ' := Γ'.goto p ha') ⟨h.tree, rfl, h.sd⟩) :=
   eq_of_heq ((Term.wk_heq h _).trans (Term.atm_heq rfl (Ty.move_id A) _ _
@@ -40,11 +40,11 @@ theorem Term.wk_atm {Γ Γ' : Ctx} (h : Γ.Inc Γ') {A : Ty} {p : Pos} (ha : Γ.
 /-! ## Applications -/
 
 /-- The spine of a family of arguments. -/
-def Spine.ofFn {V : View} : {n : ℕ} → (Fin n → Term σ V .base) → Spine σ V n
+def Spine.ofFn {V : Ctx} : {n : ℕ} → (Fin n → Term σ V .base) → Spine σ V n
   | 0, _ => .nil
   | _ + 1, ts => .cons (ts 0) (Spine.ofFn fun i => ts i.succ)
 
-theorem Spine.ofFn_move {V V' : View} {ρ : Pos → Pos} {ν : Root → Name} (h : V.Moves ρ V' ν) :
+theorem Spine.ofFn_move {V V' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (h : V.MovesT ρ V' ν) :
     ∀ {n : ℕ} (ts : Fin n → Term σ V .base) (g : Func σ V n),
       Func.move h ((Spine.ofFn ts).fill g) =
         (Spine.ofFn fun i => Term.move h (ts i)).fill (Func.move h g)
@@ -52,17 +52,17 @@ theorem Spine.ofFn_move {V V' : View} {ρ : Pos → Pos} {ν : Root → Name} (h
   | _ + 1, ts, g => Spine.ofFn_move h (fun i => ts i.succ) (.eval g (ts 0))
 
 /-- A function symbol applied to terms. -/
-def Term.app {V : View} (f : σ.FuncSyms) (ts : Fin (σ.funcArity f) → Term σ V .base) :
+def Term.app {V : Ctx} (f : σ.FuncSyms) (ts : Fin (σ.funcArity f) → Term σ V .base) :
     Term σ V .base :=
   .func ((Spine.ofFn ts).fill (.F ⟨f, rfl⟩))
 
 theorem Term.app_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (f : σ.FuncSyms)
-    (ts : Fin (σ.funcArity f) → Term σ Γ.toView .base) :
+    (ts : Fin (σ.funcArity f) → Term σ Γ .base) :
     (Term.app f ts).wk h = Term.app f fun i => (ts i).wk h :=
   congrArg Term.func (Spine.ofFn_move h.moves.view ts _)
 
 /-- A relation symbol applied to terms. -/
-def WFF.app {Γ : Ctx} (r : σ.RelSyms) (ts : Fin (σ.relArity r) → Term σ Γ.toView .base) :
+def WFF.app {Γ : Ctx} (r : σ.RelSyms) (ts : Fin (σ.relArity r) → Term σ Γ .base) :
     WFF σ Γ :=
   .atom ((Spine.ofFn ts).fillR (.R ⟨r, rfl⟩))
 
@@ -72,8 +72,8 @@ variable {g : Grow} {S : Set (Hyp σ)}
 
 /-- Provably equal arguments give provably equal applications. -/
 theorem Holds.func_cong {Γ : Ctx} (hΓ : Γ.Lim g) :
-    ∀ {n : ℕ} (ts ss : Fin n → Term σ Γ.toView .base), (∀ i, Holds g S ⟨Γ, .eq (ts i) (ss i)⟩) →
-      ∀ f : Func σ Γ.toView n, Holds g S ⟨Γ, .eq (.func ((Spine.ofFn ts).fill f))
+    ∀ {n : ℕ} (ts ss : Fin n → Term σ Γ .base), (∀ i, Holds g S ⟨Γ, .eq (ts i) (ss i)⟩) →
+      ∀ f : Func σ Γ n, Holds g S ⟨Γ, .eq (.func ((Spine.ofFn ts).fill f))
         (.func ((Spine.ofFn ss).fill f))⟩
   | 0, _, _, _, _ => .thm hΓ (.eq_intro _)
   | n + 1, ts, ss, h, f => by
@@ -88,8 +88,8 @@ theorem Holds.func_cong {Γ : Ctx} (hΓ : Γ.Lim g) :
 
 /-- Provably equal arguments give equivalent atoms. -/
 theorem Holds.rel_cong {Γ : Ctx} :
-    ∀ {n : ℕ} (ts ss : Fin n → Term σ Γ.toView .base), (∀ i, Holds g S ⟨Γ, .eq (ts i) (ss i)⟩) →
-      ∀ ρ : Rel σ Γ.toView n, Holds g S ⟨Γ, .atom ((Spine.ofFn ts).fillR ρ)⟩ →
+    ∀ {n : ℕ} (ts ss : Fin n → Term σ Γ .base), (∀ i, Holds g S ⟨Γ, .eq (ts i) (ss i)⟩) →
+      ∀ ρ : Rel σ Γ n, Holds g S ⟨Γ, .atom ((Spine.ofFn ts).fillR ρ)⟩ →
         Holds g S ⟨Γ, .atom ((Spine.ofFn ss).fillR ρ)⟩
   | 0, _, _, _, _, h => h
   | n + 1, ts, ss, h, ρ, ha => by
@@ -122,9 +122,9 @@ end Cong
 structure Henk (g : Grow) (S : Set (Hyp σ)) : Prop where
   cons : Consistent g S
   comp : Complete g S
-  ex : ∀ {Δ : Ctx} {T : Ty} {hT : Δ.toView.WfTy T} {ψ : WFF σ (Δ.bind T hT)},
+  ex : ∀ {Δ : Ctx} {T : Ty} {hT : Δ.WfTy T} {ψ : WFF σ (Δ.bind T hT)},
     Holds g S ⟨Δ, .ex T hT ψ⟩ →
-    ∃ k, ∃ hx : Δ.In (g.C k), ∀ (T' : Ty) (hT' : (Δ.on _ hx).toView.WfTy T')
+    ∃ k, ∃ hx : Δ.In (g.C k), ∀ (T' : Ty) (hT' : (Δ.on _ hx).WfTy T')
       (ψ' : WFF σ ((Δ.on _ hx).bind T' hT')), (WFF.ex T hT ψ).wk (Ctx.inc_on hx) = .ex T' hT' ψ' →
       Holds g S ⟨(Δ.on _ hx).addEntry T' hT', ψ'.instFresh⟩
   opn : ∀ {Δ : Ctx} {y : Addr} {hy : ∃ X, Δ.tree.Wit y X} {ψ : WFF σ (Δ.openW y hy)},
@@ -198,7 +198,7 @@ structure Reps (g : Grow) (S : Set (Hyp σ)) (w : Pos) {k : ℕ} (T : Ty)
     (d : Fin k → Obj (σ := σ) g S w T) : Type where
   n : ℕ
   h : (g.L n).Has w
-  ts : Fin k → Term σ (g.cx n w h).toView T
+  ts : Fin k → Term σ (g.cx n w h) T
   eq : d = fun i => ob (ts i)
 
 theorem Reps.nonempty (w : g.World) {k : ℕ} {T : Ty} (d : Fin k → Obj (σ := σ) g S w.1 T) :
@@ -213,7 +213,7 @@ noncomputable def funcObj (w : g.World) (f : σ.FuncSyms)
   ob (Term.app f (Classical.choice (Reps.nonempty w d)).ts)
 
 theorem funcObj_reps (w : g.World) (f : σ.FuncSyms) {n : ℕ} {h : (g.L n).Has w.1}
-    (ts : Fin (σ.funcArity f) → Term σ (g.cx n w.1 h).toView .base)
+    (ts : Fin (σ.funcArity f) → Term σ (g.cx n w.1 h) .base)
     (r : Reps g S w.1 .base fun i => ob (ts i)) :
     ob (S := S) (Term.app f r.ts) = ob (Term.app f ts) := by
   obtain ⟨m, hm, ss, e⟩ := r
@@ -231,7 +231,7 @@ theorem funcObj_reps (w : g.World) (f : σ.FuncSyms) {n : ℕ} {h : (g.L n).Has 
   exact h'
 
 theorem funcObj_ob (w : g.World) (f : σ.FuncSyms) {n : ℕ} {h : (g.L n).Has w.1}
-    (ts : Fin (σ.funcArity f) → Term σ (g.cx n w.1 h).toView .base) :
+    (ts : Fin (σ.funcArity f) → Term σ (g.cx n w.1 h) .base) :
     funcObj (S := S) w f (fun i => ob (ts i)) = ob (Term.app f ts) :=
   funcObj_reps w f ts _
 
@@ -293,7 +293,7 @@ theorem dom_eq {n : ℕ} {p : Pos} (hp : (g.L n).Has p) (A : Ty) :
 
 /-- ⭐**The object of a term** of any type: componentwise at products, at its world at `@`. -/
 noncomputable def val : (T : Ty) → {n : ℕ} → {w : g.World} → {h : (g.L n).Has w.1} →
-    Term σ (g.cx n w.1 h).toView T → (frame g S H).Dom w (csem g T)
+    Term σ (g.cx n w.1 h) T → (frame g S H).Dom w (csem g T)
   | .base, _, _, _, t => ob t
   | .unit, _, _, _, _ => PUnit.unit
   | .prod A B, _, _, _, .pair a b => (val A a, val B b)
@@ -304,7 +304,7 @@ noncomputable def val : (T : Ty) → {n : ℕ} → {w : g.World} → {h : (g.L n
 
 /-- ⭐**Terms have the same object just when they are `≡`.** -/
 theorem val_eq_iff : ∀ (T : Ty) {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
-    {t s : Term σ (g.cx n w.1 h).toView T},
+    {t s : Term σ (g.cx n w.1 h) T},
     val (S := S) (H := H) T t = val T s ↔ EqAt g S t s
   | .base, _, _, _, _, _ => ob_eq_iff
   | .unit, _, _, _, _, _ => by
@@ -335,7 +335,7 @@ theorem val_eq_iff : ∀ (T : Ty) {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
 
 /-- ⭐**A term's object does not depend on the stage.** -/
 theorem val_wk : ∀ (T : Ty) {n m : ℕ} (hm : n ≤ m) {w : g.World} {h : (g.L n).Has w.1}
-    {h' : (g.L m).Has w.1} (t : Term σ (g.cx n w.1 h).toView T),
+    {h' : (g.L m).Has w.1} (t : Term σ (g.cx n w.1 h) T),
     val (S := S) (H := H) T (t.wk (Grow.cx_inc hm h h')) = val T t
   | .base, _, _, hm, _, _, _, t => ob_wk hm t
   | .unit, _, _, _, _, _, _, _ => rfl
@@ -355,7 +355,7 @@ theorem val_wk : ∀ (T : Ty) {n m : ℕ} (hm : n ≤ m) {w : g.World} {h : (g.L
 /-- ⭐**Every object of a well-formed type is a term's.** -/
 theorem exists_val : ∀ (T : Ty) {n₀ : ℕ} {w : g.World} (_ : (g.L n₀).Has w.1),
     (g.L n₀).WfTy w.1 T → ∀ x : (frame g S H).Dom w (csem g T),
-    ∃ (n : ℕ) (h : (g.L n).Has w.1) (t : Term σ (g.cx n w.1 h).toView T), x = val T t
+    ∃ (n : ℕ) (h : (g.L n).Has w.1) (t : Term σ (g.cx n w.1 h) T), x = val T t
   | .base, _, _, _, _, x => exists_ob x
   | .unit, _, _, hw, _, _ => ⟨_, hw, .unit, rfl⟩
   | .prod A B, n₀, w, hw, hT, (a, b) => by

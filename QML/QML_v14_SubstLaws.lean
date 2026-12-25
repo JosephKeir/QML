@@ -23,13 +23,13 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Entries as terms -/
 
-theorem SubE.toTerm_congr {W : View} {e e' : SubE σ} (he : e = e')
+theorem SubE.toTerm_congr {W : Ctx} {e e' : SubE σ} (he : e = e')
     (h : e.Fits W.tree W.focus .base) (h' : e'.Fits W.tree W.focus .base) :
     e.toTerm h = e'.toTerm h' := by
   subst he
   rfl
 
-theorem Term.subst_cast_heq {θ : Subst σ} {V W : View} (h : θ.On V W) {T T' : Ty} (e : T = T')
+theorem Term.subst_cast_heq {θ : Subst σ} {V W : Ctx} (h : θ.On V W) {T T' : Ty} (e : T = T')
     (t : Term σ V T) : HEq (Term.subst h (e ▸ t)) (Term.subst h t) := by
   subst e
   rfl
@@ -62,7 +62,7 @@ theorem «at» {L : Tree} (h : θ.IdOn ρ L ν) {P : Pos → Prop} :
       rw [Subst.IdOn.at h hv.1]
       rfl
 
-theorem child {V : View} (h : θ.IdOn ρ V.tree ν) (c' : Pos) :
+theorem child {V : Ctx} (h : θ.IdOn ρ V.tree ν) (c' : Pos) :
     θ.IdOn (upd ρ V.c c') V.child.tree ν := fun r hr => by
   have hr' : V.tree.HasRoot r := Tree.hasRoot_add hr
   rw [upd_ne (V.ne_newAt hr'.has V.focus)]
@@ -75,8 +75,8 @@ end Subst.IdOn
 
 mutual
   theorem Func.subst_move_id {θ : Subst σ} :
-      ∀ {V₀ V W W' : View} {ρ ρ' : Pos → Pos} {ν : Root → Name}
-        (h₁ : V₀.Moves ρ V ν) (h₂ : V₀.Moves ρ' W' ν) (h : θ.On V W), W = W' →
+      ∀ {V₀ V W W' : Ctx} {ρ ρ' : Pos → Pos} {ν : Root → Name}
+        (h₁ : V₀.MovesT ρ V ν) (h₂ : V₀.MovesT ρ' W' ν) (h : θ.On V W), W = W' →
         (∀ p, V₀.tree.Has p → ρ p = ρ' p) → θ.IdOn ρ V₀.tree ν →
         ∀ {n : ℕ} (g : Func σ V₀ n), HEq (Func.subst h (Func.move h₁ g)) (Func.move h₂ g)
     | _, _, _, _, _, _, _, _, _, _, eW, _, _, _, .F _ => by subst eW; rfl
@@ -89,8 +89,8 @@ mutual
 
   /-- ⭐**A substitution that leaves a moved term's roots alone leaves the term alone.** -/
   theorem Term.subst_move_id {θ : Subst σ} :
-      ∀ {V₀ V W W' : View} {ρ ρ' : Pos → Pos} {ν : Root → Name}
-        (h₁ : V₀.Moves ρ V ν) (h₂ : V₀.Moves ρ' W' ν) (h : θ.On V W), W = W' →
+      ∀ {V₀ V W W' : Ctx} {ρ ρ' : Pos → Pos} {ν : Root → Name}
+        (h₁ : V₀.MovesT ρ V ν) (h₂ : V₀.MovesT ρ' W' ν) (h : θ.On V W), W = W' →
         (∀ p, V₀.tree.Has p → ρ p = ρ' p) → θ.IdOn ρ V₀.tree ν →
         ∀ {T : Ty} (t : Term σ V₀ T), HEq (Term.subst h (Term.move h₁ t)) (Term.move h₂ t)
     | V₀, _, W, _, ρ, ρ', ν, h₁, h₂, h, eW, e, hid, _, .var v hv => by
@@ -127,7 +127,7 @@ mutual
         simp only [Term.move, Term.subst]
         exact Term.atm_heq et
           (Ty.move_congr e (fun r hr => ⟨e _ hr.has, rfl⟩) (Term.suppTy (V := V₀.at t ha.has.2) u))
-          _ _ (Term.subst_move_id (V₀ := V₀.at t ha.has.2) _ _ _ (View.at_congr et _ _) e hid u)
+          _ _ (Term.subst_move_id (V₀ := V₀.at t ha.has.2) _ _ _ (Ctx.at_congr et _ _) e hid u)
     | V₀, V, W, _, ρ, ρ', ν, h₁, h₂, h, eW, e, hid, _, .diatm (A := A) x hx hA u => by
         subst eW
         have e' := upd_agree (c := V₀.c) e h.c.symm
@@ -138,7 +138,7 @@ mutual
         simp only [Term.move]
         refine (Term.subst_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
           ((Term.diatm_heq ex ?_ _ _ _ _
-            (Term.subst_move_id (V₀ := V₀.diaBody x hx) _ _ _ (View.diaBody_congr ex _ _)
+            (Term.subst_move_id (V₀ := V₀.diaBody x hx) _ _ _ (Ctx.diaBody_congr ex _ _)
               (fun p hp => e' p (Tree.has_openW (L := V₀.child.tree) (y := V₀.contC x) hp))
               ((hid.child V.c).openW (V₀.contC x)) u)).trans
             (Term.cast_heq _ _).symm))
@@ -175,7 +175,7 @@ namespace SubE
 variable {κ : Subst σ}
 
 /-- A term's steps keep "`κ` after". -/
-theorem comp_projTm {V : View} {f : Pos → Pos} {ν : Root → Name}
+theorem comp_projTm {V : Ctx} {f : Pos → Pos} {ν : Root → Name}
     (hid : κ.IdOn f V.tree ν) {T : Ty} (t : Term σ V T) (s : Step) :
     SubE.Comp κ (projTm V f ν T t s) (projTm V f ν T t s) := by
   unfold SubE.projTm
@@ -201,7 +201,7 @@ theorem Comp.proj {e e' : SubE σ} (h : SubE.Comp κ e e') (s : Step) :
   | hide => rw [show e' = .hide from h]; rfl
 
 /-- An entry's term, substituted, is the composed entry's. -/
-theorem Comp.toTerm {W X : View} (hκ : κ.On W X) {e e' : SubE σ} (hc : SubE.Comp κ e e')
+theorem Comp.toTerm {W X : Ctx} (hκ : κ.On W X) {e e' : SubE σ} (hc : SubE.Comp κ e e')
     (he : e.Fits W.tree W.focus .base) (he' : e'.Fits X.tree X.focus .base) :
     Term.subst hκ (e.toTerm he) = e'.toTerm he' := by
   cases e with
@@ -221,7 +221,7 @@ theorem Comp.toTerm {W X : View} (hκ : κ.On W X) {e e' : SubE σ} (hc : SubE.C
 /-- The composed possible object. -/
 theorem Comp.held {e e' : SubE σ} (hc : SubE.Comp κ e e') {L : Tree} {p : Pos} {A : Ty}
     (he : e.Fits L p (.dia A)) : (κ.at e.held).held = e'.held := by
-  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
+  have key : ∀ {V : Ctx} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
       κ.IdOn f V.tree ν → U.move f ν = .dia A →
       (κ.at (heldTm V f ν U t)).held = heldTm V f ν U t := by
     intro V U t f ν hid hU
@@ -260,7 +260,7 @@ theorem Subst.CompOn.at {κ θ θ' : Subst σ} {L : Tree} (hc : κ.CompOn θ θ'
 
 mutual
   theorem Func.subst_comp {κ θ θ' : Subst σ} :
-      ∀ {V W X X' : View} (hθ : θ.On V W) (hκ : κ.On W X) (hθ' : θ'.On V X'), X = X' →
+      ∀ {V W X X' : Ctx} (hθ : θ.On V W) (hκ : κ.On W X) (hθ' : θ'.On V X'), X = X' →
         κ.CompOn θ θ' V.tree →
         ∀ {n : ℕ} (g : Func σ V n), HEq (Func.subst hκ (Func.subst hθ g)) (Func.subst hθ' g)
     | _, _, _, _, _, _, _, eX, _, _, .F _ => by subst eX; rfl
@@ -273,7 +273,7 @@ mutual
 
   /-- ⭐**Substituting by `θ` then `κ` is substituting by `κ` after `θ`.** -/
   theorem Term.subst_comp {κ θ θ' : Subst σ} :
-      ∀ {V W X X' : View} (hθ : θ.On V W) (hκ : κ.On W X) (hθ' : θ'.On V X'), X = X' →
+      ∀ {V W X X' : Ctx} (hθ : θ.On V W) (hκ : κ.On W X) (hθ' : θ'.On V X'), X = X' →
         κ.CompOn θ θ' V.tree →
         ∀ {T : Ty} (t : Term σ V T), HEq (Term.subst hκ (Term.subst hθ t)) (Term.subst hθ' t)
     | V, _, _, _, hθ, hκ, hθ', eX, hc, _, .var v hv => by
@@ -304,14 +304,14 @@ mutual
           (hc.at (V.good.ref hX.2).1).held (hθ.fits hX)
         refine (Term.subst_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
           ((Term.diatm_heq ex rfl _ _ _ _
-            (Term.subst_comp (V := V.diaBody x hx) _ _ _ (View.diaBody_congr ex _ _)
+            (Term.subst_comp (V := V.diaBody x hx) _ _ _ (Ctx.diaBody_congr ex _ _)
               (fun r hr => hc r (Tree.hasRoot_add
                 (Tree.hasRoot_openW (L := V.child.tree) (y := V.contC x) hr))) u)).trans
             (Term.cast_heq _ _).symm))
 end
 
 theorem Rel.subst_comp {κ θ θ' : Subst σ} :
-    ∀ {V W X X' : View} (hθ : θ.On V W) (hκ : κ.On W X) (hθ' : θ'.On V X'), X = X' →
+    ∀ {V W X X' : Ctx} (hθ : θ.On V W) (hκ : κ.On W X) (hθ' : θ'.On V X'), X = X' →
       κ.CompOn θ θ' V.tree →
       ∀ {n : ℕ} (r : Rel σ V n), HEq (Rel.subst hκ (Rel.subst hθ r)) (Rel.subst hθ' r)
   | _, _, _, _, _, _, _, eX, _, _, .R _ => by subst eX; rfl
@@ -328,7 +328,7 @@ theorem Rel.subst_comp {κ θ θ' : Subst σ} :
 theorem SubE.Comp.set {κ : Subst σ} {L : Tree} {bd : ℕ} (hg : L.Good bd) {r₀ : Root}
     (hn : ¬ L.HasRoot r₀) {e e' : SubE σ} (hc : SubE.Comp κ e e') {p : Pos} {T : Ty}
     (hf : e.Fits L p T) (e₀ : SubE σ) : SubE.Comp (κ.set r₀ e₀) e e' := by
-  have idOn : ∀ {V : View} {f : Pos → Pos} {ν : Root → Name},
+  have idOn : ∀ {V : Ctx} {f : Pos → Pos} {ν : Root → Name},
       Tree.Moves f V.tree L ν → κ.IdOn f V.tree ν →
         (κ.set r₀ e₀).IdOn f V.tree ν := fun hm hid r hr => by
     rw [Subst.set_ne fun e => hn (by rw [← e]; exact hm.hasRoot hr)]
@@ -350,7 +350,7 @@ theorem SubE.Comp.set {κ : Subst σ} {L : Tree} {bd : ℕ} (hg : L.Good bd) {r�
 
 /-- ⭐**"`κ` after" passes under a binder.** -/
 theorem Subst.CompOn.bind {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.OnC Γ Δ)
-    (hc : κ.CompOn θ θ' Γ.tree) (T : Ty) (hT : Γ.toView.WfTy T) :
+    (hc : κ.CompOn θ θ' Γ.tree) (T : Ty) (hT : Γ.WfTy T) :
     (κ.under Δ.focus Δ.sd Ω.sd).CompOn (θ.under Γ.focus Γ.sd Δ.sd) (θ'.under Γ.focus Γ.sd Ω.sd)
       (Γ.bind T hT).tree := fun r hr => by
   rcases Ctx.hasRoot_bind hr with rfl | hr'
@@ -423,7 +423,7 @@ theorem WFF.subst_comp {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} 
       intro κ θ θ' Δ Ω Ω' hθ hκ hθ' eΩ hc
       subst eΩ
       have ew : (κ.at (θ.at y).wIdx).wIdx = (θ'.at y).wIdx := hy.elim fun _ hX =>
-        (hc.at ((View.good _).wit' hX).1).wIdx (hθ.view.ok.fitsW (View.good _) Δ.good hX)
+        (hc.at ((Ctx.good _).wit' hX).1).wIdx (hθ.view.ok.fitsW (Ctx.good _) Δ.good hX)
       simp only [WFF.subst]
       exact heq_of_eq (WFF.opn_congr ew _ _ (ih _ _ _ (Ctx.openW_congr ew _ _)
         fun r hr => hc r (Tree.hasRoot_openW hr)))
@@ -431,7 +431,7 @@ theorem WFF.subst_comp {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} 
 /-! ## Weakening after substituting -/
 
 /-- An entry's term, moved by a map fixing its tree, is the entry's term there. -/
-theorem SubE.move_toTerm {W W' : View} {ρ : Pos → Pos} (M : W.Moves ρ W' (fun r => r.name))
+theorem SubE.move_toTerm {W W' : Ctx} {ρ : Pos → Pos} (M : W.MovesT ρ W' (fun r => r.name))
     (fix : ∀ p, W.tree.Has p → ρ p = p) {e : SubE σ} (he : e.Fits W.tree W.focus .base)
     (he' : e.Fits W'.tree W'.focus .base) : Term.move M (e.toTerm he) = e.toTerm he' := by
   cases e with
@@ -448,7 +448,7 @@ theorem SubE.move_toTerm {W W' : View} {ρ : Pos → Pos} (M : W.Moves ρ W' (fu
 
 mutual
   theorem Func.move_subst_id {θ : Subst σ} :
-      ∀ {V W W' W'' : View} {ρ : Pos → Pos} (M : W.Moves ρ W' (fun r => r.name))
+      ∀ {V W W' W'' : Ctx} {ρ : Pos → Pos} (M : W.MovesT ρ W' (fun r => r.name))
         (h : θ.On V W) (h' : θ.On V W''), W' = W'' → (∀ p, W.tree.Has p → ρ p = p) →
         ∀ {n : ℕ} (g : Func σ V n), HEq (Func.move M (Func.subst h g)) (Func.subst h' g)
     | _, _, _, _, _, _, _, _, eW, _, _, .F _ => by subst eW; rfl
@@ -459,9 +459,9 @@ mutual
         simp only [Func.move, Func.subst]
         rw [k₁, k₂]
 
-  /-- ⭐**Weakening a substituted term is substituting into the larger view.** -/
+  /-- ⭐**Weakening a substituted term is substituting into the larger context.** -/
   theorem Term.move_subst_id {θ : Subst σ} :
-      ∀ {V W W' W'' : View} {ρ : Pos → Pos} (M : W.Moves ρ W' (fun r => r.name))
+      ∀ {V W W' W'' : Ctx} {ρ : Pos → Pos} (M : W.MovesT ρ W' (fun r => r.name))
         (h : θ.On V W) (h' : θ.On V W''), W' = W'' → (∀ p, W.tree.Has p → ρ p = p) →
         ∀ {T : Ty} (t : Term σ V T), HEq (Term.move M (Term.subst h t)) (Term.subst h' t)
     | _, _, _, _, _, M, h, h', eW, fix, _, .var v hv => by
@@ -495,7 +495,7 @@ mutual
         exact Term.atm_heq et
           (Ty.move_fix (fun p hp => fix p (h.ok.sk.has p hp)) (Term.suppTy (V := V.at t _) u)) _ _
           (Term.move_subst_id (V := V.at t ha.has.2) (W := W.at t (h.arrow ha).has.2) _ _ _
-            (View.at_congr et _ _) fix u)
+            (Ctx.at_congr et _ _) fix u)
     | V, W, W', _, ρ, M, h, h', eW, fix, _, .diatm x hx hA u => by
         subst eW
         have hc : W'.c = W.c := h'.c.trans h.c.symm
@@ -506,7 +506,7 @@ mutual
           (h.held hx).elim fun _ hX => Addr.move_fix fix (W.good.ref hX.2).1
         refine (Term.move_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
           ((Term.diatm_heq ex ?_ _ _ _ _
-            (Term.move_subst_id _ _ _ (View.diaBody_congr ex _ _)
+            (Term.move_subst_id _ _ _ (Ctx.diaBody_congr ex _ _)
               (fun p hp => fix' p (Tree.has_openW (L := W.child.tree)
                 (y := W.contC (θ.at x).held) hp)) u)).trans
             (Term.cast_heq _ _).symm))
@@ -515,7 +515,7 @@ mutual
 end
 
 theorem Rel.move_subst_id {θ : Subst σ} :
-    ∀ {V W W' W'' : View} {ρ : Pos → Pos} (M : W.Moves ρ W' (fun r => r.name))
+    ∀ {V W W' W'' : Ctx} {ρ : Pos → Pos} (M : W.MovesT ρ W' (fun r => r.name))
       (h : θ.On V W) (h' : θ.On V W''), W' = W'' → (∀ p, W.tree.Has p → ρ p = p) →
       ∀ {n : ℕ} (r : Rel σ V n), HEq (Rel.move M (Rel.subst h r)) (Rel.subst h' r)
   | _, _, _, _, _, _, _, _, eW, _, _, .R _ => by subst eW; rfl
@@ -612,7 +612,7 @@ theorem SubE.comp_id (e : SubE σ) : SubE.Comp Subst.id e e := by
   | hide => rfl
 
 /-- ⭐**The slot sent to an entry** that fits the focus. -/
-theorem Subst.OnC.set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty} {hT : Γ.toView.WfTy T}
+theorem Subst.OnC.set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty} {hT : Γ.WfTy T}
     {e : SubE σ} (he : e.Fits Δ.tree Δ.focus T) :
     (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ e).OnC (Γ.bind T hT) Δ := by
   refine ⟨⟨h.view.focus, h.view.bd, ?_⟩⟩
@@ -622,7 +622,7 @@ theorem Subst.OnC.set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty} 
 /-- ⭐**The binder equation**: instantiating after substituting under the binder is substituting
     with the slot sent to the entry. -/
 theorem WFF.subst_instE {θ : Subst σ} {Γ Δ Ω : Ctx} (h : θ.OnC Γ Δ) {T : Ty}
-    {hT : Γ.toView.WfTy T} {hT' : Δ.toView.WfTy T} {e : SubE σ}
+    {hT : Γ.WfTy T} {hT' : Δ.WfTy T} {e : SubE σ}
     (hk : (Subst.inst Δ e).OnC (Δ.bind T hT') Ω)
     (hk' : (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ e).OnC (Γ.bind T hT) Ω) (φ : WFF σ (Γ.bind T hT)) :
     WFF.subst hk (WFF.subst (h.bind T hT hT') φ) = WFF.subst hk' φ := by

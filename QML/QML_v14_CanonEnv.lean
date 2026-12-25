@@ -19,7 +19,7 @@ variable [ModalSys] {σ : Signature}
 /-! ## η-expansions, grafted and opened -/
 
 /-- An address applied at a successor, η-expanded: the graft of its η-expansion. -/
-theorem Term.graft_eta {V : View} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
+theorem Term.graft_eta {V : Ctx} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
     (hT : V.tree.WfTy V.focus (.nu B)) {l : Pos} (ha : V.tree.Arrow V.focus l)
     (h' : V.Ty (.step w (.app l)) (B.inst 0 l))
     (hT' : V.tree.WfTy V.focus (B.inst 0 l)) :
@@ -33,11 +33,11 @@ theorem Term.graft_eta {V : View} {B : Ty} (w : Addr) (h : V.Ty w (.nu B))
     simp only [Addr.move, Step.move, upd_self]
     rw [Addr.move_fix (fun q hq => upd_ne (V.ne_newAt hq V.focus)) hs.1]
   refine eq_of_heq ((Term.graft_heq _ ha).trans ((Term.move_heq M rfl
-    (Term.eta_nuBody w h hT)).trans ((Term.move_eta _ M _ _ hB (M.ty (View.ty_app h))
+    (Term.eta_nuBody w h hT)).trans ((Term.move_eta _ M _ _ hB (M.ty (Ctx.ty_app h))
       (M.wfTy hB)).trans (Term.eta_heq (Ty.inst_c_move hs.2 l) ew _ _ _ _))))
 
 /-- A possible address's content at `l`, η-expanded: the content of its η-expansion there. -/
-theorem Term.diaAt_eta {V W : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
+theorem Term.diaAt_eta {V W : Ctx} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
     (hT : V.tree.WfTy V.focus (.dia A)) {l : Pos} (hle : V.tree.Le W.tree)
     (ha : W.tree.Arrow V.focus l) (hW : W.focus = l)
     (ho : W.tree.Opened ((Term.eta (σ := σ) (.dia A) w h hT).diaY l))
@@ -50,14 +50,14 @@ theorem Term.diaAt_eta {V W : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
     (Tree.le_openW V.child.tree (V.contC w))
   set t := Term.eta (σ := σ) (.dia A) w h hT
   have ev : V.diaBody t.diaHeld t.diaHeld_ty = V.diaBody w ⟨A, h⟩ :=
-    View.diaBody_congr (Term.eta_diaHeld w h hT) _ _
-  have M : (V.diaBody w ⟨A, h⟩).Moves (upd (fun q => q) V.c l) W (fun r => r.name) :=
+    Ctx.diaBody_congr (Term.eta_diaHeld w h hT) _ _
+  have M : (V.diaBody w ⟨A, h⟩).MovesT (upd (fun q => q) V.c l) W (fun r => r.name) :=
     ev ▸ t.diaMoves hle ha hW ho
   have ew : (V.contC w).move (upd (fun q => q) V.c l) (fun r => r.name) =
       .step w (.dia l) := by
-    rw [View.contC_move_upd h, Addr.move_id]
+    rw [Ctx.contC_move_upd h, Addr.move_id]
   refine eq_of_heq ((Term.diaAt_heq _ hle ha hW ho).trans ((Term.move_heq_view ev rfl
-    (Term.eta_diaBodyTm w h hT) _ M).trans ((Term.move_eta _ M _ _ hA (M.ty (View.ty_contC h))
+    (Term.eta_diaBodyTm w h hT) _ M).trans ((Term.move_eta _ M _ _ hA (M.ty (Ctx.ty_contC h))
       (M.wfTy hA)).trans (Term.eta_heq (Ty.inst_c_move hs.2 l) ew _ _ _ _))))
 
 namespace Canon
@@ -68,7 +68,7 @@ variable {g : Grow} {S : Set (Hyp σ)} {H : Henk g S}
 
 /-- A typed address of a stage, at its position: its η-expansion. -/
 noncomputable def etaAt {n : ℕ} {p : Pos} (h : (g.L n).Has p) {v : Addr} {T : Ty}
-    (hp : v.pos = p) (hv : (g.L n).Ref v T) : Term σ (g.cx n p h).toView T :=
+    (hp : v.pos = p) (hv : (g.L n).Ref v T) : Term σ (g.cx n p h) T :=
   Term.eta T v ⟨hp, hv⟩ (by have := (g.C n).good.wfTy_ref hv; rwa [hp] at this)
 
 /-- A typed address's position is in the tree. -/
@@ -94,7 +94,7 @@ theorem etaAt_wk {n m : ℕ} (hm : n ≤ m) {p : Pos} (h : (g.L n).Has p) (h' : 
     (etaAt (σ := σ) h hp hv).wk (Grow.cx_inc hm h h') = etaAt h' hp hv' := by
   have M := (Grow.cx_inc hm h h').moves.view
   have hT : (g.L n).WfTy p T := by have := (g.C n).good.wfTy_ref hv; rwa [hp] at this
-  have hw' : (g.cx m p h').toView.Ty (v.move (fun q => q) (fun r => r.name))
+  have hw' : (g.cx m p h').Ty (v.move (fun q => q) (fun r => r.name))
       (T.move (fun q => q) (fun r => r.name)) := by
     rw [Addr.move_id, Ty.move_id]; exact ⟨hp, hv'⟩
   exact eq_of_heq ((Term.wk_heq _ _).trans ((Term.move_eta T M v ⟨hp, hv⟩ hT hw'
@@ -268,14 +268,14 @@ theorem env_fits_lim (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) : (env H).Fits Δ
 
 /-! ## Values of terms -/
 
-theorem Spine.ofFn_cons_fill {V : View} {k : ℕ} (a : Term σ V .base)
+theorem Spine.ofFn_cons_fill {V : Ctx} {k : ℕ} (a : Term σ V .base)
     (ss : Fin k → Term σ V .base) (f : Func σ V (k + 1)) :
     (Spine.ofFn (Fin.cons a ss : Fin (k + 1) → Term σ V .base)).fill f =
       (Spine.ofFn ss).fill (.eval f a) := by
   simp only [Spine.ofFn, Spine.fill, Fin.cons_zero, Fin.cons_succ]
 
 /-- A body's meaning in the pulled-back environment: the canonical one of the moved body. -/
-theorem fam_pull (H : Henk g S) {V : View} {ρ : Pos → Pos} {ν : Root → Name} {X : Ty}
+theorem fam_pull (H : Henk g S) {V : Ctx} {ρ : Pos → Pos} {ν : Root → Name} {X : Ty}
     (hX : X.Supp V.tree.Has V.tree.HasRoot 1) :
     ((env H).pull ρ ν).semB ((env H).pull ρ ν).ρ₀ X = csemB g (X.move ρ ν) := by
   rw [Env.semB_congr (P := V.tree.Has) (Q := V.tree.HasRoot) (η' := (env H).pull ρ ν)
@@ -286,7 +286,7 @@ theorem fam_pull (H : Henk g S) {V : View} {ρ : Pos → Pos} {ν : Root → Nam
 
 /-- The pulled-back environment with a new branch sent to `v`: pulled back along the branch sent
     to `v`. -/
-theorem push_agree (H : Henk g S) (V : View) (ρ : Pos → Pos) (ν : Root → Name)
+theorem push_agree (H : Henk g S) (V : Ctx) (ρ : Pos → Pos) (ν : Root → Name)
     (v : g.World) : Env.Agree (V.tree.add V.c) (((env H).pull ρ ν).push V.c v)
       ((env H).pull (upd ρ V.c v.1) ν) := by
   refine ⟨fun q _ => ?_, fun r hr => ?_⟩
@@ -305,14 +305,14 @@ theorem pull_world (H : Henk g S) {ρ : Pos → Pos} {ν : Root → Name} {n : �
 
 mutual
   /-- ⭐**A function application's value**, along a move into a stage. -/
-  theorem Func.interp_canon (H : Henk g S) : ∀ {V : View} {k : ℕ} (f : Func σ V k)
+  theorem Func.interp_canon (H : Henk g S) : ∀ {V : Ctx} {k : ℕ} (f : Func σ V k)
       {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ V.tree (g.L n) ν),
       ∃ G : (Fin k → (frame g S H).D (wd g (ρ V.focus))) → (frame g S H).D (wd g (ρ V.focus)),
         Func.interp ((env H).pull ρ ν) f = some ⟨wd g (ρ V.focus), G⟩ ∧
         ∀ (ss : Fin k → Term σ (stageAt g n (ρ V.focus) (N.has V.here)) .base) ds,
           (∀ i, (⟨_, .base, ds i⟩ : (frame g S H).Obj) = tob (ss i)) →
           (⟨_, .base, G ds⟩ : (frame g S H).Obj) = tob (.func ((Spine.ofFn ss).fill
-            (Func.move (⟨rfl, N⟩ : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) f)))
+            (Func.move (⟨rfl, N⟩ : V.MovesT ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) f)))
     | V, _, .F f, ρ, ν, n, N => by
         obtain ⟨f, rfl⟩ := f
         exact ⟨fun args => funcObj (S := S) _ f args, rfl,
@@ -327,7 +327,7 @@ mutual
               (frame g S H).D (wd g (ρ V.focus)))⟩ : (frame g S H).Obj)) = _
           rw [Frame.Obj.as_self]
           rfl
-        · have := hss (Fin.cons (Term.move (⟨rfl, N⟩ : V.Moves ρ
+        · have := hss (Fin.cons (Term.move (⟨rfl, N⟩ : V.MovesT ρ
               (stageAt g n (ρ V.focus) (N.has V.here)) ν) t) ss)
             (Fin.cons (gm (S := S) (H := H) N (GT.ofTerm t)) ds) (fun i => by
               refine Fin.cases ?_ (fun i => ?_) i
@@ -339,12 +339,12 @@ mutual
           exact this
 
   /-- ⭐⭐**A term's value**, along a move into a stage: its moved term's object. -/
-  theorem Term.interp_canon (H : Henk g S) : ∀ {V : View} {T : Ty} (t : Term σ V T)
+  theorem Term.interp_canon (H : Henk g S) : ∀ {V : Ctx} {T : Ty} (t : Term σ V T)
       {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ V.tree (g.L n) ν),
       Term.interp ((env H).pull ρ ν) t =
         some (gom (S := S) (H := H) (L := V.tree) (bd := V.bd) (hg := V.good) N (GT.ofTerm t))
     | V, _, .var v hv, ρ, ν, n, N => by
-        have M : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν := ⟨rfl, N⟩
+        have M : V.MovesT ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν := ⟨rfl, N⟩
         have hv' : (stageAt g n (ρ V.focus) (N.has V.here)).Ty (v.move ρ ν) .base := M.ty hv
         change ((env H).pull ρ ν).get v = _
         rw [← (Env.along_pull (env H) ρ ν V.tree.Has V.tree.HasRoot).get_move
@@ -365,7 +365,7 @@ mutual
         rfl
     | V, _, .nutm (B := B) b, ρ, ν, n, N => by
         have hpn : (g.L n).Has (ρ V.focus) := N.has V.here
-        have M : V.Moves ρ (stageAt g n (ρ V.focus) hpn) ν := ⟨rfl, N⟩
+        have M : V.MovesT ρ (stageAt g n (ρ V.focus) hpn) ν := ⟨rfl, N⟩
         have hX : (B.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1 :=
           Tree.suppTy_abst_add (Term.suppTy b)
         have hF : csemB g ((B.abst 0 V.c).move ρ ν) =
@@ -387,9 +387,9 @@ mutual
         rw [← ob_wk hnm (h' := hpm) (Term.move M _)]
         rw [model_ev]
         erw [ev_val (S := S) (H := H) hF _ v hv ham]
-        have M₃ : View.Moves (upd ρ V.c v.1) V.child (stageAt g m (ρ V.focus) hpm) ν :=
+        have M₃ : Ctx.MovesT (upd ρ V.c v.1) V.child (stageAt g m (ρ V.focus) hpm) ν :=
           ⟨(upd_ne (V.ne_newAt V.here V.focus)).symm, N''⟩
-        have N₁ : (stageAt g n (ρ V.focus) hpn).child.Moves
+        have N₁ : (stageAt g n (ρ V.focus) hpn).child.MovesT
             (upd (fun q => q) (stageAt g n (ρ V.focus) hpn).c v.1) (stageAt g m (ρ V.focus) hpm)
             (fun r => r.name) :=
           ⟨(upd_ne (ρ := fun q => q) (b := v.1)
@@ -413,7 +413,7 @@ mutual
           rw [upd_ne e, upd_ne e, upd_ne ((stageAt g n _ hpn).ne_newAt (N.has hq') _)]
     | V, _, .diatm (A := A) x hx hA u, ρ, ν, n, N => by
         have hpn : (g.L n).Has (ρ V.focus) := N.has V.here
-        have M : V.Moves ρ (stageAt g n (ρ V.focus) hpn) ν := ⟨rfl, N⟩
+        have M : V.MovesT ρ (stageAt g n (ρ V.focus) hpn) ν := ⟨rfl, N⟩
         have hX : (A.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1 :=
           Tree.suppTy_abst_add (Tree.openW_le _ (V.contC x) (Term.suppTy u))
         have hF : csemB g ((A.abst 0 V.c).move ρ ν) =
@@ -425,13 +425,13 @@ mutual
             (etaAt (σ := σ) hpn hx'.1 hx'.2).diaHeld := by
           rw [Term.diaHeld_move]
           exact (Term.eta_diaHeld _ _ _).symm
-        have hy : V.child.tree.SuppAddr (V.contC x) := (V.child.good.wit' (View.wit_contC hXd)).1
+        have hy : V.child.tree.SuppAddr (V.contC x) := (V.child.good.wit' (Ctx.wit_contC hXd)).1
         have hE : ∀ v : g.World, ((((env H).pull ρ ν).push V.c v).get (V.contC x)).isSome ↔
               posExt g S (ob (etaAt (σ := σ) hpn hx'.1 hx'.2)) v.1 := by
           intro v
           rw [Env.get_congr (push_agree H V ρ ν v).world (push_agree H V ρ ν v).root hy,
             ← (Env.along_pull (env H) (upd ρ V.c v.1) ν _ _).get_move hy,
-            View.contC_move_upd hXd]
+            Ctx.contC_move_upd hXd]
           change (((env H).get (x.move ρ ν)).bind _).isSome ↔ _
           rw [get_ref H _ hx'.2 hx'.1 hpn, Option.bind_some]
           simp only [Model.stepObj]
@@ -457,11 +457,11 @@ mutual
               .step (x.move ρ ν) (.dia v.1) := by
             rw [Term.diaY, Term.diaHeld_move]
             rfl
-          rw [View.contC_move_upd hXd, ← e]
+          rw [Ctx.contC_move_upd hXd, ← e]
           exact hoK
         have N'' : Tree.Moves (upd ρ V.c v.1) (V.diaBody x hx).tree (g.L K) ν :=
           ((stage_moves hnK N).graft V.good V.here haK).openW_into _ hoC
-        have Mo : (V.diaBody x hx).Moves (upd ρ V.c v.1) (stageAt g K v.1 hvK) ν :=
+        have Mo : (V.diaBody x hx).MovesT (upd ρ V.c v.1) (stageAt g K v.1 hvK) ν :=
           ⟨(upd_self _ _ _).symm, N''⟩
         have hagree : ∀ q, V.child.tree.Has q →
             upd (fun q => q) (stageAt g n _ hpn).c v.1 (upd ρ V.c (stageAt g n _ hpn).c q) =
@@ -479,14 +479,14 @@ mutual
           (Term.move M (Term.diatm x hx hA u)) v hv hnK hvK haK hoK]
         exact (tob_move_pos (upd_self _ _ _) _ Mo u).trans ((tob_heq rfl
           (Ty.abst_move_inst hX ρ ν v.1).symm
-          ((Term.diaAt_move_of (Term.diatm x hx hA u) M (W := (g.cx K v.1 hvK).toView)
+          ((Term.diaAt_move_of (Term.diatm x hx hA u) M (W := (g.cx K v.1 hvK))
             (g.mono hnK) haK rfl hoK Mo
             fun q hq => hagree q (Tree.has_openW (L := V.child.tree) (y := V.contC x) hq)).trans
             (Term.move_heq Mo (Ty.inst_abst 0 V.c A) (Term.cast_heq _ _))).symm).trans
           (tob_eq _ ((csem_inst v _).trans (congrArg (SemTy.inst 0 v) hF))))
 end
 
-theorem Spine.ofFn_cons_fillR {V : View} {k : ℕ} (a : Term σ V .base)
+theorem Spine.ofFn_cons_fillR {V : Ctx} {k : ℕ} (a : Term σ V .base)
     (ss : Fin k → Term σ V .base) (r : Rel σ V (k + 1)) :
     (Spine.ofFn (Fin.cons a ss : Fin (k + 1) → Term σ V .base)).fillR r =
       (Spine.ofFn ss).fillR (.eval r a) := by
@@ -494,7 +494,7 @@ theorem Spine.ofFn_cons_fillR {V : View} {k : ℕ} (a : Term σ V .base)
 
 /-- A relation symbol holds of objects of terms just when its atom of them holds. -/
 theorem rel_obj {n : ℕ} {p : Pos} (h : (g.L n).Has p) (r : σ.RelSyms)
-    (ts : Fin (σ.relArity r) → Term σ (g.cx n p h).toView .base) (w : g.World)
+    (ts : Fin (σ.relArity r) → Term σ (g.cx n p h) .base) (w : g.World)
     (hw : w = ⟨p, n, h⟩) (ds : Fin (σ.relArity r) → (frame g S H).D w)
     (hd : ∀ i, (⟨w, .base, ds i⟩ : (frame g S H).Obj) = tob (ts i)) :
     relObj w r ds ↔ Holds g S ⟨g.cx n p h, WFF.app r ts⟩ := by
@@ -504,14 +504,14 @@ theorem rel_obj {n : ℕ} {p : Pos} (h : (g.L n).Has p) (r : σ.RelSyms)
   exact relObj_ob (w := ⟨p, n, h⟩) r ts
 
 /-- ⭐**A relation application's predicate**, along a move into a stage. -/
-theorem Rel.interp_canon (H : Henk g S) : ∀ {V : View} {k : ℕ} (r : Rel σ V k)
+theorem Rel.interp_canon (H : Henk g S) : ∀ {V : Ctx} {k : ℕ} (r : Rel σ V k)
     {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ V.tree (g.L n) ν),
     ∃ P : (Fin k → (frame g S H).D (wd g (ρ V.focus))) → Prop,
       Rel.interp ((env H).pull ρ ν) r = some ⟨wd g (ρ V.focus), P⟩ ∧
       ∀ (ss : Fin k → Term σ (stageAt g n (ρ V.focus) (N.has V.here)) .base) ds,
         (∀ i, (⟨_, .base, ds i⟩ : (frame g S H).Obj) = tob (ss i)) →
         (P ds ↔ Holds g S ⟨g.cx n (ρ V.focus) (N.has V.here), .atom ((Spine.ofFn ss).fillR
-          (Rel.move (⟨rfl, N⟩ : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) r))⟩)
+          (Rel.move (⟨rfl, N⟩ : V.MovesT ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) r))⟩)
   | V, _, .R r, ρ, ν, n, N => by
       obtain ⟨r, rfl⟩ := r
       refine ⟨fun args => relObj (S := S) (wd g (ρ V.focus)) r args, ?_, fun ss ds hd => ?_⟩
@@ -528,7 +528,7 @@ theorem Rel.interp_canon (H : Henk g S) : ∀ {V : View} {k : ℕ} (r : Rel σ V
             (frame g S H).D (wd g (ρ V.focus)))⟩ : (frame g S H).Obj)) = _
         rw [Frame.Obj.as_self]
         rfl
-      · have := hss (Fin.cons (Term.move (⟨rfl, N⟩ : V.Moves ρ
+      · have := hss (Fin.cons (Term.move (⟨rfl, N⟩ : V.MovesT ρ
             (stageAt g n (ρ V.focus) (N.has V.here)) ν) t) ss)
           (Fin.cons (gm (S := S) (H := H) N (GT.ofTerm t)) ds) (fun i => by
             refine Fin.cases ?_ (fun i => ?_) i

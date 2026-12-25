@@ -144,7 +144,7 @@ abbrev WFF.boxW {Γ : Ctx} (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) (φ : WFF σ
 
 /-- ⭐**The context with another next branch**, for a box at an existing child. -/
 def Ctx.withBd (P : Ctx) (b : ℕ) (hb : P.tree.Good b) : Ctx :=
-  ⟨⟨P.tree, b, P.focus, hb, P.here⟩⟩
+  ⟨P.tree, b, P.focus, hb, P.here⟩
 
 theorem Ctx.inc_withBd (P : Ctx) (b : ℕ) (hb : P.tree.Good b) : (P.withBd b hb).Inc P :=
   ⟨Tree.Le.refl _, rfl, rfl⟩
@@ -163,7 +163,7 @@ mutual
   /-- ⭐⭐**`φ` packs the sequent `C ⊢ Δ ⇒ Θ` from the place `P.focus` on.** -/
   inductive Packs (C : Ctx) (Δ Θ : List (Hyp σ)) : (P : Ctx) → WFF σ P → Prop
     /-- `∀` for an entry of the place. -/
-    | ent {P : Ctx} {T : Ty} {hT : P.toView.WfTy T} {φ : WFF σ (P.bind T hT)} :
+    | ent {P : Ctx} {T : Ty} {hT : P.WfTy T} {φ : WFF σ (P.bind T hT)} :
         Packs C Δ Θ (P.addEntry T hT) φ.instFresh → Packs C Δ Θ P (.all T hT φ)
     /-- `□⁰` for an opening of the place. -/
     | opn {P : Ctx} {y : Addr} {hy : ∃ X, P.tree.Wit y X} {φ : WFF σ (P.openW y hy)} :

@@ -405,7 +405,7 @@ theorem FrameIso.as_base {F : Frame.{u} σ} {F' : Frame.{v} σ} (J : FrameIso F 
 
 open Classical in
 mutual
-  theorem Func.interp_map : ∀ {V : View} {n : ℕ} (g : Func σ V n) (η : Env M),
+  theorem Func.interp_map : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n) (η : Env M),
       Func.interp (η.map I) g = (Func.interp η g).map (I.fr.fobj n)
     | V, _, .F f, η => by
         simp only [Func.interp, Option.map_some, FrameIso.fobj, I.funcI, Equiv.apply_symm_apply]
@@ -427,7 +427,7 @@ mutual
                     simp only [Option.map_some, FrameIso.fobj, Equiv.symm_comp_cons]
 
   /-- ⭐**A term keeps its value along the isomorphism.** -/
-  theorem Term.interp_map : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M),
+  theorem Term.interp_map : ∀ {V : Ctx} {T : Ty} (t : Term σ V T) (η : Env M),
       Term.interp (η.map I) t = (Term.interp η t).map I.fr.obj
     | _, _, .var a _, η => Env.get_map I η a
     | _, _, .func f, η => by
@@ -465,7 +465,7 @@ mutual
 end
 
 /-- A relation application keeps its predicate along the isomorphism. -/
-theorem Rel.interp_map : ∀ {V : View} {n : ℕ} (ρ : Rel σ V n) (η : Env M),
+theorem Rel.interp_map : ∀ {V : Ctx} {n : ℕ} (ρ : Rel σ V n) (η : Env M),
     Rel.interp (η.map I) ρ = (Rel.interp η ρ).map (I.fr.robj n)
   | V, _, .R r, η => by
       simp only [Rel.interp, Option.map_some, FrameIso.robj]

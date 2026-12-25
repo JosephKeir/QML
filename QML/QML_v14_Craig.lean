@@ -24,8 +24,8 @@ variable [ModalSys] {σ : Signature}
 /-! ## The reading context and the interpolant -/
 
 /-- ⭐**The reading context**: the tree of `C`, the focus at `f`. -/
-def Ctx.atF (C : Ctx) (f : Pos) (hf : C.tree.Has f) : Ctx where
-  toView := C.toView.at f hf
+def Ctx.atF (C : Ctx) (f : Pos) (hf : C.tree.Has f) : Ctx :=
+  C.at f hf
 
 theorem Ctx.atF_in (C : Ctx) (f : Pos) (hf : C.tree.Has f) : (C.atF f hf).In C :=
   ⟨Tree.Le.refl _, rfl⟩
@@ -511,8 +511,8 @@ def CraigStmt.gotoR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {t : Pos} {ha : Γ.tree.A
     fun hp _ hs _ d => .gotoR (hs hp) d
 
 def CraigStmt.allL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
-    {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
-    (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (t : Term σ Γ.toView T)
+    {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
+    (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (t : Term σ Γ T)
     (ih : CraigStmt C f hf (⟨Γ, φ.inst t⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ :=
   one (A := [⟨Γ, φ.inst t⟩]) (B := []) _ (splitL h) ih
     (fun _ _ => in_all r.in (by simp))
@@ -523,8 +523,8 @@ def CraigStmt.allL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
     fun hp _ _ _ d => .allL hp r t d
 
 def CraigStmt.exR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
-    {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
-    (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (t : Term σ Γ.toView T)
+    {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
+    (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (t : Term σ Γ T)
     (ih : CraigStmt C f hf Δ (⟨Γ, φ.inst t⟩ :: Θ)) : CraigStmt C f hf Δ Θ :=
   one (A := []) (B := [⟨Γ, φ.inst t⟩]) _ (splitR h) ih
     (fun _ _ => in_all r.in (by simp))
@@ -548,7 +548,7 @@ def CraigStmt.nuL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {m : Pos}
 
 /-- Reflexivity: its equation joins the first part (it has no relation symbol). -/
 def CraigStmt.refl {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
-    (t : Term σ (Γ.on C hx).toView .base)
+    (t : Term σ (Γ.on C hx) .base)
     (ih : CraigStmt C f hf (⟨Γ.on C hx, .eq t t⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ :=
   one (A := [⟨Γ.on C hx, .eq t t⟩]) (B := []) (fun _ _ => True) (fun _ _ _ _ _ _ => .inl trivial)
     ih (fun _ _ => in_all (Ctx.on_in _ _ hx) (by simp))
@@ -564,7 +564,7 @@ def CraigStmt.refl {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
 def Hyp.Triv (x : Hyp σ) : Prop := ∃ u, x.2 = .eq u u
 
 /-- A trivial equation reads as a trivial equation. -/
-theorem Hyp.Triv.reads_eq {e : Hyp σ} {Γ : Ctx} {s t : Term σ Γ.toView .base} (ht : e.Triv)
+theorem Hyp.Triv.reads_eq {e : Hyp σ} {Γ : Ctx} {s t : Term σ Γ .base} (ht : e.Triv)
     (re : Hyp.Reads C e ⟨Γ, .eq s t⟩) : s = t := by
   obtain ⟨E, φe⟩ := e
   obtain ⟨u, hu⟩ := ht
@@ -585,7 +585,7 @@ theorem Hyp.Reads.on' {e y : Hyp σ} (re : Hyp.Reads C e y) : Hyp.Reads C (e.on 
 /-- ⭐**Replacement across the parts**: the equation in the first part, read at `f`, joins the
     second part's interpolant. -/
 def Itp.replCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ : Ctx}
-    {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (hφ : φ.IsAtom) (s t : Term σ Γ.toView .base)
+    {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (hφ : φ.IsAtom) (s t : Term σ Γ .base)
     {e a : Hyp σ} (he : e ∈ Δ₁) (ha : a ∈ Δ₂) (re : Hyp.Reads C e ⟨Γ, .eq s t⟩)
     (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) (hre : C.tree.ReachD f e.1.focus)
     (h₁ : HypsIn (Δ₁ ++ Θ₁) C) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) {χ : WFF σ (C.atF f hf)}
@@ -637,7 +637,7 @@ def Itp.replCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ : Ctx}
 /-- ⭐**Replacement.**  The equation reached from `f`, or trivial (its reading is then the
     atom's). -/
 def CraigStmt.repl {Δ Θ : List (Hyp σ)} {Γ : Ctx}
-    {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (hφ : φ.IsAtom) (s t : Term σ Γ.toView .base)
+    {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (hφ : φ.IsAtom) (s t : Term σ Γ .base)
     {e a : Hyp σ} (he : e ∈ Δ) (ha : a ∈ Δ) (re : Hyp.Reads C e ⟨Γ, .eq s t⟩)
     (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) (hg : PSum (C.tree.ReachD f e.1.focus) e.Triv)
     (ih : CraigStmt C f hf (⟨Γ, φ.inst t⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ := by
@@ -715,7 +715,7 @@ theorem Hyp.nu_leaf {R D : Ctx} {m : Pos} {hm : R.tree.Has m} (hR : R.In D)
   · subst e
     rw [upd_self, upd_self]
   · have hp' : (R.on D hR).tree.Has p := by change D.tree.Has p; rw [hDt]; exact hp
-    rw [upd_ne e, upd_ne ((R.on D hR).toView.ne_newAt hp' m)]
+    rw [upd_ne e, upd_ne ((R.on D hR).ne_newAt hp' m)]
 
 /-- ⭐**`νL` at the place's own new branch**, on a tree with that branch. -/
 def Der.Raw.nuSelf {k : Bool} {R D : Ctx} {m : Pos} {hm : R.tree.Has m} {Δ Θ : List (Hyp σ)}

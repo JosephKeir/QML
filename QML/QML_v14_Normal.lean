@@ -52,7 +52,7 @@ inductive Neutral.Raw (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ
   | ax {Γ Γ' : Ctx} {H : List (Hyp σ)} {ψ : WFF σ Γ'} (hm : ⟨Γ', ψ⟩ ∈ H) (h : Γ'.Inc Γ) :
       Neutral.Raw σ Γ H (ψ.wk h)
   /-- Reflexivity: an equation is an atom, so this is an axiom, a neutral head. -/
-  | refl {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .base) : Neutral.Raw σ Γ H (.eq t t)
+  | refl {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ .base) : Neutral.Raw σ Γ H (.eq t t)
   /-- ⭐**A neutral proof used in a larger context**, its hypotheses proved there by neutral
       proofs (`Proof.Img.use`, the supplies neutral): weakening, and substitution put off. -/
   | use {Γ Γ' : Ctx} {H H' : List (Hyp σ)} (h : Γ.Inc Γ') (hin : HypsIn H' Γ)
@@ -65,12 +65,12 @@ inductive Neutral.Raw (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ
       Neutral.Raw σ Γ H (φ.and ψ) → Neutral.Raw σ Γ H ψ
   | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
       Neutral.Raw σ Γ H (φ.imp ψ) → Normal.Raw σ Γ H φ → Neutral.Raw σ Γ H ψ
-  | all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
-      {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T) :
+  | all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.WfTy T}
+      {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ T) :
       Neutral.Raw σ Γ H (.all T hT φ) → Neutral.Raw σ Γ H (φ.inst t)
   /-- ⭐**Replacement in atoms**, the equation the major premise. -/
   | eq_elim {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)}
-      (hφ : φ.IsAtom) (s t : Term σ Γ.toView .base) :
+      (hφ : φ.IsAtom) (s t : Term σ Γ .base) :
       Neutral.Raw σ Γ H (.eq s t) → Normal.Raw σ Γ H (φ.inst s) → Neutral.Raw σ Γ H (φ.inst t)
   | nu_elim {Γ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)}
       {l : Pos} (ha : Γ.tree.Arrow m l) :
@@ -103,13 +103,13 @@ inductive Normal.Raw (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ 
       Normal.Raw σ Γ H χ
   | imp_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
       Normal.Raw σ Γ (⟨Γ, φ⟩ :: H) ψ → Normal.Raw σ Γ H (φ.imp ψ)
-  | all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
+  | all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} :
       Normal.Raw σ (Γ.addEntry T hT) H φ.instFresh → Normal.Raw σ Γ H (.all T hT φ)
-  | ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
-      {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T) :
+  | ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.WfTy T}
+      {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ T) :
       Normal.Raw σ Γ H (φ.inst t) → Normal.Raw σ Γ H (.ex T hT φ)
-  | ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
+  | ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ} :
       Neutral.Raw σ Γ H (.ex T hT φ) →
       Normal.Raw σ (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: H) (χ.wk (Γ.inc_addEntry T hT)) →

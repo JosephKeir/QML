@@ -77,27 +77,27 @@ include ha
 /-- ⭐**K's injectivity row for necessary objects contains T's and B's**: with `inj box edge`
     on, the `box` law at a value pair of any kind is an instance of K's. -/
 theorem LawInst.box_edge (he : ModalSys.inj .box .edge = true) {B : Ty}
-    (x y : Term σ Γ.toView (.nu B)) :
+    (x y : Term σ Γ (.nu B)) :
     LawInst Γ ((WFF.eqHNu x y).move (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.nu B) x y) :=
   .box he ha.edge x y
 
 /-- ⭐**K's injectivity row for possible objects contains T's and B's.** -/
 theorem LawInst.dia_edge (he : ModalSys.inj .dia .edge = true) {A : Ty}
-    (x y : Term σ Γ.toView (.dia A)) :
+    (x y : Term σ Γ (.dia A)) :
     LawInst Γ ((WFF.goto _ (Γ.arrow_nu Γ.focus Γ.here) (WFF.eqHDiaBoth x y)).move
       (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.dia A) x y) :=
   .dia he ha.edge x y
 
 /-- ⭐**K's onto row for necessary objects (comprehension) contains T's and B's.** -/
 theorem LawInst.ontoBox_edge (he : ModalSys.onto .box .edge = true) {B : Ty}
-    (hT : Γ.toView.WfTy (B.inst 0 t)) (hB : Γ.toView.WfTy (.nu B)) :
+    (hT : Γ.WfTy (B.inst 0 t)) (hB : Γ.WfTy (.nu B)) :
     LawInst Γ .top (WFF.ontoBox (σ := σ) Γ ha.arrow hT hB) :=
   .ontoBox he ha.edge hT hB
 
 /-- ⭐**Strong surjective K for possible objects (naming) contains strong surjective T and B for
     them.** -/
 theorem LawInst.ontoDia_edge (he : ModalSys.onto .dia .edge = true) {A : Ty}
-    (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A)) :
+    (hT : Γ.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.WfTy (.dia A)) :
     LawInst Γ .top (WFF.ontoDia (σ := σ) Γ ha.arrow hT hA) :=
   .ontoDia he ha.edge hT hA
 
@@ -127,7 +127,7 @@ theorem Model.cont_injK_edge (M : Model.{u} σ) (he : ModalSys.inj .dia .edge = 
 
 /-- K's onto condition for necessary objects gives every value-pair kind's. -/
 theorem Model.Laws.box_edge (hO : M.Laws) (he : ModalSys.onto .box .edge = true) {k : Kind}
-    (V : View) (B : Ty) (ws : WRef → M.frame.W)
+    (V : Ctx) (B : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy (.nu B))
     {v : M.frame.W} (hk : M.frame.RelK k (ws (.free V.focus)) v)
     (x : M.frame.Dom (ws (.free V.focus)) ((SemTy.ofTyK ws 1 B).inst 0 v)) :
@@ -138,7 +138,7 @@ theorem Model.Laws.box_edge (hO : M.Laws) (he : ModalSys.onto .box .edge = true)
 
 /-- K's onto condition for possible objects gives every value-pair kind's. -/
 theorem Model.Laws.dia_edge (hO : M.Laws) (he : ModalSys.onto .dia .edge = true) {k : Kind}
-    (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (V : Ctx) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A))
     {v : M.frame.W} (hk : M.frame.RelK k (ws (.free V.focus)) v)
     (x : M.frame.Dom v ((SemTy.ofTyK ws 1 A).inst 0 v)) :
@@ -159,7 +159,7 @@ theorem Model.relK_push :
     M.frame.RelK k ((η.push (Γ.newAt Γ.focus) v).world (Γ.nu Γ.focus Γ.here).focus)
       ((η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus)) := by
   have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
-    if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+    if_neg (Γ.ne_newAt Γ.here Γ.focus)
   have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
   change M.frame.RelK k ((η.push (Γ.newAt Γ.focus) v).world Γ.focus) _
   rw [ew, ev]
@@ -170,8 +170,8 @@ include hM hO hη hk
 /-- ⭐D's onto row for necessary objects, from any onto row for them at a pair out of the focus's
     world. -/
 theorem Model.sat_ontoBoxD_of_relK (hs : ModalSys.onto .box k = true) {B : Ty}
-    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
-    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).WfTy (.nu B)) :
     sat η (WFF.serD Γ (WFF.ontoBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)) :=
   have hf := hη.push Γ.good Γ.here hk.rel
   Model.sat_serD ⟨v, hk.rel, Model.sat_ontoBox_of hM hf _ hT hB fun x =>
@@ -180,9 +180,9 @@ theorem Model.sat_ontoBoxD_of_relK (hs : ModalSys.onto .box k = true) {B : Ty}
 /-- ⭐D's onto row for possible objects, from any onto row for them at a pair out of the focus's
     world. -/
 theorem Model.sat_ontoDiaD_of_relK (hs : ModalSys.onto .dia k = true) {A : Ty}
-    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy
       (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
-    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+    (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) :
     sat η (WFF.serD Γ (WFF.ontoDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) :=
   have hf := hη.push Γ.good Γ.here hk.rel
   Model.sat_serD ⟨v, hk.rel, Model.sat_ontoDia_of hM hf _ hT hA fun x =>
@@ -192,8 +192,8 @@ omit hO in
 /-- ⭐D's injectivity row for necessary objects, from any injectivity row for them at a pair out
     of the focus's world. -/
 theorem Model.sat_injBoxD_of_relK (hs : ModalSys.inj .box k = true) {B : Ty}
-    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
-    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).WfTy (.nu B)) :
     sat η (WFF.serD Γ (WFF.injBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)) :=
   have hf := hη.push Γ.good Γ.here hk.rel
   Model.sat_serD ⟨v, hk.rel, (Model.sat_injBox hM hf _ hT hB).mpr fun _ _ e =>
@@ -203,9 +203,9 @@ omit hO in
 /-- ⭐D's injectivity row for possible objects, from any injectivity row for them at a pair out
     of the focus's world. -/
 theorem Model.sat_injDiaD_of_relK (hs : ModalSys.inj .dia k = true) {A : Ty}
-    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy
       (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
-    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+    (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) :
     sat η (WFF.serD Γ (WFF.injDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) :=
   have hf := hη.push Γ.good Γ.here hk.rel
   Model.sat_serD ⟨v, hk.rel, (Model.sat_injDia hM hf _ hT hA).mpr fun _ _ hy hx e =>
@@ -247,7 +247,7 @@ theorem Model.ev_liftK_of_edge (M : Model.{u} σ) (hD : ModalSys.D = true)
     (`inj box comp`, `eucl`) is on. -/
 theorem Model.sat_liftB_of_edge (hM : M.Full) (hD : ModalSys.D = true)
     (he : ModalSys.inj .box .edge = true) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
-    {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ.toView (.nu B))
+    {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ (.nu B))
     (h : sat η (.nu t hl.has ((WFF.eqHNu x y).move
       (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl))))) :
     sat η (WFF.eqH (.nu B) x y) :=
@@ -263,7 +263,7 @@ theorem Model.sat_liftB_of_edge (hM : M.Full) (hD : ModalSys.D = true)
     type is read at both ends, so it must be well formed at `t` too. -/
 theorem Model.Laws.dia_of_comp (hO : M.Laws) (hTr : ModalSys.T = true)
     (h4 : ModalSys.Four = true) (hl : ModalSys.onto .dia .loop = true)
-    (hc : ModalSys.onto .dia .comp = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (hc : ModalSys.onto .dia .comp = true) (V : Ctx) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A)) {t : Pos}
     (ha : V.tree.Arrow V.focus t) (hA' : V.tree.WfTy t (.dia A))
     (x : M.frame.Dom (ws (.free t)) ((SemTy.ofTyK ws 1 A).inst 0 (ws (.free t)))) :
@@ -282,7 +282,7 @@ theorem Model.Laws.dia_of_comp (hO : M.Laws) (hTr : ModalSys.T = true)
     the eucl pair `(s, t)`.  The type must be well formed at `t` too. -/
 theorem Model.Laws.dia_of_eucl (hO : M.Laws) (hTr : ModalSys.T = true)
     (h5 : ModalSys.Five = true) (hl : ModalSys.onto .dia .loop = true)
-    (he : ModalSys.onto .dia .eucl = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (he : ModalSys.onto .dia .eucl = true) (V : Ctx) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A)) {t : Pos}
     (hb : V.tree.Arrow t V.focus) (hA' : V.tree.WfTy t (.dia A))
     (x : M.frame.Dom (ws (.free t)) ((SemTy.ofTyK ws 1 A).inst 0 (ws (.free t)))) :
@@ -302,7 +302,7 @@ theorem Model.Laws.dia_of_eucl (hO : M.Laws) (hTr : ModalSys.T = true)
     is held, and has no lift. -/
 theorem Model.Laws.box_of_comp (hO : M.Laws) (hTr : ModalSys.T = true)
     (h4 : ModalSys.Four = true) (hl : ModalSys.onto .box .loop = true)
-    (hc : ModalSys.onto .box .comp = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (hc : ModalSys.onto .box .comp = true) (V : Ctx) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy A.boxT) {t : Pos}
     (ha : V.tree.Arrow V.focus t) (hB' : V.tree.WfTy t A.boxT)
     (x : M.frame.Dom (ws (.free V.focus))
@@ -320,7 +320,7 @@ theorem Model.Laws.box_of_comp (hO : M.Laws) (hTr : ModalSys.T = true)
     for them (comprehension) at `□A`** (T, 5), at an arrow `s → t` with its converse. -/
 theorem Model.Laws.box_of_eucl (hO : M.Laws) (hTr : ModalSys.T = true)
     (h5 : ModalSys.Five = true) (hl : ModalSys.onto .box .loop = true)
-    (he : ModalSys.onto .box .eucl = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (he : ModalSys.onto .box .eucl = true) (V : Ctx) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy A.boxT) {t : Pos}
     (hb : V.tree.Arrow t V.focus) (hB' : V.tree.WfTy t A.boxT)
     (x : M.frame.Dom (ws (.free V.focus))
@@ -413,13 +413,13 @@ variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
     well formed at `t`: `Tree.WfTy.dia_far`). -/
 theorem Proof.ontoDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
     (hl : ModalSys.onto .dia .loop = true) (hc : ModalSys.onto .dia .comp = true) {A : Ty}
-    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
-    (hA : Γ.toView.WfTy (.dia A)) :
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.WfTy (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
   have hA' := Tree.WfTy.dia_far Γ.good Γ.here ha.has.2
     (fun b' hb' => ha.up_comp h4 b' hb') hA
   completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
-    (hO.dia_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA ha hA')
+    (hO.dia_of_comp hTr h4 hl hc Γ A (η.wsem η.ρ₀) hη.arrowW hA ha hA')
 
 /-- ⭐**Strong surjective K for possible objects (naming) is a theorem of strong surjective T with
     strong surjective 5** (T, 5, `onto dia
@@ -427,25 +427,25 @@ theorem Proof.ontoDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = tr
 theorem Proof.ontoDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
     (hl : ModalSys.onto .dia .loop = true) (he : ModalSys.onto .dia .eucl = true) {A : Ty}
     {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hb : Γ.tree.Arrow t Γ.focus)
-    (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A)) :
+    (hT : Γ.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.WfTy (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
   have hA' := Tree.WfTy.dia_far Γ.good Γ.here ha.has.2
     (fun b' hb' => hb.up_eucl h5 b' hb') hA
   completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
-    (hO.dia_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hb hA')
+    (hO.dia_of_eucl hTr h5 hl he Γ A (η.wsem η.ρ₀) hη.arrowW hA hb hA')
 
 /-- ⭐**Strong surjective K for necessary objects (comprehension) at `□A` is a theorem of strong
     surjective T with strong surjective 4**, for
     necessary objects (T, 4, `onto box loop`, `onto box comp`), at every arrow `s → t`. -/
 theorem Proof.ontoBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
     (hl : ModalSys.onto .box .loop = true) (hc : ModalSys.onto .box .comp = true) {A : Ty}
-    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy ((Ty.at (.bnd 0) A).inst 0 t))
-    (hB : Γ.toView.WfTy A.boxT) :
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy ((Ty.at (.bnd 0) A).inst 0 t))
+    (hB : Γ.WfTy A.boxT) :
     Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
   have hB' := Tree.WfTy.box_far Γ.good Γ.here ha.has.2
     (fun b' hb' => ha.up_comp h4 b' hb') hB
   completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
-    (hO.box_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB ha hB')
+    (hO.box_of_comp hTr h4 hl hc Γ A (η.wsem η.ρ₀) hη.arrowW hB ha hB')
 
 /-- ⭐**Strong surjective K for necessary objects (comprehension) at `□A` is a theorem of strong
     surjective T with strong surjective 5**, for
@@ -454,19 +454,19 @@ theorem Proof.ontoBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = tr
 theorem Proof.ontoBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
     (hl : ModalSys.onto .box .loop = true) (he : ModalSys.onto .box .eucl = true) {A : Ty}
     {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hb : Γ.tree.Arrow t Γ.focus)
-    (hT : Γ.toView.WfTy ((Ty.at (.bnd 0) A).inst 0 t)) (hB : Γ.toView.WfTy A.boxT) :
+    (hT : Γ.WfTy ((Ty.at (.bnd 0) A).inst 0 t)) (hB : Γ.WfTy A.boxT) :
     Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
   have hB' := Tree.WfTy.box_far Γ.good Γ.here ha.has.2
     (fun b' hb' => hb.up_eucl h5 b' hb') hB
   completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
-    (hO.box_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB hb hB')
+    (hO.box_of_eucl hTr h5 hl he Γ A (η.wsem η.ρ₀) hη.arrowW hB hb hB')
 
 /-- ⭐**The `□A` lifts' injectivity is a theorem under D with K's injectivity row**: the `liftB`
     law's premise implies its `≡`, at a lift pair of 4 or 5, with `inj box comp`/`eucl` on or
     off. -/
 theorem Proof.liftB_of_edge (hD : ModalSys.D = true) (he : ModalSys.inj .box .edge = true)
     {k : Kind} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty}
-    (x y : Term σ Γ.toView (.nu B)) :
+    (x y : Term σ Γ (.nu B)) :
     Nonempty (Proof σ Γ [] ((WFF.nu t hl.has ((WFF.eqHNu x y).move
       (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))).imp (WFF.eqH (.nu B) x y))) :=
   completeness fun _ hM _ _ hη => Model.sat_liftB_of_edge hM.full hD he hη hl x y
@@ -474,8 +474,8 @@ theorem Proof.liftB_of_edge (hD : ModalSys.D = true) (he : ModalSys.inj .box .ed
 /-- ⭐**D's onto row for necessary objects is a theorem** wherever an onto row for them has a
     pair out of every world: K's with D, T's with T, B's with B and D. -/
 theorem Proof.ontoBoxD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.onto .box k = true) {B : Ty}
-    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
-    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).WfTy (.nu B)) :
     Nonempty (Proof σ Γ [] (WFF.serD Γ (WFF.ontoBox _ (Γ.arrow_nu Γ.focus Γ.here) hT hB))) :=
   completeness fun _ hM hO η hη =>
     have ⟨_, hv⟩ := hk.relK (η.world Γ.focus)
@@ -484,9 +484,9 @@ theorem Proof.ontoBoxD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.onto .box 
 /-- ⭐**D's onto row for possible objects is a theorem** wherever an onto row for them has a pair
     out of every world. -/
 theorem Proof.ontoDiaD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.onto .dia k = true) {A : Ty}
-    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy
       (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
-    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+    (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.serD Γ (WFF.ontoDia _ (Γ.arrow_nu Γ.focus Γ.here) hT hA))) :=
   completeness fun _ hM hO η hη =>
     have ⟨_, hv⟩ := hk.relK (η.world Γ.focus)
@@ -495,8 +495,8 @@ theorem Proof.ontoDiaD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.onto .dia 
 /-- ⭐**D's injectivity row for necessary objects is a theorem** wherever an injectivity row for
     them has a pair out of every world. -/
 theorem Proof.injBoxD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.inj .box k = true) {B : Ty}
-    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
-    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).WfTy (.nu B)) :
     Nonempty (Proof σ Γ [] (WFF.serD Γ (WFF.injBox _ (Γ.arrow_nu Γ.focus Γ.here) hT hB))) :=
   completeness fun _ hM _ η hη =>
     have ⟨_, hv⟩ := hk.relK (η.world Γ.focus)
@@ -505,9 +505,9 @@ theorem Proof.injBoxD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.inj .box k 
 /-- ⭐**D's injectivity row for possible objects is a theorem** wherever an injectivity row for
     them has a pair out of every world. -/
 theorem Proof.injDiaD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.inj .dia k = true) {A : Ty}
-    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy
       (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
-    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+    (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.serD Γ (WFF.injDia _ (Γ.arrow_nu Γ.focus Γ.here) hT hA))) :=
   completeness fun _ hM _ η hη =>
     have ⟨_, hv⟩ := hk.relK (η.world Γ.focus)

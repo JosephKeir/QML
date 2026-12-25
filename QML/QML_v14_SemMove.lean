@@ -7,7 +7,7 @@ import QML.QML_v14_MoveSyn
 If an environment `η'` gives each position `ρ q` the world `η` gives `q`, and each renamed root
 the object `η` gives the root, then a moved address, type, term or formula means in `η'` what the
 original means in `η`.  This file has the raw-syntax half (`Env.semTy_move`); terms and formulas
-follow the maps of views.
+follow the maps of contexts.
 -/
 
 namespace V14

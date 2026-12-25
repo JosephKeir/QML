@@ -283,8 +283,8 @@ def idSameD {k : Bool} : ∀ (n : ℕ) {C : Ctx} {Δ Θ : List (Hyp σ)} {x y : 
             refine eq_of_heq (WFF.move_move _ _ _ rfl (fun p hp => ?_) (fun _ _ => rfl) φ)
             rcases Tree.has_add hp with rfl | hp
             · rw [upd_self, upd_self, upd_self]
-            · have h₁ := (Γ.toView.ne_newAt hp m)
-              have h₂ := ((Γ.on _ hxD).toView.ne_newAt (hxD.tree.sk.has _ hp) m)
+            · have h₁ := (Γ.ne_newAt hp m)
+              have h₂ := ((Γ.on _ hxD).ne_newAt (hxD.tree.sk.has _ hp) m)
               rw [upd_ne h₁, upd_ne h₁, upd_ne h₂]
           have d := idSameD (k := k) n (x := ⟨_, φ.move (N.nu m hm)⟩) (y := ⟨_, φ.move (N.nu m hm)⟩)
             (Δ := ⟨Γ.on _ hxD, (φ.move (ND.nu m hm)).move

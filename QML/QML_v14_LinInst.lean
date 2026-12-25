@@ -16,47 +16,47 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Instances, weakened -/
 
-theorem WFF.inst_congr' {Γ : Ctx} {T T' : Ty} (e : T = T') {hT : Γ.toView.WfTy T}
-    {hT' : Γ.toView.WfTy T'} {φ : WFF σ (Γ.bind T hT)} {φ' : WFF σ (Γ.bind T' hT')}
-    {t : Term σ Γ.toView T} {t' : Term σ Γ.toView T'} (hφ : HEq φ φ') (ht : HEq t t') :
+theorem WFF.inst_congr' {Γ : Ctx} {T T' : Ty} (e : T = T') {hT : Γ.WfTy T}
+    {hT' : Γ.WfTy T'} {φ : WFF σ (Γ.bind T hT)} {φ' : WFF σ (Γ.bind T' hT')}
+    {t : Term σ Γ T} {t' : Term σ Γ T'} (hφ : HEq φ φ') (ht : HEq t t') :
     φ.inst t = φ'.inst t' := by
   subst e; cases hφ; cases ht; rfl
 
 /-- `Ctx.Inc.wfTy`, at the type as `WFF.move` along the inclusion writes it. -/
-theorem Ctx.Inc.wfTyMv {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} (hT : P.toView.WfTy T) :
-    Γ'.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
+theorem Ctx.Inc.wfTyMv {P Γ' : Ctx} (hi : P.Inc Γ') {T : V14.Ty} (hT : P.WfTy T) :
+    Γ'.WfTy (T.move (fun p => p) (fun r => r.name)) := by
   rw [Ty.move_id]; exact hi.wfTy hT
 
 /-- ⭐**An instance, weakened**: the body weakened, at the term weakened. -/
-theorem WFF.wk_inst_heq {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.toView.WfTy T}
-    {hT : Γ'.toView.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
-    (hφ : HEq (φy.move (hi.moves.bind T hTy (hi.wfTyMv hTy))) φ) {t' : Term σ P.toView T}
-    {t : Term σ Γ'.toView T} (ht : HEq (Term.move hi.moves.view t') t) :
+theorem WFF.wk_inst_heq {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.WfTy T}
+    {hT : Γ'.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
+    (hφ : HEq (φy.move (hi.moves.bind T hTy (hi.wfTyMv hTy))) φ) {t' : Term σ P T}
+    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.view t') t) :
     (φy.inst t').wk hi = φ.inst t :=
   (WFF.move_inst hi.moves (hi.wfTyMv hTy) φy t').trans (WFF.inst_congr' (Ty.move_id T) hφ ht)
 
-theorem WFF.wk_inst_all {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.toView.WfTy T}
-    {hT : Γ'.toView.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
-    (eA : (WFF.all T hTy φy).wk hi = .all T hT φ) {t' : Term σ P.toView T}
-    {t : Term σ Γ'.toView T} (ht : HEq (Term.move hi.moves.view t') t) :
+theorem WFF.wk_inst_all {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.WfTy T}
+    {hT : Γ'.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
+    (eA : (WFF.all T hTy φy).wk hi = .all T hT φ) {t' : Term σ P T}
+    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.view t') t) :
     (φy.inst t').wk hi = φ.inst t := by
   have e' : WFF.all (T.move (fun p => p) (fun r => r.name)) (hi.wfTyMv hTy)
       (φy.move (hi.moves.bind T hTy (hi.wfTyMv hTy))) = .all T hT φ := eA
   injection e' with _ _ hφ
   exact WFF.wk_inst_heq hi hφ ht
 
-theorem WFF.wk_inst_ex {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.toView.WfTy T}
-    {hT : Γ'.toView.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
-    (eA : (WFF.ex T hTy φy).wk hi = .ex T hT φ) {t' : Term σ P.toView T}
-    {t : Term σ Γ'.toView T} (ht : HEq (Term.move hi.moves.view t') t) :
+theorem WFF.wk_inst_ex {P Γ' : Ctx} (hi : P.Inc Γ') {T : Ty} {hTy : P.WfTy T}
+    {hT : Γ'.WfTy T} {φy : WFF σ (P.bind T hTy)} {φ : WFF σ (Γ'.bind T hT)}
+    (eA : (WFF.ex T hTy φy).wk hi = .ex T hT φ) {t' : Term σ P T}
+    {t : Term σ Γ' T} (ht : HEq (Term.move hi.moves.view t') t) :
     (φy.inst t').wk hi = φ.inst t := by
   have e' : WFF.ex (T.move (fun p => p) (fun r => r.name)) (hi.wfTyMv hTy)
       (φy.move (hi.moves.bind T hTy (hi.wfTyMv hTy))) = .ex T hT φ := eA
   injection e' with _ _ hφ
   exact WFF.wk_inst_heq hi hφ ht
 
-theorem WFF.Stk.inst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
-    (hs : φ.Stk) (t : Term σ Γ.toView T) : (φ.inst t).Stk :=
+theorem WFF.Stk.inst {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)}
+    (hs : φ.Stk) (t : Term σ Γ T) : (φ.inst t).Stk :=
   WFF.Stk.subst _ φ hs
 
 theorem WFF.Stk.of_atom {Γ : Ctx} {φ : WFF σ Γ} (h : φ.IsAtom) : φ.Stk := by
@@ -81,8 +81,8 @@ include hB h5
 
 /-- ⭐⭐**`∀L`**: the new leaf is the `∀`'s leaf's body at the term, strengthened. -/
 theorem Claim.allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
-    {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
-    (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (t : Term σ Γ.toView T) (hst : x.2.Stk)
+    {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
+    (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (t : Term σ Γ T) (hst : x.2.Stk)
     (hS : C.tree.StkRoots) (ih : Claim ⟨C, ⟨Γ, φ.inst t⟩ :: Δ, Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
   obtain ⟨Γx, χ0⟩ := x
   obtain ⟨hx, e0⟩ := r
@@ -120,8 +120,8 @@ theorem Claim.allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
 
 /-- ⭐⭐**`∃R`**: the new leaf is the `∃`'s leaf's body at the term, strengthened. -/
 theorem Claim.exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
-    {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
-    (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (t : Term σ Γ.toView T) (hst : x.2.Stk)
+    {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
+    (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (t : Term σ Γ T) (hst : x.2.Stk)
     (hS : C.tree.StkRoots) (ih : Claim ⟨C, Δ, ⟨Γ, φ.inst t⟩ :: Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
   obtain ⟨Γx, χ0⟩ := x
   obtain ⟨hx, e0⟩ := r
@@ -163,7 +163,7 @@ theorem Claim.exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty}
 
 /-- ⭐**Reflexivity**: the new leaf is the term, strengthened, equal to itself. -/
 theorem Claim.refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C)
-    (t : Term σ (Γ.on C hx).toView .base) (hS : C.tree.StkRoots)
+    (t : Term σ (Γ.on C hx) .base) (hS : C.tree.StkRoots)
     (ih : Claim ⟨C, ⟨Γ.on C hx, .eq t t⟩ :: Δ, Θ⟩) : Claim ⟨C, Δ, Θ⟩ := by
   refine Claim.same (p := Γ.focus) hx.has_focus [(⟨Γ.on C hx, .eq t t⟩ :: Δ, Θ)]
     (fun D hD r hr => by
@@ -189,7 +189,7 @@ theorem Claim.refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C)
 /-- ⭐**Replacement**: the atom's body strengthens to the packed context's binder, the terms to
     the packed context; the new leaf is the body at the second term. -/
 theorem Claim.repl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)}
-    (hφ : φ.IsAtom) (s t : Term σ Γ.toView .base) {e a : Hyp σ} (he : e ∈ Δ) (ha : a ∈ Δ)
+    (hφ : φ.IsAtom) (s t : Term σ Γ .base) {e a : Hyp σ} (he : e ∈ Δ) (ha : a ∈ Δ)
     (re : Hyp.Reads C e ⟨Γ, .eq s t⟩) (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) (hste : e.2.Stk)
     (hsta : a.2.Stk) (hS : C.tree.StkRoots) (ih : Claim ⟨C, ⟨Γ, φ.inst t⟩ :: Δ, Θ⟩) :
     Claim ⟨C, Δ, Θ⟩ := by

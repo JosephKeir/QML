@@ -21,24 +21,24 @@ variable [ModalSys] {σ : Signature}
 /-! ## Terms in a larger context -/
 
 /-- ⭐**A term in a larger context**, the focus kept. -/
-def Term.wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {T : Ty} (t : Term σ Γ.toView T) : Term σ Γ'.toView T :=
+def Term.wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') {T : Ty} (t : Term σ Γ T) : Term σ Γ' T :=
   Term.wkTo h.focus h.tree t
 
-theorem Term.wk_heq {Γ Γ' : Ctx} (h : Γ.Inc Γ') {T : Ty} (t : Term σ Γ.toView T) :
+theorem Term.wk_heq {Γ Γ' : Ctx} (h : Γ.Inc Γ') {T : Ty} (t : Term σ Γ T) :
     HEq (t.wk h) (Term.move h.moves.view t) :=
   Term.wkTo_heq _ _ t
 
 theorem Term.wk_wk {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') {T : Ty}
-    (t : Term σ Γ.toView T) : (t.wk h).wk h' = t.wk (h.trans h') :=
+    (t : Term σ Γ T) : (t.wk h).wk h' = t.wk (h.trans h') :=
   eq_of_heq ((Term.wk_heq h' _).trans ((Term.move_heq _ (Ty.move_id T).symm (Term.wk_heq h t)).trans
     ((Term.move_move h.moves.view h'.moves.view (h.trans h').moves.view rfl (fun _ _ => rfl)
       (fun _ _ => rfl) t).trans (Term.wk_heq _ t).symm)))
 
-theorem Term.wk_self {Γ : Ctx} (h : Γ.Inc Γ) {T : Ty} (t : Term σ Γ.toView T) : t.wk h = t :=
+theorem Term.wk_self {Γ : Ctx} (h : Γ.Inc Γ) {T : Ty} (t : Term σ Γ T) : t.wk h = t :=
   eq_of_heq ((Term.wk_heq h t).trans (Term.move_fix h.moves.view rfl (fun _ _ => rfl) t))
 
 /-- ⭐**`≡` weakened is `≡` of the weakened terms.** -/
-theorem WFF.eqH_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (T : Ty) (t s : Term σ Γ.toView T) :
+theorem WFF.eqH_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (T : Ty) (t s : Term σ Γ T) :
     (WFF.eqH T t s).wk h = WFF.eqH T (t.wk h) (s.wk h) :=
   (WFF.eqH_move T h.moves t s).trans
     (eq_of_heq (WFF.eqH_heq rfl (Ty.move_id T) (Term.wk_heq h t).symm (Term.wk_heq h s).symm))
@@ -77,12 +77,12 @@ variable {g : Grow} {S : Set (Hyp σ)}
 
 /-- `≡` of two terms at a stage, in the limit. -/
 def EqAt (g : Grow) (S : Set (Hyp σ)) {T : Ty} {n : ℕ} {w : Pos} {h : (g.L n).Has w}
-    (s t : Term σ (g.cx n w h).toView T) : Prop :=
+    (s t : Term σ (g.cx n w h) T) : Prop :=
   Holds g S ⟨g.cx n w h, WFF.eqH T s t⟩
 
 /-- ⭐**`≡` does not depend on the stage.** -/
 theorem eqAt_wk {T : Ty} {n m : ℕ} (hm : n ≤ m) {w : Pos} {h : (g.L n).Has w}
-    {h' : (g.L m).Has w} (s t : Term σ (g.cx n w h).toView T) :
+    {h' : (g.L m).Has w} (s t : Term σ (g.cx n w h) T) :
     EqAt g S (s.wk (Grow.cx_inc hm h h')) (t.wk (Grow.cx_inc hm h h')) ↔ EqAt g S s t := by
   unfold EqAt
   rw [← Holds.wk_iff (Grow.cx_inc hm h h') (Grow.cx_lim h'), WFF.eqH_wk]
@@ -91,11 +91,11 @@ theorem eqAt_wk {T : Ty} {n m : ℕ} (hm : n ≤ m) {w : Pos} {h : (g.L n).Has w
 structure Nm (g : Grow) (w : Pos) (T : Ty) : Type where
   n : ℕ
   h : (g.L n).Has w
-  t : Term σ (g.cx n w h).toView T
+  t : Term σ (g.cx n w h) T
 
 /-- The term at a later stage. -/
 abbrev Nm.at {w : Pos} {T : Ty} (a : Nm (σ := σ) g w T) {m : ℕ} (hm : a.n ≤ m) :
-    Term σ (g.cx m w (Grow.has_up hm a.h)).toView T :=
+    Term σ (g.cx m w (Grow.has_up hm a.h)) T :=
   a.t.wk (Grow.cx_inc hm a.h _)
 
 theorem Nm.at_at {w : Pos} {T : Ty} (a : Nm (σ := σ) g w T) {m k : ℕ} (hm : a.n ≤ m)
@@ -136,25 +136,25 @@ def Obj (g : Grow) (S : Set (Hyp σ)) (w : Pos) (T : Ty) : Type :=
   Quotient (objSetoid (σ := σ) g S w T)
 
 /-- The object of a term. -/
-def ob {n : ℕ} {w : Pos} {h : (g.L n).Has w} {T : Ty} (t : Term σ (g.cx n w h).toView T) :
+def ob {n : ℕ} {w : Pos} {h : (g.L n).Has w} {T : Ty} (t : Term σ (g.cx n w h) T) :
     Obj g S w T :=
   Quotient.mk _ ⟨n, h, t⟩
 
 variable {w : Pos} {T : Ty}
 
 theorem exists_ob (q : Obj (σ := σ) g S w T) :
-    ∃ (n : ℕ) (h : (g.L n).Has w) (t : Term σ (g.cx n w h).toView T), q = ob t := by
+    ∃ (n : ℕ) (h : (g.L n).Has w) (t : Term σ (g.cx n w h) T), q = ob t := by
   obtain ⟨⟨n, h, t⟩, rfl⟩ := Quotient.exists_rep q
   exact ⟨n, h, t, rfl⟩
 
-theorem ob_eq_iff {n : ℕ} {h : (g.L n).Has w} {t s : Term σ (g.cx n w h).toView T} :
+theorem ob_eq_iff {n : ℕ} {h : (g.L n).Has w} {t s : Term σ (g.cx n w h) T} :
     ob (S := S) t = ob s ↔ EqAt g S t s := by
   refine Quotient.eq.trans ((same_iff (a := ⟨n, h, t⟩) (b := ⟨n, h, s⟩) (Nat.le_refl n)
     (Nat.le_refl n)).trans ?_)
   rw [Nm.at, Nm.at, Term.wk_self, Term.wk_self]
 
 theorem ob_wk {n m : ℕ} (hm : n ≤ m) {h : (g.L n).Has w} {h' : (g.L m).Has w}
-    (t : Term σ (g.cx n w h).toView T) :
+    (t : Term σ (g.cx n w h) T) :
     ob (S := S) (t.wk (Grow.cx_inc hm h h')) = ob t := by
   refine Quotient.sound ((same_iff (a := ⟨m, h', _⟩) (b := ⟨n, h, t⟩) (Nat.le_refl m) hm).mpr ?_)
   rw [Nm.at, Term.wk_self]
@@ -162,8 +162,8 @@ theorem ob_wk {n m : ℕ} (hm : n ≤ m) {h : (g.L n).Has w} {h' : (g.L m).Has w
 
 /-- Two objects at one stage. -/
 theorem exists_ob₂ {A B : Ty} (p : Obj (σ := σ) g S w A) (q : Obj (σ := σ) g S w B) :
-    ∃ (n : ℕ) (h : (g.L n).Has w) (t : Term σ (g.cx n w h).toView A)
-      (s : Term σ (g.cx n w h).toView B), p = ob t ∧ q = ob s := by
+    ∃ (n : ℕ) (h : (g.L n).Has w) (t : Term σ (g.cx n w h) A)
+      (s : Term σ (g.cx n w h) B), p = ob t ∧ q = ob s := by
   obtain ⟨n₁, h₁, t, rfl⟩ := exists_ob p
   obtain ⟨n₂, h₂, s, rfl⟩ := exists_ob q
   exact ⟨max n₁ n₂, Grow.has_up (Nat.le_max_left _ _) h₁, _, _,
@@ -171,7 +171,7 @@ theorem exists_ob₂ {A B : Ty} (p : Obj (σ := σ) g S w A) (q : Obj (σ := σ)
 
 /-- Finitely many objects at one stage. -/
 theorem exists_obs : ∀ {k : ℕ} (d : Fin k → Obj (σ := σ) g S w T) (n₀ : ℕ) (_ : (g.L n₀).Has w),
-    ∃ (n : ℕ) (_ : n₀ ≤ n) (h : (g.L n).Has w) (ts : Fin k → Term σ (g.cx n w h).toView T),
+    ∃ (n : ℕ) (_ : n₀ ≤ n) (h : (g.L n).Has w) (ts : Fin k → Term σ (g.cx n w h) T),
       d = fun i => ob (ts i)
   | 0, _, n₀, h₀ => ⟨n₀, Nat.le_refl _, h₀, Fin.elim0, funext fun i => i.elim0⟩
   | k + 1, d, n₀, h₀ => by

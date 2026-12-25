@@ -48,19 +48,19 @@ def FOStruct.upd {S : FOStruct.{u} σ} (a : Root → Option S.dom) (r : Root) (d
 
 mutual
   /-- First-order function applications: function symbols applied to first-order terms. -/
-  def Func.IsFO : {V : View} → {n : ℕ} → Func σ V n → Prop
+  def Func.IsFO : {V : Ctx} → {n : ℕ} → Func σ V n → Prop
     | _, _, .F _ => True
     | _, _, .eval g t => Func.IsFO g ∧ Term.IsFO t
 
   /-- ⭐**First-order terms**: roots and function applications. -/
-  def Term.IsFO : {V : View} → {T : Ty} → Term σ V T → Prop
+  def Term.IsFO : {V : Ctx} → {T : Ty} → Term σ V T → Prop
     | _, _, .var (.root _) _ => True
     | _, _, .func f => Func.IsFO f
     | _, _, _ => False
 end
 
 /-- First-order relation applications. -/
-def Rel.IsFO : {V : View} → {n : ℕ} → Rel σ V n → Prop
+def Rel.IsFO : {V : Ctx} → {n : ℕ} → Rel σ V n → Prop
   | _, _, .R _ => True
   | _, _, .eval ρ t => Rel.IsFO ρ ∧ Term.IsFO t
 
@@ -84,14 +84,14 @@ def WFF.IsFO : {Γ : Ctx} → WFF σ Γ → Prop
 mutual
   /-- Tarski's value of a function application. -/
   def Func.foVal (S : FOStruct.{u} σ) (a : Root → Option S.dom) :
-      {V : View} → {n : ℕ} → Func σ V n → Option ((Fin n → S.dom) → S.dom)
+      {V : Ctx} → {n : ℕ} → Func σ V n → Option ((Fin n → S.dom) → S.dom)
     | _, _, .F f => some fun args => S.func f.1 fun i => args (Fin.cast f.2 i)
     | _, _, .eval g t => (Func.foVal S a g).bind fun G =>
         (Term.foVal S a t).map fun d args => G (Fin.cons d args)
 
   /-- ⭐**Tarski's value of a term**: a root's under the assignment. -/
   def Term.foVal (S : FOStruct.{u} σ) (a : Root → Option S.dom) :
-      {V : View} → {T : Ty} → Term σ V T → Option S.dom
+      {V : Ctx} → {T : Ty} → Term σ V T → Option S.dom
     | _, _, .var (.root r) _ => a r
     | _, _, .func f => (Func.foVal S a f).map fun G => G Fin.elim0
     | _, _, _ => none
@@ -99,7 +99,7 @@ end
 
 /-- Tarski's value of a relation application. -/
 def Rel.foVal (S : FOStruct.{u} σ) (a : Root → Option S.dom) :
-    {V : View} → {n : ℕ} → Rel σ V n → Option ((Fin n → S.dom) → Prop)
+    {V : Ctx} → {n : ℕ} → Rel σ V n → Option ((Fin n → S.dom) → Prop)
   | _, _, .R r => some fun args => S.rel r.1 fun i => args (Fin.cast r.2 i)
   | _, _, .eval ρ t => (Rel.foVal S a ρ).bind fun P =>
       (Term.foVal S a t).map fun d args => P (Fin.cons d args)
@@ -137,7 +137,7 @@ section Corr
 variable {M : Model.{u} σ}
 
 mutual
-  theorem Func.interp_fo {η : Env M} : ∀ {V : View} {n : ℕ} (g : Func σ V n), g.IsFO →
+  theorem Func.interp_fo {η : Env M} : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n), g.IsFO →
       η.Fits V.tree → Func.interp η g = (g.foVal (M.structAt (η.world V.focus))
         (η.assign (η.world V.focus))).map fun G => ⟨η.world V.focus, G⟩
     | _, _, .F _, _, _ => rfl
@@ -148,7 +148,7 @@ mutual
           simp [Frame.Obj.as_self]
         rfl
 
-  theorem Term.interp_fo {η : Env M} : ∀ {V : View} {T : Ty} (t : Term σ V T), t.IsFO →
+  theorem Term.interp_fo {η : Env M} : ∀ {V : Ctx} {T : Ty} (t : Term σ V T), t.IsFO →
       η.Fits V.tree → Term.interp η t = (t.foVal (M.structAt (η.world V.focus))
         (η.assign (η.world V.focus))).map fun d => ⟨η.world V.focus, .base, d⟩
     | V, _, .var (.root r) hv, _, hη => by
@@ -176,7 +176,7 @@ mutual
     | _, _, .diatm _ _ _ _, h, _ => False.elim h
 end
 
-theorem Rel.interp_fo {η : Env M} : ∀ {V : View} {n : ℕ} (ρ : Rel σ V n), ρ.IsFO →
+theorem Rel.interp_fo {η : Env M} : ∀ {V : Ctx} {n : ℕ} (ρ : Rel σ V n), ρ.IsFO →
     η.Fits V.tree → Rel.interp η ρ = (ρ.foVal (M.structAt (η.world V.focus))
       (η.assign (η.world V.focus))).map fun P => ⟨η.world V.focus, P⟩
   | _, _, .R _, _, _ => by simp only [Rel.interp, Rel.foVal, Option.map_some]; rfl
@@ -355,7 +355,7 @@ theorem Model.fo_laws (S : FOStruct.{u} σ) : (Model.fo S).Laws := by
 /-! ## Every term has a value there -/
 
 mutual
-  theorem Func.interp_foM {S : FOStruct.{u} σ} : ∀ {V : View} {n : ℕ} (g : Func σ V n)
+  theorem Func.interp_foM {S : FOStruct.{u} σ} : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n)
       (η : Env (Model.fo S)), η.Fits V.tree → (Func.interp η g).isSome
     | _, _, .F _, _, _ => rfl
     | _, _, .eval g t, η, hη => by
@@ -367,7 +367,7 @@ mutual
           Frame.Obj.as_self]
         rfl
 
-  theorem Term.interp_foM {S : FOStruct.{u} σ} : ∀ {V : View} {T : Ty} (t : Term σ V T)
+  theorem Term.interp_foM {S : FOStruct.{u} σ} : ∀ {V : Ctx} {T : Ty} (t : Term σ V T)
       (η : Env (Model.fo S)), η.Fits V.tree → (Term.interp η t).isSome
     | _, _, .var v hv, η, hη => by
         obtain ⟨x, hx⟩ := hη.get v .base hv.2

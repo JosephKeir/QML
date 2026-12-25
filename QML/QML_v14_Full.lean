@@ -25,7 +25,7 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐**A body's type at a successor**: in the environment sending the term's own branch to `v`,
     a type the child supports means the family closed over the branch, at `v`. -/
-theorem Env.sem_push {M : Model.{u} σ} (η : Env M) (V : View) {B : Ty}
+theorem Env.sem_push {M : Model.{u} σ} (η : Env M) (V : Ctx) {B : Ty}
     (hB : V.child.tree.SuppTy B) (v : M.frame.W) :
     (η.push V.c v).sem B = (η.semB η.ρ₀ (B.abst 0 V.c)).inst 0 v := by
   have ag := Env.Agree.push_self η (V.not_has_bd V.focus) v
@@ -114,7 +114,7 @@ theorem Model.one_laws : (Model.one σ).Laws :=
 /-! ## Every term has a value there -/
 
 mutual
-  theorem Func.interp_one : ∀ {V : View} {n : ℕ} (g : Func σ V n) (η : Env (Model.one σ)),
+  theorem Func.interp_one : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n) (η : Env (Model.one σ)),
       η.Fits V.tree → (Func.interp η g).isSome
     | _, _, .F _, _, _ => rfl
     | _, _, .eval g t, η, hη => by
@@ -126,7 +126,7 @@ mutual
           Frame.Obj.as_self]
         rfl
 
-  theorem Term.interp_one : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env (Model.one σ)),
+  theorem Term.interp_one : ∀ {V : Ctx} {T : Ty} (t : Term σ V T) (η : Env (Model.one σ)),
       η.Fits V.tree → (Term.interp η t).isSome
     | _, _, .var v hv, η, hη => by
         obtain ⟨x, hx⟩ := hη.get v .base hv.2
@@ -191,7 +191,7 @@ theorem Model.one_full : (Model.one σ).Full := fun _ _ t η hη => Term.interp_
 
 /-- ⭐**No new extents** (D18): the possible object a term of `◇A` denotes is present just where
     the object it is built on is, among the worlds accessible from here. -/
-theorem Term.extent_held {M : Model.{u} σ} {η : Env M} {V : View} (hη : η.Fits V.tree) {A : Ty}
+theorem Term.extent_held {M : Model.{u} σ} {η : Env M} {V : Ctx} (hη : η.Fits V.tree) {A : Ty}
     (t : Term σ V (.dia A)) {o : M.frame.Obj} (ht : Term.interp η t = some o) :
     ∃ (q : M.frame.Pos (η.world V.focus) (η.semB η.ρ₀ A))
       (w : M.frame.W) (G : SemTy M.frame.W) (p : M.frame.Pos w G),

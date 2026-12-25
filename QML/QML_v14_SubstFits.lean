@@ -161,9 +161,9 @@ theorem Tree.Ref.unique {L : Tree} : ∀ {v : Addr} {T T' : Ty}, L.Ref v T → L
 
 namespace SubE
 
-/-- ⭐**A term entry fits**: its view moves into the target with the focus going to `p`, and its
+/-- ⭐**A term entry fits**: its context moves into the target with the focus going to `p`, and its
     type moves to `T`. -/
-structure TmFits (L : Tree) (p : Pos) (V : View) (U : Ty) (f : Pos → Pos) (ν : Root → Name)
+structure TmFits (L : Tree) (p : Pos) (V : Ctx) (U : Ty) (f : Pos → Pos) (ν : Root → Name)
     (T : Ty) : Prop where
   focus : p = f V.focus
   moves : Tree.Moves f V.tree L ν
@@ -183,7 +183,7 @@ def FitsW (L : Tree) (p : Pos) : SubE σ → Ty → Prop
   | .body z V U _ f ν, X => z.pos = p ∧ (∃ Z, L.Wit z Z) ∧ TmFits (L.openW z) p V U f ν X
   | _, _ => False
 
-theorem TmFits.mono {L L' : Tree} {p : Pos} {V : View} {U T : Ty} {f : Pos → Pos}
+theorem TmFits.mono {L L' : Tree} {p : Pos} {V : Ctx} {U T : Ty} {f : Pos → Pos}
     {ν : Root → Name} (h : TmFits L p V U f ν T) (hR : L.Le L') : TmFits L' p V U f ν T :=
   ⟨h.focus, h.moves.trans_le hR, h.ty⟩
 
@@ -256,7 +256,7 @@ theorem Fits.snd (h : e.Fits L p (.prod A B)) : (e.proj .snd).Fits L p B := by
   | hide => exact h
 
 /-- The body of a closing introduction, moved along the graft. -/
-theorem ty_graft {V : View} {B₀ : Ty} (hB : V.child.tree.SuppTy B₀) {f : Pos → Pos}
+theorem ty_graft {V : Ctx} {B₀ : Ty} (hB : V.child.tree.SuppTy B₀) {f : Pos → Pos}
     {ν : Root → Name} (l : Pos) :
     B₀.move (upd f V.c l) ν = ((B₀.abst 0 V.c).move f ν).inst 0 l := by
   have hold : ∀ q, V.tree.Has q → upd f V.c l q = f q := fun q hq =>
@@ -269,7 +269,7 @@ theorem ty_graft {V : View} {B₀ : Ty} (hB : V.child.tree.SuppTy B₀) {f : Pos
   rw [← e, Ty.inst_abst]
 
 /-- The term entry of a `ν`-object, one move away. -/
-theorem TmFits.app {V : View} {B₀ : Ty} (t : Term σ V.child B₀) {f : Pos → Pos}
+theorem TmFits.app {V : Ctx} {B₀ : Ty} (t : Term σ V.child B₀) {f : Pos → Pos}
     {ν : Root → Name} {T : Ty} (h : TmFits L p V (.nu (B₀.abst 0 V.c)) f ν (.nu T)) {l : Pos}
     (ha : L.Arrow p l) : TmFits L p V.child B₀ (upd f V.c l) ν (T.inst 0 l) := by
   have hne : V.focus ≠ V.c := V.ne_newAt V.here V.focus
@@ -296,7 +296,7 @@ theorem Fits.app (h : e.Fits L p (.nu B)) {l : Pos} (ha : L.Arrow p l) :
 
 theorem Fits.at {t : Pos} (h : e.Fits L p (.at (.free t) A)) :
     (e.proj (.at t)).Fits L t A := by
-  have key : ∀ {V : View} {f : Pos → Pos} {ν : Root → Name} {t₀ : Pos} {A₀ : Ty},
+  have key : ∀ {V : Ctx} {f : Pos → Pos} {ν : Root → Name} {t₀ : Pos} {A₀ : Ty},
       TmFits L p V (.at (.free t₀) A₀) f ν (.at (.free t) A) → (ht : V.tree.Has t₀) →
         TmFits L t (V.at t₀ ht) A₀ f ν A := fun h _ =>
     ⟨(WRef.free.inj (Ty.at.inj h.ty).1).symm, h.moves, (Ty.at.inj h.ty).2⟩
@@ -313,7 +313,7 @@ theorem Fits.at {t : Pos} (h : e.Fits L p (.at (.free t) A)) :
   | hide => exact h
 
 /-- The content entry of a possible object built on `x`, one move away. -/
-theorem TmFits.dia {V : View} {A₀ : Ty} {x : Addr} (hx : ∃ X, V.Ty x (.dia X))
+theorem TmFits.dia {V : Ctx} {A₀ : Ty} {x : Addr} (hx : ∃ X, V.Ty x (.dia X))
     (u : Term σ (V.diaBody x hx) A₀) {f : Pos → Pos} {ν : Root → Name} {T : Ty}
     (h : TmFits L p V (.dia (A₀.abst 0 V.c)) f ν (.dia T)) {l : Pos} (ha : L.Arrow p l) :
     SubE.FitsW L l (.body ((x.move f ν).step (.dia l)) (V.diaBody x hx) A₀ u

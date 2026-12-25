@@ -3,17 +3,17 @@ import QML.QML_v14_Ctx
 /-!
 # QML v14 — terms
 
-Terms at a view, one introduction form for each type former (`docs/v14-plan.md` §2.3), as V13's
+Terms at a context, one introduction form for each type former (`docs/v14-plan.md` §2.3), as V13's
 `QML_v13_Terms`.  Terms are η-long and β-normal: eliminations are address steps, so a variable is
 an address of base type only (decided 2026-12-10), and a variable of another type is reached through
 its components and values.
 
 * `nutm t`: an object of `ν.B`, from a term `t` at a new branch `c` of the focus
-  (`View.child`), the focus staying; its type is `t`'s closed over `c`.  `□A`'s objects are
+  (`Ctx.child`), the focus staying; its type is `t`'s closed over `c`.  `□A`'s objects are
   `nutm (atm c t)`.  Introductions close, so `c` is gone from the type by construction.
 * `atm t u`: an object of `@t A`, from a term `u` formed at `t`, one move from the focus.
 * `diatm x u`: a possible object built on the held possible object `x` (visible at the focus), from
-  a term `u` at the new branch, with `x`'s content there opened (`View.diaBody`); its
+  a term `u` at the new branch, with `x`'s content there opened (`Ctx.diaBody`); its
   content type is `u`'s closed over the branch, and must be well formed at the branch without the
   opening, as `◇A` forms it: the opening serves the term, not its type (no type mentions an
   object: presence belongs to formulas, `docs/v14-presence-proofs.md` §11).  It is present where
@@ -26,31 +26,31 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys]
 
-namespace View
+namespace Ctx
 
 /-! ## A term's own branch -/
 
 /-- ⭐**A term's own `ν`**: a new branch at the focus, the focus staying. -/
-abbrev child (V : View) : View := V.addChild V.focus V.here
+abbrev child (V : Ctx) : Ctx := V.addChild V.focus V.here
 
 /-- The branch a term's own `ν` opens. -/
-abbrev c (V : View) : Pos := V.newAt V.focus
+abbrev c (V : Ctx) : Pos := V.newAt V.focus
 
-/-- The tree of a view grows into its child's. -/
-theorem tree_child (V : View) : V.tree.Le V.child.tree := Tree.le_add (V.not_has_bd _)
+/-- The tree of a context grows into its child's. -/
+theorem tree_child (V : Ctx) : V.tree.Le V.child.tree := Tree.le_add (V.not_has_bd _)
 
 /-- The new branch is in the child's tree. -/
-theorem child_has_c (V : View) : V.child.tree.Has V.c := ⟨Layer.new, if_pos rfl⟩
+theorem child_has_c (V : Ctx) : V.child.tree.Has V.c := ⟨Layer.new, if_pos rfl⟩
 
 /-- ⭐**Going up the new branch is a move.** -/
-theorem arrow_child (V : View) : V.child.tree.Arrow V.focus V.c :=
+theorem arrow_child (V : Ctx) : V.child.tree.Arrow V.focus V.c :=
   .up V.child.here V.child_has_c
 
 /-- The content of a possible object visible at the focus, read at the new branch. -/
-abbrev contC (V : View) (x : Addr) : Addr := .step x (.dia V.c)
+abbrev contC (V : Ctx) (x : Addr) : Addr := .step x (.dia V.c)
 
 /-- ⭐**A possible object's content at the new branch is a possible content there.** -/
-theorem wit_contC {V : View} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X)) :
+theorem wit_contC {V : Ctx} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X)) :
     V.child.tree.Wit (V.contC x) (X.inst 0 V.c) := by
   refine ⟨X, V.tree_child.ref hx.2, ?_, rfl⟩
   change Tree.Arrow _ x.pos V.c
@@ -58,32 +58,32 @@ theorem wit_contC {V : View} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X)) :
   exact V.arrow_child
 
 /-- ⭐**A possible object's body**: at the new branch, with `x`'s content there opened. -/
-def diaBody (V : View) (x : Addr) (hx : ∃ X, V.Ty x (.dia X)) : View :=
+def diaBody (V : Ctx) (x : Addr) (hx : ∃ X, V.Ty x (.dia X)) : Ctx :=
   (V.child.at V.c V.child_has_c).openW (V.contC x) (hx.elim fun _ h => ⟨_, wit_contC h⟩)
 
-end View
+end Ctx
 
 mutual
   /-- Function symbols applied to some of their arguments. -/
-  inductive Func (σ : Signature) : View → ℕ → Type where
-    | F {V : View} {n : ℕ} (f : {f : σ.FuncSyms // σ.funcArity f = n}) : Func σ V n
-    | eval {V : View} {n : ℕ} : Func σ V (n + 1) → Term σ V .base → Func σ V n
+  inductive Func (σ : Signature) : Ctx → ℕ → Type where
+    | F {V : Ctx} {n : ℕ} (f : {f : σ.FuncSyms // σ.funcArity f = n}) : Func σ V n
+    | eval {V : Ctx} {n : ℕ} : Func σ V (n + 1) → Term σ V .base → Func σ V n
 
   /-- ⭐**Terms**, typed: one introduction form for each type former. -/
-  inductive Term (σ : Signature) : View → Ty → Type where
+  inductive Term (σ : Signature) : Ctx → Ty → Type where
     /-- A variable: an address of base type visible at the focus. -/
-    | var {V : View} (v : Addr) (h : V.Ty v .base) : Term σ V .base
-    | func {V : View} : Func σ V 0 → Term σ V .base
-    | unit {V : View} : Term σ V .unit
-    | pair {V : View} {A B : Ty} : Term σ V A → Term σ V B → Term σ V (.prod A B)
+    | var {V : Ctx} (v : Addr) (h : V.Ty v .base) : Term σ V .base
+    | func {V : Ctx} : Func σ V 0 → Term σ V .base
+    | unit {V : Ctx} : Term σ V .unit
+    | pair {V : Ctx} {A B : Ty} : Term σ V A → Term σ V B → Term σ V (.prod A B)
     /-- `ν.B`'s objects: a term at a new branch, the focus staying. -/
-    | nutm {V : View} {B : Ty} : Term σ V.child B → Term σ V (.nu (B.abst 0 V.c))
+    | nutm {V : Ctx} {B : Ty} : Term σ V.child B → Term σ V (.nu (B.abst 0 V.c))
     /-- `@t A`'s objects: a term formed at `t`, one move away. -/
-    | atm {V : View} {A : Ty} (t : Pos) (ha : V.tree.Arrow V.focus t) :
+    | atm {V : Ctx} {A : Ty} (t : Pos) (ha : V.tree.Arrow V.focus t) :
         Term σ (V.at t ha.has.2) A → Term σ V (.at (.free t) A)
     /-- `◇A`'s objects: built on a held possible object `x`, from a term at the new branch with
         `x`'s content opened (D18). -/
-    | diatm {V : View} {A : Ty} (x : Addr) (hx : ∃ X, V.Ty x (.dia X))
+    | diatm {V : Ctx} {A : Ty} (x : Addr) (hx : ∃ X, V.Ty x (.dia X))
         (hA : V.child.tree.WfTy V.c A) :
         Term σ (V.diaBody x hx) A → Term σ V (.dia (A.abst 0 V.c))
 end
@@ -124,7 +124,7 @@ theorem Ty.abst_at_self (A : Ty) (c : Pos) :
 
 /-- ⭐**A necessary object** from a term of `A` at the new branch: `nutm (atm c t)`, of type
     `ν. @▢0 A`, with `A` closed over the branch (so `A` may say what holds there). -/
-def Term.boxtm {σ : Signature} {V : View} {A : Ty}
+def Term.boxtm {σ : Signature} {V : Ctx} {A : Ty}
     (t : Term σ (V.child.at V.c V.child_has_c) A) :
     Term σ V (.nu (.at (.bnd 0) (A.abst 0 V.c))) :=
   Ty.abst_at_self A V.c ▸ .nutm (Term.atm V.c V.arrow_child t)
@@ -137,8 +137,8 @@ theorem Tree.suppTy_abst_add {L : Tree} {c : Pos} {B : Ty}
   Ty.Supp.mono (fun _ ⟨hq, h'⟩ => (Tree.has_add h').resolve_left hq)
     (fun _ => Tree.hasRoot_add) (Nat.le_refl _) (Ty.Supp.abst (Nat.le_refl 0) hB)
 
-/-- ⭐**A term's type is supported by its view's tree.** -/
-theorem Term.suppTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.SuppTy T
+/-- ⭐**A term's type is supported by its context's tree.** -/
+theorem Term.suppTy : ∀ {V : Ctx} {T : Ty}, Term σ V T → V.tree.SuppTy T
   | _, _, .var _ _ => trivial
   | _, _, .func _ => trivial
   | _, _, .unit => trivial

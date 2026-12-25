@@ -22,12 +22,12 @@ variable [ModalSys]
 /-! ## Moves into a new branch -/
 
 /-- ⭐**Going up a new branch is a move.** -/
-theorem View.arrow_addChild (V : View) (m : Pos) (hm : V.tree.Has m) :
+theorem Ctx.arrow_addChild (V : Ctx) (m : Pos) (hm : V.tree.Has m) :
     (V.addChild m hm).tree.Arrow m (V.newAt m) :=
   .up ((Tree.le_add (V.not_has_bd _)).sk.has _ hm) ⟨Layer.new, if_pos rfl⟩
 
 /-- ⭐**A possible object held at `m` has a possible content up a new branch of `m`.** -/
-theorem View.wit_addChild (V : View) (m : Pos) (hm : V.tree.Has m) {x : Addr}
+theorem Ctx.wit_addChild (V : Ctx) (m : Pos) (hm : V.tree.Has m) {x : Addr}
     {X : V14.Ty} (hx : V.tree.Ref x (.dia X)) (hp : x.pos = m) :
     (V.addChild m hm).tree.Wit (.step x (.dia (V.newAt m))) (X.inst 0 (V.newAt m)) := by
   refine ⟨X, (Tree.le_add (V.not_has_bd _)).ref hx, ?_, rfl⟩
@@ -39,38 +39,38 @@ namespace Ctx
 
 /-- `ν_m`'s new branch is one move from `m`. -/
 theorem arrow_nu (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) : (Γ.nu m hm).tree.Arrow m (Γ.newAt m) :=
-  Γ.toView.arrow_addChild m hm
+  Γ.arrow_addChild m hm
 
 /-- The possible content, up `ν`'s new branch at the focus, of a possible object held here. -/
 abbrev cont (Γ : Ctx) (x : Addr) : Addr := .step x (.dia (Γ.newAt Γ.focus))
 
-theorem wit_cont (Γ : Ctx) {x : Addr} (hx : ∃ X, Γ.toView.Ty x (.dia X)) :
+theorem wit_cont (Γ : Ctx) {x : Addr} (hx : ∃ X, Γ.Ty x (.dia X)) :
     ∃ X, (Γ.nu Γ.focus Γ.here).tree.Wit (Γ.cont x) X :=
-  hx.elim fun _ h => ⟨_, Γ.toView.wit_addChild _ Γ.here h.2 h.1⟩
+  hx.elim fun _ h => ⟨_, Γ.wit_addChild _ Γ.here h.2 h.1⟩
 
 end Ctx
 
 /-! ## Formulas -/
 
 /-- Relation symbols applied to some of their arguments. -/
-inductive Rel (σ : Signature) : View → ℕ → Type where
-  | R {V : View} {n : ℕ} (r : {r : σ.RelSyms // σ.relArity r = n}) : Rel σ V n
-  | eval {V : View} {n : ℕ} : Rel σ V (n + 1) → Term σ V .base → Rel σ V n
+inductive Rel (σ : Signature) : Ctx → ℕ → Type where
+  | R {V : Ctx} {n : ℕ} (r : {r : σ.RelSyms // σ.relArity r = n}) : Rel σ V n
+  | eval {V : Ctx} {n : ℕ} : Rel σ V (n + 1) → Term σ V .base → Rel σ V n
 
 /-- ⭐**Formulas** at a context. -/
 inductive WFF (σ : Signature) : Ctx → Type where
-  | atom {Γ : Ctx} : Rel σ Γ.toView 0 → WFF σ Γ
-  | eq {Γ : Ctx} : Term σ Γ.toView .base → Term σ Γ.toView .base → WFF σ Γ
+  | atom {Γ : Ctx} : Rel σ Γ 0 → WFF σ Γ
+  | eq {Γ : Ctx} : Term σ Γ .base → Term σ Γ .base → WFF σ Γ
   | top {Γ : Ctx} : WFF σ Γ
   | bot {Γ : Ctx} : WFF σ Γ
   | and {Γ : Ctx} : WFF σ Γ → WFF σ Γ → WFF σ Γ
   | or {Γ : Ctx} : WFF σ Γ → WFF σ Γ → WFF σ Γ
   | imp {Γ : Ctx} : WFF σ Γ → WFF σ Γ → WFF σ Γ
   /-- `∀x:T φ`: every object of `T` at the focus. -/
-  | all {Γ : Ctx} (T : Ty) (hT : Γ.toView.WfTy T) :
+  | all {Γ : Ctx} (T : Ty) (hT : Γ.WfTy T) :
       WFF σ (Γ.bind T hT) → WFF σ Γ
   /-- `∃x:T φ`: some object of `T` at the focus. -/
-  | ex {Γ : Ctx} (T : Ty) (hT : Γ.toView.WfTy T) :
+  | ex {Γ : Ctx} (T : Ty) (hT : Γ.WfTy T) :
       WFF σ (Γ.bind T hT) → WFF σ Γ
   /-- `ν_m φ`: `φ` at every successor of the held world `m`, a new branch; the focus stays. -/
   | nu {Γ : Ctx} (m : Pos) (hm : Γ.tree.Has m) : WFF σ (Γ.nu m hm) → WFF σ Γ
@@ -97,17 +97,17 @@ abbrev box (φ : WFF σ (boxCtx Γ)) : WFF σ Γ := .nu _ Γ.here (.goto _ (Γ.a
 abbrev dia (φ : WFF σ (boxCtx Γ)) : WFF σ Γ := (box φ.neg).neg
 
 /-- `◇_x`'s body context: `□`'s, with `x`'s content there opened. -/
-abbrev diaXCtx (Γ : Ctx) (x : Addr) (hx : ∃ X, Γ.toView.Ty x (.dia X)) : Ctx :=
+abbrev diaXCtx (Γ : Ctx) (x : Addr) (hx : ∃ X, Γ.Ty x (.dia X)) : Ctx :=
   (boxCtx Γ).openW (Γ.cont x) (Γ.wit_cont hx)
 
 /-- ⭐**`◇_x φ := ◇◇⁰_{x.dia ▢0} φ`**: some successor where `x`'s content is present, with `φ` of
     it. -/
-abbrev diaX (x : Addr) (hx : ∃ X, Γ.toView.Ty x (.dia X)) (φ : WFF σ (diaXCtx Γ x hx)) :
+abbrev diaX (x : Addr) (hx : ∃ X, Γ.Ty x (.dia X)) (φ : WFF σ (diaXCtx Γ x hx)) :
     WFF σ Γ :=
   dia (.opn (Γ.cont x) (Γ.wit_cont hx) φ)
 
 /-- `□_x φ := ¬◇_x¬φ`. -/
-abbrev boxX (x : Addr) (hx : ∃ X, Γ.toView.Ty x (.dia X)) (φ : WFF σ (diaXCtx Γ x hx)) :
+abbrev boxX (x : Addr) (hx : ∃ X, Γ.Ty x (.dia X)) (φ : WFF σ (diaXCtx Γ x hx)) :
     WFF σ Γ :=
   (diaX x hx φ.neg).neg
 

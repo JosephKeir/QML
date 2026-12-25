@@ -264,7 +264,7 @@ theorem Addr.chain_wit {L : Tree} (hS : L.StkRoots) :
 
 mutual
   /-- Applications over a tree with stacked roots avoid a region missing the focus. -/
-  theorem Func.within_of {R : Pos → Prop} : {V : View} → {n : ℕ} → (f : Func σ V n) →
+  theorem Func.within_of {R : Pos → Prop} : {V : Ctx} → {n : ℕ} → (f : Func σ V n) →
       V.tree.StkRoots → Region R V.tree → ¬ R V.focus → Func.Within R f
     | _, _, .F _, _, _, _ => trivial
     | _, _, .eval f t, hS, hR, hf =>
@@ -272,7 +272,7 @@ mutual
 
   /-- ⭐⭐**Terms over a tree with stacked roots stay within the path** to their focus (and their
       own branches): they avoid every region missing the focus that their type avoids. -/
-  theorem Term.within_of {R : Pos → Prop} : {V : View} → {T : Ty} → (t : Term σ V T) →
+  theorem Term.within_of {R : Pos → Prop} : {V : Ctx} → {T : Ty} → (t : Term σ V T) →
       V.tree.StkRoots → Region R V.tree → ¬ R V.focus →
       T.Supp (Avoid R) (fun _ => True) 0 → Term.Within R t
     | _, _, .var v hv, hS, hR, hf, _ =>
@@ -317,7 +317,7 @@ def WFF.Stk : {Γ : Ctx} → WFF σ Γ → Prop
   | Γ, .opn y _ φ => y.pos = Γ.focus ∧ WFF.Stk φ
 
 /-- Relations over a tree with stacked roots avoid a region missing the focus. -/
-theorem Rel.within_of {R : Pos → Prop} {V : View} (hS : V.tree.StkRoots) (hR : Region R V.tree)
+theorem Rel.within_of {R : Pos → Prop} {V : Ctx} (hS : V.tree.StkRoots) (hR : Region R V.tree)
     (hf : ¬ R V.focus) : ∀ {n : ℕ} (ρ : Rel σ V n), Rel.Within R ρ
   | _, .R _ => by rw [Rel.Within]; trivial
   | _, .eval ρ t => by
@@ -349,7 +349,7 @@ theorem WFF.within_of {R : Pos → Prop} : {Γ : Ctx} → (φ : WFF σ Γ) → �
       have hm' : ¬ R m := h.1 ▸ hf
       have hc : ¬ R t := by
         rw [h.2.1]
-        exact hR.not_new hm' (Γ.toView.not_has_bd _)
+        exact hR.not_new hm' (Γ.not_has_bd _)
       exact ⟨hm', hc, WFF.within_of ψ h.2.2 (hS.add _)
         (hR.mono fun _ => (Γ.inc_nu _ hm).tree.sk.has _) hc⟩
   | _, .opn y hy φ, h, hS, hR, hf =>

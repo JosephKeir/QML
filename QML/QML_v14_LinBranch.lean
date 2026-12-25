@@ -120,7 +120,7 @@ theorem Claim.branch {S S' : Sq σ} {p : Pos} (hp : S.C.tree.Has p)
           LinPr P B (WFF.disj (rs ++ (P.pbox _ hb ψ :: bs))) →
           LinPr P B (WFF.disj (rs ++ bs)))
     (ih : Claim S') : Claim S := by
-  have hc : ¬ S.C.tree.Has (S.C.bd :: p) := S.C.toView.not_has_bd p
+  have hc : ¬ S.C.tree.Has (S.C.bd :: p) := S.C.not_has_bd p
   have hin : S.C.In S'.C := ⟨by rw [hT]; exact Tree.le_add hc, hsd⟩
   have hnp : ∀ r, ¬ p <:+ r → r ≠ S.C.bd :: p := fun r hr e => hr (e ▸ List.suffix_cons _ _)
   have hlay : ∀ r, r ≠ S.C.bd :: p → S'.C.tree.at r = S.C.tree.at r := fun r hr => by
@@ -203,7 +203,7 @@ theorem Claim.serial (hD : ModalSys.D = true) {C : Ctx} {Δ Θ : List (Hyp σ)} 
   refine Claim.branch (S' := ⟨C.nu p hp, Δ, Θ⟩) hp rfl (C.inc_nu p hp).sd (fun _ _ => rfl)
     (fun _ _ => rfl) ?_ ih
   intro P ls rs bs hf hP hl _ _ hb
-  have hc : ¬ C.tree.Has (C.bd :: P.focus) := hf ▸ C.toView.not_has_bd p
+  have hc : ¬ C.tree.Has (C.bd :: P.focus) := hf ▸ C.not_has_bd p
   have hT : (C.nu p hp).tree = C.tree.add (C.bd :: P.focus) := by rw [hf]; rfl
   have eΔ : Hyps.at Δ (WFF.boxCtx (P.withBd C.bd hb)).focus = [] := Hyps.at_fresh hΔC hc
   have eΘ : Hyps.at Θ (WFF.boxCtx (P.withBd C.bd hb)).focus = [] := Hyps.at_fresh hΘC hc
@@ -250,7 +250,7 @@ theorem Claim.nuR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {m : Pos} {h
     ((Γx.on C hx).inc_nu _ hm).sd (fun _ _ => rfl)
     (fun r hr => Hyps.at_cons_ne _ _ (by rw [hzs]; exact fun e => hr e.symm)) ?_ ih
   intro P ls rs bs hf hP hl _ hrs hb
-  have hc : ¬ C.tree.Has (C.bd :: P.focus) := hf ▸ C.toView.not_has_bd Γx.focus
+  have hc : ¬ C.tree.Has (C.bd :: P.focus) := hf ▸ C.not_has_bd Γx.focus
   have hT : ((Γx.on C hx).nu _ hm).tree = C.tree.add (C.bd :: P.focus) := by
     rw [hf]; rfl
   have hsd : C.sd = ((Γx.on C hx).nu _ hm).sd := ((Γx.on C hx).inc_nu _ hm).sd

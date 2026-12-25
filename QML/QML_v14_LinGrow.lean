@@ -52,7 +52,7 @@ theorem WFF.Stk.subst : {Γ Δ : Ctx} → {θ : Subst σ} → (h : θ.OnC Γ Δ)
           rw [(h.view.ok.fitsW Γ.good Δ.good hX).wit.1, hs.1, h.view.focus])
         (WFF.Stk.subst _ φ hs.2)
 
-theorem WFF.Stk.instFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
+theorem WFF.Stk.instFresh {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)}
     (hs : φ.Stk) : φ.instFresh.Stk :=
   WFF.Stk.subst _ φ hs
 
@@ -85,13 +85,13 @@ theorem Tree.has_add_self (L : Tree) (p : Pos) : (L.add p).Has p :=
 
 theorem Ctx.nextEntry_eq {Γ Γ' : Ctx} (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus) :
     Γ'.nextEntry = Γ.nextEntry := by
-  unfold Ctx.nextEntry View.nextEntry
+  unfold Ctx.nextEntry
   rw [e]
 
 /-- Inclusion of contexts with a new free root, the layers at the focus the same. -/
 theorem Ctx.Inc.addEntry {Γ Γ' : Ctx} (h : Γ.Inc Γ')
-    (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus) (T : Ty) (hT : Γ.toView.WfTy T)
-    (hT' : Γ'.toView.WfTy T) : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT') := by
+    (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus) (T : V14.Ty) (hT : Γ.WfTy T)
+    (hT' : Γ'.WfTy T) : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT') := by
   refine ⟨?_, h.focus,
     (Γ.inc_addEntry T hT).sd.symm.trans (h.sd.trans (Γ'.inc_addEntry T hT').sd)⟩
   change (Γ.tree.modify (Layer.addE T) Γ.focus).Le (Γ'.tree.modify (Layer.addE T) Γ'.focus)
@@ -104,12 +104,12 @@ theorem Ctx.Inc.addEntry {Γ Γ' : Ctx} (h : Γ.Inc Γ')
 /-- ⭐**Weakening through a quantifier**, the layers at the focus the same: a binder with the body
     weakened, whose fresh instance is the fresh instance weakened (`∀` and `∃` alike). -/
 theorem WFF.wk_quant {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus)
-    {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
-    ∃ (hT' : Γ'.toView.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
+    {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+    ∃ (hT' : Γ'.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
       (WFF.all T hT φ).wk h = .all T hT' χ ∧ (WFF.ex T hT φ).wk h = .ex T hT' χ ∧
       ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT'), φ.instFresh.wk h₂ = χ.instFresh := by
   have key : ∀ (T' : Ty) (eT : T.move (fun p => p) (fun r => r.name) = T')
-      (hT' : Γ'.toView.WfTy T'), ∃ χ : WFF σ (Γ'.bind T' hT'),
+      (hT' : Γ'.WfTy T'), ∃ χ : WFF σ (Γ'.bind T' hT'),
         HEq ((WFF.all T hT φ).wk h) (WFF.all T' hT' χ) ∧
         HEq ((WFF.ex T hT φ).wk h) (WFF.ex T' hT' χ) ∧
         ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T' hT'),
@@ -130,8 +130,8 @@ theorem WFF.wk_quant {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus 
 
 /-- ⭐**Weakening through `∀`** (`WFF.wk_quant`). -/
 theorem WFF.wk_all {Γ Γ' : Ctx} (h : Γ.Inc Γ') (e : Γ'.tree.at Γ'.focus = Γ.tree.at Γ.focus)
-    {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
-    ∃ (hT' : Γ'.toView.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
+    {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+    ∃ (hT' : Γ'.WfTy T) (χ : WFF σ (Γ'.bind T hT')),
       (WFF.all T hT φ).wk h = .all T hT' χ ∧
       ∀ h₂ : (Γ.addEntry T hT).Inc (Γ'.addEntry T hT'), φ.instFresh.wk h₂ = χ.instFresh :=
   let ⟨hT', χ, h₁, _, h₂⟩ := WFF.wk_quant h e φ; ⟨hT', χ, h₁, h₂⟩
@@ -164,8 +164,8 @@ namespace Grow
 
 variable {C C' : Ctx} {Δ Θ Δ' Θ' : List (Hyp σ)} {Q Q' : Ctx}
 
-theorem addEntry (g : Grow C C' Δ Θ Δ' Θ' Q Q') (T : Ty) (hT : Q.toView.WfTy T)
-    (hT' : Q'.toView.WfTy T) : Grow C C' Δ Θ Δ' Θ' (Q.addEntry T hT) (Q'.addEntry T hT') where
+theorem addEntry (g : Grow C C' Δ Θ Δ' Θ' Q Q') (T : Ty) (hT : Q.WfTy T)
+    (hT' : Q'.WfTy T) : Grow C C' Δ Θ Δ' Θ' (Q.addEntry T hT) (Q'.addEntry T hT') where
   inc := g.inc.addEntry g.lay T hT hT'
   path := g.path.addEntry T hT'
   lay := by

@@ -476,7 +476,7 @@ def Frame.Obj.pair {F : Frame.{u} σ} (o₁ o₂ : F.Obj) : Option F.Obj :=
 open Classical in
 mutual
   /-- Function applications: the function of the remaining arguments, at the focus's world. -/
-  def Func.interp : (η : Env M) → {V : View} → {n : ℕ} → Func σ V n → Option (M.frame.FObj n)
+  def Func.interp : (η : Env M) → {V : Ctx} → {n : ℕ} → Func σ V n → Option (M.frame.FObj n)
     | η, V, _, .F f =>
         some ⟨η.world V.focus, fun args =>
           M.funcInterp f.1 _ (fun i => args (Fin.cast f.2 i))⟩
@@ -489,7 +489,7 @@ mutual
       successor is the body's on the new branch sent there; `atm` re-reads the body's value as an
       `@` object; `diatm` is the possible object present where `x`'s
       content is, with the body's values as contents. -/
-  def Term.interp : (η : Env M) → {V : View} → {T : Ty} → Term σ V T → Option M.frame.Obj
+  def Term.interp : (η : Env M) → {V : Ctx} → {T : Ty} → Term σ V T → Option M.frame.Obj
     | η, _, _, .var v _ => η.get v
     | η, _, _, .func f => (Func.interp η f).map fun G => ⟨G.1, .base, G.2 Fin.elim0⟩
     | η, V, _, .unit => some ⟨η.world V.focus, .unit, PUnit.unit⟩
@@ -507,7 +507,7 @@ mutual
 end
 
 /-- Relation applications: the predicate of the remaining arguments, at the focus's world. -/
-def Rel.interp (η : Env M) : {V : View} → {n : ℕ} → Rel σ V n → Option (M.frame.RObj n)
+def Rel.interp (η : Env M) : {V : Ctx} → {n : ℕ} → Rel σ V n → Option (M.frame.RObj n)
   | V, _, .R r =>
       some ⟨η.world V.focus, fun args => M.relInterp r.1 _ (fun i => args (Fin.cast r.2 i))⟩
   | _, _, .eval ρ t =>
@@ -518,7 +518,7 @@ def Rel.interp (η : Env M) : {V : View} → {n : ℕ} → Rel σ V n → Option
 /-- ⭐**Every term has a value** in every fitting environment: Henkin's condition (plan §7.3's
     fallback).  Soundness is proved for models with it. -/
 def Model.Full (M : Model.{u} σ) : Prop :=
-  ∀ (V : View) (T : Ty) (t : Term σ V T) (η : Env M), η.Fits V.tree → (Term.interp η t).isSome
+  ∀ (V : Ctx) (T : Ty) (t : Term σ V T) (η : Env M), η.Fits V.tree → (Term.interp η t).isSome
 
 /-- ⭐**Satisfaction** at the formula's focus.  `ν_m` sends its new branch to each successor of
     `m`'s world; `goto` keeps the environment (only the focus moves, and every position has its

@@ -111,7 +111,7 @@ theorem sub_grow {C' : Ctx} (h : D.Inc C') : ∀ y ∈ s.T, y.1.In C' :=
   fun y hy => (s.sub y hy).trans (s.in_of hD h.in)
 
 /-- ⭐**`∃`'s witness**: a fresh root at the focus, by `∃`-elimination. -/
-def exWit {T : Ty} {hT : D.toView.WfTy T} {ψ : WFF σ (D.bind T hT)}
+def exWit {T : Ty} {hT : D.WfTy T} {ψ : WFF σ (D.bind T hT)}
     (hm : ⟨D, .ex T hT ψ⟩ ∈ s.T) : Stage Γ₀ σ where
   C := D.addEntry T hT
   sd := (D.inc_addEntry T hT).sd.symm.trans ((congrArg Tree.nextSlot hD).trans s.sd)
@@ -130,7 +130,7 @@ def exWit {T : Ty} {hT : D.toView.WfTy T} {ψ : WFF σ (D.bind T hT)}
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy)))
 
-theorem ext_exWit {T : Ty} {hT : D.toView.WfTy T} {ψ : WFF σ (D.bind T hT)}
+theorem ext_exWit {T : Ty} {hT : D.WfTy T} {ψ : WFF σ (D.bind T hT)}
     (hm : ⟨D, .ex T hT ψ⟩ ∈ s.T) : s.Ext (s.exWit hD hm) :=
   ⟨hD ▸ (D.inc_addEntry T hT).tree, fun _ h => Set.mem_insert_of_mem _ h⟩
 

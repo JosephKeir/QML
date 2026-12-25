@@ -24,7 +24,7 @@ theorem Env.ρ₀_push (η : Env M) {c : Pos} (hc : c ≠ []) (v : M.frame.W) :
     (η.push c v).ρ₀ = η.ρ₀ :=
   funext fun _ => if_neg (Ne.symm hc)
 
-theorem Term.interp_pair {η : Env M} {V : View} {A B : Ty} {s : Term σ V A} {t : Term σ V B}
+theorem Term.interp_pair {η : Env M} {V : Ctx} {A B : Ty} {s : Term σ V A} {t : Term σ V B}
     {w : M.frame.W} {S T : SemTy M.frame.W} {a : M.frame.Dom w S} {b : M.frame.Dom w T}
     (hs : Term.interp η s = some ⟨w, S, a⟩) (ht : Term.interp η t = some ⟨w, T, b⟩) :
     Term.interp η (.pair s t) =
@@ -33,7 +33,7 @@ theorem Term.interp_pair {η : Env M} {V : View} {A B : Ty} {s : Term σ V A} {t
     Option.map_some]
 
 /-- A weakened term has the original's value. -/
-theorem Term.interp_wkTo {η : Env M} {V W : View} (hf : W.focus = V.focus)
+theorem Term.interp_wkTo {η : Env M} {V W : Ctx} (hf : W.focus = V.focus)
     (hle : V.tree.Le W.tree) {T : Ty} (t : Term σ V T) :
     Term.interp η (Term.wkTo hf hle t) = Term.interp η t := by
   unfold Term.wkTo
@@ -41,7 +41,7 @@ theorem Term.interp_wkTo {η : Env M} {V W : View} (hf : W.focus = V.focus)
   exact Term.interp_move _ ⟨fun _ _ => rfl, fun _ _ => rfl⟩ t
 
 /-- A `ν`-object's value, through its body. -/
-theorem Term.interp_nu (η : Env M) {V : View} {B : Ty} (t : Term σ V (.nu B)) :
+theorem Term.interp_nu (η : Env M) {V : Ctx} {B : Ty} (t : Term σ V (.nu B)) :
     Term.interp η t = M.nuVal (η.world V.focus)
       (η.semB η.ρ₀ B)
       (fun v => Term.interp (η.push V.c v) t.nuBody) := by
@@ -49,7 +49,7 @@ theorem Term.interp_nu (η : Env M) {V : View} {B : Ty} (t : Term σ V (.nu B)) 
   | nutm t₀ => simp only [Term.interp, Term.nuBody, Term.interp_cast]
 
 /-- A possible object's value, through what it holds and its content. -/
-theorem Term.interp_dia (η : Env M) {V : View} {A : Ty} (t : Term σ V (.dia A)) :
+theorem Term.interp_dia (η : Env M) {V : Ctx} {A : Ty} (t : Term σ V (.dia A)) :
     Term.interp η t = M.diaVal (η.world V.focus) (η.semB η.ρ₀ A)
       (fun v => ((η.push V.c v).get (V.contC t.diaHeld)).isSome)
       (fun v => Term.interp (η.push V.c v) t.diaBodyTm) := by
@@ -64,7 +64,7 @@ include hM
 /-- ⭐**`≡` means identity**: in a full model, `t ≡ s` holds iff `t` and `s` have the same
     value. -/
 theorem sat_eqH :
-    ∀ (T : Ty) {Γ : Ctx} {η : Env M}, η.Fits Γ.tree → ∀ (t s : Term σ Γ.toView T),
+    ∀ (T : Ty) {Γ : Ctx} {η : Env M}, η.Fits Γ.tree → ∀ (t s : Term σ Γ T),
       sat η (WFF.eqH T t s) ↔ Term.interp η t = Term.interp η s
   | .base, _, _, hη, t, s => by
       obtain ⟨a, ha⟩ := Term.interp_some hM t hη
@@ -114,13 +114,13 @@ theorem sat_eqH :
       rw [Term.interp_nu η s] at ho' ⊢
       simp only [WFF.eqH, sat]
       have key : ∀ v, M.frame.R (η.world Γ.focus) v →
-          (sat (η.push (Γ.newAt Γ.focus) v) (WFF.eqH (B.inst 0 Γ.toView.c)
-            (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+          (sat (η.push (Γ.newAt Γ.focus) v) (WFF.eqH (B.inst 0 Γ.c)
+            (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
               (Tree.Le.refl _) t.nuBody)
-            (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+            (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
               (Tree.Le.refl _) s.nuBody)) ↔
-            Term.interp (η.push Γ.toView.c v) t.nuBody =
-              Term.interp (η.push Γ.toView.c v) s.nuBody) := fun v hv => by
+            Term.interp (η.push Γ.c v) t.nuBody =
+              Term.interp (η.push Γ.c v) s.nuBody) := fun v hv => by
         rw [sat_eqH _ (hη.push Γ.good Γ.here hv), Term.interp_wkTo, Term.interp_wkTo]
       refine (forall₂_congr key).trans ⟨Model.nuVal_congr, fun h v hv => ?_⟩
       have eo : o = o' := Option.some.inj (ho.symm.trans (h.trans ho'))
@@ -136,9 +136,9 @@ theorem sat_eqH :
       rw [Term.interp_dia η s] at ho' ⊢
       simp only [WFF.eqH, sat, and_true]
       have fit : ∀ v (hv : M.frame.R (η.world Γ.focus) v)
-          (h₁ : ((η.push Γ.toView.c v).get (Γ.toView.contC t.diaHeld)).isSome)
-          (h₂ : ((η.push Γ.toView.c v).get (Γ.toView.contC s.diaHeld)).isSome),
-          (η.push Γ.toView.c v).Fits (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).tree :=
+          (h₁ : ((η.push Γ.c v).get (Γ.contC t.diaHeld)).isSome)
+          (h₂ : ((η.push Γ.c v).get (Γ.contC s.diaHeld)).isSome),
+          (η.push Γ.c v).Fits (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).tree :=
         fun v hv h₁ h₂ =>
           ((hη.push Γ.good Γ.here hv).openW (y := Γ.cont t.diaHeld)
             h₁).openW (y := Γ.cont s.diaHeld) h₂

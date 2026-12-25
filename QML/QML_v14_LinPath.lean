@@ -122,8 +122,8 @@ theorem WFF.wk_inj_path {C P Γ : Ctx} (hP : PathOK C P)
     `C`'s tree at the packed context's focus is a weakened term of the packed context. -/
 theorem Term.toPath {C P Γ : Ctx} (hP : PathOK C P) (hl : P.tree.at P.focus = C.tree.at P.focus)
     (hΓ : Γ.tree = C.tree) (hbd : Γ.bd = C.bd) (hS : C.tree.StkRoots) (h : P.Inc Γ) {T : Ty}
-    (hT : T.Stk) (t : Term σ Γ.toView T) :
-    ∃ t' : Term σ P.toView T, HEq (Term.move h.moves.view t') t := by
+    (hT : T.Stk) (t : Term σ Γ T) :
+    ∃ t' : Term σ P T, HEq (Term.move h.moves.view t') t := by
   have hsd : P.sd = C.sd := h.sd.trans (Ctx.sd_of_tree hΓ)
   have sh := hP.shrink hl hsd hΓ hbd h.focus
   have hw : Term.Within (OffPath C P.focus) t :=
@@ -133,8 +133,8 @@ theorem Term.toPath {C P Γ : Ctx} (hP : PathOK C P) (hl : P.tree.at P.focus = C
   have k₁ := Term.move_shrink hB h5 sh.view t hw (fun _ => rfl) hQΓ.moves.view rfl
   have k₂ := Term.move_move (hP.wide_inc hl).moves.view h.moves.view hQΓ.moves.view rfl
     (fun _ _ => rfl) (fun _ _ => rfl) (Term.shrink hB h5 sh.view t hw)
-  have key : ∀ (T₁ : Ty) (_ : T₁ = T) (s : Term σ P.toView T₁),
-      HEq (Term.move h.moves.view s) t → ∃ t' : Term σ P.toView T,
+  have key : ∀ (T₁ : Ty) (_ : T₁ = T) (s : Term σ P T₁),
+      HEq (Term.move h.moves.view s) t → ∃ t' : Term σ P T,
         HEq (Term.move h.moves.view t') t := by
     intro T₁ e s hs
     subst e

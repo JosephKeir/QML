@@ -5,7 +5,7 @@ import QML.QML_v14_MoveWFF
 # QML v14 — substitution
 
 As V13's `QML_v13_Subst` (its end).  Positions stay: a substitution
-`θ` from a view to another (`Subst.On`) keeps the focus and the next branch number, and fits
+`θ` from a context to another (`Subst.On`) keeps the focus and the next branch number, and fits
 (`Subst.Ok`) from one tree to the other.
 
 * ⭐**The formers keep a fitting substitution**: a new branch (`Subst.Ok.add`), an opened content
@@ -110,7 +110,7 @@ namespace SubE
 theorem Fits.held {e : SubE σ} {L : Tree} {p : Pos} {A : Ty} (h : e.Fits L p (.dia A)) :
     e.held.pos = p ∧ (∃ X, L.Ref e.held (.dia X)) ∧
       ∀ w, (e.proj (.dia w)).wIdx = e.held.step (.dia w) := by
-  have key : ∀ {V : View} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
+  have key : ∀ {V : Ctx} {U : Ty} (t : Term σ V U) {f : Pos → Pos} {ν : Root → Name},
       TmFits L p V U f ν (.dia A) →
       (heldTm V f ν U t).pos = p ∧ (∃ X, L.Ref (heldTm V f ν U t) (.dia X)) ∧
         ∀ w, (projTm V f ν U t (.dia w)).wIdx = (heldTm V f ν U t).step (.dia w) := by
@@ -252,20 +252,20 @@ theorem Tree.WfTy.subst {θ : Subst σ} {L : Tree} {p : Pos} {A : Ty} (hA : L.Wf
         (hg'.addF (h.sk.has _ hp) hb') ⟨Layer.new, if_pos rfl⟩
       exact ih'
 
-/-! ## Substitutions between views -/
+/-! ## Substitutions between contexts -/
 
 namespace Subst
 
-/-- ⭐**A substitution from a view to another**: the focus and the next branch number stay, and it
+/-- ⭐**A substitution from a context to another**: the focus and the next branch number stay, and it
     fits from one tree to the other. -/
-structure On (θ : Subst σ) (V W : View) : Prop where
+structure On (θ : Subst σ) (V W : Ctx) : Prop where
   focus : W.focus = V.focus
   bd : W.bd = V.bd
   ok : θ.Ok V.tree W.tree
 
 namespace On
 
-variable {θ : Subst σ} {V W : View}
+variable {θ : Subst σ} {V W : Ctx}
 
 theorem c (h : θ.On V W) : W.c = V.c := by
   change W.bd :: W.focus = V.bd :: V.focus
@@ -323,7 +323,7 @@ theorem diaBody (h : θ.On V W) {x : Addr} (hx : ∃ X, V.Ty x (.dia X))
     θ.On (V.diaBody x hx) (W.diaBody (θ.at x).held hx') := by
   have ⟨_, hX⟩ := hx
   have hf := (h.fits hX).held
-  unfold View.diaBody
+  unfold Ctx.diaBody
   refine (h.child.at V.c V.child_has_c h.c W.child_has_c).openW (V.contC x) _ ?_ _
   change ((θ.at x).proj (.dia V.c)).wIdx = (θ.at x).held.step (.dia W.c)
   rw [hf.2.2, h.c]
@@ -341,7 +341,7 @@ end Subst
 /-! ## Substituting terms -/
 
 /-- ⭐**A base-type entry as a term**: an address, or a term moved into place. -/
-def SubE.toTerm : (e : SubE σ) → {W : View} → e.Fits W.tree W.focus .base → Term σ W .base
+def SubE.toTerm : (e : SubE σ) → {W : Ctx} → e.Fits W.tree W.focus .base → Term σ W .base
   | .ren w, _, h => .var w h
   | .tm _ _ t _ _, _, h => h.ty ▸ Term.move ⟨h.focus, h.moves⟩ t
   | .body _ _ _ t _ _, _, h => h.1.ty ▸ Term.move ⟨h.1.focus, h.1.moves⟩ t
@@ -349,12 +349,12 @@ def SubE.toTerm : (e : SubE σ) → {W : View} → e.Fits W.tree W.focus .base �
 
 mutual
   /-- Substituting in function applications. -/
-  def Func.subst {θ : Subst σ} {V W : View} (h : θ.On V W) : {n : ℕ} → Func σ V n → Func σ W n
+  def Func.subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) : {n : ℕ} → Func σ V n → Func σ W n
     | _, .F f => .F f
     | _, .eval f t => .eval (Func.subst h f) (Term.subst h t)
 
   /-- ⭐**Substituting terms**, their types left alone. -/
-  def Term.subst {θ : Subst σ} {V W : View} (h : θ.On V W) :
+  def Term.subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) :
       {T : Ty} → Term σ V T → Term σ W T
     | _, .var v hv => (θ.at v).toTerm (h.fits hv)
     | _, .func f => .func (Func.subst h f)
@@ -379,7 +379,7 @@ namespace Subst
 
 /-- ⭐**A substitution from a context to another.** -/
 structure OnC (θ : Subst σ) (Γ Δ : Ctx) : Prop where
-  view : θ.On Γ.toView Δ.toView
+  view : θ.On Γ Δ
 
 namespace OnC
 
@@ -390,9 +390,9 @@ theorem nu (h : θ.OnC Γ Δ) (m : Pos) (hm : Γ.tree.Has m) (hm' : Δ.tree.Has 
   refine ⟨⟨h.view.focus, congrArg (· + 1) h.view.bd, ?_⟩⟩
   change θ.Ok (Γ.tree.add (Γ.bd :: m)) (Δ.tree.add (Δ.bd :: m))
   rw [h.view.bd]
-  refine h.view.ok.add (Γ.toView.not_has_bd m) ?_
+  refine h.view.ok.add (Γ.not_has_bd m) ?_
   rw [← h.view.bd]
-  exact Δ.toView.not_has_bd m
+  exact Δ.not_has_bd m
 
 theorem goto (h : θ.OnC Γ Δ) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t)
     (ha' : Δ.tree.Arrow Δ.focus t) : θ.OnC (Γ.goto t ha) (Δ.goto t ha') :=
@@ -403,7 +403,7 @@ theorem openW (h : θ.OnC Γ Δ) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X)
   ⟨h.view.openW y hy rfl hy'⟩
 
 /-- ⭐**Under binders**: the slot goes to the target's. -/
-theorem bind (h : θ.OnC Γ Δ) (T : Ty) (hT : Γ.toView.WfTy T) (hT' : Δ.toView.WfTy T) :
+theorem bind (h : θ.OnC Γ Δ) (T : Ty) (hT : Γ.WfTy T) (hT' : Δ.WfTy T) :
     (θ.under Γ.focus Γ.sd Δ.sd).OnC (Γ.bind T hT) (Δ.bind T hT') := by
   refine ⟨⟨h.view.focus, h.view.bd, ?_⟩⟩
   change Subst.Ok _ (Γ.tree.modify (Layer.bindF Γ.sd T) Γ.focus)
@@ -416,7 +416,7 @@ end OnC
 end Subst
 
 /-- Substituting in relation applications. -/
-def Rel.subst {θ : Subst σ} {V W : View} (h : θ.On V W) : {n : ℕ} → Rel σ V n → Rel σ W n
+def Rel.subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) : {n : ℕ} → Rel σ V n → Rel σ W n
   | _, .R r => .R r
   | _, .eval r t => .eval (Rel.subst h r) (Term.subst h t)
 
@@ -430,10 +430,10 @@ def WFF.subst : {Γ Δ : Ctx} → {θ : Subst σ} → θ.OnC Γ Δ → WFF σ Γ
   | _, _, _, h, .or φ ψ => .or (WFF.subst h φ) (WFF.subst h ψ)
   | _, _, _, h, .imp φ ψ => .imp (WFF.subst h φ) (WFF.subst h ψ)
   | _, Δ, _, h, .all T hT φ =>
-      have hT' : Δ.toView.WfTy T := h.view.wfTy hT
+      have hT' : Δ.WfTy T := h.view.wfTy hT
       .all T hT' (WFF.subst (h.bind T _ _) φ)
   | _, Δ, _, h, .ex T hT φ =>
-      have hT' : Δ.toView.WfTy T := h.view.wfTy hT
+      have hT' : Δ.WfTy T := h.view.wfTy hT
       .ex T hT' (WFF.subst (h.bind T _ _) φ)
   | _, _, _, h, .nu m hm φ =>
       .nu m (h.view.ok.sk.has m hm) (WFF.subst (h.nu m hm (h.view.ok.sk.has m hm)) φ)
@@ -449,7 +449,7 @@ namespace Subst
 def inst (Γ : Ctx) (e : SubE σ) : Subst σ := Subst.id.set ⟨Γ.focus, .bnd Γ.sd⟩ e
 
 /-- ⭐**Instantiation fits** into any larger tree with the same focus and next branch number. -/
-theorem OnC.inst {Γ Δ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (hle : Γ.tree.Le Δ.tree)
+theorem OnC.inst {Γ Δ : Ctx} {T : Ty} {hT : Γ.WfTy T} (hle : Γ.tree.Le Δ.tree)
     (hf : Δ.focus = Γ.focus) (hb : Δ.bd = Γ.bd) {e : SubE σ} (he : e.Fits Δ.tree Γ.focus T) :
     (Subst.inst Γ e).OnC (Γ.bind T hT) Δ := by
   refine ⟨⟨hf, hb, ?_⟩⟩
@@ -458,21 +458,21 @@ theorem OnC.inst {Γ Δ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (hle : Γ.tree.L
 end Subst
 
 /-- ⭐**A binder's body with an entry for its slot.** -/
-def WFF.instE {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) (e : SubE σ)
+def WFF.instE {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) (e : SubE σ)
     (he : e.Fits Γ.tree Γ.focus T) : WFF σ Γ :=
   WFF.subst (Subst.OnC.inst (Tree.Le.refl _) rfl rfl he) φ
 
-/-! ## A new free root at a view's focus -/
+/-! ## A new free root at a context's focus -/
 
-namespace View
+namespace Ctx
 
 /-- The name of the next free root at the focus. -/
-def nextEntry (V : View) : ℕ := ((V.tree.at V.focus).map (·.entries.length)).getD 0
+def nextEntry (V : Ctx) : ℕ := ((V.tree.at V.focus).map (·.entries.length)).getD 0
 
 /-- The next free root of the focus. -/
-abbrev newRoot (V : View) : Root := ⟨V.focus, .free V.nextEntry⟩
+abbrev newRoot (V : Ctx) : Root := ⟨V.focus, .free V.nextEntry⟩
 
-theorem not_hasRoot_newRoot (V : View) : ¬ V.tree.HasRoot V.newRoot := by
+theorem not_hasRoot_newRoot (V : Ctx) : ¬ V.tree.HasRoot V.newRoot := by
   rintro ⟨T, hT⟩
   obtain ⟨ℓ, hℓ⟩ := V.here
   change (V.tree.at V.focus).bind
@@ -482,11 +482,11 @@ theorem not_hasRoot_newRoot (V : View) : ¬ V.tree.HasRoot V.newRoot := by
   rw [List.getElem?_eq_none (Nat.le_refl _)] at hT
   cases hT
 
-theorem le_addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) : V.tree.Le (V.addEntry T hT).tree :=
+theorem le_addEntry (V : Ctx) (T : V14.Ty) (hT : V.WfTy T) : V.tree.Le (V.addEntry T hT).tree :=
   Tree.le_modify fun ℓ _ => ℓ.le_addE T
 
 /-- The new free root has the given type. -/
-theorem entry_addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) :
+theorem entry_addEntry (V : Ctx) (T : V14.Ty) (hT : V.WfTy T) :
     (V.addEntry T hT).tree.entry V.newRoot = some T := by
   obtain ⟨ℓ, hℓ⟩ := V.here
   change ((V.tree.modify (Layer.addE T) V.focus).at V.focus).bind
@@ -494,8 +494,8 @@ theorem entry_addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) :
   rw [Tree.at_modify, if_pos rfl, hℓ]
   exact List.getElem?_concat_length ..
 
-/-- The entries of a view with a new free root: the new one, or old ones. -/
-theorem entry_addEntry_cases (V : View) (T : V14.Ty) (hT : V.WfTy T) {r : Root} {U : V14.Ty}
+/-- The entries of a context with a new free root: the new one, or old ones. -/
+theorem entry_addEntry_cases (V : Ctx) (T : V14.Ty) (hT : V.WfTy T) {r : Root} {U : V14.Ty}
     (h : (V.addEntry T hT).tree.entry r = some U) :
     (r = V.newRoot ∧ U = T) ∨ V.tree.entry r = some U := by
   rcases Tree.entry_modify h with h' | ⟨ℓ, hℓ, ep, hU⟩
@@ -526,39 +526,15 @@ theorem entry_addEntry_cases (V : View) (T : V14.Ty) (hT : V.WfTy T) {r : Root} 
           rw [hℓ]
           rfl
 
-/-- The new free root is a variable of the view with it. -/
-theorem ty_newRoot (V : View) (T : V14.Ty) (hT : V.WfTy T) :
+/-- The new free root is a variable of the context with it. -/
+theorem ty_newRoot (V : Ctx) (T : V14.Ty) (hT : V.WfTy T) :
     (V.addEntry T hT).Ty (.root V.newRoot) T :=
   ⟨rfl, V.entry_addEntry T hT⟩
 
-end View
-
-/-- The name of the next free root at the focus. -/
-def Ctx.nextEntry (Γ : Ctx) : ℕ := Γ.toView.nextEntry
-
-/-- The next free root of the focus. -/
-abbrev Ctx.newRoot (Γ : Ctx) : Root := ⟨Γ.focus, .free Γ.nextEntry⟩
-
-theorem Ctx.not_hasRoot_newRoot (Γ : Ctx) : ¬ Γ.tree.HasRoot Γ.newRoot :=
-  Γ.toView.not_hasRoot_newRoot
-
-/-- The new free root has the given type. -/
-theorem Ctx.entry_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
-    (Γ.addEntry T hT).tree.entry ⟨Γ.focus, .free Γ.nextEntry⟩ = some T :=
-  Γ.toView.entry_addEntry T hT
-
-/-- The entries of a context with a new free root: the new one, or old ones. -/
-theorem Ctx.entry_addEntry_cases (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) {r : Root} {U : Ty}
-    (h : (Γ.addEntry T hT).tree.entry r = some U) :
-    (r = Γ.newRoot ∧ U = T) ∨ Γ.tree.entry r = some U :=
-  Γ.toView.entry_addEntry_cases T hT h
-
-theorem Ctx.le_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
-    Γ.tree.Le (Γ.addEntry T hT).tree :=
-  Γ.toView.le_addEntry T hT
+end Ctx
 
 /-- ⭐**A binder's body with a new free root for its slot** (∀-introduction, ∃-elimination). -/
-def WFF.instFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+def WFF.instFresh {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
     WFF σ (Γ.addEntry T hT) :=
   WFF.subst (Subst.OnC.inst (e := .ren (.root ⟨Γ.focus, .free Γ.nextEntry⟩))
     (Γ.le_addEntry T hT) rfl rfl ⟨rfl, Γ.entry_addEntry T hT⟩) φ
@@ -567,7 +543,7 @@ def WFF.instFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.b
 
 /-- A type well formed at a term's own branch, closed over it, is well formed opened at every
     fresh branch: the branch renamed. -/
-theorem View.wfTy_close (V : View) {p : Pos} {B : V14.Ty} (hB : V.child.tree.WfTy p B)
+theorem Ctx.wfTy_close (V : Ctx) {p : Pos} {B : V14.Ty} (hB : V.child.tree.WfTy p B)
     (hp : V.child.tree.Has p) {b : ℕ} (hb : V.tree.FreshB b) :
     (V.tree.add (b :: V.focus)).WfTy (upd (fun q => q) V.c (b :: V.focus) p)
       ((B.abst 0 V.c).inst 0 (b :: V.focus)) := by
@@ -581,9 +557,9 @@ theorem View.wfTy_close (V : View) {p : Pos} {B : V14.Ty} (hB : V.child.tree.WfT
   rw [e, Ty.inst_abst]
   exact hB.move hm V.child.good (V.good.addF V.here hb) hp
 
-/-- ⭐**A term's type is well formed** at its view's focus: introductions form what the type
+/-- ⭐**A term's type is well formed** at its context's focus: introductions form what the type
     formers form (`diatm`'s content type by its side condition). -/
-theorem Term.wfTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.WfTy V.focus T
+theorem Term.wfTy : ∀ {V : Ctx} {T : Ty}, Term σ V T → V.tree.WfTy V.focus T
   | _, _, .var _ _ => .base
   | _, _, .func _ => .base
   | _, _, .unit => .unit
@@ -597,16 +573,16 @@ theorem Term.wfTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.WfTy V.focus
       rwa [upd_self] at this
 
 /-- ⭐**A term as an entry**, placed where it is. -/
-def Term.ent {V : View} {T : Ty} (t : Term σ V T) : SubE σ :=
+def Term.ent {V : Ctx} {T : Ty} (t : Term σ V T) : SubE σ :=
   .tm V T t (fun q => q) (fun r => r.name)
 
-theorem Term.ent_fits {V : View} {T : Ty} (t : Term σ V T) {L : Tree} (hle : V.tree.Le L) :
+theorem Term.ent_fits {V : Ctx} {T : Ty} (t : Term σ V T) {L : Tree} (hle : V.tree.Le L) :
     t.ent.Fits L V.focus T :=
   ⟨rfl, Tree.Moves.of_le hle, Ty.move_id T⟩
 
 /-- ⭐**A binder's body with a term for its slot**: the quantifier rules' instantiation. -/
-def WFF.inst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
-    (t : Term σ Γ.toView T) : WFF σ Γ :=
+def WFF.inst {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT))
+    (t : Term σ Γ T) : WFF σ Γ :=
   φ.instE t.ent (t.ent_fits (.refl _))
 
 end V14

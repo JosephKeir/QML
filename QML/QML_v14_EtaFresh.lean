@@ -18,7 +18,7 @@ address itself.
 * ⭐**The η-expanded address agrees with the address** along every chain of steps
   (`SubE.obsAt_eta`), by induction on the chain: each step into the η-expansion is the
   η-expansion of the step's address, except an `@t`-step at the wrong world, where the two entries
-  never both fit (`SubE.tm_shows`, `SubE.ren_shows`: an entry fits only where its view moves, or
+  never both fit (`SubE.tm_shows`, `SubE.ren_shows`: an entry fits only where its context moves, or
   where its address is typed).
 
 So the sequent calculus's `∀R`/`∃L` (`QML_v14_Seq`) take the fresh root as natural deduction does
@@ -46,7 +46,7 @@ theorem projs_hide : ∀ ss : List Step, (SubE.hide : SubE σ).projs ss = .hide
 /-- ⭐**Two entries agree, where both fit in `L`**: the same base term, the same possible object,
     the same content. -/
 structure ObsAt (L : Tree) (a b : SubE σ) : Prop where
-  toTerm : ∀ {W : View} (_ : W.tree = L) (h₁ : a.Fits W.tree W.focus .base)
+  toTerm : ∀ {W : Ctx} (_ : W.tree = L) (h₁ : a.Fits W.tree W.focus .base)
     (h₂ : b.Fits W.tree W.focus .base), a.toTerm h₁ = b.toTerm h₂
   held : ∀ {p : Pos} {A A' : Ty}, a.Fits L p (.dia A) → b.Fits L p (.dia A') → a.held = b.held
   wIdx : ∀ {p : Pos} {X X' : Ty}, a.FitsW L p X → b.FitsW L p X' → a.wIdx = b.wIdx
@@ -102,7 +102,7 @@ end Subst
 mutual
   /-- Agreeing substitutions give the same function applications. -/
   theorem Func.subst_obs {θ₁ θ₂ : Subst σ} {L₀ : Tree} (hθ : Subst.ObsFrom L₀ θ₁ θ₂) :
-      {V W₁ W₂ : View} → (h₁ : θ₁.On V W₁) → (h₂ : θ₂.On V W₂) → W₁ = W₂ → L₀.Le W₁.tree →
+      {V W₁ W₂ : Ctx} → (h₁ : θ₁.On V W₁) → (h₂ : θ₂.On V W₂) → W₁ = W₂ → L₀.Le W₁.tree →
       {n : ℕ} → (f : Func σ V n) → HEq (Func.subst h₁ f) (Func.subst h₂ f)
     | _, _, _, _, _, e, _, _, .F _ => by subst e; rfl
     | _, _, _, h₁, h₂, e, hL, _, .eval f t => by
@@ -113,7 +113,7 @@ mutual
 
   /-- ⭐**Agreeing substitutions give the same terms.** -/
   theorem Term.subst_obs {θ₁ θ₂ : Subst σ} {L₀ : Tree} (hθ : Subst.ObsFrom L₀ θ₁ θ₂) :
-      {V W₁ W₂ : View} → (h₁ : θ₁.On V W₁) → (h₂ : θ₂.On V W₂) → W₁ = W₂ → L₀.Le W₁.tree →
+      {V W₁ W₂ : Ctx} → (h₁ : θ₁.On V W₁) → (h₂ : θ₂.On V W₂) → W₁ = W₂ → L₀.Le W₁.tree →
       {T : Ty} → (t : Term σ V T) → HEq (Term.subst h₁ t) (Term.subst h₂ t)
     | _, _, _, h₁, h₂, e, hL, _, .var v hv => by
         subst e
@@ -129,7 +129,7 @@ mutual
         subst e
         exact Term.pair_heq rfl rfl i₁ i₂
     | _, W₁, _, h₁, h₂, e, hL, _, .nutm t => by
-        have i := Term.subst_obs hθ h₁.child h₂.child (congrArg View.child e)
+        have i := Term.subst_obs hθ h₁.child h₂.child (congrArg Ctx.child e)
           (hL.trans W₁.tree_child) t
         subst e
         rw [Term.subst, Term.subst]
@@ -144,7 +144,7 @@ mutual
           subst e
           exact (hθ.at hL x).here.held (h₁.fits hX) (h₂.fits hX)
         have i := Term.subst_obs hθ (h₁.diaBody hx (h₁.held hx)) (h₂.diaBody hx (h₂.held hx))
-          (by subst e; exact View.diaBody_congr hheld _ _)
+          (by subst e; exact Ctx.diaBody_congr hheld _ _)
           (hL.trans (W₁.tree_child.trans (Tree.le_openW _ _))) u
         subst e
         rw [Term.subst, Term.subst]
@@ -154,7 +154,7 @@ end
 
 /-- Agreeing substitutions give the same relation applications. -/
 theorem Rel.subst_obs {θ₁ θ₂ : Subst σ} {L₀ : Tree} (hθ : Subst.ObsFrom L₀ θ₁ θ₂)
-    {V W₁ W₂ : View} (h₁ : θ₁.On V W₁) (h₂ : θ₂.On V W₂) (e : W₁ = W₂) (hL : L₀.Le W₁.tree) :
+    {V W₁ W₂ : Ctx} (h₁ : θ₁.On V W₁) (h₂ : θ₂.On V W₂) (e : W₁ = W₂) (hL : L₀.Le W₁.tree) :
     {n : ℕ} → (r : Rel σ V n) → HEq (Rel.subst h₁ r) (Rel.subst h₂ r)
   | _, .R _ => by subst e; rfl
   | _, .eval r t => by
@@ -168,12 +168,12 @@ theorem WFF.subst_obs : {Γ Δ₁ Δ₂ : Ctx} → {θ₁ θ₂ : Subst σ} → 
     Subst.ObsFrom L₀ θ₁ θ₂ → (h₁ : θ₁.OnC Γ Δ₁) → (h₂ : θ₂.OnC Γ Δ₂) → Δ₁ = Δ₂ →
     L₀.Le Δ₁.tree → (φ : WFF σ Γ) → HEq (WFF.subst h₁ φ) (WFF.subst h₂ φ)
   | _, _, _, _, _, _, hθ, h₁, h₂, e, hL, .atom r => by
-      have i := Rel.subst_obs hθ h₁.view h₂.view (congrArg Ctx.toView e) hL r
+      have i := Rel.subst_obs hθ h₁.view h₂.view e hL r
       subst e
       exact heq_of_eq (congrArg WFF.atom (eq_of_heq i))
   | _, _, _, _, _, _, hθ, h₁, h₂, e, hL, .eq s t => by
-      have i₁ := Term.subst_obs hθ h₁.view h₂.view (congrArg Ctx.toView e) hL s
-      have i₂ := Term.subst_obs hθ h₁.view h₂.view (congrArg Ctx.toView e) hL t
+      have i₁ := Term.subst_obs hθ h₁.view h₂.view e hL s
+      have i₂ := Term.subst_obs hθ h₁.view h₂.view e hL t
       subst e
       exact heq_of_eq (congrArg₂ WFF.eq (eq_of_heq i₁) (eq_of_heq i₂))
   | _, _, _, _, _, _, _, _, _, e, _, .top => by subst e; rfl
@@ -195,7 +195,7 @@ theorem WFF.subst_obs : {Γ Δ₁ Δ₂ : Ctx} → {θ₁ θ₂ : Subst σ} → 
       exact heq_of_eq (congrArg₂ WFF.imp (eq_of_heq i₁) (eq_of_heq i₂))
   | Γ, Δ₁, _, _, _, _, hθ, h₁, h₂, e, hL, .all T hT φ => by
       subst e
-      have hT₁ : Δ₁.toView.WfTy T := h₁.view.wfTy hT
+      have hT₁ : Δ₁.WfTy T := h₁.view.wfTy hT
       have i := WFF.subst_obs (hθ.under Γ.focus Γ.sd Δ₁.sd) (h₁.bind T hT hT₁)
         (h₂.bind T hT hT₁) rfl
         (hL.trans (Tree.le_modify fun ℓ _ => Layer.le_bindF
@@ -203,7 +203,7 @@ theorem WFF.subst_obs : {Γ Δ₁ Δ₂ : Ctx} → {θ₁ θ₂ : Subst σ} → 
       exact heq_of_eq (congrArg (WFF.all T _) (eq_of_heq i))
   | Γ, Δ₁, _, _, _, _, hθ, h₁, h₂, e, hL, .ex T hT φ => by
       subst e
-      have hT₁ : Δ₁.toView.WfTy T := h₁.view.wfTy hT
+      have hT₁ : Δ₁.WfTy T := h₁.view.wfTy hT
       have i := WFF.subst_obs (hθ.under Γ.focus Γ.sd Δ₁.sd) (h₁.bind T hT hT₁)
         (h₂.bind T hT hT₁) rfl
         (hL.trans (Tree.le_modify fun ℓ _ => Layer.le_bindF
@@ -280,8 +280,8 @@ theorem shows_hide {L : Tree} (ss : List Step) (h : ((SubE.hide : SubE σ).projs
   · exact h
   · exact h
 
-/-- ⭐**A term entry shows itself only where its view moves**, into a larger tree. -/
-theorem tm_shows {L : Tree} : ∀ (ss : List Step) {V : View} {U : Ty} (t : Term σ V U)
+/-- ⭐**A term entry shows itself only where its context moves**, into a larger tree. -/
+theorem tm_shows {L : Tree} : ∀ (ss : List Step) {V : Ctx} {U : Ty} (t : Term σ V U)
     {f : Pos → Pos} {ν : Root → Name} {E : SubE σ},
     (E = .tm V U t f ν ∨ ∃ z, E = .body z V U t f ν) → (E.projs ss).Shows L →
     ∃ L', L.Le L' ∧ Tree.Moves f V.tree L' ν
@@ -343,7 +343,7 @@ theorem ty_move_dia {f : Pos → Pos} {ν : Root → Name} {A' : Ty} : ∀ {T : 
 
 /-- ⭐**An η-expanded address agrees with the address** along every chain of steps: an entry
     holding `w`'s η-expansion, moved by `f`, against `w`'s image `a`. -/
-theorem obsAt_eta {L : Tree} : ∀ (ss : List Step) {V : View} {T : Ty} (w : Addr)
+theorem obsAt_eta {L : Tree} : ∀ (ss : List Step) {V : Ctx} {T : Ty} (w : Addr)
     (hw : V.Ty w T) (hT : V.tree.WfTy V.focus T) {f : Pos → Pos} {ν : Root → Name} (a : Addr),
     w.move f ν = a → ∀ {E : SubE σ},
     (E = .tm V T (Term.eta T w hw hT) f ν ∨ E = .body a V T (Term.eta T w hw hT) f ν) →
@@ -401,7 +401,7 @@ theorem obsAt_eta {L : Tree} : ∀ (ss : List Step) {V : View} {T : Ty} (w : Add
             have hB := hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))
             have key : projTm V f ν (.nu B) (Term.eta (σ := σ) (.nu B) w hw hT) (.app l) =
                 .tm V.child _ (Term.eta (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
-                  (View.ty_app hw) hB) (upd f V.c l) ν := by
+                  (Ctx.ty_app hw) hB) (upd f V.c l) ν := by
               rw [Term.eta]
               exact projTm_heq (congrArg Ty.nu eB).symm (Term.nu_cast_heq eB _) _
             rw [key]
@@ -438,7 +438,7 @@ theorem obsAt_eta {L : Tree} : ∀ (ss : List Step) {V : View} {T : Ty} (w : Add
             have key : projTm V f ν (.dia A) (Term.eta (σ := σ) (.dia A) w hw hT) (.dia u) =
                 .body ((w.move f ν).step (.dia u)) (V.diaBody w ⟨A, hw⟩) _
                   (Term.eta (A.inst 0 V.c) (V := V.diaBody w ⟨A, hw⟩) (V.contC w)
-                    (View.ty_contC hw) (hA.mono (Tree.le_openW V.child.tree (V.contC w))))
+                    (Ctx.ty_contC hw) (hA.mono (Tree.le_openW V.child.tree (V.contC w))))
                   (upd f V.c u) ν := by
               rw [Term.eta]
               exact projTm_heq (congrArg Ty.dia eA).symm (Term.dia_cast_heq eA _) _
@@ -453,13 +453,13 @@ theorem obsAt_eta {L : Tree} : ∀ (ss : List Step) {V : View} {T : Ty} (w : Add
 end SubE
 
 /-- ⭐**The fresh root, η-expanded, agrees with the fresh root.** -/
-theorem SubE.obsIn_freshEta (Δ : Ctx) (T : Ty) (hT : Δ.toView.WfTy T) (L : Tree) :
+theorem SubE.obsIn_freshEta (Δ : Ctx) (T : Ty) (hT : Δ.WfTy T) (L : Tree) :
     (Term.freshEta (σ := σ) Δ T hT).ent.ObsIn L (.ren Δ.freshAddr) := fun ss =>
   SubE.obsAt_eta ss Δ.freshAddr (Δ.ty_fresh T hT) _ Δ.freshAddr (Addr.move_id _) (.inl rfl)
 
 /-- ⭐⭐**A binder's body at the fresh root, η-expanded or not, is the same formula**: the
     sequent calculus's `∀R`/`∃L` instance is natural deduction's. -/
-theorem WFF.instEta_eq_instFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+theorem WFF.instEta_eq_instFresh {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) : WFF.instEta φ = WFF.instFresh φ := by
   have hθ : Subst.ObsFrom (Γ.addEntry T hT).tree
       (Subst.inst Γ (Term.freshEta (σ := σ) Γ T hT).ent)

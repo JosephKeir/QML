@@ -82,7 +82,7 @@ theorem ext_witNeg {D : Ctx} (hD : D.tree = s.C.tree) :
   | .opn _ _ _, _ => .refl _
 
 /-- `∃`'s witness is added. -/
-theorem mem_witPos_ex {D : Ctx} (hD : D.tree = s.C.tree) {T : Ty} {hT : D.toView.WfTy T}
+theorem mem_witPos_ex {D : Ctx} (hD : D.tree = s.C.tree) {T : Ty} {hT : D.WfTy T}
     {ψ : WFF σ (D.bind T hT)} :
     ∀ (φ : WFF σ D) (hm : ⟨D, φ⟩ ∈ s.T), φ = .ex T hT ψ →
       ⟨D.addEntry T hT, ψ.instFresh⟩ ∈ (s.witPos hD φ hm).T := by
@@ -277,9 +277,9 @@ theorem complete : Complete (grow s₀ e) (Sinf s₀ e) := by
     exact Or.inr ((Holds.wk_iff (Ctx.inc_on hx) (lim_on s₀ e hx)).mp (holds_of_mem s₀ e hm))
 
 /-- ⭐**`∃` has a witness**: a fresh root of a stage, for the formula as read there. -/
-theorem henk_ex {Δ : Ctx} {T : Ty} {hT : Δ.toView.WfTy T} {ψ : WFF σ (Δ.bind T hT)}
+theorem henk_ex {Δ : Ctx} {T : Ty} {hT : Δ.WfTy T} {ψ : WFF σ (Δ.bind T hT)}
     (h : Holds (grow s₀ e) (Sinf s₀ e) ⟨Δ, .ex T hT ψ⟩) :
-    ∃ k, ∃ hx : Δ.In (chain s₀ e k).C, ∀ (T' : Ty) (hT' : (Δ.on _ hx).toView.WfTy T')
+    ∃ k, ∃ hx : Δ.In (chain s₀ e k).C, ∀ (T' : Ty) (hT' : (Δ.on _ hx).WfTy T')
       (ψ' : WFF σ ((Δ.on _ hx).bind T' hT')), (WFF.ex T hT ψ).wk (Ctx.inc_on hx) = .ex T' hT' ψ' →
       Holds (grow s₀ e) (Sinf s₀ e) ⟨(Δ.on _ hx).addEntry T' hT', ψ'.instFresh⟩ := by
   obtain ⟨n, hn, -⟩ := id h

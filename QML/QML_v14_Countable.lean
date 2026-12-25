@@ -27,17 +27,10 @@ deriving instance Countable for Layer
 
 variable [ModalSys]
 
-instance : Countable View :=
-  Function.Injective.countable (f := fun V : View => (V.tree, V.bd, V.focus)) fun V V' h => by
+instance : Countable Ctx :=
+  Function.Injective.countable (f := fun V : Ctx => (V.tree, V.bd, V.focus)) fun V V' h => by
     obtain ⟨L, b, f, _, _⟩ := V
     obtain ⟨L', b', f', _, _⟩ := V'
-    cases h
-    rfl
-
-instance : Countable Ctx :=
-  Function.Injective.countable (f := fun Γ : Ctx => Γ.toView) fun Γ Γ' h => by
-    obtain ⟨V, _⟩ := Γ
-    obtain ⟨V', _⟩ := Γ'
     cases h
     rfl
 
@@ -87,7 +80,7 @@ instance : Countable (DCode σ) :=
 
 /-! ## Terms and formulas -/
 
-instance (V : View) (T : Ty) : Countable (Term σ V T) :=
+instance (V : Ctx) (T : Ty) : Countable (Term σ V T) :=
   Function.Injective.countable (f := Term.dcode) fun t s h => eq_of_heq (Term.dcode_inj t s h).2
 
 instance (Γ : Ctx) : Countable (WFF σ Γ) :=

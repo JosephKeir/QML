@@ -35,8 +35,8 @@ variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
 /-- ⭐**A box onto axiom holds where its preimages exist** (`Model.box_of_sat`'s converse). -/
 theorem Model.sat_ontoBox_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {B : Ty}
-    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (B.inst 0 t))
-    (hB : Γ.toView.WfTy (.nu B))
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (B.inst 0 t))
+    (hB : Γ.WfTy (.nu B))
     (P : ∀ x : M.frame.Dom (η.world Γ.focus)
         ((η.semB η.ρ₀ B).inst 0 (η.world t)),
       ∃ y : M.frame.Nec (η.world Γ.focus)
@@ -72,8 +72,8 @@ theorem Model.sat_ontoBox_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
 /-- ⭐**A dia onto axiom holds where its possible objects exist** (`Model.dia_of_sat`'s
     converse). -/
 theorem Model.sat_ontoDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
-    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
-    (hA : Γ.toView.WfTy (.dia A))
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.WfTy (.dia A))
     (P : ∀ x : M.frame.Dom (η.world t) ((η.semB η.ρ₀ A).inst 0 (η.world t)),
       ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
         ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x) :
@@ -127,7 +127,7 @@ theorem Model.sat_serD {Γ : Ctx} {η : Env M} {φ : WFF σ (Γ.nu Γ.focus Γ.h
 /-- D's successor, pushed: the focus keeps its world. -/
 theorem Env.world_push_newAt (η : Env M) (Γ : Ctx) (v : M.frame.W) :
     (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
-  if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+  if_neg (Γ.ne_newAt Γ.here Γ.focus)
 
 /-- D's successor, pushed: a body means what it means with the new branch sent to `v`. -/
 theorem Env.semB_push_newAt (η : Env M) (Γ : Ctx) (v : M.frame.W) (B : Ty) :
@@ -141,7 +141,7 @@ theorem Env.semB_push_newAt (η : Env M) (Γ : Ctx) (v : M.frame.W) (B : Ty) :
     the same**: by the lift's own injectivity (`ev_liftK`, in `sat_law`), or by K's with D
     (`QML_v14_FlagMap`). -/
 theorem Model.sat_liftB_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
-    {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ.toView (.nu B))
+    {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ (.nu B))
     (hinj : ∀ {G : SemTy M.frame.W} {a b : M.frame.Nec (η.world Γ.focus) G},
       (∀ u (hu : M.frame.R (η.world Γ.focus) u), M.frame.R (η.world t) u →
         M.ev a u hu = M.ev b u hu) → a = b)
@@ -195,7 +195,7 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
     rw [sat_move (Γ.nuE _ _ ha.arrow) _ (Env.along_nuE η Γ _ _ _)] at h
     simp only [sat] at h
     obtain ⟨h₁, h₂, h₃⟩ := h
-    have fit : (η.push Γ.toView.c (η.world _)).Fits
+    have fit : (η.push Γ.c (η.world _)).Fits
         (Γ.diaXXCtx _ _ x.diaHeld_ty y.diaHeld_ty).tree :=
       ((hη.push Γ.good Γ.here hv).openW (y := Γ.cont x.diaHeld) h₁).openW
         (y := Γ.cont y.diaHeld) h₂
@@ -224,7 +224,7 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
     rw [Term.interp_dia η y] at ho' ⊢
     obtain ⟨q, rfl, eq, iq⟩ := Model.diaVal_some ho
     obtain ⟨q', rfl, eq', iq'⟩ := Model.diaVal_some ho'
-    have body : ∀ u, M.frame.R (η.world t) u → sat (η.push Γ.toView.c u) (WFF.eqHDiaNu x y) :=
+    have body : ∀ u, M.frame.R (η.world t) u → sat (η.push Γ.c u) (WFF.eqHDiaNu x y) :=
       fun u hu => by
         have h₁ := h u hu
         rwa [sat_move (Γ.liftE _ _ hl.has (Γ.liftArrow hl)) _
@@ -241,7 +241,7 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
         have hb := body u hu
         simp only [sat, and_true] at hb
         obtain ⟨h₁, h₂, h₃⟩ := hb (.inl ((eq u).mp hq₁).2)
-        have fit : (η.push Γ.toView.c u).Fits
+        have fit : (η.push Γ.c u).Fits
             (Γ.diaXXCtx _ _ x.diaHeld_ty y.diaHeld_ty).tree :=
           ((hη.push Γ.good Γ.here hv).openW (y := Γ.cont x.diaHeld) h₁).openW
             (y := Γ.cont y.diaHeld) h₂
@@ -253,25 +253,25 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
   | @ontoDia k hs t ha A hT hA =>
     exact Model.sat_ontoDia_of hM hη ha.arrow hT hA fun x => hO.dia_env hs hη hA (hη.arrowK ha) x
   | @ontoBoxD hD hs B hT hB =>
-    obtain ⟨v, hv, hP⟩ := hO.boxD hD hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB
+    obtain ⟨v, hv, hP⟩ := hO.boxD hD hs Γ B (η.wsem η.ρ₀) hη.arrowW hB
     refine Model.sat_serD ⟨v, hv, Model.sat_ontoBox_of hM (hη.push Γ.good Γ.here hv) _ hT hB
       fun x => ?_⟩
     exact Model.box_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
       (η.semB_push_newAt Γ v B) hP x
   | @ontoDiaD hD hs A hT hA =>
-    obtain ⟨v, hv, hP⟩ := hO.diaD hD hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA
+    obtain ⟨v, hv, hP⟩ := hO.diaD hD hs Γ A (η.wsem η.ρ₀) hη.arrowW hA
     refine Model.sat_serD ⟨v, hv, Model.sat_ontoDia_of hM (hη.push Γ.good Γ.here hv) _ hT hA
       fun x => ?_⟩
     exact Model.dia_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
       (η.semB_push_newAt Γ v A) hP x
   | @injBoxD hD hs B hT hB =>
-    obtain ⟨v, hv, hP⟩ := hO.injBoxD hD hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB
+    obtain ⟨v, hv, hP⟩ := hO.injBoxD hD hs Γ B (η.wsem η.ρ₀) hη.arrowW hB
     have hf := hη.push Γ.good Γ.here hv
     refine Model.sat_serD ⟨v, hv, (Model.sat_injBox hM hf _ hT hB).mpr ?_⟩
     exact Model.injB_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
       (η.semB_push_newAt Γ v B) hv _ hP
   | @injDiaD hD hs A hT hA =>
-    obtain ⟨v, hv, hP⟩ := hO.injDiaD hD hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA
+    obtain ⟨v, hv, hP⟩ := hO.injDiaD hD hs Γ A (η.wsem η.ρ₀) hη.arrowW hA
     have hf := hη.push Γ.good Γ.here hv
     refine Model.sat_serD ⟨v, hv, (Model.sat_injDia hM hf _ hT hA).mpr ?_⟩
     exact Model.injD_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
@@ -359,7 +359,7 @@ theorem Pf.sound (hM : M.Full) (hO : M.Laws) {B : Board} {p : Pos} {hp : B.tree.
       intro η hη hH v hv
       exact ih _ (hη.push B.good hm hv)
         (sat_hypsWk ((B.at p hp).inc_nu m hm)
-          (hyps_agree (Env.Agree.push_self η ((B.at p hp).toView.not_has_bd m) v) hH))
+          (hyps_agree (Env.Agree.push_self η ((B.at p hp).not_has_bd m) v) hH))
   | @nu_elim B p hp H m hm φ l ha _ ih =>
       intro η hη hH
       rw [sat_move ((B.at p hp).nuE m hm ha) φ (Env.along_nuE η (B.at p hp) m hm l)]
@@ -379,7 +379,7 @@ theorem Pf.sound (hM : M.Full) (hO : M.Laws) {B : Board} {p : Pos} {hp : B.tree.
   | @D_open B p hp H hD m hm χ _ ih =>
       intro η hη hH
       obtain ⟨v, hv⟩ := M.frame.serial hD (η.world m)
-      have ag := Env.Agree.push_self η ((B.at p hp).toView.not_has_bd m) v
+      have ag := Env.Agree.push_self η ((B.at p hp).not_has_bd m) v
       have h := ih _ (hη.push B.good hm hv)
         (sat_hypsWk ((B.at p hp).inc_nu m hm) (hyps_agree ag hH))
       rw [sat_wk] at h

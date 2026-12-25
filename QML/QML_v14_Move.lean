@@ -2,7 +2,7 @@ import QML.QML_v14_Terms
 import QML.QML_v14_MoveSyn
 
 /-!
-# QML v14 — maps of trees and views
+# QML v14 — maps of trees and contexts
 
 As V13's `QML_v13_MoveBase` (its second half).  `Tree.Moves ρ L L' ν`: `L'` has at `ρ p` what `L`
 has at `p`, with roots renamed by `ν` and **types moved** (the one change from V13: stored types
@@ -12,7 +12,7 @@ typed address and possible content moves with its type moved (`Tree.Moves.ref`, 
 * ⭐`Tree.Moves.addFresh`: a new branch goes to a new branch.  Old layers' types do not mention
   the new position (they are supported by the old tree), so the updated map moves them as the
   old one did.
-* `View.Moves` passes into every former: `child` (a term's `ν`), `at`, `openW`, `bind`.
+* `Ctx.MovesT` passes into every former: `child` (a term's `ν`), `at`, `openW`, `bind`.
 -/
 
 namespace V14
@@ -245,23 +245,23 @@ theorem bind (h : Tree.Moves ρ L L' ν) (p : Pos) {d : ℕ} (hd : L.SlotsBelow 
 
 end Tree.Moves
 
-/-! ## Moving views -/
+/-! ## Moving contexts -/
 
-/-- ⭐**A view moved into another.** -/
-structure View.Moves (ρ : Pos → Pos) (V V' : View) (ν : Root → Name) : Prop where
+/-- ⭐**A context moved into another.** -/
+structure Ctx.MovesT (ρ : Pos → Pos) (V V' : Ctx) (ν : Root → Name) : Prop where
   focus : V'.focus = ρ V.focus
   tree : Tree.Moves ρ V.tree V'.tree ν
 
-namespace View.Moves
+namespace Ctx.MovesT
 
-variable {ρ : Pos → Pos} {ν : Root → Name} {V V' : View}
+variable {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx}
 
-theorem ty (h : V.Moves ρ V' ν) {v : Addr} {T : V14.Ty} (hv : V.Ty v T) :
+theorem ty (h : V.MovesT ρ V' ν) {v : Addr} {T : V14.Ty} (hv : V.Ty v T) :
     V'.Ty (v.move ρ ν) (T.move ρ ν) :=
   ⟨by rw [Addr.pos_move, hv.1, h.focus], h.tree.ref hv.2⟩
 
 /-- ⭐**Into a term's `ν`**: the new branch goes to the new one. -/
-theorem child (h : V.Moves ρ V' ν) : V.child.Moves (upd ρ V.c V'.c) V'.child ν := by
+theorem child (h : V.MovesT ρ V' ν) : V.child.MovesT (upd ρ V.c V'.c) V'.child ν := by
   refine ⟨?_, ?_⟩
   · change V'.focus = upd ρ V.c V'.c V.focus
     rw [upd_ne (V.ne_newAt V.here _), h.focus]
@@ -269,21 +269,21 @@ theorem child (h : V.Moves ρ V' ν) : V.child.Moves (upd ρ V.c V'.c) V'.child 
     rw [← h.focus] at this
     exact this
 
-theorem «at» (h : V.Moves ρ V' ν) (t : Pos) (ht : V.tree.Has t) (ht' : V'.tree.Has (ρ t)) :
-    (V.at t ht).Moves ρ (V'.at (ρ t) ht') ν := ⟨rfl, h.tree⟩
+theorem «at» (h : V.MovesT ρ V' ν) (t : Pos) (ht : V.tree.Has t) (ht' : V'.tree.Has (ρ t)) :
+    (V.at t ht).MovesT ρ (V'.at (ρ t) ht') ν := ⟨rfl, h.tree⟩
 
-theorem openW (h : V.Moves ρ V' ν) (y : Addr) (hy : ∃ X, V.tree.Wit y X)
+theorem openW (h : V.MovesT ρ V' ν) (y : Addr) (hy : ∃ X, V.tree.Wit y X)
     (hy' : ∃ X, V'.tree.Wit (y.move ρ ν) X) :
-    (V.openW y hy).Moves ρ (V'.openW (y.move ρ ν) hy') ν := ⟨h.focus, h.tree.openW y⟩
+    (V.openW y hy).MovesT ρ (V'.openW (y.move ρ ν) hy') ν := ⟨h.focus, h.tree.openW y⟩
 
-theorem bind (h : V.Moves ρ V' ν) {d : ℕ} (hd : V.tree.SlotsBelow d) (hd' : V'.tree.SlotsBelow d)
+theorem bind (h : V.MovesT ρ V' ν) {d : ℕ} (hd : V.tree.SlotsBelow d) (hd' : V'.tree.SlotsBelow d)
     (T : V14.Ty) (hT : V.WfTy T) (hT' : V'.WfTy (T.move ρ ν)) :
-    (V.bind d hd T hT).Moves ρ (V'.bind d hd' (T.move ρ ν) hT') ν := by
+    (V.bindAt d hd T hT).MovesT ρ (V'.bindAt d hd' (T.move ρ ν) hT') ν := by
   refine ⟨h.focus, ?_⟩
   change Tree.Moves ρ (V.tree.modify _ V.focus) (V'.tree.modify _ V'.focus) ν
   rw [h.focus]
   exact h.tree.bind V.focus hd T
 
-end View.Moves
+end Ctx.MovesT
 
 end V14

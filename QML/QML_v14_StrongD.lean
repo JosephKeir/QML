@@ -21,7 +21,7 @@ variable [ModalSys] {σ : Signature}
 theorem Model.sat_dStrong_of {M : Model.{u} σ} (hO : M.Laws) (hD : ModalSys.D = true)
     (hs : ModalSys.onto .dia .ser = true) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) :
     sat η (WFF.dStrong (σ := σ) Γ) := by
-  obtain ⟨v, -, P⟩ := hO.diaD hD hs Γ.toView .unit (η.wsem η.ρ₀) hη.arrowW
+  obtain ⟨v, -, P⟩ := hO.diaD hD hs Γ .unit (η.wsem η.ρ₀) hη.arrowW
     (.dia fun _ _ => .unit)
   obtain ⟨p, h, -⟩ := P PUnit.unit
   exact (Model.sat_dStrong η).mpr ⟨p, v, h⟩
@@ -32,7 +32,7 @@ theorem Model.sat_dStrong_of {M : Model.{u} σ} (hO : M.Laws) (hD : ModalSys.D =
 theorem Model.sat_dStrong_of_relK {M : Model.{u} σ} (hO : M.Laws) {k : Kind}
     (hs : ModalSys.onto .dia k = true) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {v : M.frame.W}
     (hk : M.frame.RelK k (η.world Γ.focus) v) : sat η (WFF.dStrong (σ := σ) Γ) := by
-  obtain ⟨p, h, -⟩ := hO.dia hs Γ.toView .unit (η.wsem η.ρ₀) hη.arrowW
+  obtain ⟨p, h, -⟩ := hO.dia hs Γ .unit (η.wsem η.ρ₀) hη.arrowW
     (.dia fun _ _ => .unit) hk PUnit.unit
   exact (Model.sat_dStrong η).mpr ⟨p, v, h⟩
 

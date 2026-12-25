@@ -218,7 +218,7 @@ theorem Packs.exists_ent (E : ExOK C Δ Θ) {ℓC : Layer} :
       have hj : j < ℓC.entries.length := by omega
       have hT : ℓC.entries[j].Stk := E.roots ⟨P.focus, .free j⟩ _ (by
         simp only [Tree.entry, e2, Option.bind_some, List.getElem?_eq_getElem hj])
-      have hw : P.toView.WfTy ℓC.entries[j] := hT.wfTy P.here
+      have hw : P.WfTy ℓC.entries[j] := hT.wfTy P.here
       have hP' := hP.addEntry _ hw
       have e1' : (P.addEntry _ hw).tree.at (P.addEntry _ hw).focus =
           some (ℓC.takeE (j + 1)) := by
@@ -389,10 +389,10 @@ theorem Proof.Img.linear_tree {Γ : Ctx} {Δ : List (Hyp σ)} {φ : WFF σ Γ}
   have ι := hP.inc_stage e1 e (Layer.Le.refl ℓ)
   have hin : HypsIn (⟨Γ, φ.neg⟩ :: Δ) Γ := hΔ.cons (Ctx.In.refl Γ)
   have h1 := LinPr.addHyps (H' := ⟨Γ, φ.neg⟩ :: Δ) (fun _ h => by cases h)
-    (fun _ h => by cases h) (LinPr.weakTo (Γ' := Γ.atP [] ⟨ℓ, e⟩) hL ι (fun _ h => by cases h) h0)
+    (fun _ h => by cases h) (LinPr.weakTo (Γ' := Γ.at [] ⟨ℓ, e⟩) hL ι (fun _ h => by cases h) h0)
   have h2 := Packs.unpack hL hΔ hφ hpk hP ⟨ℓ, e⟩ ι hin (fun x hx => List.mem_cons_of_mem _ hx)
     List.mem_cons_self h1
-  have h3 := LinPr.bot_elim (Γ := Γ) (Γ' := Γ.atP [] ⟨ℓ, e⟩) rfl φ h2
+  have h3 := LinPr.bot_elim (Γ := Γ) (Γ' := Γ.at [] ⟨ℓ, e⟩) rfl φ h2
   exact LinPr.byCases φ (LinPr.hyp hL List.mem_cons_self) h3
 
 /-- ⭐⭐⭐**Linear proofs, Stage B, public form**: hypotheses at places of a linear tree. -/

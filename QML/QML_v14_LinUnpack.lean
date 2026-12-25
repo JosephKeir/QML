@@ -55,7 +55,7 @@ theorem Packs.layer_le {C : Ctx} {Δ Θ : List (Hyp σ)} : ∀ {P : Ctx} {ψ : W
     focus.** -/
 theorem PathOK.inc_stage {C P : Ctx} (h : PathOK C P) {ℓ ℓC : Layer}
     (e1 : P.tree.at P.focus = some ℓ) (e2 : C.tree.at P.focus = some ℓC) (hle : ℓ.Le ℓC) :
-    P.Inc (C.atP P.focus ⟨ℓC, e2⟩) := by
+    P.Inc (C.at P.focus ⟨ℓC, e2⟩) := by
   refine ⟨fun q ℓ' hq => ?_, rfl, h.sd⟩
   by_cases e : q = P.focus
   · subst e
@@ -67,8 +67,8 @@ theorem PathOK.inc_stage {C P : Ctx} (h : PathOK C P) {ℓ ℓC : Layer}
 /-! ## `∀` at an entry the context has -/
 
 /-- ⭐**A binder's body at an address, η-expanded or not, is the same formula.** -/
-theorem WFF.inst_eta {G : Ctx} {T : Ty} {hT : G.toView.WfTy T} (χ : WFF σ (G.bind T hT))
-    (w : Addr) (hw : G.toView.Ty w T) : χ.inst (Term.eta T w hw hT) = χ.instE (.ren w) hw := by
+theorem WFF.inst_eta {G : Ctx} {T : Ty} {hT : G.WfTy T} (χ : WFF σ (G.bind T hT))
+    (w : Addr) (hw : G.Ty w T) : χ.inst (Term.eta T w hw hT) = χ.instE (.ren w) hw := by
   have hθ : Subst.ObsFrom G.tree (Subst.inst G (Term.eta (σ := σ) T w hw hT).ent)
       (Subst.inst G (.ren w)) := fun L _ r => by
     unfold Subst.inst Subst.set
@@ -80,8 +80,8 @@ theorem WFF.inst_eta {G : Ctx} {T : Ty} {hT : G.toView.WfTy T} (χ : WFF σ (G.b
 
 /-- ⭐**The fresh instance, weakened to a context that has the entry**, is the weakened body at
     the entry. -/
-theorem WFF.instFresh_wk_at {P G : Ctx} (h : P.Inc G) {T : Ty} {hT : P.toView.WfTy T}
-    (hT' : G.toView.WfTy (T.move (fun p => p) (fun r => r.name)))
+theorem WFF.instFresh_wk_at {P G : Ctx} (h : P.Inc G) {T : Ty} {hT : P.WfTy T}
+    (hT' : G.WfTy (T.move (fun p => p) (fun r => r.name)))
     (h₂ : (P.addEntry T hT).Inc G) (φ : WFF σ (P.bind T hT))
     (hw : (SubE.ren (.root ⟨G.focus, .free P.nextEntry⟩) : SubE σ).Fits G.tree G.focus
       (T.move (fun p => p) (fun r => r.name))) :
@@ -113,14 +113,14 @@ namespace LinPr
 variable {B : List (Hyp σ)}
 
 /-- ⭐**`∀` at an entry the place has**: a weakened `∀` gives the weakened fresh instance. -/
-theorem all_at {P G : Ctx} (h : P.Inc G) {T : Ty} {hT : P.toView.WfTy T}
+theorem all_at {P G : Ctx} (h : P.Inc G) {T : Ty} {hT : P.WfTy T}
     (h₂ : (P.addEntry T hT).Inc G) {φ : WFF σ (P.bind T hT)}
     (hz : LinPr G B ((WFF.all T hT φ).wk h)) : LinPr G B (φ.instFresh.wk h₂) := by
-  have hT' : G.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
+  have hT' : G.WfTy (T.move (fun p => p) (fun r => r.name)) := by
     have := hT.move h.moves.view.tree P.good G.good P.here
     rw [← h.moves.view.focus] at this
     exact this
-  have hw : G.toView.Ty (.root ⟨G.focus, .free P.nextEntry⟩)
+  have hw : G.Ty (.root ⟨G.focus, .free P.nextEntry⟩)
       (T.move (fun p => p) (fun r => r.name)) := by
     refine ⟨rfl, ?_⟩
     rw [Ty.move_id]
@@ -191,7 +191,7 @@ theorem pbox_at {P G : Ctx} (h : P.Inc G) {b : ℕ} {hb : P.tree.Good b}
       · subst e
         rw [upd_self, upd_self]
       · have hp' : P.tree.Has p := (Tree.has_add hp).resolve_left e
-        have hne : p ≠ G.newAt P.focus := G.toView.ne_newAt (h₁.tree.sk.has _ hp') _
+        have hne : p ≠ G.newAt P.focus := G.ne_newAt (h₁.tree.sk.has _ hp') _
         rw [upd_ne e, upd_ne hne]) (fun _ _ => rfl)
     (WFF.goto _ ((P.withBd b hb).arrow_nu _ (P.withBd b hb).here) ψ)
   exact LinPr.goto_elim (k.cast (eq_of_heq e))
@@ -262,9 +262,9 @@ mutual
     place of `Γ`'s tree, refutes `¬φ` there with `Δ`. -/
 theorem Packs.unpack (hL : Γ.tree.Linear) (hΔ : HypsIn Δ Γ) (hφ : φ.Stk) :
     ∀ {P : Ctx} {ψ : WFF σ P}, Packs Γ Δ [⟨Γ, φ⟩] P ψ → PathOK Γ P →
-    ∀ (hq : Γ.tree.Has P.focus) (ι : P.Inc (Γ.atP P.focus hq)) {B : List (Hyp σ)},
+    ∀ (hq : Γ.tree.Has P.focus) (ι : P.Inc (Γ.at P.focus hq)) {B : List (Hyp σ)},
     HypsIn B Γ → (∀ x ∈ Δ, x ∈ B) → ⟨Γ, φ.neg⟩ ∈ B →
-    LinPr (Γ.atP P.focus hq) B (ψ.wk ι) → LinPr (Γ.atP P.focus hq) B .bot
+    LinPr (Γ.at P.focus hq) B (ψ.wk ι) → LinPr (Γ.at P.focus hq) B .bot
   | P, _, .ent (T := T) (hT := hT) hp, hP, hq, ι, B, hin, hsub, hneg, h => by
       have hP' : PathOK Γ (P.addEntry T hT) := hP.modify rfl rfl (P.inc_addEntry T hT).sd.symm
       obtain ⟨ℓ, ℓC, e1, e2, hle⟩ := Packs.layer_le hp
@@ -276,16 +276,16 @@ theorem Packs.unpack (hL : Γ.tree.Linear) (hΔ : HypsIn Δ Γ) (hφ : φ.Stk) :
         (P.inc_openW y hy).sd.symm
       obtain ⟨ℓ, ℓC, e1, e2, hle⟩ := Packs.layer_le hp
       have ι' := hP'.inc_stage e1 e2 hle
-      have hyo : (Γ.atP P.focus hq).tree.Opened y :=
+      have hyo : (Γ.at P.focus hq).tree.Opened y :=
         hy.elim fun _ hX => ι'.tree.opened hX.opened_openW
-      have hinG : HypsIn B (Γ.atP P.focus hq) := fun x hx => ⟨(hin x hx).tree, (hin x hx).sd⟩
+      have hinG : HypsIn B (Γ.at P.focus hq) := fun x hx => ⟨(hin x hx).tree, (hin x hx).sd⟩
       exact Packs.unpack hL hΔ hφ hp hP' hq ι' hin hsub hneg (LinPr.boxW_at ι ι' hinG hyo h)
   | P, _, .body (ls := ls) (rs := rs) (bs := bs) hl hls hrs hbs, hP, hq, ι, B, hin, hsub,
       hneg, h => by
       rw [WFF.wk_imp, WFF.wk_conj, WFF.wk_disj, List.map_append] at h
-      have hLG : (Γ.atP P.focus hq).tree.Linear := hL
-      have hinG : HypsIn B (Γ.atP P.focus hq) := fun x hx => ⟨(hin x hx).tree, (hin x hx).sd⟩
-      have hc : LinPr (Γ.atP P.focus hq) B (WFF.conj (ls.map (·.wk ι))) := by
+      have hLG : (Γ.at P.focus hq).tree.Linear := hL
+      have hinG : HypsIn B (Γ.at P.focus hq) := fun x hx => ⟨(hin x hx).tree, (hin x hx).sd⟩
+      have hc : LinPr (Γ.at P.focus hq) B (WFF.conj (ls.map (·.wk ι))) := by
         refine LinPr.conj_intro hLG _ fun a ha => ?_
         obtain ⟨y, hy, rfl⟩ := List.mem_map.mp ha
         obtain ⟨x, hx, he⟩ := forall₂_left hls hy
@@ -294,21 +294,21 @@ theorem Packs.unpack (hL : Γ.tree.Linear) (hΔ : HypsIn Δ Γ) (hφ : φ.Stk) :
         have k := LinPr.strip_on χ (hΔ _ hz) hxin
           (LinPr.ax (Γ := Γz.on Γ (hΔ _ hz)) hL (hsub _ hz) (Ctx.inc_on (hΔ _ hz)))
         rw [← e] at k
-        have eC : (Hyp.strip (⟨Γz, χ⟩ : Hyp σ)).1.on Γ hxin = Γ.atP P.focus hq :=
+        have eC : (Hyp.strip (⟨Γz, χ⟩ : Hyp σ)).1.on Γ hxin = Γ.at P.focus hq :=
           Ctx.ext_of rfl rfl hzf
         exact LinPr.ctxCast eC (WFF.wk_heq eC _ _ y) k
       have hd := LinPr.imp_elim h hc
       refine LinPr.disj_elim hinG hd fun δ hδ => ?_
-      have hin' : HypsIn (⟨Γ.atP P.focus hq, δ⟩ :: B) Γ := hin.cons ⟨Tree.Le.refl _, rfl⟩
-      have hδ' : LinPr (Γ.atP P.focus hq) (⟨Γ.atP P.focus hq, δ⟩ :: B) δ :=
+      have hin' : HypsIn (⟨Γ.at P.focus hq, δ⟩ :: B) Γ := hin.cons ⟨Tree.Le.refl _, rfl⟩
+      have hδ' : LinPr (Γ.at P.focus hq) (⟨Γ.at P.focus hq, δ⟩ :: B) δ :=
         LinPr.hyp hLG List.mem_cons_self
       rcases List.mem_append.mp hδ with hδ | hδ
       · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hδ
         obtain ⟨x, hx, he⟩ := forall₂_left hrs ha
         obtain ⟨hf, h', e⟩ := Emb.goal hφ hx he
-        have hΓG : Γ.Inc (Γ.atP P.focus hq) := ⟨Tree.Le.refl _, hf.symm, rfl⟩
-        have hn := LinPr.ax hLG (List.mem_cons_of_mem ⟨Γ.atP P.focus hq, a.wk ι⟩ hneg) hΓG
-        have eG : Γ.on Γ (Ctx.In.refl Γ) = Γ.atP P.focus hq := Ctx.ext_of rfl rfl hf
+        have hΓG : Γ.Inc (Γ.at P.focus hq) := ⟨Tree.Le.refl _, hf.symm, rfl⟩
+        have hn := LinPr.ax hLG (List.mem_cons_of_mem ⟨Γ.at P.focus hq, a.wk ι⟩ hneg) hΓG
+        have eG : Γ.on Γ (Ctx.In.refl Γ) = Γ.at P.focus hq := Ctx.ext_of rfl rfl hf
         have ea : a.wk ι = φ.wk hΓG := eq_of_heq (((WFF.wk_heq eG.symm ι h' a).trans
           (heq_of_eq e)).trans (WFF.wk_heq eG _ hΓG φ))
         exact LinPr.imp_elim hn (hδ'.cast ea)
@@ -320,20 +320,20 @@ theorem Packs.unpack (hL : Γ.tree.Linear) (hΔ : HypsIn Δ Γ) (hφ : φ.Stk) :
 theorem Boxes.unpack (hL : Γ.tree.Linear) (hΔ : HypsIn Δ Γ) (hφ : φ.Stk) :
     ∀ {P : Ctx} {cs : List ℕ} {bs : List (WFF σ P)}, Boxes Γ Δ [⟨Γ, φ⟩] P cs bs →
     PathOK Γ P → P.tree.at P.focus = Γ.tree.at P.focus → (∀ c ∈ cs, Γ.tree.Has (c :: P.focus)) →
-    ∀ (hq : Γ.tree.Has P.focus) (ι : P.Inc (Γ.atP P.focus hq)) {B : List (Hyp σ)},
+    ∀ (hq : Γ.tree.Has P.focus) (ι : P.Inc (Γ.at P.focus hq)) {B : List (Hyp σ)},
     HypsIn B Γ → (∀ x ∈ Δ, x ∈ B) → ⟨Γ, φ.neg⟩ ∈ B →
-    ∀ a ∈ bs, LinPr (Γ.atP P.focus hq) B (a.wk ι) → LinPr (Γ.atP P.focus hq) B .bot
+    ∀ a ∈ bs, LinPr (Γ.at P.focus hq) B (a.wk ι) → LinPr (Γ.at P.focus hq) B .bot
   | _, _, _, .nil, _, _, _, _, _, _, _, _, _, _, ha, _ => absurd ha List.not_mem_nil
   | P, _, _, .cons (b := c) hb hpc hbs, hP, hl, hcs, hq, ι, B, hin, hsub, hneg, a, ha, h => by
       rcases List.mem_cons.mp ha with rfl | ha
       · have hc : Γ.tree.Has (c :: P.focus) := hcs c List.mem_cons_self
-        have har : (Γ.atP P.focus hq).tree.Arrow (Γ.atP P.focus hq).focus (c :: P.focus) :=
+        have har : (Γ.at P.focus hq).tree.Arrow (Γ.at P.focus hq).focus (c :: P.focus) :=
           Tree.Arrow.up hq hc
         have hPc := hP.boxCtx hl c hb
         obtain ⟨ℓ, ℓC, e1, e2, hle⟩ := Packs.layer_le hpc
         have ιc := hPc.inc_stage e1 e2 hle
         have k := LinPr.pbox_at ι har ιc h
-        exact LinPr.bot_elim (Γ := Γ.atP P.focus hq) (Γ' := Γ.atP (c :: P.focus) ⟨ℓC, e2⟩) rfl _
+        exact LinPr.bot_elim (Γ := Γ.at P.focus hq) (Γ' := Γ.at (c :: P.focus) ⟨ℓC, e2⟩) rfl _
           (Packs.unpack hL hΔ hφ hpc hPc ⟨ℓC, e2⟩ ιc hin hsub hneg k)
       · exact Boxes.unpack hL hΔ hφ hbs hP hl (fun c' hc' => hcs c' (List.mem_cons_of_mem _ hc'))
           hq ι hin hsub hneg a ha h

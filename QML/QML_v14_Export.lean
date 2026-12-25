@@ -144,36 +144,37 @@ theorem Ty.preB_prefix : ∀ {l l' : List Ty}, Ty.preB l l' = true → l <+: l'
       obtain ⟨rfl, h⟩ := h
       exact List.cons_prefix_cons.mpr ⟨rfl, Ty.preB_prefix h⟩
 
-/-! ### Well-formed types at a view, for the exporter
+/-! ### Well-formed types at a context, for the exporter
 
-The exporter writes a quantifier's `hT : Γ.toView.WfTy T` inside a formula, where the context has
-no name: these forms find the view from the expected type, its goodness and next branch with it. -/
+The exporter writes a quantifier's `hT : Γ.WfTy T` inside a formula, where the context has
+no name: these forms find the context from the expected type, its goodness and next branch with
+it. -/
 
-theorem View.wfTy_base {V : View} : V.WfTy .base := .base
-theorem View.wfTy_unit {V : View} : V.WfTy .unit := .unit
-theorem View.wfTy_prod {V : View} {A B : V14.Ty} (ha : V.WfTy A) (hb : V.WfTy B) :
+theorem Ctx.wfTy_base {V : Ctx} : V.WfTy .base := .base
+theorem Ctx.wfTy_unit {V : Ctx} : V.WfTy .unit := .unit
+theorem Ctx.wfTy_prod {V : Ctx} {A B : V14.Ty} (ha : V.WfTy A) (hb : V.WfTy B) :
     V.WfTy (.prod A B) :=
   .prod ha hb
 
 /-- `@t A`: an arrow to `t`, and `A` at `t`. -/
-theorem View.wfTy_at {V : View} {t : Pos} {A : V14.Ty} (ha : V.tree.Arrow V.focus t)
+theorem Ctx.wfTy_at {V : Ctx} {t : Pos} {A : V14.Ty} (ha : V.tree.Arrow V.focus t)
     (h : (V.at t ha.has.2).WfTy A) : V.WfTy (.at (.free t) A) :=
   .at ha h
 
 /-- ⭐`ν.B`: the body at the next branch of the focus, supported in the tree. -/
-theorem View.wfTy_nu {V : View} {B : V14.Ty} (hs : B.Supp V.tree.Has V.tree.HasRoot 1)
+theorem Ctx.wfTy_nu {V : Ctx} {B : V14.Ty} (hs : B.Supp V.tree.Has V.tree.HasRoot 1)
     (h : (V.addChild V.focus V.here).WfTy (B.inst 0 (V.newAt V.focus))) : V.WfTy (.nu B) :=
   Tree.WfTy.nu_of_bd V.good V.here hs h
 
 /-! ## Stage 4a: possible objects (plan `docs/web-tool-plan.md` §11.4)
 
 `◇A` is well formed from its body at the next branch alone, read there (⭐`Tree.WfTy.dia_of_bd`
-in `QML_v14_MoveComp`, `View.wfTy_dia`), as `ν.B` is.  The spike: `◇⁰E` with `∃I` at an opened
+in `QML_v14_MoveComp`, `Ctx.wfTy_dia`), as `ν.B` is.  The spike: `◇⁰E` with `∃I` at an opened
 content, `◇⁰I`, and `∀E` at a possible object written η-long (`Term.diatm`), all by unfolding
 (`propext`, `Quot.sound`). -/
 
-/-- ⭐`◇A` at a view: the body at the next branch of the focus, read there. -/
-theorem View.wfTy_dia {V : View} {A : V14.Ty} (hs : A.Supp V.tree.Has V.tree.HasRoot 1)
+/-- ⭐`◇A` at a context: the body at the next branch of the focus, read there. -/
+theorem Ctx.wfTy_dia {V : Ctx} {A : V14.Ty} (hs : A.Supp V.tree.Has V.tree.HasRoot 1)
     (h : ((V.addChild V.focus V.here).at (V.newAt V.focus)
       (V.arrow_addChild V.focus V.here).has.2).WfTy (A.inst 0 (V.newAt V.focus))) :
     V.WfTy (.dia A) :=
@@ -292,7 +293,7 @@ theorem noOpenings {ps : List (Pos × List Ty × List Addr)}
 
 /-- ⭐**An exported context**: entries and openings at each listed position, `bd` branches
     opened, the focus at `f`. -/
-def Ctx.ofTO (ps : List (Pos × List Ty × List Addr)) (bd : ℕ) (f : Pos)
+def Ctx.ofTO (ps : List (Pos × List V14.Ty × List Addr)) (bd : ℕ) (f : Pos)
     (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) (hf : f ∈ ps.map Prod.fst)
     (hc : PosClosed (ps.map Prod.fst))
     (hw : ∀ q ∈ ps, ∀ T ∈ q.2.1, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T)
@@ -359,14 +360,14 @@ theorem Tree.ofTO_nextSlot : ∀ ps : List (Pos × List Ty × List Addr), (Tree.
       simp only [Tree.ofTO, List.map_cons, Tree.nextSlot]
       exact Tree.ofTO_nextSlot ps
 
-theorem Ctx.inc_of_ofTO {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty × List Addr)}
+theorem Ctx.inc_of_ofTO {Δ Γ : Ctx} {ps ps' : List (Pos × List V14.Ty × List Addr)}
     (hΔ : Δ.tree = Tree.ofTO ps) (hΓ : Γ.tree = Tree.ofTO ps') (hf : Γ.focus = Δ.focus)
     (h : Tree.toLe ps ps' = true) : Δ.Inc Γ :=
   ⟨hΔ ▸ hΓ ▸ Tree.ofTO_le h, hf, by
     change Δ.tree.nextSlot = Γ.tree.nextSlot
     rw [hΔ, hΓ, Tree.ofTO_nextSlot, Tree.ofTO_nextSlot]⟩
 
-theorem Ctx.in_of_ofTO {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty × List Addr)}
+theorem Ctx.in_of_ofTO {Δ Γ : Ctx} {ps ps' : List (Pos × List V14.Ty × List Addr)}
     (hΔ : Δ.tree = Tree.ofTO ps) (hΓ : Γ.tree = Tree.ofTO ps') (h : Tree.toLe ps ps' = true) :
     Δ.In Γ :=
   ⟨hΔ ▸ hΓ ▸ Tree.ofTO_le h, by
@@ -390,17 +391,17 @@ derived proofs (`Proof.eqH_refl`, `Proof.Img.leibniz`, the laws' formulas) by ca
 -/
 
 /-- ⭐**`≡` with fuel**: `WFF.eqH`'s recursion on a number; `WFF.eqH` itself when it runs out. -/
-def WFF.eqHF : ℕ → (T : Ty) → {Γ : Ctx} → Term σ Γ.toView T → Term σ Γ.toView T → WFF σ Γ
+def WFF.eqHF : ℕ → (T : Ty) → {Γ : Ctx} → Term σ Γ T → Term σ Γ T → WFF σ Γ
   | 0, T, _, t, s => WFF.eqH T t s
   | _ + 1, .base, _, t, s => .eq t s
   | _ + 1, .unit, _, _, _ => .top
   | n + 1, .prod A B, _, .pair t₁ t₂, .pair s₁ s₂ =>
       .and (WFF.eqHF n A t₁ s₁) (WFF.eqHF n B t₂ s₂)
   | n + 1, .nu B, Γ, t, s =>
-      .nu Γ.focus Γ.here (WFF.eqHF n (B.inst 0 Γ.toView.c)
-        (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+      .nu Γ.focus Γ.here (WFF.eqHF n (B.inst 0 Γ.c)
+        (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
           (Tree.Le.refl _) t.nuBody)
-        (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+        (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
           (Tree.Le.refl _) s.nuBody))
   | n + 1, .at _ A, _, .atm p ha u, .atm _ _ v => .goto p ha (WFF.eqHF n A u v)
   | n + 1, .dia A, Γ, t, s =>
@@ -408,16 +409,16 @@ def WFF.eqHF : ℕ → (T : Ty) → {Γ : Ctx} → Term σ Γ.toView T → Term 
           (.opn (Γ.cont s.diaHeld) (Γ.wit_cont s.diaHeld_ty) .top))
         (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty)
           (.opn (Γ.cont s.diaHeld) (Γ.wit_cont₂ t.diaHeld_ty s.diaHeld_ty)
-            (WFF.eqHF n (A.inst 0 Γ.toView.c)
-              (Term.wkTo (V := Γ.toView.diaBody _ t.diaHeld_ty)
-                (W := (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).toView) rfl
+            (WFF.eqHF n (A.inst 0 Γ.c)
+              (Term.wkTo (V := Γ.diaBody _ t.diaHeld_ty)
+                (W := (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty)) rfl
                 (Γ.le_diaXX₁ t.diaHeld_ty s.diaHeld_ty) t.diaBodyTm)
-              (Term.wkTo (V := Γ.toView.diaBody _ s.diaHeld_ty)
-                (W := (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).toView) rfl
+              (Term.wkTo (V := Γ.diaBody _ s.diaHeld_ty)
+                (W := (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty)) rfl
                 (Γ.le_diaXX₂ t.diaHeld_ty s.diaHeld_ty) s.diaBodyTm)))))
 
 /-- ⭐**`≡` is `≡` with any fuel.** -/
-theorem WFF.eqH_eqHF : ∀ (n : ℕ) (T : Ty) {Γ : Ctx} (t s : Term σ Γ.toView T),
+theorem WFF.eqH_eqHF : ∀ (n : ℕ) (T : Ty) {Γ : Ctx} (t s : Term σ Γ T),
     WFF.eqH T t s = WFF.eqHF n T t s
   | 0, _, _, _, _ => rfl
   | _ + 1, .base, _, _, _ => by rw [WFF.eqH]; rfl
@@ -432,12 +433,12 @@ theorem WFF.eqH_eqHF : ∀ (n : ℕ) (T : Ty) {Γ : Ctx} (t s : Term σ Γ.toVie
       rw [WFF.eqH_dia_both, WFF.eqHDiaBoth, WFF.eqH_eqHF n]; rfl
 
 /-- ⭐**`≡` computes with its type's size as fuel**: the exporter's cast for `≡`. -/
-theorem WFF.eqH_size {T : Ty} {Γ : Ctx} (t s : Term σ Γ.toView T) :
+theorem WFF.eqH_size {T : Ty} {Γ : Ctx} (t s : Term σ Γ T) :
     WFF.eqH T t s = WFF.eqHF T.size T t s :=
   WFF.eqH_eqHF _ _ _ _
 
 /-- ⭐**`Term.eta` with fuel**: its recursion on a number; `Term.eta` itself when it runs out. -/
-def Term.etaF {σ : Signature} : ℕ → (T : Ty) → {V : View} → (w : Addr) → V.Ty w T →
+def Term.etaF {σ : Signature} : ℕ → (T : Ty) → {V : Ctx} → (w : Addr) → V.Ty w T →
     V.tree.WfTy V.focus T → Term σ V T
   | 0, T, _, w, h, hT => Term.eta T w h hT
   | _ + 1, .base, _, w, h, _ => .var w h
@@ -449,7 +450,7 @@ def Term.etaF {σ : Signature} : ℕ → (T : Ty) → {V : View} → (w : Addr) 
       have e : (B.inst 0 V.c).abst 0 V.c = B :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2
       e ▸ .nutm (Term.etaF n (B.inst 0 V.c) (V := V.child) (.step w (.app V.c))
-        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))))
+        (Ctx.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _))))
   | n + 1, .at (.free t) A, V, w, h, hT =>
       .atm t hT.at_inv.1
         (Term.etaF n A (V := V.at t hT.at_inv.1.has.2) (.step w (.at t)) ⟨rfl, h.2⟩
@@ -460,11 +461,11 @@ def Term.etaF {σ : Signature} : ℕ → (T : Ty) → {V : View} → (w : Addr) 
       have e : (A.inst 0 V.c).abst 0 V.c = A :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref h.2).2
       e ▸ .diatm w ⟨A, h⟩ hA
-        (Term.etaF n (A.inst 0 V.c) (V := V.diaBody w ⟨A, h⟩) (V.contC w) (View.ty_contC h)
+        (Term.etaF n (A.inst 0 V.c) (V := V.diaBody w ⟨A, h⟩) (V.contC w) (Ctx.ty_contC h)
           (hA.mono (Tree.le_openW V.child.tree (V.contC w))))
 
 /-- ⭐**`Term.eta` is `Term.eta` with any fuel.** -/
-theorem Term.eta_etaF {σ : Signature} : ∀ (n : ℕ) (T : Ty) {V : View} (w : Addr) (h : V.Ty w T)
+theorem Term.eta_etaF {σ : Signature} : ∀ (n : ℕ) (T : Ty) {V : Ctx} (w : Addr) (h : V.Ty w T)
     (hT : V.tree.WfTy V.focus T), (Term.eta T w h hT : Term σ V T) = Term.etaF n T w h hT
   | 0, _, _, _, _, _ => rfl
   | _ + 1, .base, _, _, _, _ => by rw [Term.eta]; rfl
@@ -480,7 +481,7 @@ theorem Term.eta_etaF {σ : Signature} : ∀ (n : ℕ) (T : Ty) {V : View} (w : 
       rw [Term.eta, Term.eta_etaF n]; rfl
 
 /-- ⭐**`Term.eta` computes with its type's size as fuel.** -/
-theorem Term.eta_size {σ : Signature} {T : Ty} {V : View} (w : Addr) (h : V.Ty w T)
+theorem Term.eta_size {σ : Signature} {T : Ty} {V : Ctx} (w : Addr) (h : V.Ty w T)
     (hT : V.tree.WfTy V.focus T) : (Term.eta T w h hT : Term σ V T) = Term.etaF T.size T w h hT :=
   Term.eta_etaF _ _ _ _ _
 

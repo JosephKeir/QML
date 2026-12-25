@@ -32,15 +32,15 @@ theorem Addr.Supp.rt {P : Pos → Prop} {Q : Root → Prop} :
 inductive SubE (σ : Signature) : Type where
   | hide
   | ren (w : Addr)
-  | tm (V : View) (T : Ty) (t : Term σ V T) (f : Pos → Pos) (ν : Root → Name)
-  | body (z : Addr) (V : View) (T : Ty) (t : Term σ V T) (f : Pos → Pos) (ν : Root → Name)
+  | tm (V : Ctx) (T : Ty) (t : Term σ V T) (f : Pos → Pos) (ν : Root → Name)
+  | body (z : Addr) (V : Ctx) (T : Ty) (t : Term σ V T) (f : Pos → Pos) (ν : Root → Name)
 
 namespace SubE
 
 /-- A step into a term: a pair's components; `nutm t`'s value at `w` (`t`, its new branch sent to
     `w`); `atm`'s body; the content of `diatm x t` at `w` (`x`'s content there, read
     through `t`, the new branch sent to `w`). -/
-def projTm (V : View) (f : Pos → Pos) (ν : Root → Name) :
+def projTm (V : Ctx) (f : Pos → Pos) (ν : Root → Name) :
     (T : Ty) → Term σ V T → Step → SubE σ
   | _, .pair t _, .fst => .tm V _ t f ν
   | _, .pair _ t, .snd => .tm V _ t f ν
@@ -63,7 +63,7 @@ def wIdx : SubE σ → Addr
   | _ => .root ⟨[], .free 0⟩
 
 /-- The possible object a term of `◇A` is built on, mapped. -/
-def heldTm (V : View) (f : Pos → Pos) (ν : Root → Name) : (T : Ty) → Term σ V T → Addr
+def heldTm (V : Ctx) (f : Pos → Pos) (ν : Root → Name) : (T : Ty) → Term σ V T → Addr
   | _, .diatm x _ _ _ => x.move f ν
   | _, _ => .root ⟨[], .free 0⟩
 

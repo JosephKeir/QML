@@ -65,13 +65,13 @@ theorem WFF.sz_subst {Γ : Ctx} (φ : WFF σ Γ) :
 theorem WFF.sz_wk {Γ Γ' : Ctx} (φ : WFF σ Γ) (h : Γ.Inc Γ') : (φ.wk h).sz = φ.sz :=
   WFF.sz_move φ _
 
-theorem WFF.sz_inst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
-    (t : Term σ Γ.toView T) : (φ.inst t).sz = φ.sz := WFF.sz_subst φ _
+theorem WFF.sz_inst {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT))
+    (t : Term σ Γ T) : (φ.inst t).sz = φ.sz := WFF.sz_subst φ _
 
-theorem WFF.sz_instEta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+theorem WFF.sz_instEta {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
     φ.instEta.sz = φ.sz := WFF.sz_subst φ _
 
-theorem WFF.sz_instFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+theorem WFF.sz_instFresh {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
     φ.instFresh.sz = φ.sz := WFF.sz_subst φ _
 
 end V14

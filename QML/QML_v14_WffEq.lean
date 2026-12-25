@@ -74,7 +74,7 @@ theorem Subst.inst_at_ne (Γ : Ctx) (e : SubE σ) {v : Addr} (h : v.rt ≠ ⟨Γ
 theorem Ctx.sd_nu (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) : (Γ.nu m hm).sd = Γ.sd := rfl
 theorem Ctx.sd_goto (Γ : Ctx) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t) :
     (Γ.goto t ha).sd = Γ.sd := rfl
-theorem Ctx.sd_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
+theorem Ctx.sd_addEntry (Γ : Ctx) (T : V14.Ty) (hT : Γ.WfTy T) :
     (Γ.addEntry T hT).sd = Γ.sd := (Γ.inc_addEntry T hT).sd.symm
 theorem Ctx.sd_openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) :
     (Γ.openW y hy).sd = Γ.sd := (Γ.inc_openW y hy).sd.symm
@@ -84,9 +84,9 @@ theorem Ctx.focus_nu (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) : (Γ.nu m hm).fo
   rfl
 theorem Ctx.focus_goto (Γ : Ctx) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t) :
     (Γ.goto t ha).focus = t := rfl
-theorem Ctx.focus_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
+theorem Ctx.focus_addEntry (Γ : Ctx) (T : V14.Ty) (hT : Γ.WfTy T) :
     (Γ.addEntry T hT).focus = Γ.focus := rfl
-theorem Ctx.focus_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
+theorem Ctx.focus_bind (Γ : Ctx) (T : V14.Ty) (hT : Γ.WfTy T) :
     (Γ.bind T hT).focus = Γ.focus := rfl
 theorem Ctx.focus_openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) :
     (Γ.openW y hy).focus = Γ.focus := rfl
@@ -96,7 +96,7 @@ theorem Ctx.focus_on (Δ Γ : Ctx) (h : Δ.In Γ) : (Δ.on Γ h).focus = Δ.focu
 /-! ## Binders on included trees -/
 
 /-- ⭐**A binder on an included tree**, at the same place and slot, of an equal type. -/
-theorem Ctx.bind_le {Γ Γ' : Ctx} {T T' : Ty} (hT : Γ.toView.WfTy T) (hT' : Γ'.toView.WfTy T')
+theorem Ctx.bind_le {Γ Γ' : Ctx} {T T' : V14.Ty} (hT : Γ.WfTy T) (hT' : Γ'.WfTy T')
     (hle : Γ.tree.Le Γ'.tree) (hf : Γ'.focus = Γ.focus) (hs : Γ'.sd = Γ.sd) (e : T' = T) :
     (Γ.bind T hT).tree.Le (Γ'.bind T' hT').tree := by
   subst e
@@ -118,8 +118,8 @@ theorem Tree.Le.add_into {L L' : Tree} (h : L.Le L') {p : Pos} (hp : L'.Has p) :
   · exact h q ℓ hq
 
 /-- A type well formed at a context is well formed at a larger one. -/
-theorem Ctx.Inc.wfTy {Γ Δ : Ctx} (inc : Γ.Inc Δ) {T : Ty} (hT : Γ.toView.WfTy T) :
-    Δ.toView.WfTy T := by
+theorem Ctx.Inc.wfTy {Γ Δ : Ctx} (inc : Γ.Inc Δ) {T : V14.Ty} (hT : Γ.WfTy T) :
+    Δ.WfTy T := by
   change Δ.tree.WfTy Δ.focus T
   rw [inc.focus]
   exact hT.mono inc.tree
@@ -136,9 +136,9 @@ theorem Ctx.tree_on (Δ Γ : Ctx) (h : Δ.In Γ) : (Δ.on Γ h).tree = Γ.tree :
 
 theorem Ctx.bd_goto (Γ : Ctx) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t) :
     (Γ.goto t ha).bd = Γ.bd := rfl
-theorem Ctx.bd_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
+theorem Ctx.bd_addEntry (Γ : Ctx) (T : V14.Ty) (hT : Γ.WfTy T) :
     (Γ.addEntry T hT).bd = Γ.bd := rfl
-theorem Ctx.bd_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : (Γ.bind T hT).bd = Γ.bd := rfl
+theorem Ctx.bd_bind (Γ : Ctx) (T : V14.Ty) (hT : Γ.WfTy T) : (Γ.bind T hT).bd = Γ.bd := rfl
 theorem Ctx.bd_openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) :
     (Γ.openW y hy).bd = Γ.bd := rfl
 theorem Ctx.bd_on (Δ Γ : Ctx) (h : Δ.In Γ) : (Δ.on Γ h).bd = Γ.bd := rfl
@@ -309,14 +309,14 @@ macro "wff_eq" : tactic => `(tactic| (
 /-! ## `≡` of renamed addresses through substitutions -/
 
 /-- An η-expanded address through a substitution that renames it. -/
-theorem Term.subst_eta_ren {θ : Subst σ} {T : Ty} {V W : View} (h : θ.On V W) {v v' : Addr}
+theorem Term.subst_eta_ren {θ : Subst σ} {T : Ty} {V W : Ctx} (h : θ.On V W) {v v' : Addr}
     (hv : V.Ty v T) (hT : V.tree.WfTy V.focus T) (hv' : W.Ty v' T) (hT' : W.tree.WfTy W.focus T)
     (e : θ.at v = .ren v') : Term.subst h (Term.eta T v hv hT) = Term.eta T v' hv' hT' := by
   rw [Term.subst_eta T h v hv hT (by rw [e]; exact hv') hT', SubE.toTermT_congr e _ _ hv' hT']
   rfl
 
 /-- An η-expanded address through two substitutions whose composite renames it. -/
-theorem Term.subst_subst_eta_ren {θ κ : Subst σ} {T : Ty} {U V W : View} (hθ : θ.On U V)
+theorem Term.subst_subst_eta_ren {θ κ : Subst σ} {T : Ty} {U V W : Ctx} (hθ : θ.On U V)
     (hκ : κ.On V W) {L L' : Tree} {v v' : Addr} (hv : U.Ty v T) (hT : U.tree.WfTy U.focus T)
     (hv' : W.Ty v' T) (hT' : W.tree.WfTy W.focus T) (c : SubE.CompT κ L L' (θ.at v) (.ren v')) :
     Term.subst hκ (Term.subst hθ (Term.eta T v hv hT)) = Term.eta T v' hv' hT' := by
@@ -332,8 +332,8 @@ theorem Term.subst_subst_eta_ren {θ κ : Subst σ} {T : Ty} {U V W : View} (hθ
 
 /-- ⭐**`≡` of two renamed addresses through a substitution**. -/
 theorem WFF.subst_eqH_ren {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty} {v w v' w' : Addr}
-    {hv : Γ.toView.Ty v T} {hw : Γ.toView.Ty w T} {hT : Γ.toView.WfTy T}
-    {hv' : Δ.toView.Ty v' T} {hw' : Δ.toView.Ty w' T} {hT' : Δ.toView.WfTy T}
+    {hv : Γ.Ty v T} {hw : Γ.Ty w T} {hT : Γ.WfTy T}
+    {hv' : Δ.Ty v' T} {hw' : Δ.Ty w' T} {hT' : Δ.WfTy T}
     (ev : θ.at v = .ren v') (ew : θ.at w = .ren w') :
     WFF.subst h (WFF.eqH T (Term.eta T v hv hT) (Term.eta T w hw hT)) =
       WFF.eqH T (Term.eta T v' hv' hT') (Term.eta T w' hw' hT') := by
@@ -344,8 +344,8 @@ theorem WFF.subst_eqH_ren {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : 
     each (`SubE.CompT`). -/
 theorem WFF.subst_subst_eqH_ren {θ κ : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.OnC Γ Δ) (hκ : κ.OnC Δ Ω)
     {T : Ty} {v w v' w' : Addr}
-    {hv : Γ.toView.Ty v T} {hw : Γ.toView.Ty w T} {hT : Γ.toView.WfTy T}
-    {hv' : Ω.toView.Ty v' T} {hw' : Ω.toView.Ty w' T} {hT' : Ω.toView.WfTy T}
+    {hv : Γ.Ty v T} {hw : Γ.Ty w T} {hT : Γ.WfTy T}
+    {hv' : Ω.Ty v' T} {hw' : Ω.Ty w' T} {hT' : Ω.WfTy T}
     (cv : SubE.CompT κ Δ.tree Ω.tree (θ.at v) (.ren v'))
     (cw : SubE.CompT κ Δ.tree Ω.tree (θ.at w) (.ren w')) :
     WFF.subst hκ (WFF.subst hθ (WFF.eqH T (Term.eta T v hv hT) (Term.eta T w hw hT))) =
@@ -395,8 +395,8 @@ macro "comp_ren" : tactic => `(tactic| (
 
 /-! ## Terms weakened and instantiated -/
 
-/-- An η-expanded address, weakened, is the address η-expanded in the larger view. -/
-theorem Term.wkTo_eta {V W : View} (hf : W.focus = V.focus) (hle : V.tree.Le W.tree) {T : Ty}
+/-- An η-expanded address, weakened, is the address η-expanded in the larger context. -/
+theorem Term.wkTo_eta {V W : Ctx} (hf : W.focus = V.focus) (hle : V.tree.Le W.tree) {T : Ty}
     {w : Addr} (hw : V.Ty w T) (hT : V.tree.WfTy V.focus T) (hw' : W.Ty w T)
     (hT' : W.tree.WfTy W.focus T) :
     Term.wkTo hf hle (Term.eta (σ := σ) T w hw hT) = Term.eta T w hw' hT' :=
@@ -405,7 +405,7 @@ theorem Term.wkTo_eta {V W : View} (hf : W.focus = V.focus) (hle : V.tree.Le W.t
     (Term.eta_heq (Ty.move_id T) (Addr.move_id w) _ _ _ _)))
 
 /-- A content `@t` of an η-expanded address, weakened. -/
-theorem Term.wkTo_atm_eta {V W : View} (hf : W.focus = V.focus) (hle : V.tree.Le W.tree)
+theorem Term.wkTo_atm_eta {V W : Ctx} (hf : W.focus = V.focus) (hle : V.tree.Le W.tree)
     {t : Pos} (ha : V.tree.Arrow V.focus t) (ha' : W.tree.Arrow W.focus t) {X : Ty} {w : Addr}
     (hw : (V.at t ha.has.2).Ty w X) (hX : V.tree.WfTy t X)
     (hw' : (W.at t ha'.has.2).Ty w X) (hX' : W.tree.WfTy t X) :
@@ -417,26 +417,26 @@ theorem Term.wkTo_atm_eta {V W : View} (hf : W.focus = V.focus) (hle : V.tree.Le
       (Term.eta_heq (Ty.move_id X) (Addr.move_id w) _ _ _ _))))
 
 /-- An instantiation leaves a weakened term of its own context alone, in any larger target. -/
-theorem Term.subst_inst_wkTo {Γ Δ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {e : SubE σ}
-    (h : (Subst.inst Γ e).On (Γ.bind T hT).toView Δ.toView) (hf : Δ.focus = Γ.focus)
-    (hle : Γ.tree.Le Δ.tree) {U : Ty} (u : Term σ Γ.toView U) :
-    Term.subst h (Term.wkB hT u) = Term.wkTo (V := Γ.toView) (W := Δ.toView) hf hle u :=
+theorem Term.subst_inst_wkTo {Γ Δ : Ctx} {T : Ty} {hT : Γ.WfTy T} {e : SubE σ}
+    (h : (Subst.inst Γ e).On (Γ.bind T hT) Δ) (hf : Δ.focus = Γ.focus)
+    (hle : Γ.tree.Le Δ.tree) {U : Ty} (u : Term σ Γ U) :
+    Term.subst h (Term.wkB hT u) = Term.wkTo (V := Γ) (W := Δ) hf hle u :=
   eq_of_heq ((Term.subst_cast_heq _ _ _).trans ((Term.subst_move_id _
-    (⟨hf, Tree.Moves.of_le hle⟩ : Γ.toView.Moves (fun p => p) Δ.toView (fun r => r.name)) h rfl
+    (⟨hf, Tree.Moves.of_le hle⟩ : Γ.MovesT (fun p => p) Δ (fun r => r.name)) h rfl
     (fun _ _ => rfl) (Subst.inst_idOn Γ e) u).trans (Term.wkTo_heq hf hle u).symm))
 
 /-- ⭐**`≡` at `@c X` of an η-expanded address and a content**: `≡` of the contents at `c`. -/
 theorem WFF.eqH_at_tm {Γ : Ctx} {c : Pos} {X : Ty} {v : Addr}
-    (hv : Γ.toView.Ty v (.at (.free c) X)) (hT : Γ.toView.WfTy (.at (.free c) X))
-    (ha : Γ.tree.Arrow Γ.focus c) (u : Term σ (Γ.toView.at c ha.has.2) X) :
+    (hv : Γ.Ty v (.at (.free c) X)) (hT : Γ.WfTy (.at (.free c) X))
+    (ha : Γ.tree.Arrow Γ.focus c) (u : Term σ (Γ.at c ha.has.2) X) :
     WFF.eqH (.at (.free c) X) (Term.eta _ v hv hT) (Term.atm c ha u) =
       .goto c ha (WFF.eqH X (Term.eta X (.step v (.at c)) ⟨rfl, hv.2⟩ hT.at_inv.2) u) := by
   rw [Term.eta, WFF.eqH]
 
 /-- `≡`, weakened, is `≡` of the weakened terms. -/
-theorem WFF.wk_eqH {Γ Γ' : Ctx} (inc : Γ.Inc Γ') {T : Ty} (t s : Term σ Γ.toView T) :
-    (WFF.eqH T t s).wk inc = WFF.eqH T (Term.wkTo (V := Γ.toView) (W := Γ'.toView) inc.focus
-      inc.tree t) (Term.wkTo (V := Γ.toView) (W := Γ'.toView) inc.focus inc.tree s) :=
+theorem WFF.wk_eqH {Γ Γ' : Ctx} (inc : Γ.Inc Γ') {T : Ty} (t s : Term σ Γ T) :
+    (WFF.eqH T t s).wk inc = WFF.eqH T (Term.wkTo (V := Γ) (W := Γ') inc.focus
+      inc.tree t) (Term.wkTo (V := Γ) (W := Γ') inc.focus inc.tree s) :=
   (WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl (Ty.move_id T)
     (Term.wkTo_heq _ _ t).symm (Term.wkTo_heq _ _ s).symm))
 

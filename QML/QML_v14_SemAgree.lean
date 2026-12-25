@@ -169,7 +169,7 @@ end Env.Agree
 
 /-- ⭐**Agreement passes under a binder**, the slot given the same object. -/
 theorem Env.Agree.bind {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ.tree η η') (T : Ty)
-    (hT : Γ.toView.WfTy T) (o : M.frame.Obj) :
+    (hT : Γ.WfTy T) (o : M.frame.Obj) :
     Env.Agree (Γ.bind T hT).tree (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o)
       (η'.set ⟨Γ.focus, .bnd Γ.sd⟩ o) := by
   refine ⟨fun q hq => h.world q ?_, fun r hr => ?_⟩
@@ -182,14 +182,14 @@ theorem Env.Agree.bind {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ.tree η η'
 /-! ## Agreement of values and truth -/
 
 mutual
-  theorem Func.interp_agree {η η' : Env M} : ∀ {V : View} {n : ℕ} (g : Func σ V n),
+  theorem Func.interp_agree {η η' : Env M} : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n),
       Env.Agree V.tree η η' → Func.interp η g = Func.interp η' g
     | V, _, .F f, h => by simp only [Func.interp]; rw [h.world _ V.here]
     | _, _, .eval g t, h => by
         simp only [Func.interp, Func.interp_agree g h, Term.interp_agree t h]
 
   /-- ⭐**A term has one value in environments agreeing on its tree.** -/
-  theorem Term.interp_agree {η η' : Env M} : ∀ {V : View} {T : Ty} (t : Term σ V T),
+  theorem Term.interp_agree {η η' : Env M} : ∀ {V : Ctx} {T : Ty} (t : Term σ V T),
       Env.Agree V.tree η η' → Term.interp η t = Term.interp η' t
     | V, _, .var v hv, h => by
         simp only [Term.interp]
@@ -212,7 +212,7 @@ mutual
         have hA := Tree.suppTy_abst_add
           (Tree.openW_le _ (V.contC x) (Term.suppTy u))
         have hy : V.child.tree.SuppAddr (V.contC x) :=
-          hx.elim fun _ hX => (V.child.good.wit' (View.wit_contC hX)).1
+          hx.elim fun _ hX => (V.child.good.wit' (Ctx.wit_contC hX)).1
         simp only [Term.interp]
         rw [h.world _ V.here]
         congr 1
@@ -223,7 +223,7 @@ mutual
           exact Term.interp_agree u ((h.push V.c v).openW (V.contC x))
 end
 
-theorem Rel.interp_agree {η η' : Env M} : ∀ {V : View} {n : ℕ} (ρ : Rel σ V n),
+theorem Rel.interp_agree {η η' : Env M} : ∀ {V : Ctx} {n : ℕ} (ρ : Rel σ V n),
     Env.Agree V.tree η η' → Rel.interp η ρ = Rel.interp η' ρ
   | V, _, .R r, h => by simp only [Rel.interp]; rw [h.world _ V.here]
   | _, _, .eval ρ t, h => by simp only [Rel.interp, Rel.interp_agree ρ h, Term.interp_agree t h]

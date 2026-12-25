@@ -1,11 +1,12 @@
 import QML.QML_v14_Supp
 
 /-!
-# QML v14 — views and contexts: a tree and a focus, no walk
+# QML v14 — contexts: a tree and a focus, no walk
 
-As V13's `QML_v13_Ctx`, without the walk (`docs/v14-plan.md` §2.1).  A **view** is a tree and a
-position in it, the focus; a **context** is a view (formulas live at contexts, terms at views).
-Every node of the tree is a held world.
+As V13's `QML_v13_Ctx`, without the walk (`docs/v14-plan.md` §2.1).  A **context** is a tree and a
+position in it, the focus; terms and formulas both live at contexts (until the frozen rule went,
+terms lived at contexts, contexts with frozen layers; plan §7.2t).  Every node of the tree is a held
+world.
 
 The formers' contexts:
 * `ν_m` adds a new branch at the held world `m` (`addChild`); the focus stays.  The branch is
@@ -447,37 +448,38 @@ theorem Tree.slotsBelow_nextSlot : ∀ L : Tree, L.SlotsBelow L.nextSlot
       · exact Nat.lt_of_lt_of_le (Tree.slotsBelow_nextSlot L p ℓ hp s hs)
           (Layer.le_slotTop _ _)
 
-/-! ## Views -/
+/-! ## Contexts -/
 
-/-- ⭐**A view**: a tree and a position in it. -/
-structure View where
+/-- ⭐**A context**: a tree and a position in it, where terms and formulas live.  There is no
+    walk: every node of the tree is held, and the focus moves only by `goto`. -/
+structure Ctx where
   tree : Tree
   bd : ℕ
   focus : Pos
   good : tree.Good bd
   here : tree.Has focus
 
-namespace View
+namespace Ctx
 
 /-- The addresses visible at the focus, with their types. -/
-def Ty (V : View) (v : Addr) (T : V14.Ty) : Prop := v.pos = V.focus ∧ V.tree.Ref v T
+def Ty (V : Ctx) (v : Addr) (T : V14.Ty) : Prop := v.pos = V.focus ∧ V.tree.Ref v T
 
 /-- A type well formed at the focus. -/
-def WfTy (V : View) (T : V14.Ty) : Prop := V.tree.WfTy V.focus T
+def WfTy (V : Ctx) (T : V14.Ty) : Prop := V.tree.WfTy V.focus T
 
 /-- Where the next branch at `m` goes. -/
-abbrev newAt (V : View) (m : Pos) : Pos := V.bd :: m
+abbrev newAt (V : Ctx) (m : Pos) : Pos := V.bd :: m
 
 /-- The next branch is new everywhere. -/
-theorem not_has_bd (V : View) (p : Pos) : ¬ V.tree.Has (V.bd :: p) := fun h =>
+theorem not_has_bd (V : Ctx) (p : Pos) : ¬ V.tree.Has (V.bd :: p) := fun h =>
   Nat.lt_irrefl _ (V.good.boxes _ h _ List.mem_cons_self)
 
-theorem ne_newAt {V : View} {p : Pos} (h : V.tree.Has p) (m : Pos) : p ≠ V.newAt m := fun e =>
+theorem ne_newAt {V : Ctx} {p : Pos} (h : V.tree.Has p) (m : Pos) : p ≠ V.newAt m := fun e =>
   V.not_has_bd m (by rw [e] at h; exact h)
 
 /-- ⭐**A new branch at the held world `m`**: `ν_m`'s body, the focus staying (a formula's `ν`
     and a term's own alike). -/
-def addChild (V : View) (m : Pos) (hm : V.tree.Has m) : View where
+def addChild (V : Ctx) (m : Pos) (hm : V.tree.Has m) : Ctx where
   tree := V.tree.add (V.newAt m)
   bd := V.bd + 1
   focus := V.focus
@@ -491,10 +493,10 @@ def addChild (V : View) (m : Pos) (hm : V.tree.Has m) : View where
     exact ⟨ℓ, by rw [Tree.at_add, if_neg (V.ne_newAt V.here m)]; exact h⟩
 
 /-- The same tree, seen from another position: `goto`'s body. -/
-def «at» (V : View) (p : Pos) (hp : V.tree.Has p) : View := ⟨V.tree, V.bd, p, V.good, hp⟩
+def «at» (V : Ctx) (p : Pos) (hp : V.tree.Has p) : Ctx := ⟨V.tree, V.bd, p, V.good, hp⟩
 
 /-- `◇⁰_y`'s body: the possible content `y` opened where it lives. -/
-def openW (V : View) (y : Addr) (hy : ∃ X, V.tree.Wit y X) : View where
+def openW (V : Ctx) (y : Addr) (hy : ∃ X, V.tree.Wit y X) : Ctx where
   tree := V.tree.openW y
   bd := V.bd
   focus := V.focus
@@ -502,8 +504,8 @@ def openW (V : View) (y : Addr) (hy : ∃ X, V.tree.Wit y X) : View where
   here := (Tree.sk_modify _ _ _).1.has _ V.here
 
 /-- A slot at depth `d` at the focus. -/
-def bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : V14.Ty) (hT : V.WfTy T) :
-    View where
+def bindAt (V : Ctx) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : V14.Ty) (hT : V.WfTy T) :
+    Ctx where
   tree := V.tree.modify (Layer.bindF d T) V.focus
   bd := V.bd
   focus := V.focus
@@ -519,7 +521,7 @@ def bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : V14.Ty) (hT : V.Wf
   here := (Tree.sk_modify _ _ _).1.has _ V.here
 
 /-- A new free root at the focus, named by its position. -/
-def addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) : View where
+def addEntry (V : Ctx) (T : V14.Ty) (hT : V.WfTy T) : Ctx where
   tree := V.tree.modify (Layer.addE T) V.focus
   bd := V.bd
   focus := V.focus
@@ -534,21 +536,12 @@ def addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) : View where
       · exact Or.inr hT
   here := (Tree.sk_modify _ _ _).1.has _ V.here
 
-end View
-
-/-! ## Contexts -/
-
-/-- ⭐**A context**: a view, where formulas live.  There is no walk: every node of the tree is held,
-    and the focus moves only by `goto`. -/
-structure Ctx extends View
-
-namespace Ctx
 
 /-- ⭐**Two contexts with the same tree, branch number and focus are equal.** -/
 theorem ext_of {Γ Δ : Ctx} (ht : Γ.tree = Δ.tree) (hb : Γ.bd = Δ.bd)
     (hf : Γ.focus = Δ.focus) : Γ = Δ := by
-  obtain ⟨⟨L, b, f, g, h⟩⟩ := Γ
-  obtain ⟨⟨L', b', f', g', h'⟩⟩ := Δ
+  obtain ⟨L, b, f, g, h⟩ := Γ
+  obtain ⟨L', b', f', g', h'⟩ := Δ
   change L = L' at ht
   change b = b' at hb
   change f = f' at hf
@@ -559,27 +552,16 @@ theorem ext_of {Γ Δ : Ctx} (ht : Γ.tree = Δ.tree) (hb : Γ.bd = Δ.bd)
 def sd (Γ : Ctx) : ℕ := Γ.tree.nextSlot
 
 /-- ⭐**`ν_m`'s body**: a new branch at `m`, the focus staying. -/
-def nu (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) : Ctx where
-  toView := Γ.toView.addChild m hm
-
-/-- The new branch of `ν_m`. -/
-abbrev newAt (Γ : Ctx) (m : Pos) : Pos := Γ.toView.newAt m
+def nu (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) : Ctx :=
+  Γ.addChild m hm
 
 /-- ⭐**`goto t`'s body**: the focus at `t`, one move from the focus. -/
-def goto (Γ : Ctx) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t) : Ctx where
-  toView := Γ.toView.at t ha.has.2
-
-/-- ⭐**`◇⁰_y`'s body**: `y` opened where it lives. -/
-def openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) : Ctx where
-  toView := Γ.toView.openW y hy
+def goto (Γ : Ctx) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t) : Ctx :=
+  Γ.at t ha.has.2
 
 /-- ⭐**A binder's body**: a slot at the focus, named by the next bound name. -/
-def bind (Γ : Ctx) (T : V14.Ty) (hT : Γ.toView.WfTy T) : Ctx where
-  toView := Γ.toView.bind Γ.sd (Tree.slotsBelow_nextSlot _) T hT
-
-/-- A new free root at the focus. -/
-def addEntry (Γ : Ctx) (T : V14.Ty) (hT : Γ.toView.WfTy T) : Ctx where
-  toView := Γ.toView.addEntry T hT
+def bind (Γ : Ctx) (T : V14.Ty) (hT : Γ.WfTy T) : Ctx :=
+  Γ.bindAt Γ.sd (Tree.slotsBelow_nextSlot _) T hT
 
 end Ctx
 
@@ -610,7 +592,7 @@ theorem Layer.entryOf_bindF' {d : ℕ} {T U : Ty} {ℓ : Layer} {n : Name}
       · exact Or.inl h
 
 /-- A binder's tree has one new root, its slot. -/
-theorem Ctx.hasRoot_bind {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {r : Root}
+theorem Ctx.hasRoot_bind {Γ : Ctx} {T : V14.Ty} {hT : Γ.WfTy T} {r : Root}
     (h : (Γ.bind T hT).tree.HasRoot r) : r = ⟨Γ.focus, .bnd Γ.sd⟩ ∨ Γ.tree.HasRoot r := by
   obtain ⟨U, hU⟩ := h
   rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩

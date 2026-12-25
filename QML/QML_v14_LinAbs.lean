@@ -18,7 +18,7 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐**Abstraction**: a formula at a context with a new free root is the body of a binder,
     the root then instantiated (`instFresh`'s inverse). -/
-theorem WFF.abstract {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (ψ : WFF σ (Γ.addEntry T hT)) :
+theorem WFF.abstract {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (ψ : WFF σ (Γ.addEntry T hT)) :
     ∃ χ : WFF σ (Γ.bind T hT), χ.instFresh = ψ := by
   have hκ : (Subst.id.set Γ.newRoot (.ren (.root ⟨Γ.focus, .bnd Γ.sd⟩)) : Subst σ).OnC
       (Γ.addEntry T hT) (Γ.bind T hT) :=

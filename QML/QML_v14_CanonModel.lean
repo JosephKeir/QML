@@ -15,7 +15,7 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-theorem Spine.ofFn_moveR {V V' : View} {ρ : Pos → Pos} {ν : Root → Name} (h : V.Moves ρ V' ν) :
+theorem Spine.ofFn_moveR {V V' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (h : V.MovesT ρ V' ν) :
     ∀ {n : ℕ} (ts : Fin n → Term σ V .base) (r : Rel σ V n),
       Rel.move h ((Spine.ofFn ts).fillR r) =
         (Spine.ofFn fun i => Term.move h (ts i)).fillR (Rel.move h r)
@@ -23,7 +23,7 @@ theorem Spine.ofFn_moveR {V V' : View} {ρ : Pos → Pos} {ν : Root → Name} (
   | _ + 1, ts, r => Spine.ofFn_moveR h (fun i => ts i.succ) (.eval r (ts 0))
 
 theorem WFF.app_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (r : σ.RelSyms)
-    (ts : Fin (σ.relArity r) → Term σ Γ.toView .base) :
+    (ts : Fin (σ.relArity r) → Term σ Γ .base) :
     (WFF.app r ts).wk h = WFF.app r fun i => (ts i).wk h :=
   congrArg WFF.atom (Spine.ofFn_moveR h.moves.view ts _)
 
@@ -33,8 +33,8 @@ variable {g : Grow} {S : Set (Hyp σ)}
 
 /-- Atoms of terms for the same objects hold together. -/
 theorem rel_iff (r : σ.RelSyms) {w : Pos} {n m : ℕ} {h : (g.L n).Has w} {h' : (g.L m).Has w}
-    (ts : Fin (σ.relArity r) → Term σ (g.cx n w h).toView .base)
-    (ss : Fin (σ.relArity r) → Term σ (g.cx m w h').toView .base)
+    (ts : Fin (σ.relArity r) → Term σ (g.cx n w h) .base)
+    (ss : Fin (σ.relArity r) → Term σ (g.cx m w h') .base)
     (e : (fun i => ob (S := S) (ts i)) = fun i => ob (ss i)) :
     Holds g S ⟨g.cx n w h, WFF.app r ts⟩ ↔ Holds g S ⟨g.cx m w h', WFF.app r ss⟩ := by
   have l₁ := Nat.le_max_left n m
@@ -43,8 +43,8 @@ theorem rel_iff (r : σ.RelSyms) {w : Pos} {n m : ℕ} {h : (g.L n).Has w} {h' :
   rw [← Holds.wk_iff (Grow.cx_inc l₁ h hk) (Grow.cx_lim hk),
     ← Holds.wk_iff (Grow.cx_inc l₂ h' hk) (Grow.cx_lim hk), WFF.app_wk, WFF.app_wk]
   have eqs : ∀ (a b : Fin (σ.relArity r) → Obj (σ := σ) g S w .base)
-      (us : Fin (σ.relArity r) → Term σ (g.cx (max n m) w hk).toView .base)
-      (vs : Fin (σ.relArity r) → Term σ (g.cx (max n m) w hk).toView .base),
+      (us : Fin (σ.relArity r) → Term σ (g.cx (max n m) w hk) .base)
+      (vs : Fin (σ.relArity r) → Term σ (g.cx (max n m) w hk) .base),
       a = b → (∀ i, a i = ob (us i)) → (∀ i, b i = ob (vs i)) →
         ∀ i, Holds g S ⟨g.cx (max n m) w hk, .eq (us i) (vs i)⟩ := fun a b us vs e ea eb i => by
     have k := (ea i).symm.trans ((congrFun e i).trans (eb i))
@@ -67,7 +67,7 @@ noncomputable def relObj (w : g.World) (r : σ.RelSyms)
 
 /-- ⭐**A relation symbol holds of objects just when its atom of terms for them holds.** -/
 theorem relObj_ob (w : g.World) (r : σ.RelSyms) {n : ℕ} {h : (g.L n).Has w.1}
-    (ts : Fin (σ.relArity r) → Term σ (g.cx n w.1 h).toView .base) :
+    (ts : Fin (σ.relArity r) → Term σ (g.cx n w.1 h) .base) :
     relObj (S := S) w r (fun i => ob (ts i)) ↔ Holds g S ⟨g.cx n w.1 h, WFF.app r ts⟩ :=
   rel_iff r _ ts (Classical.choice (Reps.nonempty w _)).eq.symm
 

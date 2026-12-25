@@ -65,7 +65,7 @@ theorem push {L L' : Tree} (h : Along ρ ν L.Has L.HasRoot η η') {c c' : Pos}
 
 /-- ⭐**Under a binder**, the slot given the same object on both sides. -/
 theorem set {Γ Γ' : Ctx} (hm : Γ.Moves ρ Γ' ν) (h : Along ρ ν Γ.tree.Has Γ.tree.HasRoot η η')
-    (T : Ty) (hT : Γ.toView.WfTy T) (o : M.frame.Obj) :
+    (T : Ty) (hT : Γ.WfTy T) (o : M.frame.Obj) :
     Along ρ ν (Γ.bind T hT).tree.Has (Γ.bind T hT).tree.HasRoot
       (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) (η'.set ⟨Γ'.focus, .bnd Γ'.sd⟩ o) := by
   refine ⟨fun q hq => h.world q ?_, fun r hr => ?_⟩
@@ -86,7 +86,7 @@ theorem set {Γ Γ' : Ctx} (hm : Γ.Moves ρ Γ' ν) (h : Along ρ ν Γ.tree.Ha
 end Env.Along
 
 /-- A cast of a term's type changes nothing of its value. -/
-theorem Term.interp_cast {η : Env M} {V : View} {T T' : Ty} (e : T = T') (t : Term σ V T) :
+theorem Term.interp_cast {η : Env M} {V : Ctx} {T T' : Ty} (e : T = T') (t : Term σ V T) :
     Term.interp η (e ▸ t : Term σ V T') = Term.interp η t := by
   subst e
   rfl
@@ -94,7 +94,7 @@ theorem Term.interp_cast {η : Env M} {V : View} {T T' : Ty} (e : T = T') (t : T
 /-! ## Moved terms have the original's values -/
 
 mutual
-  theorem Func.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν)
+  theorem Func.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT ρ V' ν)
       {η η' : Env M}
       (hη : Env.Along ρ ν V.tree.Has V.tree.HasRoot η η') :
       ∀ {n : ℕ} (g : Func σ V n), Func.interp η' (Func.move h g) = Func.interp η g
@@ -105,7 +105,7 @@ mutual
         simp only [Func.move, Func.interp, Func.interp_move h hη g, Term.interp_move h hη t]
 
   /-- ⭐**A moved term has the original's value.** -/
-  theorem Term.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν)
+  theorem Term.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT ρ V' ν)
       {η η' : Env M}
       (hη : Env.Along ρ ν V.tree.Has V.tree.HasRoot η η') :
       ∀ {T : Ty} (t : Term σ V T), Term.interp η' (Term.move h t) = Term.interp η t
@@ -136,7 +136,7 @@ mutual
         have hp := fun v => hη.push (V.not_has_bd V.focus) (V'.not_has_bd V'.focus)
           (fun _ => h.tree.has) v
         have hy : V.child.tree.SuppAddr (V.contC x) :=
-          hx.elim fun _ hX => (V.child.good.wit' (View.wit_contC hX)).1
+          hx.elim fun _ hX => (V.child.good.wit' (Ctx.wit_contC hX)).1
         simp only [Term.move]
         rw [Term.interp_cast]
         simp only [Term.interp]
@@ -153,7 +153,7 @@ mutual
             (fun _ h => Tree.hasRoot_openW (L := V.child.tree) (y := V.contC x) h)) u
 end
 
-theorem Rel.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν)
+theorem Rel.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT ρ V' ν)
       {η η' : Env M}
     (hη : Env.Along ρ ν V.tree.Has V.tree.HasRoot η η') :
     ∀ {n : ℕ} (r : Rel σ V n), Rel.interp η' (Rel.move h r) = Rel.interp η r
@@ -196,7 +196,7 @@ theorem sat_move : ∀ {Γ : Ctx} {ρ : Pos → Pos} {ν : Root → Name} {Γ' :
       simp only [WFF.move, sat]
       rw [hη.world _ hm]
       exact forall_congr' fun v => imp_congr Iff.rfl (sat_move _ φ
-        (hη.push (Γ.toView.not_has_bd _) (Γ'.toView.not_has_bd _) (fun _ => h.has) v))
+        (hη.push (Γ.not_has_bd _) (Γ'.not_has_bd _) (fun _ => h.has) v))
   | _, _, _, _, h, .goto _ _ φ, _, _, hη => by
       simp only [WFF.move, sat]
       exact sat_move _ φ hη

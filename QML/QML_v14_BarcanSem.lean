@@ -49,7 +49,7 @@ theorem Model.sat_dia_iff {Γ : Ctx} {η : Env M} (ψ : WFF σ (WFF.boxCtx Γ)) 
 
 /-- ⭐**Instantiation into a larger context**: the slot gets the entry's value (`sat_instE`, with
     the substitution landing in a larger tree). -/
-theorem sat_instOn (hM : M.Full) {Γ Δ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+theorem sat_instOn (hM : M.Full) {Γ Δ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (hle : Γ.tree.Le Δ.tree) (hf : Δ.focus = Γ.focus) (hb : Δ.bd = Γ.bd) {e : SubE σ}
     (he : e.Fits Δ.tree Γ.focus T) {η : Env M} (hη : η.Fits Δ.tree) (φ : WFF σ (Γ.bind T hT))
     {o : M.frame.Obj} (ho : SubE.val η e = some o) :
@@ -69,7 +69,7 @@ theorem sat_instOn (hM : M.Full) {Γ Δ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
 section Sides
 
 variable (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
-  (hA : Γ.toView.WfTy (.dia A))
+  (hA : Γ.WfTy (.dia A))
   (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA)))
 
 include hA in
@@ -78,7 +78,7 @@ theorem Model.sem_diaVal (v : M.frame.W) :
     (η.push Γ.bx v).sem (A.inst 0 Γ.bx) = (η.semB η.ρ₀ A).inst 0 v := by
   have hw : (η.push Γ.bx v).world Γ.bx = v := if_pos rfl
   have hd : η.sem (.dia A) = (η.push Γ.bx v).sem (.dia A) :=
-    (Env.Agree.push_self η (Γ.toView.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
+    (Env.Agree.push_self η (Γ.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
   rw [Env.sem_inst_semB, hw]
   exact congrArg (SemTy.inst 0 v) (SemTy.dia.inj hd).symm
 
@@ -120,7 +120,7 @@ theorem Model.sat_diaVal_iff
     hf₁.push (Γ.bind (.dia A) hA).good (Γ.bind (.dia A) hA).here hv
   have g : (η₁.push Γ.bx v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
       some ⟨η.world Γ.focus, η.sem (.dia A), p⟩ :=
-    (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
+    (if_neg (Γ.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
   have key : (η₁.push Γ.bx v).get ((Γ.bind (.dia A) hA).cont Γ.slotAddr) =
       if h : M.ext p v then
         some (⟨v, (η.semB η.ρ₀ A).inst 0 v, M.cont p v h⟩ : M.frame.Obj) else none := by
@@ -157,7 +157,7 @@ end Sides
 /-- ⭐**The converse Barcan form for possible objects holds in every model**: a possible object
     present at a successor gives its content there as the witness. -/
 theorem Model.sat_cbfDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
-    (hA : Γ.toView.WfTy (.dia A))
+    (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     sat η (WFF.cbfDia Γ hA φ) := by
   rintro ⟨p, h⟩
@@ -167,7 +167,7 @@ theorem Model.sat_cbfDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
 /-- ⭐**The possibilist Barcan form holds where possible objects name every object at every
     successor.** -/
 theorem Model.sat_bfDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
-    (hA : Γ.toView.WfTy (.dia A))
+    (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA)))
     (N : ∀ v, M.frame.R (η.world Γ.focus) v →
       ∀ x : M.frame.Dom v ((η.semB η.ρ₀ A).inst 0 v),
@@ -182,12 +182,12 @@ theorem Model.sat_bfDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits 
 /-- ⭐**A dia onto row, read at any world of a value pair** (as `Model.Laws.dia_env`, the pair's
     second world not a place of the tree). -/
 theorem Model.Laws.dia_world (hO : M.Laws) {k : Kind} (hs : ModalSys.onto .dia k = true)
-    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} (hA : Γ.WfTy (.dia A))
     {v : M.frame.W} (hk : M.frame.RelK k (η.world Γ.focus) v)
     (x : M.frame.Dom v ((η.semB η.ρ₀ A).inst 0 v)) :
     ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
       ∃ h : M.ext p v, M.cont p v h = x :=
-  hO.dia hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hk x
+  hO.dia hs Γ A (η.wsem η.ρ₀) hη.arrowW hA hk x
 
 /-- Naming read in one environment, carried to another with the same worlds and families. -/
 theorem Model.naming_transport {w w' a v : M.frame.W} {G G' : SemTy M.frame.W}
@@ -200,7 +200,7 @@ theorem Model.naming_transport {w w' a v : M.frame.W} {G G' : SemTy M.frame.W}
   exact F x
 
 /-- ⭐**Naming at `ν`'s new branch, sent to `v`, is naming at `v`.** -/
-theorem Model.naming_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+theorem Model.naming_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.WfTy (.dia A))
     {v : M.frame.W}
     (F : ∀ x : M.frame.Dom ((η.push Γ.bx v).world Γ.bx)
         (((η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ A).inst 0 ((η.push Γ.bx v).world Γ.bx)),
@@ -211,8 +211,8 @@ theorem Model.naming_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.toView.Wf
     ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
       ∃ h : M.ext p v, M.cont p v h = x :=
   Model.naming_transport (G' := (η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ A)
-    (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)) (if_pos rfl)
-    (SemTy.dia.inj ((Env.Agree.push_self η (Γ.toView.not_has_bd Γ.focus) v).sem
+    (if_neg (Γ.ne_newAt Γ.here Γ.focus)) (if_pos rfl)
+    (SemTy.dia.inj ((Env.Agree.push_self η (Γ.not_has_bd Γ.focus) v).sem
       (hA.supp Γ.good Γ.here))).symm F x
 
 /-! ## The forms for necessary objects, in models -/
@@ -220,7 +220,7 @@ theorem Model.naming_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.toView.Wf
 section BoxSides
 
 variable (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
-  (hA : Γ.toView.WfTy A.boxT)
+  (hA : Γ.WfTy A.boxT)
   (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA)))
 
 include hA in
@@ -229,7 +229,7 @@ theorem Model.sem_boxVal (v : M.frame.W) :
     (η.push Γ.bx v).sem (A.inst 0 Γ.bx) = (η.semB η.ρ₀ A).inst 0 v := by
   have hw : (η.push Γ.bx v).world Γ.bx = v := if_pos rfl
   have hd : η.sem A.boxT = (η.push Γ.bx v).sem A.boxT :=
-    (Env.Agree.push_self η (Γ.toView.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
+    (Env.Agree.push_self η (Γ.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
   have hG : η.semB η.ρ₀ A = (η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ A :=
     (SemTy.atB.inj (SemTy.nu.inj hd)).2
   rw [Env.sem_inst_semB, hw]
@@ -271,7 +271,7 @@ theorem Model.sat_boxVal_iff
     hf₁.push (Γ.bind A.boxT hA).good (Γ.bind A.boxT hA).here hv
   have g : (η₁.push Γ.bx v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
       some ⟨η.world Γ.focus, η.sem A.boxT, n⟩ :=
-    (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
+    (if_neg (Γ.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
   have key : (η₁.push Γ.bx v).get Γ.boxVal =
       some (⟨v, (η.semB η.ρ₀ A).inst 0 v, M.ev n v hv⟩ : M.frame.Obj) := by
     have e₁ : M.stepObj (η₁.push Γ.bx v).world
@@ -299,7 +299,7 @@ end BoxSides
     object at every successor** (strong surjective K for necessary objects, comprehension, at
     `□A`). -/
 theorem Model.sat_bfBox_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
-    (hA : Γ.toView.WfTy A.boxT)
+    (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA)))
     (N : ∀ v, M.frame.R (η.world Γ.focus) v →
       ∀ x : M.frame.Dom (η.world Γ.focus)
@@ -324,7 +324,7 @@ theorem Model.compr_transport {w w' a v : M.frame.W} {G G' : SemTy M.frame.W}
   exact F x
 
 /-- ⭐**Comprehension at `ν`'s new branch, sent to `v`, is comprehension at `v`.** -/
-theorem Model.compr_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.toView.WfTy A.boxT)
+theorem Model.compr_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.WfTy A.boxT)
     {v : M.frame.W}
     (F : ∀ x : M.frame.Dom ((η.push Γ.bx v).world Γ.focus)
         (((η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ (.at (.bnd 0) A)).inst 0
@@ -338,9 +338,9 @@ theorem Model.compr_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.toView.WfT
         (η.semB η.ρ₀ (.at (.bnd 0) A)),
       ∀ h, M.ev n v h = x := by
   have hwf : (η.push Γ.bx v).world Γ.focus = η.world Γ.focus :=
-    if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+    if_neg (Γ.ne_newAt Γ.here Γ.focus)
   have hd : η.sem A.boxT = (η.push Γ.bx v).sem A.boxT :=
-    (Env.Agree.push_self η (Γ.toView.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
+    (Env.Agree.push_self η (Γ.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
   refine Model.compr_transport
     (G := η.semB η.ρ₀ (.at (.bnd 0) A))
     (G' := (η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ (.at (.bnd 0) A))
@@ -353,7 +353,7 @@ variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- ⭐**The converse Barcan form for possible objects is a theorem of K**:
     `(∃o:◇A ◇_o φ(o's content)) → ◇∃x:A[c] φ(x)`. -/
-theorem Proof.cbfDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+theorem Proof.cbfDia (Γ : Ctx) {A : Ty} (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.cbfDia Γ hA φ)) :=
   completeness fun _ hM _ _ hη => Model.sat_cbfDia hM.full hη hA φ
@@ -361,7 +361,7 @@ theorem Proof.cbfDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
 /-- ⭐**The possibilist Barcan form is a theorem of K with strong surjective K for possible
     objects** (`onto dia edge`, naming): `◇∃x:A[c] φ(x) → ∃o:◇A ◇_o φ(o's content)`. -/
 theorem Proof.bfDia (hs : ModalSys.onto .dia .edge = true) (Γ : Ctx) {A : Ty}
-    (hA : Γ.toView.WfTy (.dia A))
+    (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
   completeness fun _ hM hO _ hη => Model.sat_bfDia_of hM.full hη hA φ fun _ hv x =>
@@ -370,7 +370,7 @@ theorem Proof.bfDia (hs : ModalSys.onto .dia .edge = true) (Γ : Ctx) {A : Ty}
 /-- ⭐**The possibilist Barcan form is a theorem of B with strong surjective B for possible
     objects** (`onto dia conv`): under B every arrow is a value pair of B. -/
 theorem Proof.bfDiaB (hB : ModalSys.B = true) (hs : ModalSys.onto .dia .conv = true) (Γ : Ctx)
-    {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+    {A : Ty} (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
   completeness fun M hM hO _ hη => Model.sat_bfDia_of hM.full hη hA φ fun _ hv x =>
@@ -381,7 +381,7 @@ theorem Proof.bfDiaB (hB : ModalSys.B = true) (hs : ModalSys.onto .dia .conv = t
     for every `◇A` well formed here. -/
 theorem Proof.bfDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
     (hl : ModalSys.onto .dia .loop = true) (hc : ModalSys.onto .dia .comp = true) (Γ : Ctx)
-    {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+    {A : Ty} (hA : Γ.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
   have hA' := Tree.WfTy.dia_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
@@ -391,7 +391,7 @@ theorem Proof.bfDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
   completeness fun _ hM hO η hη => Model.sat_bfDia_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here hv
     Model.naming_of_push hA
-      (hO.dia_of_comp hTr h4 hl hc (Γ.nu Γ.focus Γ.here).toView A
+      (hO.dia_of_comp hTr h4 hl hc (Γ.nu Γ.focus Γ.here) A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
         (Γ.arrow_nu Γ.focus Γ.here) hA')
 
@@ -400,7 +400,7 @@ theorem Proof.bfDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
     where `□`'s branch returns to the focus. -/
 theorem Proof.bfDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
     (hl : ModalSys.onto .dia .loop = true) (he : ModalSys.onto .dia .eucl = true) (Γ : Ctx)
-    {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+    {A : Ty} (hA : Γ.WfTy (.dia A))
     (hb : (Γ.nu Γ.focus Γ.here).tree.Arrow Γ.bx Γ.focus)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
@@ -411,7 +411,7 @@ theorem Proof.bfDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true
   completeness fun _ hM hO η hη => Model.sat_bfDia_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here hv
     Model.naming_of_push hA
-      (hO.dia_of_eucl hTr h5 hl he (Γ.nu Γ.focus Γ.here).toView A
+      (hO.dia_of_eucl hTr h5 hl he (Γ.nu Γ.focus Γ.here) A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
         hb hA')
 
@@ -420,7 +420,7 @@ theorem Proof.bfDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true
     comp`), for every `□A` well formed here. -/
 theorem Proof.bfBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
     (hl : ModalSys.onto .box .loop = true) (hc : ModalSys.onto .box .comp = true) (Γ : Ctx)
-    {A : Ty} (hA : Γ.toView.WfTy A.boxT)
+    {A : Ty} (hA : Γ.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfBox Γ hA φ)) :=
   have hA' := Tree.WfTy.box_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
@@ -430,7 +430,7 @@ theorem Proof.bfBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
   completeness fun _ hM hO η hη => Model.sat_bfBox_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here hv
     Model.compr_of_push hA
-      (hO.box_of_comp hTr h4 hl hc (Γ.nu Γ.focus Γ.here).toView A
+      (hO.box_of_comp hTr h4 hl hc (Γ.nu Γ.focus Γ.here) A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
         (Γ.arrow_nu Γ.focus Γ.here) hA')
 
@@ -439,7 +439,7 @@ theorem Proof.bfBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
     eucl`), where `□`'s branch returns to the focus. -/
 theorem Proof.bfBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
     (hl : ModalSys.onto .box .loop = true) (he : ModalSys.onto .box .eucl = true) (Γ : Ctx)
-    {A : Ty} (hA : Γ.toView.WfTy A.boxT) (hb : (Γ.nu Γ.focus Γ.here).tree.Arrow Γ.bx Γ.focus)
+    {A : Ty} (hA : Γ.WfTy A.boxT) (hb : (Γ.nu Γ.focus Γ.here).tree.Arrow Γ.bx Γ.focus)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :
     Nonempty (Proof σ Γ [] (WFF.bfBox Γ hA φ)) :=
   have hA' := Tree.WfTy.box_far (Γ.nu Γ.focus Γ.here).good (Γ.nu Γ.focus Γ.here).here
@@ -449,7 +449,7 @@ theorem Proof.bfBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true
   completeness fun _ hM hO η hη => Model.sat_bfBox_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here hv
     Model.compr_of_push hA
-      (hO.box_of_eucl hTr h5 hl he (Γ.nu Γ.focus Γ.here).toView A
+      (hO.box_of_eucl hTr h5 hl he (Γ.nu Γ.focus Γ.here) A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
         hb hA')
 

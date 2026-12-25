@@ -47,8 +47,8 @@ theorem Ty.move_tup (ρ : Pos → Pos) (ν : Root → Name) : ∀ n, (Ty.tup n).
 /-! ## The hole's context -/
 
 /-- ⭐**The root with one bound slot**, named `d`, of the tuple type. -/
-def Ctx.hole (n d : ℕ) : Ctx where
-  toView := Ctx.root.toView.bind d (fun _ ℓ h s hs => by
+def Ctx.hole (n d : ℕ) : Ctx :=
+  Ctx.root.bindAt d (fun _ ℓ h s hs => by
     rw [(Tree.at_root h).2] at hs
     cases hs) (Ty.tup n) (Ty.wfTy_tup _ _ n)
 
@@ -88,7 +88,7 @@ theorem root_moves (Γ : Ctx) :
     exact absurd (Tree.at_root hℓ).1 (List.cons_ne_nil _ _)
 
 /-- ⭐**The hole's context into a binder at any focus**, its slot to the binder's. -/
-theorem hole_moves (n : ℕ) (Γ : Ctx) (hT : Γ.toView.WfTy (Ty.tup n)) :
+theorem hole_moves (n : ℕ) (Γ : Ctx) (hT : Γ.WfTy (Ty.tup n)) :
     (Ctx.hole n Γ.sd).Moves (· ++ Γ.focus) (Γ.bind (Ty.tup n) hT) (fun r => r.name) := by
   refine ⟨⟨rfl, ?_⟩, by rw [Ctx.hole_sd, Ctx.sd_bind]⟩
   have h := (root_moves Γ).modify [] (f := Layer.bindF Γ.sd (Ty.tup n))
@@ -116,14 +116,14 @@ namespace USubst
 
 /-- ⭐**`ψ r` placed at a tuple of arguments** `s` at the focus: its slot renamed to the focus's next
     bound name, moved to the focus, and instantiated at `s`. -/
-def place {Γ : Ctx} (r : σ.RelSyms) (s : Term σ Γ.toView (Ty.tup (σ.relArity r))) : WFF σ Γ :=
+def place {Γ : Ctx} (r : σ.RelSyms) (s : Term σ Γ (Ty.tup (σ.relArity r))) : WFF σ Γ :=
   WFF.inst (hT := Ty.wfTy_tup _ _ _)
     (((ψ r).subst (ren_onC _ Γ.sd)).move (hole_moves _ Γ (Ty.wfTy_tup _ _ _))) s
 
 end USubst
 
 /-- An atom's substitute, given the tuple of the arguments supplied outside the relation. -/
-def Rel.usub : {Γ : Ctx} → {k : ℕ} → Rel σ Γ.toView k → Term σ Γ.toView (Ty.tup k) → WFF σ Γ
+def Rel.usub : {Γ : Ctx} → {k : ℕ} → Rel σ Γ k → Term σ Γ (Ty.tup k) → WFF σ Γ
   | _, _, .R r, s => USubst.place ψ r.1 (cast (by rw [r.2]) s)
   | _, _, .eval ρ t, s => Rel.usub ρ (.pair t s)
 
@@ -281,14 +281,14 @@ namespace USubst
 variable {ψ} {M : Model.{u} σ}
 
 mutual
-  theorem func_toU : ∀ {V : View} {n : ℕ} (g : Func σ V n) (η : Env M),
+  theorem func_toU : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n) (η : Env M),
       Func.interp (η.toU ψ) g = Func.interp η g
     | _, _, .F _, _ => rfl
     | _, _, .eval g t, η => by
         simp only [Func.interp, func_toU g η, interp_toU t η]
         rfl
 
-  theorem interp_toU : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M),
+  theorem interp_toU : ∀ {V : Ctx} {T : Ty} (t : Term σ V T) (η : Env M),
       Term.interp (η.toU ψ) t = Term.interp η t
     | _, _, .var v _, η => Env.get_reread η v
     | _, _, .func f, η => by
@@ -387,11 +387,11 @@ theorem holeRoot_hasRoot {n : ℕ} {r : Root} (h : (Ctx.holeRoot n).tree.HasRoot
 variable (ψ) in
 /-- ⭐**`ψ r` placed at `s` holds just when `ψ r` holds of `s`'s value**, at the focus's world. -/
 theorem sat_place (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) (r : σ.RelSyms)
-    (s : Term σ Γ.toView (Ty.tup (σ.relArity r))) {o : M.frame.Obj}
+    (s : Term σ Γ (Ty.tup (σ.relArity r))) {o : M.frame.Obj}
     (hs : Term.interp η s = some o) :
     sat η (place ψ r s) ↔ sat (holeEnv M (η.world Γ.focus) o) (ψ r) := by
   obtain ⟨x, rfl⟩ := Term.interp_typed s hη hs
-  have hT : Γ.toView.WfTy (Ty.tup (σ.relArity r)) := Ty.wfTy_tup _ _ _
+  have hT : Γ.WfTy (Ty.tup (σ.relArity r)) := Ty.wfTy_tup _ _ _
   have h₂ : (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).Fits (Γ.bind _ hT).tree := hη.set _ hT x
   have hm := hole_moves (σ.relArity r) Γ hT
   have h₁ := h₂.pull (Ctx.hole _ Γ.sd).good hm.view.tree
@@ -408,7 +408,7 @@ theorem sat_place (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) 
 
 /-! ### Atoms -/
 
-theorem rel_world {M : Model.{u} σ} {η : Env M} : ∀ {V : View} {n : ℕ} (ρ : Rel σ V n)
+theorem rel_world {M : Model.{u} σ} {η : Env M} : ∀ {V : Ctx} {n : ℕ} (ρ : Rel σ V n)
     {P : M.frame.RObj n}, Rel.interp η ρ = some P → P.1 = η.world V.focus
   | _, _, .R _, _, h => by
       simp only [Rel.interp] at h
@@ -428,7 +428,7 @@ variable (ψ) in
 /-- ⭐**An atom's substitute**, given the tuple `s` of the arguments supplied outside `ρ`, holds just
     when the swapped model's relation holds of all the arguments. -/
 theorem sat_usub (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) :
-    ∀ {k : ℕ} (ρ : Rel σ Γ.toView k) (s : Term σ Γ.toView (Ty.tup k))
+    ∀ {k : ℕ} (ρ : Rel σ Γ k) (s : Term σ Γ (Ty.tup k))
       (a : Fin k → M.frame.D (η.world Γ.focus)),
       Term.interp η s = some (tupObj _ k a) →
       ((∃ f, Rel.interp (η.toU ψ) ρ = some ⟨η.world Γ.focus, f⟩ ∧ f a) ↔
@@ -487,7 +487,7 @@ variable (ψ) in
 theorem sat_usubst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {η : Env M}, η.Fits Γ.tree →
     (sat (η.toU ψ) φ ↔ sat η (WFF.usubst ψ φ))
   | Γ, .atom ρ, η, hη => by
-      have hu : Term.interp η (.unit : Term σ Γ.toView .unit) =
+      have hu : Term.interp η (.unit : Term σ Γ .unit) =
           some (tupObj _ 0 (Fin.elim0 : Fin 0 → M.frame.D (η.world Γ.focus))) := rfl
       rw [WFF.usubst, ← sat_usub ψ hM hη ρ .unit _ hu]
       simp only [sat]

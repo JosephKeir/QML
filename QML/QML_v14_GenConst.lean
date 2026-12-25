@@ -42,12 +42,12 @@ variable [ModalSys] {σ : Signature}
 
 mutual
   /-- `f` occurs nowhere in a function application. -/
-  def Func.Avoids (f : σ.FuncSyms) : {V : View} → {n : ℕ} → Func σ V n → Prop
+  def Func.Avoids (f : σ.FuncSyms) : {V : Ctx} → {n : ℕ} → Func σ V n → Prop
     | _, _, .F g => g.1 ≠ f
     | _, _, .eval g t => Func.Avoids f g ∧ Term.Avoids f t
 
   /-- `f` occurs nowhere in a term. -/
-  def Term.Avoids (f : σ.FuncSyms) : {V : View} → {T : Ty} → Term σ V T → Prop
+  def Term.Avoids (f : σ.FuncSyms) : {V : Ctx} → {T : Ty} → Term σ V T → Prop
     | _, _, .var _ _ => True
     | _, _, .func g => Func.Avoids f g
     | _, _, .unit => True
@@ -58,7 +58,7 @@ mutual
 end
 
 /-- `f` occurs nowhere in a relation application. -/
-def Rel.Avoids (f : σ.FuncSyms) : {V : View} → {n : ℕ} → Rel σ V n → Prop
+def Rel.Avoids (f : σ.FuncSyms) : {V : Ctx} → {n : ℕ} → Rel σ V n → Prop
   | _, _, .R _ => True
   | _, _, .eval ρ t => Rel.Avoids f ρ ∧ Term.Avoids f t
 
@@ -79,14 +79,14 @@ def WFF.Avoids (f : σ.FuncSyms) : {Γ : Ctx} → WFF σ Γ → Prop
 
 /-! ## A constant read at the focus as a variable -/
 
-/-- A view's address, visible at its terms' own branch (the focus stays). -/
-theorem View.Ty.child {V : View} {x : Addr} {T : V14.Ty} (h : V.Ty x T) : V.child.Ty x T :=
+/-- A context's address, visible at its terms' own branch (the focus stays). -/
+theorem Ctx.Ty.child {V : Ctx} {x : Addr} {T : V14.Ty} (h : V.Ty x T) : V.child.Ty x T :=
   ⟨h.1, V.tree_child.ref h.2⟩
 
 mutual
   /-- `f` replaced by the root `r` where it is read at the focus (`Term.replF`); a symbol with
       arguments is not `f`. -/
-  def Func.replF (f : σ.FuncSyms) (r : Root) : {V : View} → {n : ℕ} → V.Ty (.root r) .base →
+  def Func.replF (f : σ.FuncSyms) (r : Root) : {V : Ctx} → {n : ℕ} → V.Ty (.root r) .base →
       Func σ V n → Func σ V n
     | _, _, _, .F g => .F g
     | _, _, hr, .eval g t => .eval (Func.replF f r hr g) (Term.replF f r hr t)
@@ -94,14 +94,14 @@ mutual
   /-- ⭐**`f` replaced by the root `r` wherever it is read at the focus**: in the arguments, the
       components and a `ν`-object's body (the focus stays); not in an `@` object's or a possible
       object's body, read elsewhere. -/
-  def Term.replF (f : σ.FuncSyms) (r : Root) : {V : View} → {T : Ty} → V.Ty (.root r) .base →
+  def Term.replF (f : σ.FuncSyms) (r : Root) : {V : Ctx} → {T : Ty} → V.Ty (.root r) .base →
       Term σ V T → Term σ V T
     | _, _, _, .var v hv => .var v hv
     | _, _, hr, .func (.F g) => if g.1 = f then .var (.root r) hr else .func (.F g)
     | _, _, hr, .func (.eval g t) => .func (.eval (Func.replF f r hr g) (Term.replF f r hr t))
     | _, _, _, .unit => .unit
     | _, _, hr, .pair s t => .pair (Term.replF f r hr s) (Term.replF f r hr t)
-    | _, _, hr, .nutm t => .nutm (Term.replF f r (View.Ty.child hr) t)
+    | _, _, hr, .nutm t => .nutm (Term.replF f r (Ctx.Ty.child hr) t)
     | _, _, _, .atm t ha u => .atm t ha u
     | _, _, _, .diatm x hx hA u => .diatm x hx hA u
 end
@@ -130,7 +130,7 @@ theorem funcInterp_ne {g : σ.FuncSyms} {w : M.frame.W} (h : ¬ (g = f ∧ w = w
     (M.setF f w₀ d).funcInterp g w a = M.funcInterp g w a := dif_neg h
 
 /-- A function symbol read where it is not `f` at `w₀`: as in `M`. -/
-theorem func_F {V : View} {n : ℕ} (g : {g : σ.FuncSyms // σ.funcArity g = n}) (η : Env M)
+theorem func_F {V : Ctx} {n : ℕ} (g : {g : σ.FuncSyms // σ.funcArity g = n}) (η : Env M)
     (h : ¬ (g.1 = f ∧ η.world V.focus = w₀)) :
     Func.interp (η.toF f w₀ d) (.F g : Func σ V n) = Func.interp η (.F g : Func σ V n) := by
   change some (⟨η.world V.focus, fun args => (M.setF f w₀ d).funcInterp g.1 (η.world V.focus)
@@ -142,14 +142,14 @@ theorem func_F {V : View} {n : ℕ} (g : {g : σ.FuncSyms // σ.funcArity g = n}
 /-! ### Without `f`, as in `M` -/
 
 mutual
-  theorem func_toF : ∀ {V : View} {n : ℕ} (g : Func σ V n) (η : Env M), g.Avoids f →
+  theorem func_toF : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n) (η : Env M), g.Avoids f →
       Func.interp (η.toF f w₀ d) g = Func.interp η g
     | _, _, .F g, η, hg => func_F g η fun h => hg h.1
     | _, _, .eval g t, η, h => by
         simp only [Func.interp, func_toF g η (And.left h), interp_toF t η (And.right h)]
         rfl
 
-  theorem interp_toF : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M), t.Avoids f →
+  theorem interp_toF : ∀ {V : Ctx} {T : Ty} (t : Term σ V T) (η : Env M), t.Avoids f →
       Term.interp (η.toF f w₀ d) t = Term.interp η t
     | _, _, .var v _, η, _ => Env.get_reread η v
     | _, _, .func g, η, hg => by
@@ -178,7 +178,7 @@ mutual
           exact interp_toF u (η.push _ v) hu
 end
 
-theorem rel_toF : ∀ {V : View} {n : ℕ} (ρ : Rel σ V n) (η : Env M), ρ.Avoids f →
+theorem rel_toF : ∀ {V : Ctx} {n : ℕ} (ρ : Rel σ V n) (η : Env M), ρ.Avoids f →
     Rel.interp (η.toF f w₀ d) ρ = Rel.interp η ρ
   | _, _, .R _, _, _ => by
       simp only [Rel.interp]
@@ -225,7 +225,7 @@ theorem sat_toF : ∀ {Γ : Ctx} (φ : WFF σ Γ) (η : Env M), φ.Avoids f →
       exact and_congr_right fun _ => sat_toF φ η h
 
 /-- A possible object's body opened at a successor: its environment fits. -/
-theorem fits_diaBody {V : View} {η : Env M} (hη : η.Fits V.tree) {x : Addr}
+theorem fits_diaBody {V : Ctx} {η : Env M} (hη : η.Fits V.tree) {x : Addr}
     (hx : ∃ X, V.Ty x (.dia X)) {v : M.frame.W} (hv : M.frame.R (η.world V.focus) v)
     (hE : ((η.push V.c v).get (V.contC x)).isSome) :
     (η.push V.c v).Fits (V.diaBody x hx).tree :=
@@ -233,7 +233,7 @@ theorem fits_diaBody {V : View} {η : Env M} (hη : η.Fits V.tree) {x : Addr}
     (y := V.contC x) (hE)
 
 /-- `f` read at `w₀`: `d`. -/
-theorem interp_const {V : View} (η : Env M) (hw : η.world V.focus = w₀)
+theorem interp_const {V : Ctx} (η : Env M) (hw : η.world V.focus = w₀)
     (hf : σ.funcArity f = 0) :
     Term.interp (η.toF f w₀ d) (.func (.F ⟨f, hf⟩) : Term σ V .base) = some ⟨w₀, .base, d⟩ := by
   have key : ∀ w (e : w = w₀) (a : Fin (σ.funcArity f) → M.frame.D w),
@@ -243,12 +243,12 @@ theorem interp_const {V : View} (η : Env M) (hw : η.world V.focus = w₀)
   exact congrArg some (key _ hw _)
 
 /-- Hypotheses of the replacement: `r` holds `d` at `w₀`, the focus's world. -/
-structure At (w₀ : M.frame.W) (d : M.frame.D w₀) (V : View) (η : Env M) (r : Root) : Prop where
+structure At (w₀ : M.frame.W) (d : M.frame.D w₀) (V : Ctx) (η : Env M) (r : Root) : Prop where
   fits : η.Fits V.tree
   world : η.world V.focus = w₀
   root : η.root r = some ⟨w₀, .base, d⟩
 
-theorem At.push {V : View} {η : Env M} {r : Root} (h : At w₀ d V η r)
+theorem At.push {V : Ctx} {η : Env M} {r : Root} (h : At w₀ d V η r)
     (hr : V.Ty (.root r) .base) {v : M.frame.W} (hv : M.frame.R (η.world V.focus) v) :
     At w₀ d V.child (η.push V.c v) r := by
   have hc : r.pos ≠ V.c := fun e' =>
@@ -267,7 +267,7 @@ variable (hw₀ : ∀ v, ¬ M.frame.R v w₀)
 include hw₀
 
 mutual
-  theorem func_ne : ∀ {V : View} {n : ℕ} (g : Func σ V n) (η : Env M), η.Fits V.tree →
+  theorem func_ne : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n) (η : Env M), η.Fits V.tree →
       η.world V.focus ≠ w₀ → Func.interp (η.toF f w₀ d) g = Func.interp η g
     | _, _, .F g, η, _, hw => func_F g η fun h => hw h.2
     | _, _, .eval g t, η, hη, hw => by
@@ -276,7 +276,7 @@ mutual
 
   /-- ⭐**A term read away from `w₀` is read as in `M`**: what it reads elsewhere is at a
       successor, never `w₀`. -/
-  theorem interp_ne : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M), η.Fits V.tree →
+  theorem interp_ne : ∀ {V : Ctx} {T : Ty} (t : Term σ V T) (η : Env M), η.Fits V.tree →
       η.world V.focus ≠ w₀ → Term.interp (η.toF f w₀ d) t = Term.interp η t
     | _, _, .var v _, η, _, _ => Env.get_reread η v
     | _, _, .func g, η, hη, hw => by
@@ -315,7 +315,7 @@ end
 /-! ### At `w₀`, as `M` reads it with `f` a variable -/
 
 mutual
-  theorem func_replF (hf : σ.funcArity f = 0) : ∀ {V : View} {n : ℕ} (g : Func σ V n) (η : Env M)
+  theorem func_replF (hf : σ.funcArity f = 0) : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n) (η : Env M)
       {r : Root} (hr : V.Ty (.root r) .base), At w₀ d V η r → n ≠ 0 →
       Func.interp (η.toF f w₀ d) g = Func.interp η (Func.replF f r hr g)
     | _, _, .F g, η, _, _, _, hn => func_F g η fun h => hn (by rw [← g.2, h.1, hf])
@@ -326,7 +326,7 @@ mutual
 
   /-- ⭐**A term read at `w₀`, in the model reading `f` as `d` there, is read as `M` reads it
       with `f` at the focus replaced by a root holding `d`.** -/
-  theorem interp_replF (hf : σ.funcArity f = 0) : ∀ {V : View} {T : Ty} (t : Term σ V T)
+  theorem interp_replF (hf : σ.funcArity f = 0) : ∀ {V : Ctx} {T : Ty} (t : Term σ V T)
       (η : Env M) {r : Root} (hr : V.Ty (.root r) .base), At w₀ d V η r →
       Term.interp (η.toF f w₀ d) t = Term.interp η (Term.replF f r hr t)
     | _, _, .var v _, η, _, _, _ => Env.get_reread η v
@@ -355,7 +355,7 @@ mutual
         change M.nuVal _ _ _ = M.nuVal _ _ _
         refine Model.nuVal_congr fun v hv => ?_
         rw [Env.push_reread]
-        exact interp_replF hf t (η.push V.c v) (View.Ty.child hr) (h.push hr hv)
+        exact interp_replF hf t (η.push V.c v) (Ctx.Ty.child hr) (h.push hr hv)
     | V, _, .atm s ha u, η, _, _, h => by
         simp only [Term.interp, Term.replF]
         rw [interp_ne hw₀ u η h.fits (fun e => hw₀ _ (e ▸ h.fits.arrow ha))]
@@ -447,7 +447,7 @@ theorem exists_model_focus {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀
     `ψ(f)`, `∀x:base. ψ(x)`.  The scope is forced (module note): with T or B, or below the root, a
     family carries the constant's value back to the focus. -/
 theorem Proof.genConst (hT : ModalSys.T = false) (hB : ModalSys.B = false) {Γ : Ctx}
-    (hΓ : Γ.focus = []) {f : σ.FuncSyms} (hf : σ.funcArity f = 0) {hb : Γ.toView.WfTy .base}
+    (hΓ : Γ.focus = []) {f : σ.FuncSyms} (hf : σ.funcArity f = 0) {hb : Γ.WfTy .base}
     {ψ : WFF σ (Γ.bind .base hb)} {H : List (HypAt σ Γ)} (hH : ∀ x ∈ H, x.fml.Avoids f)
     (hψ : ψ.Avoids f) (p : Proof σ Γ H (ψ.inst (.func (.F ⟨f, hf⟩)))) :
     Nonempty (Proof σ Γ H (.all .base hb ψ)) := by
@@ -471,7 +471,7 @@ theorem Proof.genConst (hT : ModalSys.T = false) (hB : ModalSys.B = false) {Γ :
 
 /-- ⭐**Generalisation on constants for theorems at the root**: from `⊢ ψ(f)`, `⊢ ∀x. ψ(x)`. -/
 theorem Proof.genConst_root (hT : ModalSys.T = false) (hB : ModalSys.B = false)
-    {f : σ.FuncSyms} (hf : σ.funcArity f = 0) {hb : Ctx.root.toView.WfTy .base}
+    {f : σ.FuncSyms} (hf : σ.funcArity f = 0) {hb : Ctx.root.WfTy .base}
     {ψ : WFF σ (Ctx.root.bind .base hb)} (hψ : ψ.Avoids f)
     (p : Proof σ Ctx.root [] (ψ.inst (.func (.F ⟨f, hf⟩)))) :
     Nonempty (Proof σ Ctx.root [] (.all .base hb ψ)) :=

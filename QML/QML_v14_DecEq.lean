@@ -19,24 +19,12 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys]
 
-/-! ## Views and contexts -/
+/-! ## Contexts and contexts -/
 
-instance : DecidableEq View := fun V V' =>
+instance : DecidableEq Ctx := fun V V' =>
   decidable_of_iff ((V.tree, V.bd, V.focus) = (V'.tree, V'.bd, V'.focus)) <| by
     obtain ⟨L, b, f, _, _⟩ := V
     obtain ⟨L', b', f', _, _⟩ := V'
-    constructor
-    · intro h
-      cases h
-      rfl
-    · intro h
-      cases h
-      rfl
-
-instance : DecidableEq Ctx := fun Γ Γ' =>
-  decidable_of_iff (Γ.toView = Γ'.toView) <| by
-    obtain ⟨V, _⟩ := Γ
-    obtain ⟨V', _⟩ := Γ'
     constructor
     · intro h
       cases h
@@ -72,12 +60,12 @@ abbrev DCode.nil : DCode σ := .leaf (.nat 0)
 
 mutual
   /-- A function application's code. -/
-  def Func.dcode : {V : View} → {n : ℕ} → Func σ V n → DCode σ
+  def Func.dcode : {V : Ctx} → {n : ℕ} → Func σ V n → DCode σ
     | _, _, .F f => .node 0 (.leaf (.func f.1)) .nil
     | _, _, .eval g t => .node 1 (Func.dcode g) (Term.dcode t)
 
   /-- A term's code. -/
-  def Term.dcode : {V : View} → {T : Ty} → Term σ V T → DCode σ
+  def Term.dcode : {V : Ctx} → {T : Ty} → Term σ V T → DCode σ
     | _, _, .var v _ => .node 2 (.leaf (.addr v)) .nil
     | _, _, .func f => .node 3 (Func.dcode f) .nil
     | _, _, .unit => .node 4 .nil .nil
@@ -88,7 +76,7 @@ mutual
 end
 
 mutual
-  theorem Func.dcode_inj : {V : View} → {n n' : ℕ} → (f : Func σ V n) → (g : Func σ V n') →
+  theorem Func.dcode_inj : {V : Ctx} → {n n' : ℕ} → (f : Func σ V n) → (g : Func σ V n') →
       f.dcode = g.dcode → n = n' ∧ HEq f g
     | _, _, _, .F ⟨f, hf⟩, .F ⟨g, hg⟩, h => by
         simp only [Func.dcode, DCode.node.injEq, DCode.leaf.injEq, Leaf.func.injEq, and_true,
@@ -106,7 +94,7 @@ mutual
         cases eq_of_heq h₂
         exact ⟨rfl, HEq.rfl⟩
 
-  theorem Term.dcode_inj : {V : View} → {T T' : Ty} → (t : Term σ V T) → (s : Term σ V T') →
+  theorem Term.dcode_inj : {V : Ctx} → {T T' : Ty} → (t : Term σ V T) → (s : Term σ V T') →
       t.dcode = s.dcode → T = T' ∧ HEq t s
     | _, _, _, .var v _, .var v' _, h => by
         simp only [Term.dcode, DCode.node.injEq, DCode.leaf.injEq, Leaf.addr.injEq, and_true,
@@ -193,7 +181,7 @@ mutual
 end
 
 /-- ⭐**Terms have decidable equality**, computably. -/
-instance (V : View) (T : Ty) : DecidableEq (Term σ V T) := fun t s =>
+instance (V : Ctx) (T : Ty) : DecidableEq (Term σ V T) := fun t s =>
   decidable_of_iff (t.dcode = s.dcode)
     ⟨fun h => eq_of_heq (Term.dcode_inj t s h).2, fun h => h ▸ rfl⟩
 
@@ -204,7 +192,7 @@ section Formulas
 variable {σ : Signature}
 
 /-- A relation application's code. -/
-def Rel.dcode : {V : View} → {n : ℕ} → Rel σ V n → DCode σ
+def Rel.dcode : {V : Ctx} → {n : ℕ} → Rel σ V n → DCode σ
   | _, _, .R r => .node 9 (.leaf (.rel r.1)) .nil
   | _, _, .eval ρ t => .node 10 (Rel.dcode ρ) (Term.dcode t)
 
@@ -223,7 +211,7 @@ def WFF.dcode : {Γ : Ctx} → WFF σ Γ → DCode σ
   | _, .goto t _ φ => .node 21 (.leaf (.pos t)) (WFF.dcode φ)
   | _, .opn y _ φ => .node 22 (.leaf (.addr y)) (WFF.dcode φ)
 
-theorem Rel.dcode_inj : {V : View} → {n : ℕ} → (ρ ρ' : Rel σ V n) → ρ.dcode = ρ'.dcode →
+theorem Rel.dcode_inj : {V : Ctx} → {n : ℕ} → (ρ ρ' : Rel σ V n) → ρ.dcode = ρ'.dcode →
     ρ = ρ'
   | _, _, .R ⟨r, hr⟩, .R ⟨r', hr'⟩, h => by
       simp only [Rel.dcode, DCode.node.injEq, DCode.leaf.injEq, Leaf.rel.injEq, and_true,

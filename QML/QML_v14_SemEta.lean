@@ -50,7 +50,7 @@ theorem Model.diaVal_eq (M : Model σ) {w : M.frame.W} {F : SemTy M.frame.W}
 variable {M : Model.{u} σ}
 
 /-- A typed address at the focus has an object of its type there. -/
-theorem Env.Fits.get_at {η : Env M} {V : View} (hη : η.Fits V.tree) {w : Addr} {T : Ty}
+theorem Env.Fits.get_at {η : Env M} {V : Ctx} (hη : η.Fits V.tree) {w : Addr} {T : Ty}
     (hw : V.Ty w T) :
     ∃ x : M.frame.Dom (η.world V.focus) (η.sem T),
       η.get w = some ⟨_, _, x⟩ := by
@@ -58,13 +58,13 @@ theorem Env.Fits.get_at {η : Env M} {V : View} (hη : η.Fits V.tree) {w : Addr
   rw [hw.1] at this
   exact this
 
-theorem Term.interp_cast_nu {η : Env M} {V : View} {B' B : Ty} (e : B'.abst 0 V.c = B)
+theorem Term.interp_cast_nu {η : Env M} {V : Ctx} {B' B : Ty} (e : B'.abst 0 V.c = B)
     (t : Term σ V.child B') :
     Term.interp η (e ▸ Term.nutm t : Term σ V (.nu B)) = Term.interp η (Term.nutm t) := by
   subst e
   rfl
 
-theorem Term.interp_cast_dia {η : Env M} {V : View} {A' A : Ty} (e : A'.abst 0 V.c = A)
+theorem Term.interp_cast_dia {η : Env M} {V : Ctx} {A' A : Ty} (e : A'.abst 0 V.c = A)
     (x : Addr) (hx : ∃ X, V.Ty x (.dia X)) (hA : V.child.tree.WfTy V.c A')
     (t : Term σ (V.diaBody x hx) A') :
     Term.interp η (e ▸ Term.diatm x hx hA t : Term σ V (.dia A)) =
@@ -74,7 +74,7 @@ theorem Term.interp_cast_dia {η : Env M} {V : View} {A' A : Ty} (e : A'.abst 0 
 
 open Classical in
 /-- ⭐**An η-expanded address has the address's object.** -/
-theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : V.Ty w T)
+theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : Ctx} (w : Addr) (hw : V.Ty w T)
     (hT : V.tree.WfTy V.focus T), η.Fits V.tree →
     Term.interp η (Term.eta (σ := σ) T w hw hT) = η.get w
   | .base, V, w, hw, hT, _ => by rw [Term.eta]; rfl

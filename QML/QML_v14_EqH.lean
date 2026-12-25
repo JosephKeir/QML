@@ -49,7 +49,7 @@ theorem HypsIn.pair {Γ : Ctx} {φ ψ : WFF σ Γ} : HypsIn [⟨Γ, φ⟩, ⟨Γ
   · exact .refl _
   cases hx
 
-def Proof.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) →
+def Proof.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ T) →
     Proof σ Γ [] (WFF.eqH T t t)
   | .base, _, t => Pf.cast rfl (by rw [WFF.eqH]) (.eq_intro t)
   | .unit, _, _ => Pf.cast rfl (by rw [WFF.eqH]) .top_intro
@@ -57,8 +57,8 @@ def Proof.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) →
       Pf.cast rfl (by rw [WFF.eqH])
           (.and_intro (Proof.eqH_refl A t₁) (Proof.eqH_refl B t₂))
   | .nu B, Γ, t => Pf.cast rfl (by rw [WFF.eqH])
-      (.nu_intro (Proof.eqH_refl (B.inst 0 Γ.toView.c)
-      (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+      (.nu_intro (Proof.eqH_refl (B.inst 0 Γ.c)
+      (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
         (Tree.Le.refl _) t.nuBody)))
   | .at _ A, Γ, .atm _ ha u => Pf.cast rfl (by rw [WFF.eqH]; rfl)
       (.goto_intro (Proof.eqH_refl A (Γ := Γ.goto _ ha) u))
@@ -73,7 +73,7 @@ def Proof.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) →
           (.goto_intro (.imp_intro (.or_elim (Pf.hyp List.mem_cons_self) ?_ ?_)))
       all_goals
         refine Pf.opn_of (Pf.hyp List.mem_cons_self) (.opn_intro ho ?_)
-        exact (Proof.eqH_refl (A.inst 0 Γ.toView.c) _).addHyps fun _ h => by cases h
+        exact (Proof.eqH_refl (A.inst 0 Γ.c) _).addHyps fun _ h => by cases h
   termination_by T => T.size
   decreasing_by
     all_goals simp only [Ty.size, Ty.size_inst]

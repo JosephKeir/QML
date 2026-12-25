@@ -111,7 +111,7 @@ theorem nu_up {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} (ht : Γ
     · subst hc
       rw [upd_self, upd_self]
     · rw [upd_ne hc]
-      exact upd_ne ((Γ.nu m hm).toView.ne_newAt hq m)
+      exact upd_ne ((Γ.nu m hm).ne_newAt hq m)
   exact q.cast (eq_of_heq ((WFF.move_move _ _ (Ctx.Inc.refl _).moves rfl e (fun _ _ => rfl)
     φ).trans (WFF.move_fix _ rfl (fun _ _ => rfl) φ)))
 
@@ -191,12 +191,12 @@ theorem ctxCast {Γ' : Ctx} {φ : WFF σ Γ} {φ' : WFF σ Γ'} (e : Γ = Γ') (
 
 /-- ⭐**`∀` at the fresh entry** (A1): a `∀` gives its body at a fresh root of the focus, as
     `Proof.Img.ex_neg_of_not_all`. -/
-theorem inst_fresh {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
+theorem inst_fresh {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)}
     (hin : HypsIn H Γ) (h : LinPr Γ H (.all T hT φ)) :
     LinPr (Γ.addEntry T hT) H φ.instFresh := by
-  have hT' : Γ.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
+  have hT' : Γ.WfTy (T.move (fun p => p) (fun r => r.name)) := by
     rw [Ty.move_id]; exact hT
-  have key : ∀ T₁ (_ : T₁ = T) (h₁ : Γ.toView.WfTy T₁), Γ.addEntry T₁ h₁ = Γ.addEntry T hT := by
+  have key : ∀ T₁ (_ : T₁ = T) (h₁ : Γ.WfTy T₁), Γ.addEntry T₁ h₁ = Γ.addEntry T hT := by
     intro T₁ e h₁; subst e; rfl
   have eE : Γ.addEntry _ hT' = Γ.addEntry T hT := key _ (Ty.move_id T) hT'
   have eL : (Γ.addEntry _ hT').tree = (Γ.addEntry T hT).tree := by rw [eE]
@@ -205,7 +205,7 @@ theorem inst_fresh {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
       change (Γ.addEntry T hT).tree.nextSlot = (Γ.addEntry _ hT').tree.nextSlot
       rw [eL]⟩
   have inc' : Γ.Inc (Γ.addEntry _ hT') := Γ.inc_addEntry _ hT'
-  have hT'' : (Γ.addEntry _ hT').toView.WfTy (T.move (fun p => p) (fun r => r.name)) :=
+  have hT'' : (Γ.addEntry _ hT').WfTy (T.move (fun p => p) (fun r => r.name)) :=
     Tree.WfTy.mono hT' (Γ.le_addEntry _ hT')
   have N := inc'.moves.bind T hT hT''
   have e := WFF.move_instEta_inst (Ctx.Inc.refl Γ).moves hT' N φ

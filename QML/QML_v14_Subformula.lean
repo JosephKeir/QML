@@ -39,13 +39,13 @@ inductive Hyp.Step : Hyp σ → Hyp σ → Prop
   | orr {Γ : Ctx} (φ ψ : WFF σ Γ) : Hyp.Step ⟨Γ, ψ⟩ ⟨Γ, φ.or ψ⟩
   | impl {Γ : Ctx} (φ ψ : WFF σ Γ) : Hyp.Step ⟨Γ, φ⟩ ⟨Γ, φ.imp ψ⟩
   | impr {Γ : Ctx} (φ ψ : WFF σ Γ) : Hyp.Step ⟨Γ, ψ⟩ ⟨Γ, φ.imp ψ⟩
-  | allInst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
-      (t : Term σ Γ.toView T) : Hyp.Step ⟨Γ, φ.inst t⟩ ⟨Γ, .all T hT φ⟩
-  | exInst {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
-      (t : Term σ Γ.toView T) : Hyp.Step ⟨Γ, φ.inst t⟩ ⟨Γ, .ex T hT φ⟩
-  | allFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+  | allInst {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT))
+      (t : Term σ Γ T) : Hyp.Step ⟨Γ, φ.inst t⟩ ⟨Γ, .all T hT φ⟩
+  | exInst {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT))
+      (t : Term σ Γ T) : Hyp.Step ⟨Γ, φ.inst t⟩ ⟨Γ, .ex T hT φ⟩
+  | allFresh {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
       Hyp.Step ⟨Γ.addEntry T hT, φ.instFresh⟩ ⟨Γ, .all T hT φ⟩
-  | exFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+  | exFresh {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
       Hyp.Step ⟨Γ.addEntry T hT, φ.instFresh⟩ ⟨Γ, .ex T hT φ⟩
   | nu {Γ : Ctx} {m : Pos} {hm : Γ.tree.Has m} (φ : WFF σ (Γ.nu m hm)) :
       Hyp.Step ⟨Γ.nu m hm, φ⟩ ⟨Γ, .nu m hm φ⟩
@@ -56,7 +56,7 @@ inductive Hyp.Step : Hyp σ → Hyp σ → Prop
   | move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν) (φ : WFF σ Γ) :
       Hyp.Step ⟨Γ', φ.move N⟩ ⟨Γ, φ⟩
   | repl {Γ : Ctx} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (hφ : φ.IsAtom)
-      (s t : Term σ Γ.toView .base) : Hyp.Step ⟨Γ, φ.inst t⟩ ⟨Γ, φ.inst s⟩
+      (s t : Term σ Γ .base) : Hyp.Step ⟨Γ, φ.inst t⟩ ⟨Γ, φ.inst s⟩
 
 /-- ⭐**A subformula up to instances**: finitely many steps. -/
 inductive Hyp.Sub : Hyp σ → Hyp σ → Prop

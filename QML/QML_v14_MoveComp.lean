@@ -88,15 +88,15 @@ theorem upd_comp_root {L L' : Tree} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : R
 
 /-! ## Terms -/
 
-theorem Term.move_cast_heq {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν)
+theorem Term.move_cast_heq {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : V.MovesT ρ V' ν)
     {T T' : Ty} (e : T = T') (t : Term σ V T) : HEq (Term.move h (e ▸ t)) (Term.move h t) := by
   subst e
   rfl
 
 mutual
   theorem Func.move_move :
-      ∀ {V V' W W' : View} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name}
-        (h : V.Moves ρ V' ν) (h' : V'.Moves ρ' W ν') (h'' : V.Moves ρ'' W' ν''), W = W' →
+      ∀ {V V' W W' : Ctx} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name}
+        (h : V.MovesT ρ V' ν) (h' : V'.MovesT ρ' W ν') (h'' : V.MovesT ρ'' W' ν''), W = W' →
         (∀ p, V.tree.Has p → ρ' (ρ p) = ρ'' p) →
         (∀ r, V.tree.HasRoot r → ν' ⟨ρ r.pos, ν r⟩ = ν'' r) →
         ∀ {n : ℕ} (g : Func σ V n), HEq (Func.move h' (Func.move h g)) (Func.move h'' g)
@@ -110,8 +110,8 @@ mutual
 
   /-- ⭐**Moving twice is moving once.** -/
   theorem Term.move_move :
-      ∀ {V V' W W' : View} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name}
-        (h : V.Moves ρ V' ν) (h' : V'.Moves ρ' W ν') (h'' : V.Moves ρ'' W' ν''), W = W' →
+      ∀ {V V' W W' : Ctx} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name}
+        (h : V.MovesT ρ V' ν) (h' : V'.MovesT ρ' W ν') (h'' : V.MovesT ρ'' W' ν''), W = W' →
         (∀ p, V.tree.Has p → ρ' (ρ p) = ρ'' p) →
         (∀ r, V.tree.HasRoot r → ν' ⟨ρ r.pos, ν r⟩ = ν'' r) →
         ∀ {T : Ty} (t : Term σ V T), HEq (Term.move h' (Term.move h t)) (Term.move h'' t)
@@ -145,7 +145,7 @@ mutual
         have et := e t ha.has.2
         simp only [Term.move]
         exact Term.atm_heq et (Ty.move_move e (Term.suppTy (V := V.at t ha.has.2) u)) _ _
-          (Term.move_move (V := V.at t ha.has.2) _ _ _ (View.at_congr et _ _) e en u)
+          (Term.move_move (V := V.at t ha.has.2) _ _ _ (Ctx.at_congr et _ _) e en u)
     | V, V', W, _, ρ, ρ', ρ'', ν, ν', ν'', h, h', h'', eW, e, en, _,
         .diatm (A := A) x hx hA u => by
         subst eW
@@ -160,7 +160,7 @@ mutual
         simp only [Term.move]
         refine (Term.move_cast_heq _ _ _).trans ((Term.cast_heq _ _).trans
           ((Term.diatm_heq ex ?_ _ _ _ _
-            (Term.move_move (V := V.diaBody x hx) _ _ _ (View.diaBody_congr ex _ _)
+            (Term.move_move (V := V.diaBody x hx) _ _ _ (Ctx.diaBody_congr ex _ _)
               (fun p hp => e' p (Tree.has_openW (L := V.child.tree) (y := V.contC x) hp))
               (fun r hr => (en' r (Tree.hasRoot_openW (L := V.child.tree) (y := V.contC x) hr)).2)
               u)).trans
@@ -171,8 +171,8 @@ end
 /-! ## Formulas -/
 
 theorem Rel.move_move :
-    ∀ {V V' W W' : View} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name}
-      (h : V.Moves ρ V' ν) (h' : V'.Moves ρ' W ν') (h'' : V.Moves ρ'' W' ν''), W = W' →
+    ∀ {V V' W W' : Ctx} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name}
+      (h : V.MovesT ρ V' ν) (h' : V'.MovesT ρ' W ν') (h'' : V.MovesT ρ'' W' ν''), W = W' →
       (∀ p, V.tree.Has p → ρ' (ρ p) = ρ'' p) →
       (∀ r, V.tree.HasRoot r → ν' ⟨ρ r.pos, ν r⟩ = ν'' r) →
       ∀ {n : ℕ} (r : Rel σ V n), HEq (Rel.move h' (Rel.move h r)) (Rel.move h'' r)
@@ -186,7 +186,7 @@ theorem Rel.move_move :
 
 /-- Roots of a binder's body, renamed twice: the slot keeps its name. -/
 theorem bind_root {Γ Γ' : Ctx} {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name} {T : Ty}
-    {hT : Γ.toView.WfTy T} (h : Γ.Moves ρ Γ' ν) {L'' : Tree} (h' : Tree.Moves ρ' Γ'.tree L'' ν')
+    {hT : Γ.WfTy T} (h : Γ.Moves ρ Γ' ν) {L'' : Tree} (h' : Tree.Moves ρ' Γ'.tree L'' ν')
     (h'' : Tree.Moves ρ'' Γ.tree L'' ν'')
     (en : ∀ r, Γ.tree.HasRoot r → ν' ⟨ρ r.pos, ν r⟩ = ν'' r) :
     ∀ r, (Γ.bind T hT).tree.HasRoot r → ν' ⟨ρ r.pos, ν r⟩ = ν'' r := fun r hr => by
@@ -248,10 +248,10 @@ theorem WFF.move_move :
       subst eΩ
       have em := e m hm
       have e' := upd_comp (c := Γ.newAt m) (c' := Γ'.newAt (ρ m)) (c'' := Ω.newAt (ρ' (ρ m)))
-        (fun _ => h.view.tree.has) (Γ'.toView.not_has_bd _) e
+        (fun _ => h.view.tree.has) (Γ'.not_has_bd _) e
       have en' := upd_comp_root (c := Γ.newAt m) (c' := Γ'.newAt (ρ m))
         (c'' := Ω.newAt (ρ' (ρ m))) (ν' := ν') (fun _ => h.view.tree.has)
-        (Γ.toView.not_has_bd _) (Γ'.toView.not_has_bd _) e en
+        (Γ.not_has_bd _) (Γ'.not_has_bd _) e en
       have hc : Ω.newAt (ρ' (ρ m)) = Ω.newAt (ρ'' m) := by rw [em]
       simp only [WFF.move]
       exact heq_of_eq (WFF.nu_congr em _ _ ((WFF.move_move _ _ _

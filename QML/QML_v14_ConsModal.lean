@@ -219,7 +219,7 @@ theorem Model.kripke_laws (K : KModel.{u} σ) : (Model.kripke K).Laws := by
 /-! ## Every term has a value there -/
 
 mutual
-  theorem Func.interp_kripke {K : KModel.{u} σ} : ∀ {V : View} {n : ℕ} (g : Func σ V n)
+  theorem Func.interp_kripke {K : KModel.{u} σ} : ∀ {V : Ctx} {n : ℕ} (g : Func σ V n)
       (η : Env (Model.kripke K)), η.Fits V.tree → (Func.interp η g).isSome
     | _, _, .F _, _, _ => rfl
     | _, _, .eval g t, η, hη => by
@@ -231,7 +231,7 @@ mutual
           Frame.kripke.obj_eq _ _ (Func.interp_world g hG).symm rfl, Frame.Obj.as_self]
         rfl
 
-  theorem Term.interp_kripke {K : KModel.{u} σ} : ∀ {V : View} {T : Ty} (t : Term σ V T)
+  theorem Term.interp_kripke {K : KModel.{u} σ} : ∀ {V : Ctx} {T : Ty} (t : Term σ V T)
       (η : Env (Model.kripke K)), η.Fits V.tree → (Term.interp η t).isSome
     | _, _, .var v hv, η, hη => by
         obtain ⟨x, hx⟩ := hη.get v .base hv.2

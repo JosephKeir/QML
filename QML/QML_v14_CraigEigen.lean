@@ -61,14 +61,14 @@ theorem Addr.rt_atChain : ∀ (v : Addr) (ts : List Pos), (Addr.atChain v ts).rt
 
 /-- ⭐**A term at the end of a chain, as an object of the nested type at its start**: one `atm`
     per move. -/
-def Term.atmChain : (V : View) → (ts : List Pos) → (h : V.tree.Path V.focus ts) → {T : Ty} →
+def Term.atmChain : (V : Ctx) → (ts : List Pos) → (h : V.tree.Path V.focus ts) → {T : Ty} →
     Term σ (V.at (Tree.Path.last V.focus ts) (Tree.Path.has_last V.here h)) T →
     Term σ V (Ty.atChain ts T)
   | _, [], _, _, u => u
   | V, c :: cs, h, _, u => .atm c h.1 (Term.atmChain (V.at c h.1.has.2) cs h.2 u)
 
 /-- ⭐**The steps of a chain of `atm`s lead back to the term at its end.** -/
-theorem Subst.at_atChain {κ : Subst σ} : ∀ (V : View) (ts : List Pos)
+theorem Subst.at_atChain {κ : Subst σ} : ∀ (V : Ctx) (ts : List Pos)
     (h : V.tree.Path V.focus ts) {T : Ty}
     (u : Term σ (V.at (Tree.Path.last V.focus ts) (Tree.Path.has_last V.here h)) T) (v : Addr),
     κ.at v = (Term.atmChain V ts h u).ent → κ.at (Addr.atChain v ts) = u.ent
@@ -92,7 +92,7 @@ theorem Ctx.ne_slot {C : Ctx} {d : ℕ} (hd : d = C.sd) {r : Root} (hr : C.tree.
 
 /-- ⭐**The fresh root sent to an entry**, into a tree with the old one at the same next branch
     number. -/
-theorem Subst.ok_fresh {Γ D : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) (hle : Γ.tree.Le D.tree)
+theorem Subst.ok_fresh {Γ D : Ctx} {T : Ty} (hT : Γ.WfTy T) (hle : Γ.tree.Le D.tree)
     (hb : D.bd = Γ.bd) (hq : D.tree.Has Γ.focus) {e : SubE σ} (he : e.Fits D.tree Γ.focus T) :
     (Subst.id.set Γ.newRoot e).Ok (Γ.addEntry T hT).tree D.tree :=
   (Subst.OnC.fresh (Δ := D.atF Γ.focus hq) hT hle rfl hb he).view.ok
@@ -100,10 +100,10 @@ theorem Subst.ok_fresh {Γ D : Ctx} {T : Ty} (hT : Γ.toView.WfTy T) (hle : Γ.t
 /-! ## The fresh root sent to its own η-expansion -/
 
 /-- ⭐**The fresh root sent to its η-expansion fixes the η-expanded body.** -/
-theorem WFF.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
+theorem WFF.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T} (φ : WFF σ (Γ.bind T hT)) :
     WFF.subst (Subst.OnC.freshEta Γ T hT) φ.instEta = φ.instEta := by
   have hκ := Subst.OnC.freshEta (σ := σ) Γ T hT
-  have hfr : ∀ t : Term σ (Γ.addEntry T hT).toView T, t = Term.freshEta Γ T hT →
+  have hfr : ∀ t : Term σ (Γ.addEntry T hT) T, t = Term.freshEta Γ T hT →
       Term.subst hκ.view (Term.freshEta (σ := σ) Γ T hT) = t := by
     rintro t rfl
     conv_lhs => unfold Term.freshEta
@@ -115,7 +115,7 @@ theorem WFF.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ
   unfold WFF.instEta
   refine eq_of_heq (WFF.subst_subst φ _ hκ _ rfl (L := (Γ.addEntry T hT).tree)
     (L' := (Γ.addEntry T hT).tree) (fun _ hr => hr) (fun r hr => ?_)
-    fun r hr => hκ.view.ok.rootIn (View.good _) hr)
+    fun r hr => hκ.view.ok.rootIn (Ctx.good _) hr)
   unfold Subst.inst
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self]
@@ -128,14 +128,14 @@ theorem WFF.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ
 
 /-- Hypotheses on the tree, and the principal formula's instance, are fixed by the fresh root
     sent to its η-expansion. -/
-theorem Hyp.Subst.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+theorem Hyp.Subst.instEta_eta {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) :
     Hyp.Subst (Subst.id.set Γ.newRoot (Term.freshEta (σ := σ) Γ T hT).ent)
       ⟨Γ.addEntry T hT, φ.instEta⟩ ⟨Γ.addEntry T hT, φ.instEta⟩ :=
   .of (Subst.OnC.freshEta Γ T hT) (WFF.instEta_eta φ).symm
 
 /-- The same, at the fresh root (`WFF.instEta_eq_instFresh`). -/
-theorem Hyp.Subst.instFresh_eta {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+theorem Hyp.Subst.instFresh_eta {Γ : Ctx} {T : Ty} {hT : Γ.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) :
     Hyp.Subst (Subst.id.set Γ.newRoot (Term.freshEta (σ := σ) Γ T hT).ent)
       ⟨Γ.addEntry T hT, φ.instFresh⟩ ⟨Γ.addEntry T hT, φ.instFresh⟩ := by
@@ -151,7 +151,7 @@ variable {C : Ctx} {f : Pos} {hf : C.tree.Has f}
     `atm c₁ (… (η o))`; the second part's are carried along `o ↦ η (o'.at c₁ … at q)` after `∃L`
     at a new root `o'` at `f`. -/
 def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
-    (hΓ : Γ = C.atF _ (Tree.Path.has_last hf hp)) {T : Ty} {hT : Γ.toView.WfTy T}
+    (hΓ : Γ = C.atF _ (Tree.Path.has_last hf hp)) {T : Ty} {hT : Γ.WfTy T}
     {hf' : (Γ.addEntry T hT).tree.Has f} (χ' : WFF σ ((Γ.addEntry T hT).atF f hf')) :
     Σ' χ : WFF σ (C.atF f hf), (∀ s, χ.Occ s → χ'.Occ s) ×'
       (∀ {A B : List (Hyp σ)}, HypsIn A (Γ.addEntry T hT) → HypsIn B (Γ.addEntry T hT) →
@@ -166,8 +166,8 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
   have hq := Tree.Path.has_last hf hp
   have hle : C.tree.Le ((C.atF _ hq).addEntry T hT).tree := (C.atF _ hq).le_addEntry T hT
   have hsdC : C.sd = ((C.atF _ hq).addEntry T hT).sd := ((C.atF _ hq).inc_addEntry T hT).sd
-  have hTz : (C.atF f hf).toView.WfTy (Ty.atChain ts T) := Tree.WfTy.atChain hp hT
-  have hTz' : (((C.atF _ hq).addEntry T hT).atF f hf').toView.WfTy (Ty.atChain ts T) :=
+  have hTz : (C.atF f hf).WfTy (Ty.atChain ts T) := Tree.WfTy.atChain hp hT
+  have hTz' : (((C.atF _ hq).addEntry T hT).atF f hf').WfTy (Ty.atChain ts T) :=
     hTz.mono hle
   have hpos : (Addr.atChain (.root ⟨f, .bnd C.sd⟩) ts).pos = (Tree.Path.last f ts) :=
     Addr.pos_atChain ts rfl
@@ -200,7 +200,7 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
         ((((C.atF _ hq).addEntry T hT).atF f hf').bind (Ty.atChain ts T) hTz') :=
       ⟨⟨rfl, rfl, ok₁₀⟩⟩
     have hp' : ((C.atF _ hq).addEntry T hT).tree.Path f ts := hp.mono hle.sk
-    let t₀ : Term σ (((C.atF _ hq).addEntry T hT).atF f hf').toView (Ty.atChain ts T) :=
+    let t₀ : Term σ (((C.atF _ hq).addEntry T hT).atF f hf') (Ty.atChain ts T) :=
       Term.atmChain _ ts hp' (Term.freshEta (C.atF _ hq) T hT)
     have hκ₁ : (Subst.inst (((C.atF _ hq).addEntry T hT).atF f hf') t₀.ent).OnC
         ((((C.atF _ hq).addEntry T hT).atF f hf').bind (Ty.atChain ts T) hTz')
@@ -215,11 +215,11 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
       refine (eq_of_heq (WFF.subst_subst χ' hθ₁₀ hκ₁ hθs rfl
         (L := ((((C.atF _ hq).addEntry T hT).atF f hf').bind (Ty.atChain ts T) hTz').tree)
         (L' := ((C.atF _ hq).addEntry T hT).tree) (fun _ hr => hr) (fun r hr => ?_)
-        fun r hr => hκ₁.view.ok.rootIn (View.good _) hr)).symm
+        fun r hr => hκ₁.view.ok.rootIn (Ctx.good _) hr)).symm
       by_cases hs : r = (C.atF _ hq).newRoot
       · rw [hs, eθ₁, Subst.set_self, Subst.set_self]
         refine .ren _ (Subst.at_atChain (κ := Subst.inst _ t₀.ent)
-          (((C.atF _ hq).addEntry T hT).atF f hf').toView ts hp'
+          (((C.atF _ hq).addEntry T hT).atF f hf') ts hp'
           (Term.freshEta (C.atF _ hq) T hT) (.root ⟨f, .bnd C.sd⟩) ?_).symm
         change Subst.root (Subst.id.set _ t₀.ent) ⟨f, .bnd C.sd⟩ = t₀.ent
         rw [hsdC]
@@ -289,7 +289,7 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
       refine (eq_of_heq (WFF.subst_subst χ' hθ₁ hκ₂ hθ₂ rfl
         (L := ((C.atF f hf).bind (Ty.atChain ts T) hTz).tree)
         (L' := ((C.atF f hf).addEntry (Ty.atChain ts T) hTz).tree) (fun _ hr => hr)
-        (fun r hr => ?_) fun r hr => hκ₂.view.ok.rootIn (View.good _) hr)).symm
+        (fun r hr => ?_) fun r hr => hκ₂.view.ok.rootIn (Ctx.good _) hr)).symm
       by_cases hs : r = (C.atF _ hq).newRoot
       · rw [hs, eθ₁, eθ₂, Subst.set_self, Subst.set_self]
         exact .ren _ rfl
@@ -318,7 +318,7 @@ def Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
 /-- ⭐**`∀R`**: the interpolant `∃z. χ'[o := z.at c₁ … at q]` when the principal formula is in the
     first part, its negation (by the swap) when in the second. -/
 def CraigStmt.allR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
-    {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
+    {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ)
     (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) (hg : C.tree.ReachD f x.1.focus)
     {hf' : (Γ.addEntry T hT).tree.Has f}
     (ih : CraigStmt (Γ.addEntry T hT) f hf' Δ (⟨_, φ.instFresh⟩ :: Θ)) : CraigStmt C f hf Δ Θ := by
@@ -376,7 +376,7 @@ def CraigStmt.allR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
 /-- ⭐**`∃L`**: the interpolant `∃z. χ'[o := z.at c₁ … at q]` when the principal formula is in the
     first part, its negation (by the swap) when in the second. -/
 def CraigStmt.exL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
-    {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
+    {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ)
     (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) (hg : C.tree.ReachD f x.1.focus)
     {hf' : (Γ.addEntry T hT).tree.Has f}
     (ih : CraigStmt (Γ.addEntry T hT) f hf' (⟨_, φ.instFresh⟩ :: Δ) Θ) : CraigStmt C f hf Δ Θ := by

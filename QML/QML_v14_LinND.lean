@@ -185,21 +185,21 @@ theorem imp_elim {φ ψ : WFF σ Γ} (h : LinPr Γ H (φ.imp ψ)) (h' : LinPr Γ
 theorem lem (hL : Γ.tree.Linear) (φ : WFF σ Γ) : LinPr Γ H (φ.or φ.neg) :=
   ⟨hL, fun hin => ⟨.lem φ hin, hL, trivial⟩⟩
 
-theorem all_intro {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
+theorem all_intro {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)}
     (h : LinPr (Γ.addEntry T hT) H φ.instFresh) : LinPr Γ H (.all T hT φ) :=
   have hΓ : Γ.tree.Linear := h.lin.of_le (Γ.le_addEntry T hT)
   ⟨hΓ, fun hin => (h.2 (hin.inc (Γ.inc_addEntry T hT))).elim fun p hp =>
     ⟨.all_intro p, hΓ, (Pf.lin_cast _ _ _).mpr hp⟩⟩
 
-theorem all_elim {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T)
+theorem all_elim {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ T)
     (h : LinPr Γ H (.all T hT φ)) : LinPr Γ H (φ.inst t) :=
   ⟨h.1, fun hin => (h.2 hin).elim fun p hp => ⟨.all_elim t p, h.1, hp⟩⟩
 
-theorem ex_intro {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T)
+theorem ex_intro {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ T)
     (h : LinPr Γ H (φ.inst t)) : LinPr Γ H (.ex T hT φ) :=
   ⟨h.1, fun hin => (h.2 hin).elim fun p hp => ⟨.ex_intro t p, h.1, hp⟩⟩
 
-theorem ex_elim {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ}
+theorem ex_elim {T : Ty} {hT : Γ.WfTy T} {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ}
     (h : LinPr Γ H (.ex T hT φ))
     (h' : LinPr (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: H) (χ.wk (Γ.inc_addEntry T hT))) :
     LinPr Γ H χ :=
@@ -207,10 +207,10 @@ theorem ex_elim {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)} {�
     (h'.2 ((hin.inc (Γ.inc_addEntry T hT)).cons (Ctx.In.refl _))).elim fun q hq =>
       ⟨.ex_elim p q, h.1, hp, (Pf.lin_cast _ _ _).mpr hq⟩⟩
 
-theorem eq_intro (hL : Γ.tree.Linear) (t : Term σ Γ.toView .base) : LinPr Γ H (.eq t t) :=
+theorem eq_intro (hL : Γ.tree.Linear) (t : Term σ Γ .base) : LinPr Γ H (.eq t t) :=
   ⟨hL, fun hin => ⟨.eq_intro t hin, hL, trivial⟩⟩
 
-theorem eq_elim {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (s t : Term σ Γ.toView .base)
+theorem eq_elim {φ : WFF σ (Γ.bind .base Tree.WfTy.base)} (s t : Term σ Γ .base)
     (h : LinPr Γ H (.eq s t)) (h' : LinPr Γ H (φ.inst s)) : LinPr Γ H (φ.inst t) :=
   ⟨h.1, fun hin => (h.2 hin).elim fun p hp => (h'.2 hin).elim fun q hq =>
     ⟨.eq_elim s t p q, h.1, hp, hq⟩⟩
