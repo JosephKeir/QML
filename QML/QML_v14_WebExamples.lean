@@ -2744,10 +2744,11 @@ def l7 : Proof.Img σ c1 [h0]
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
     r2 :=
   .nu_intro (hin := r2) l6
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 8 (allI). -/
 def l8 : Proof.Img σ c0 [h0]
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -2763,8 +2764,7 @@ def l9 : Proof.Img σ c0 []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -2784,8 +2784,7 @@ def theorem_ : Proof σ Ctx.root []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -2832,9 +2831,10 @@ scoped instance sys : ModalSys := { }
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
 theorem r0 : HypsIn (σ := σ) [] c0 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 def f0 : WFF σ c0 :=
-  .all (.nu (.at (.bnd 0) .base))
-    (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+  .all (.nu (.at (.bnd 0) .base)) w0
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
@@ -2847,8 +2847,7 @@ def t0 : Term σ c0 (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0) (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Img σ c0 [h0]
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -2868,8 +2867,7 @@ def l5 : Proof.Img σ c0 [h0]
 /-- Line 6 (impI). -/
 def l6 : Proof.Img σ c0 []
     (.imp
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -2888,8 +2886,7 @@ def l6 : Proof.Img σ c0 []
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -3008,10 +3005,11 @@ def l4 : Proof.Img σ c1 []
     (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl) rfl r1
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r2 l3)
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 5 (allI). -/
 def l5 : Proof.Img σ c0 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3028,8 +3026,7 @@ def l5 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -3081,8 +3078,10 @@ scoped instance sys : ModalSys := { }
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
 theorem r0 : HypsIn (σ := σ) [] c0 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.prod .base .base) :=
+  Ctx.wfTy_prod .base .base
 def f0 : WFF σ c0 :=
-  .all (.prod .base .base) (Ctx.wfTy_prod .base .base)
+  .all (.prod .base .base) w0
     (.atom
       (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))
         (.var (.step (.root ⟨[], .bnd 0⟩) .snd) ⟨rfl, ⟨_, rfl⟩⟩)))
@@ -3100,9 +3099,11 @@ def c1 : Ctx :=
 theorem r2 : HypsIn (σ := σ) [h0] c1 := by hyps_ofTO
 def t0 : Term σ c1 (.prod .base .base) :=
   .pair (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)
+theorem w1 : Ctx.WfTy c1 (.prod .base .base) :=
+  Ctx.wfTy_prod .base .base
 /-- Line 1 (hyp). -/
 def l1 : Proof.Img σ c1 [h0]
-    (.all (.prod .base .base) (Ctx.wfTy_prod .base .base)
+    (.all (.prod .base .base) w1
       (.atom
         (.eval (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))
           (.var (.step (.root ⟨[], .bnd 0⟩) .snd) ⟨rfl, ⟨_, rfl⟩⟩))))
@@ -3127,7 +3128,7 @@ def l3 : Proof.Img σ c0 [h0]
 /-- Line 4 (impI). -/
 def l4 : Proof.Img σ c0 []
     (.imp
-      (.all (.prod .base .base) (Ctx.wfTy_prod .base .base)
+      (.all (.prod .base .base) w0
         (.atom
           (.eval
             (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))
@@ -3145,7 +3146,7 @@ def l4 : Proof.Img σ c0 []
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp
-      (.all (.prod .base .base) (Ctx.wfTy_prod .base .base)
+      (.all (.prod .base .base) w0
         (.atom
           (.eval
             (.eval (.R ⟨Sym.«S», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))
@@ -3252,29 +3253,36 @@ def l4 : Proof.Img σ c3 [h0]
         (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .free 0⟩) (.at [])) ⟨rfl, rfl⟩))))
     r4 :=
   .goto_intro (t := []) (ha := (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))) (hin := r4) l3
+theorem w0 : Ctx.WfTy c2 (.at (.free []) .base) :=
+  Ctx.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base
 /-- Line 5 (allI). -/
 def l5 : Proof.Img σ c2 [h0]
-    (.all (.at (.free []) .base) (Ctx.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
+    (.all (.at (.free []) .base) w0
       (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩)))))
     r3 :=
   .all_intro (hin := r3) l4
+theorem w1 : Ctx.WfTy (Ctx.goto c1 [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (.at (.free []) .base) :=
+  Ctx.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base
 /-- Line 6 (gotoI). -/
 def l6 : Proof.Img σ c1 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-      (.all (.at (.free []) .base) (Ctx.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
+      (.all (.at (.free []) .base) w1
         (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
           (.atom
             (.eval (.R ⟨Sym.«P», rfl⟩)
               (.var (.step (.root ⟨[0], .bnd 0⟩) (.at [])) ⟨rfl, rfl⟩))))))
     r2 :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r2) l5
+theorem w2 : Ctx.WfTy (Ctx.goto (Ctx.nu c0 [] ⟨_, rfl⟩) [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
+               (.at (.free []) .base) :=
+  Ctx.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base
 /-- Line 7 (nuI). -/
 def l7 : Proof.Img σ c0 [h0]
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-        (.all (.at (.free []) .base) (Ctx.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
+        (.all (.at (.free []) .base) w2
           (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
@@ -3287,7 +3295,7 @@ def l8 : Proof.Img σ c0 []
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.all (.at (.free []) .base) (Ctx.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
+          (.all (.at (.free []) .base) w2
             (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
@@ -3304,7 +3312,7 @@ def theorem_ : Proof σ Ctx.root []
       (.all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩))))
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
-          (.all (.at (.free []) .base) (Ctx.wfTy_at (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)
+          (.all (.at (.free []) .base) w2
             (.goto [] (.symm rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
               (.atom
                 (.eval (.R ⟨Sym.«P», rfl⟩)
@@ -3349,9 +3357,10 @@ scoped instance sys : ModalSys := { }
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
 theorem r0 : HypsIn (σ := σ) [] c0 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 def f0 : WFF σ c0 :=
-  .ex (.nu (.at (.bnd 0) .base))
-    (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+  .ex (.nu (.at (.bnd 0) .base)) w0
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
@@ -3469,8 +3478,7 @@ def l7 : Proof.Img σ c1 [h0, h1]
   .nu_intro (hin := r2) l6
 /-- Line 1 (hyp). -/
 def l1 : Proof.Img σ c0 [h0]
-    (.ex (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.ex (.nu (.at (.bnd 0) .base)) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -3498,8 +3506,7 @@ def l8 : Proof.Img σ c0 [h0]
 /-- Line 9 (impI). -/
 def l9 : Proof.Img σ c0 []
     (.imp
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.ex (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -3519,8 +3526,7 @@ def l9 : Proof.Img σ c0 []
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.ex (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -4017,9 +4023,11 @@ def l19 : Proof.Img σ c1 []
     (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl) rfl r1
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r2 l18)
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 20 (allI). -/
 def l20 : Proof.Img σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -4058,7 +4066,7 @@ def l20 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -4647,9 +4655,11 @@ def l27 : Proof.Img σ c1 []
     (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl) rfl r1
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r2 l26)
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 28 (allI). -/
 def l28 : Proof.Img σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -4677,7 +4687,7 @@ def l28 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -5050,9 +5060,11 @@ def l16 : Proof.Img σ c1 [h0]
         ⟨(Or.inr List.mem_cons_self),
          (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)⟩)
       r3 l15)
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 17 (allI). -/
 def l17 : Proof.Img σ c0 [h0]
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -5079,7 +5091,7 @@ def l18 : Proof.Img σ c0 []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
-      (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.all (.dia .base) w0
         (.imp
           (.imp
             (.nu [] ⟨_, rfl⟩
@@ -5110,7 +5122,7 @@ def theorem_ : Proof σ Ctx.root []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
-      (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.all (.dia .base) w0
         (.imp
           (.imp
             (.nu [] ⟨_, rfl⟩
@@ -5220,9 +5232,11 @@ def l1 : Proof.Img σ c1 [h0]
     r2 :=
   .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl) (hin := r2)
+theorem w0 : Ctx.WfTy c1 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 5 (exI). -/
 def l5 : Proof.Img σ c1 [h0]
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5255,7 +5269,7 @@ def l6 : Proof.Img σ c1 []
                            ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))))
               .bot)))
         .bot)
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.ex (.dia .base) w0
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5274,9 +5288,13 @@ def l6 : Proof.Img σ c1 []
     (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl) rfl r1
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r2 l5)
+theorem w1 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
+theorem w2 : Ctx.WfTy (Ctx.bind c0 (.dia .base) w1) (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 7 (allI). -/
 def l7 : Proof.Img σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w1
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -5299,7 +5317,7 @@ def l7 : Proof.Img σ c0 []
                               List.mem_cons_self⟩⟩))))))
                 .bot)))
           .bot)
-        (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+        (.ex (.dia .base) w2
           (.imp
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5318,7 +5336,7 @@ def l7 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w1
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -5341,7 +5359,7 @@ def theorem_ : Proof σ Ctx.root []
                               List.mem_cons_self⟩⟩))))))
                 .bot)))
           .bot)
-        (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+        (.ex (.dia .base) w2
           (.imp
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5429,9 +5447,11 @@ def l1 : Proof.Img σ c1 []
                    ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))))
     r1 :=
   Proof.Img.cast (WFF.eqH_size t0 t0) (hin := r1) (Proof.Img.thm' (Proof.eqH_refl _ t0) r1)
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 2 (allI). -/
 def l2 : Proof.Img σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
@@ -5454,7 +5474,7 @@ def l2 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.imp
@@ -5671,10 +5691,11 @@ def l5 : Proof.Img σ c2 []
     (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) rfl rfl rfl rfl) rfl r2
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r3 l4)
+theorem w0 : Ctx.WfTy c1 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 6 (allI). -/
 def l6 : Proof.Img σ c1 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5698,12 +5719,14 @@ def l6 : Proof.Img σ c1 []
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))
     r1 :=
   .all_intro (hin := r1) l5
+theorem w1 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
+theorem w2 : Ctx.WfTy (Ctx.bind c0 (.nu (.at (.bnd 0) .base)) w1) (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 7 (allI). -/
 def l7 : Proof.Img σ c0 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w1
+      (.all (.nu (.at (.bnd 0) .base)) w2
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5730,10 +5753,8 @@ def l7 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w1
+      (.all (.nu (.at (.bnd 0) .base)) w2
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -5798,9 +5819,10 @@ scoped instance sys : ModalSys where
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
 theorem r0 : HypsIn (σ := σ) [] c0 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 def f0 : WFF σ c0 :=
-  .all (.nu (.at (.bnd 0) .base))
-    (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+  .all (.nu (.at (.bnd 0) .base)) w0
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
@@ -5914,10 +5936,11 @@ def t2 : Term σ c5 (.nu (.at (.bnd 0) .base)) :=
     (.atm [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [1])) (.at [1]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
+theorem w1 : Ctx.WfTy c5 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 5 (hyp). -/
 def l5 : Proof.Img σ c5 [h0, h1]
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w1
       (.nu [] ⟨_, rfl⟩
         (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -5977,11 +6000,14 @@ def law1 :=
        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
      (hin := r5) (.top_intro (hin := r5)) :
     Proof.Img σ c4 [h0] _ r5)
+theorem w2 : Ctx.WfTy c4 (.at (.free [0]) .base) :=
+  Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base
+theorem w3 : Ctx.WfTy (Ctx.bind c4 (.at (.free [0]) .base) w2) (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c4 [h0]
-    (.all (.at (.free [0]) .base) (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.at (.free [0]) .base) w2
+      (.ex (.nu (.at (.bnd 0) .base)) w3
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.eq
             (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
@@ -5989,10 +6015,11 @@ def l1 : Proof.Img σ c4 [h0]
             (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩)))))
     r5 :=
   Proof.Img.cast (by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl) (hin := r5) law1
+theorem w4 : Ctx.WfTy c4 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 2 (allE). -/
 def l2 : Proof.Img σ c4 [h0]
-    (.ex (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.ex (.nu (.at (.bnd 0) .base)) w4
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.eq
           (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
@@ -6042,8 +6069,7 @@ def l15 : Proof.Img σ c0 [h0]
 /-- Line 16 (impI). -/
 def l16 : Proof.Img σ c0 []
     (.imp
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -6063,8 +6089,7 @@ def l16 : Proof.Img σ c0 []
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -6363,10 +6388,11 @@ def l10 : Proof.Img σ c2 []
     (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) rfl rfl rfl rfl) rfl r2
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r3 l9)
+theorem w0 : Ctx.WfTy c1 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 11 (allI). -/
 def l11 : Proof.Img σ c1 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -6388,12 +6414,14 @@ def l11 : Proof.Img σ c1 []
               .bot)))))
     r1 :=
   .all_intro (hin := r1) l10
+theorem w1 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
+theorem w2 : Ctx.WfTy (Ctx.bind c0 (.nu (.at (.bnd 0) .base)) w1) (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 12 (allI). -/
 def l12 : Proof.Img σ c0 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w1
+      (.all (.nu (.at (.bnd 0) .base)) w2
         (.imp
           (.imp
             (.nu [] ⟨_, rfl⟩
@@ -6418,10 +6446,8 @@ def l12 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w1
+      (.all (.nu (.at (.bnd 0) .base)) w2
         (.imp
           (.imp
             (.nu [] ⟨_, rfl⟩
@@ -6495,10 +6521,12 @@ def f0 : WFF σ c0 :=
     .bot
 def h0 : Hyp σ := ⟨c0, f0⟩
 theorem r1 : HypsIn (σ := σ) [h0] c0 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 32 (lem). -/
 def l32 : Proof.Img σ c0 [h0]
     (.or
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.ex (.dia .base) w0
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6513,7 +6541,7 @@ def l32 : Proof.Img σ c0 [h0]
                 .bot)))
           .bot))
       (.imp
-        (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+        (.ex (.dia .base) w0
           (.imp
             (.nu [] ⟨_, rfl⟩
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6530,7 +6558,7 @@ def l32 : Proof.Img σ c0 [h0]
         .bot))
     r1 :=
   .lem (σ := σ) (Γ := c0)
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6545,7 +6573,7 @@ def l32 : Proof.Img σ c0 [h0]
         .bot))
     (hin := r1)
 def f1 : WFF σ c0 :=
-  .ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+  .ex (.dia .base) w0
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6561,7 +6589,7 @@ def h1 : Hyp σ := ⟨c0, f1⟩
 theorem r2 : HypsIn (σ := σ) [h0, h1] c0 := by hyps_ofTO
 /-- Line 33 (hyp). -/
 def l33 : Proof.Img σ c0 [h0, h1]
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6579,7 +6607,7 @@ def l33 : Proof.Img σ c0 [h0, h1]
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) rfl rfl rfl rfl) (hin := r2)
 def f2 : WFF σ c0 :=
   .imp
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6733,10 +6761,12 @@ def c8 : Ctx :=
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 theorem r12 : HypsIn (σ := σ) [h0, h2, h3, h4, h5, h6] c8 := by hyps_ofTO
+theorem w1 : Ctx.WfTy c8 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 16 (hyp). -/
 def l16 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6]
     (.imp
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.ex (.dia .base) w1
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -6988,7 +7018,7 @@ def l14 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6]
       r13 l13)
 /-- Line 15 (exI). -/
 def l15 : Proof.Img σ c8 [h0, h2, h3, h4, h5, h6]
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w1
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -7076,10 +7106,14 @@ def law1 :=
        (Ctx.wfTy_dia trivial .base))
      (hin := r8) (.top_intro (hin := r8)) :
     Proof.Img σ c4 [h0, h2, h3, h4] _ r8)
+theorem w2 : Ctx.WfTy c4 (.at (.free [0]) .base) :=
+  Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base
+theorem w3 : Ctx.WfTy (Ctx.bind c4 (.at (.free [0]) .base) w2) (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c4 [h0, h2, h3, h4]
-    (.all (.at (.free [0]) .base) (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.at (.free [0]) .base) w2
+      (.ex (.dia .base) w3
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
@@ -7088,9 +7122,11 @@ def l1 : Proof.Img σ c4 [h0, h2, h3, h4]
               (.var (.step (.root ⟨[], .bnd 0⟩) (.at [0])) ⟨rfl, rfl⟩))))))
     r8 :=
   Proof.Img.cast (by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl) (hin := r8) law1
+theorem w4 : Ctx.WfTy c4 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 2 (allE). -/
 def l2 : Proof.Img σ c4 [h0, h2, h3, h4]
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w4
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.eq
@@ -7188,7 +7224,7 @@ def l31 : Proof.Img σ c0 [h0, h2]
   .imp_elim (hin := r3) l27 l30
 /-- Line 34 (botE). -/
 def l34 : Proof.Img σ c0 [h0, h2]
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -7203,7 +7239,7 @@ def l34 : Proof.Img σ c0 [h0, h2]
         .bot))
     r3 :=
   .bot_elim (Γ := c0) (Γ' := c0) rfl
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -7219,7 +7255,7 @@ def l34 : Proof.Img σ c0 [h0, h2]
     (hin := r3) l31
 /-- Line 35 (orE). -/
 def l35 : Proof.Img σ c0 [h0]
-    (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.ex (.dia .base) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -7257,7 +7293,7 @@ def l36 : Proof.Img σ c0 []
                 (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
               .bot)))
         .bot)
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.ex (.dia .base) w0
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -7288,7 +7324,7 @@ def theorem_ : Proof σ Ctx.root []
                 (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))
               .bot)))
         .bot)
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.ex (.dia .base) w0
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -8038,10 +8074,11 @@ def l6 : Proof.Img σ c1 [h0]
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
     r2 :=
   .nu_intro (hin := r2) l5
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 7 (allI). -/
 def l7 : Proof.Img σ c0 [h0]
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -8057,8 +8094,7 @@ def l8 : Proof.Img σ c0 []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -8078,8 +8114,7 @@ def theorem_ : Proof σ Ctx.root []
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.all .base .base
             (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -8126,9 +8161,10 @@ scoped instance sys : ModalSys := { }
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
 theorem r0 : HypsIn (σ := σ) [] c0 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 def f0 : WFF σ c0 :=
-  .all (.nu (.at (.bnd 0) .base))
-    (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+  .all (.nu (.at (.bnd 0) .base)) w0
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
@@ -8141,8 +8177,7 @@ def t0 : Term σ c0 (.nu (.at (.bnd 0) .base)) :=
   Term.nutm (V := c0) (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Img σ c0 [h0]
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -8162,8 +8197,7 @@ def l5 : Proof.Img σ c0 [h0]
 /-- Line 6 (impI). -/
 def l6 : Proof.Img σ c0 []
     (.imp
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -8182,8 +8216,7 @@ def l6 : Proof.Img σ c0 []
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -8302,10 +8335,11 @@ def l4 : Proof.Img σ c1 []
     (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl) rfl r1
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r2 l3)
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 5 (allI). -/
 def l5 : Proof.Img σ c0 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -8322,8 +8356,7 @@ def l5 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -8375,9 +8408,10 @@ scoped instance sys : ModalSys := { }
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
 theorem r0 : HypsIn (σ := σ) [] c0 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 def f0 : WFF σ c0 :=
-  .all (.nu (.at (.bnd 0) .base))
-    (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+  .all (.nu (.at (.bnd 0) .base)) w0
     (.nu [] ⟨_, rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
@@ -8405,10 +8439,11 @@ def t0 : Term σ c1 (.nu (.at (.bnd 0) .base)) :=
     (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.var (.step (.step (.root ⟨[], .free 0⟩) (.app [0])) (.at [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
+theorem w1 : Ctx.WfTy c1 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 1 (hyp). -/
 def l1 : Proof.Img σ c1 [h0]
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w1
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -8430,8 +8465,7 @@ def l2 : Proof.Img σ c1 [h0]
   .all_elim t0 (hin := r2) l1
 /-- Line 3 (allI). -/
 def l3 : Proof.Img σ c0 [h0]
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -8443,16 +8477,14 @@ def l3 : Proof.Img σ c0 [h0]
 /-- Line 4 (impI). -/
 def l4 : Proof.Img σ c0 []
     (.imp
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -8468,16 +8500,14 @@ def l4 : Proof.Img σ c0 []
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
               (.eval (.R ⟨Sym.«P», rfl⟩)
                 (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app [0])) (.at [0]))
                   ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.all (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -8524,8 +8554,10 @@ scoped instance sys : ModalSys := { }
 def c0 : Ctx :=
   Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide) (noEntries rfl) (noOpenings rfl)
 theorem r0 : HypsIn (σ := σ) [] c0 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.prod .base .base) :=
+  Ctx.wfTy_prod .base .base
 def f0 : WFF σ c0 :=
-  .all (.prod .base .base) (Ctx.wfTy_prod .base .base)
+  .all (.prod .base .base) w0
     (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
 theorem r1 : HypsIn (σ := σ) [h0] c0 := by hyps_ofTO
@@ -8533,7 +8565,7 @@ def t0 : Term σ c0 (.prod .base .base) :=
   .pair (.func (.F ⟨Fun.«c», rfl⟩)) (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))
 /-- Line 1 (hyp). -/
 def l1 : Proof.Img σ c0 [h0]
-    (.all (.prod .base .base) (Ctx.wfTy_prod .base .base)
+    (.all (.prod .base .base) w0
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))))
     r1 :=
@@ -8547,7 +8579,7 @@ def l2 : Proof.Img σ c0 [h0]
 /-- Line 3 (impI). -/
 def l3 : Proof.Img σ c0 []
     (.imp
-      (.all (.prod .base .base) (Ctx.wfTy_prod .base .base)
+      (.all (.prod .base .base) w0
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))))
       (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))
@@ -8560,7 +8592,7 @@ def l3 : Proof.Img σ c0 []
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
     (.imp
-      (.all (.prod .base .base) (Ctx.wfTy_prod .base .base)
+      (.all (.prod .base .base) w0
         (.atom
           (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))))
       (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))) :=
@@ -8620,10 +8652,11 @@ def l1 : Proof.Img σ c0 [h0]
     r1 :=
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) rfl rfl rfl rfl) (hin := r1)
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 2 (exI). -/
 def l2 : Proof.Img σ c0 [h0]
-    (.ex (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.ex (.nu (.at (.bnd 0) .base)) w0
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -8638,8 +8671,7 @@ def l3 : Proof.Img σ c0 []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.ex (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -8658,8 +8690,7 @@ def theorem_ : Proof σ Ctx.root []
       (.nu [] ⟨_, rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+      (.ex (.nu (.at (.bnd 0) .base)) w0
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -8940,9 +8971,11 @@ def l7 : Proof.Img σ c1 []
     (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl) rfl r1
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r2 l6)
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 8 (allI). -/
 def l8 : Proof.Img σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -8958,7 +8991,7 @@ def l8 : Proof.Img σ c0 []
 
 /-- ⭐Line 8, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9007,6 +9040,19 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
+    (List.forall_mem_cons.mpr
+      ⟨(fun _ h => by cases h),
+       (List.forall_mem_cons.mpr
+         ⟨(List.forall_mem_cons.mpr
+            ⟨(show
+               (Ctx.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide))
+                 (.dia .base))
+               from (Ctx.wfTy_dia trivial .base)),
+             (fun _ h => by cases h)⟩),
+          (fun _ h => by cases h)⟩)⟩)
+    (noOpenings rfl)
+def c1 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 [0]
     (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -9023,13 +9069,13 @@ def c0 : Ctx :=
       ⟨(List.forall_mem_cons.mpr
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
-def f0 : WFF σ c0 :=
+def f0 : WFF σ c1 :=
   .atom
     (.eval (.R ⟨Sym.«P», rfl⟩)
       (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
-def h0 : Hyp σ := ⟨c0, f0⟩
-def c1 : Ctx :=
+def h0 : Hyp σ := ⟨c1, f0⟩
+def c2 : Ctx :=
   Ctx.ofTO [([0], [], [(.step (.root ⟨[], .free 0⟩) (.dia [0]))]), ([], [(.dia .base)], [])] 1 []
     (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
@@ -9046,9 +9092,9 @@ def c1 : Ctx :=
       ⟨(List.forall_mem_cons.mpr
          ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
-theorem r0 : HypsIn (σ := σ) [h0] c1 := by hyps_ofTO
-theorem r1 : HypsIn (σ := σ) [h0] c0 := by hyps_ofTO
-def c2 : Ctx :=
+theorem r0 : HypsIn (σ := σ) [h0] c2 := by hyps_ofTO
+theorem r1 : HypsIn (σ := σ) [h0] c1 := by hyps_ofTO
+def c3 : Ctx :=
   Ctx.ofTO
     [([0],
       [],
@@ -9071,18 +9117,18 @@ def c2 : Ctx :=
           (List.forall_mem_cons.mpr
             ⟨⟨rfl, ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩, (fun _ h => by cases h)⟩)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
-theorem r2 : HypsIn (σ := σ) [h0] c2 := by hyps_ofTO
+theorem r2 : HypsIn (σ := σ) [h0] c3 := by hyps_ofTO
 /-- Line 1 (hyp). -/
-def l1 : Proof.Img σ c2 [h0]
+def l1 : Proof.Img σ c3 [h0]
     (.atom
       (.eval (.R ⟨Sym.«P», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
     r2 :=
-  .ax (Γ := c2) (Γ' := c0) (ψ := f0) List.mem_cons_self
-    (Ctx.inc_of_ofTO (Δ := c0) (Γ := c2) rfl rfl rfl rfl) (hin := r2)
+  .ax (Γ := c3) (Γ' := c1) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofTO (Δ := c1) (Γ := c3) rfl rfl rfl rfl) (hin := r2)
 /-- Line 2 (opnI). -/
-def l2 : Proof.Img σ c0 [h0]
+def l2 : Proof.Img σ c1 [h0]
     (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.atom
         (.eval (.R ⟨Sym.«P», rfl⟩)
@@ -9092,7 +9138,7 @@ def l2 : Proof.Img σ c0 [h0]
   .opn_intro (y := (.step (.root ⟨[], .free 0⟩) (.dia [0]))) ⟨_, rfl, List.mem_cons_self⟩
     (hin := r1) l1
 /-- Line 3 (gotoI). -/
-def l3 : Proof.Img σ c1 [h0]
+def l3 : Proof.Img σ c2 [h0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
@@ -9101,16 +9147,16 @@ def l3 : Proof.Img σ c1 [h0]
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))))
     r0 :=
   .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) (hin := r0) l2
-def g0 : WFF σ c0 :=
+def g0 : WFF σ c1 :=
   .atom
     (.eval (.R ⟨Sym.«P», rfl⟩)
       (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
         ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))
 /-- Hypothesis 1, at node 1. -/
-def a0 : HypAt σ c1 := ⟨[0], c0.here, g0⟩
+def a0 : HypAt σ c2 := ⟨[0], c1.here, g0⟩
 
 /-- ⭐Line 3, in its own context, from its hypotheses at places of its tree. -/
-def result : Proof σ c1 [a0]
+def result : Proof σ c2 [a0]
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.opn (.step (.root ⟨[], .free 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.atom
@@ -9118,9 +9164,9 @@ def result : Proof σ c1 [a0]
             (.var (.step (.root ⟨[], .free 0⟩) (.dia [0]))
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩))))) :=
   Proof.Img.toProof (H := [a0]) (hin := HypsIn.toHyp _)
-    (Proof.Img.reseat (Γ := c1) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
-      (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) rfl rfl rfl rfl)
-      (Ctx.in_of_ofTO (Δ := c0) (Γ := c1) rfl rfl rfl) rfl (HypsIn.nil c1)
+    (Proof.Img.reseat (Γ := c2) (Δ := c1) (ψ := f0) (φ := a0.fml) (H := [])
+      (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl)
+      (Ctx.in_of_ofTO (Δ := c1) (Γ := c2) rfl rfl rfl) rfl (HypsIn.nil c2)
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r0 l3)
 
 end WebExport.Check14
@@ -9176,8 +9222,10 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩)⟩)
     (noOpenings rfl)
 theorem r1 : HypsIn (σ := σ) [] c1 := by hyps_ofTO
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 def f0 : WFF σ c0 :=
-  .all (.dia .base) (Ctx.wfTy_dia trivial .base)
+  .all (.dia .base) w0
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
       (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩ .top))
 def h0 : Hyp σ := ⟨c0, f0⟩
@@ -9186,9 +9234,11 @@ def t0 : Term σ c1 (.dia .base) :=
   Term.diatm (V := c1) (.root ⟨[], .free 0⟩) ⟨_, rfl, rfl⟩ .base
     (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)
+theorem w1 : Ctx.WfTy c1 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 1 (hyp). -/
 def l1 : Proof.Img σ c1 [h0]
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w1
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           .top)))
@@ -9205,7 +9255,7 @@ def l2 : Proof.Img σ c1 [h0]
 /-- Line 3 (impI). -/
 def l3 : Proof.Img σ c1 []
     (.imp
-      (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.all (.dia .base) w1
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             .top)))
@@ -9217,11 +9267,13 @@ def l3 : Proof.Img σ c1 []
     (Proof.Img.rehome (Γ := c1) (Δ := c0) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c0) (Γ := c1) rfl rfl rfl rfl) rfl r1
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r2 l2)
+theorem w2 : Ctx.WfTy (Ctx.bind c0 (.dia .base) w0) (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 4 (allI). -/
 def l4 : Proof.Img σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
-        (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+        (.all (.dia .base) w2
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top)))
@@ -9233,9 +9285,9 @@ def l4 : Proof.Img σ c0 []
 
 /-- ⭐Line 4, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
-        (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+        (.all (.dia .base) w2
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
               .top)))
@@ -9296,8 +9348,10 @@ theorem r0 : HypsIn (σ := σ) [] c0 := by hyps_ofTO
 def c1 : Ctx :=
   Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide) (noEntries rfl)
     (noOpenings rfl)
+theorem w0 : Ctx.WfTy c1 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 def f0 : WFF σ c1 :=
-  .all (.dia .base) (Ctx.wfTy_dia trivial .base)
+  .all (.dia .base) w0
     (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
       (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
         (.atom
@@ -9312,9 +9366,11 @@ def t0 : Term σ c0 (.dia .base) :=
       (.eval (.F ⟨Fun.«f», rfl⟩)
         (.var (.step (.root ⟨[], .free 0⟩) (.dia [1]))
           ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, rfl, List.mem_cons_self⟩⟩)))
+theorem w1 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 1 (hyp). -/
 def l1 : Proof.Img σ c0 [h0]
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w1
       (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.atom
@@ -9375,7 +9431,7 @@ def l7 : Proof.Img σ c0 [h0]
 /-- Line 8 (impI). -/
 def l8 : Proof.Img σ c0 []
     (.imp
-      (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.all (.dia .base) w1
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -9416,7 +9472,7 @@ def l8 : Proof.Img σ c0 []
 /-- ⭐Line 8, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
     (.imp
-      (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+      (.all (.dia .base) w1
         (.opn (.step (.root ⟨[], .bnd 0⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.atom
@@ -10003,9 +10059,11 @@ def l27 : Proof.Img σ c1 []
     (Proof.Img.rehome (Γ := c1) (Δ := c1) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c1) (Γ := c1) rfl rfl rfl rfl) rfl r1
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r2 l26)
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 28 (allI). -/
 def l28 : Proof.Img σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -10033,7 +10091,7 @@ def l28 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.dia .base) w0
       (.imp
         (.imp
           (.nu [] ⟨_, rfl⟩
@@ -10279,10 +10337,11 @@ def l8 : Proof.Img σ c2 []
     (Proof.Img.rehome (Γ := c2) (Δ := c2) (ψ := f0)
       (Ctx.inc_of_ofTO (Δ := c2) (Γ := c2) rfl rfl rfl rfl) rfl r2
       (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩) r3 l7)
+theorem w0 : Ctx.WfTy c1 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 9 (allI). -/
 def l9 : Proof.Img σ c1 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w0
       (.imp
         (.nu [] ⟨_, rfl⟩
           (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10306,12 +10365,14 @@ def l9 : Proof.Img σ c1 []
                     ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))))
     r1 :=
   .all_intro (hin := r1) l8
+theorem w1 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
+theorem w2 : Ctx.WfTy (Ctx.bind c0 (.nu (.at (.bnd 0) .base)) w1) (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 10 (allI). -/
 def l10 : Proof.Img σ c0 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w1
+      (.all (.nu (.at (.bnd 0) .base)) w2
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10338,10 +10399,8 @@ def l10 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
-      (.all (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.nu (.at (.bnd 0) .base)) w1
+      (.all (.nu (.at (.bnd 0) .base)) w2
         (.imp
           (.nu [] ⟨_, rfl⟩
             (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10416,10 +10475,14 @@ def law1 :=
        (Ctx.wfTy_dia trivial .base))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
+theorem w0 : Ctx.WfTy c0 (.at (.free [0]) .base) :=
+  Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base
+theorem w1 : Ctx.WfTy (Ctx.bind c0 (.at (.free [0]) .base) w0) (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
-    (.all (.at (.free [0]) .base) (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.at (.free [0]) .base) w0
+      (.ex (.dia .base) w1
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
@@ -10431,8 +10494,8 @@ def l1 : Proof.Img σ c0 []
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
-    (.all (.at (.free [0]) .base) (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.at (.free [0]) .base) w0
+      (.ex (.dia .base) w1
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
@@ -10493,11 +10556,14 @@ def law1 :=
        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
+theorem w0 : Ctx.WfTy c0 (.at (.free []) .base) :=
+  Ctx.wfTy_at (.refl rfl ⟨_, rfl⟩) .base
+theorem w1 : Ctx.WfTy (Ctx.bind c0 (.at (.free []) .base) w0) (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
-    (.all (.at (.free []) .base) (Ctx.wfTy_at (.refl rfl ⟨_, rfl⟩) .base)
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.at (.free []) .base) w0
+      (.ex (.nu (.at (.bnd 0) .base)) w1
         (.goto [] (.refl rfl ⟨_, rfl⟩)
           (.eq
             (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [])) (.at []))
@@ -10508,9 +10574,8 @@ def l1 : Proof.Img σ c0 []
 
 /-- ⭐The theorem, at the root, from no hypotheses. -/
 def theorem_ : Proof σ Ctx.root []
-    (.all (.at (.free []) .base) (Ctx.wfTy_at (.refl rfl ⟨_, rfl⟩) .base)
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.at (.free []) .base) w0
+      (.ex (.nu (.at (.bnd 0) .base)) w1
         (.goto [] (.refl rfl ⟨_, rfl⟩)
           (.eq
             (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [])) (.at []))
@@ -10570,10 +10635,14 @@ def law1 :=
        (Ctx.wfTy_dia trivial .base))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
+theorem w0 : Ctx.WfTy c0 (.at (.free [0]) .base) :=
+  Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base
+theorem w1 : Ctx.WfTy (Ctx.bind c0 (.at (.free [0]) .base) w0) (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
-    (.all (.at (.free [0]) .base) (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.at (.free [0]) .base) w0
+      (.ex (.dia .base) w1
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
@@ -10585,8 +10654,8 @@ def l1 : Proof.Img σ c0 []
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
-    (.all (.at (.free [0]) .base) (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.at (.free [0]) .base) w0
+      (.ex (.dia .base) w1
         (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
           (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0])) ⟨_, _, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩
             (.eq
@@ -10644,15 +10713,18 @@ def law1 :=
        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
+theorem w0 : Ctx.WfTy (Ctx.nu c0 [] ⟨_, rfl⟩) (.at (.free [0]) .base) :=
+  Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base
+theorem w1 : Ctx.WfTy (Ctx.bind (Ctx.nu c0 [] ⟨_, rfl⟩) (.at (.free [0]) .base) w0)
+               (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.imp
-          (.all (.at (.free [0]) .base) (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
-            (.ex (.nu (.at (.bnd 0) .base))
-              (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
-                (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+          (.all (.at (.free [0]) .base) w0
+            (.ex (.nu (.at (.bnd 0) .base)) w1
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.eq
                   (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
@@ -10668,10 +10740,8 @@ def theorem_ : Proof σ Ctx.root []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.imp
-          (.all (.at (.free [0]) .base) (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
-            (.ex (.nu (.at (.bnd 0) .base))
-              (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
-                (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+          (.all (.at (.free [0]) .base) w0
+            (.ex (.nu (.at (.bnd 0) .base)) w1
               (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                 (.eq
                   (.var (.step (.step (.root ⟨[], .bnd 1⟩) (.app [0])) (.at [0]))
@@ -10730,13 +10800,17 @@ def law1 :=
        (Ctx.wfTy_dia trivial .base))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
+theorem w0 : Ctx.WfTy (Ctx.nu c0 [] ⟨_, rfl⟩) (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
+theorem w1 : Ctx.WfTy (Ctx.bind (Ctx.nu c0 [] ⟨_, rfl⟩) (.dia .base) w0) (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.imp
-          (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
-            (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+          (.all (.dia .base) w0
+            (.all (.dia .base) w1
               (.imp
                 (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                   (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
@@ -10790,8 +10864,8 @@ def theorem_ : Proof σ Ctx.root []
     (.imp
       (.nu [] ⟨_, rfl⟩
         (.imp
-          (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
-            (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
+          (.all (.dia .base) w0
+            (.all (.dia .base) w1
               (.imp
                 (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
                   (.opn (.step (.root ⟨[], .bnd 1⟩) (.dia [0]))
@@ -10893,13 +10967,16 @@ def law1 :=
        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
+theorem w0 : Ctx.WfTy c0 (.at (.free [1, 0]) (.nu (.at (.bnd 0) .base))) :=
+  Ctx.wfTy_at (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
+    (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+theorem w1 : Ctx.WfTy (Ctx.bind c0 (.at (.free [1, 0]) (.nu (.at (.bnd 0) .base))) w0)
+               (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
-    (.all (.at (.free [1, 0]) (.nu (.at (.bnd 0) .base)))
-      (Ctx.wfTy_at (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.at (.free [1, 0]) (.nu (.at (.bnd 0) .base))) w0
+      (.ex (.nu (.at (.bnd 0) .base)) w1
         (.nu [1, 0] ⟨_, rfl⟩
           (.goto [2, 1, 0]
             (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10921,11 +10998,8 @@ def l1 : Proof.Img σ c0 []
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
-    (.all (.at (.free [1, 0]) (.nu (.at (.bnd 0) .base)))
-      (Ctx.wfTy_at (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
-      (.ex (.nu (.at (.bnd 0) .base))
-        (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
+    (.all (.at (.free [1, 0]) (.nu (.at (.bnd 0) .base))) w0
+      (.ex (.nu (.at (.bnd 0) .base)) w1
         (.nu [1, 0] ⟨_, rfl⟩
           (.goto [2, 1, 0]
             (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -10997,11 +11071,14 @@ def law1 :=
        (Ctx.wfTy_dia trivial .base))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
+theorem w0 : Ctx.WfTy c0 (.at (.free [0]) (.dia .base)) :=
+  Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (Ctx.wfTy_dia trivial .base)
+theorem w1 : Ctx.WfTy (Ctx.bind c0 (.at (.free [0]) (.dia .base)) w0) (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
-    (.all (.at (.free [0]) (.dia .base))
-      (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (Ctx.wfTy_dia trivial .base))
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.at (.free [0]) (.dia .base)) w0
+      (.ex (.dia .base) w1
         (.nu [0] ⟨_, rfl⟩
           (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
             (.imp
@@ -11047,9 +11124,8 @@ def l1 : Proof.Img σ c0 []
 
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
-    (.all (.at (.free [0]) (.dia .base))
-      (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (Ctx.wfTy_dia trivial .base))
-      (.ex (.dia .base) (Ctx.wfTy_dia trivial .base)
+    (.all (.at (.free [0]) (.dia .base)) w0
+      (.ex (.dia .base) w1
         (.nu [0] ⟨_, rfl⟩
           (.goto [1, 0] (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
             (.imp
@@ -11146,15 +11222,16 @@ def law1 :=
          (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
-set_option maxHeartbeats 800000 in
--- a binder type formed through a Euclidean arrow: slow to compare
+theorem w0 : Ctx.WfTy c0 (.nu (.at (.bnd 0) .base)) :=
+  Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)
+theorem w1 : Ctx.WfTy (Ctx.bind c0 (.nu (.at (.bnd 0) .base)) w0)
+               (.at (.free [0]) (.nu (.at (.bnd 0) .base))) :=
+  Ctx.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
+    (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
-      (.ex (.at (.free [0]) (.nu (.at (.bnd 0) .base)))
-        (Ctx.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
-          (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+    (.all (.nu (.at (.bnd 0) .base)) w0
+      (.ex (.at (.free [0]) (.nu (.at (.bnd 0) .base))) w1
         (.nu [0] ⟨_, rfl⟩
           (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.eq
@@ -11166,15 +11243,10 @@ def l1 : Proof.Img σ c0 []
     r0 :=
   Proof.Img.cast (by simp only [WFF.ontoLiftBE, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
-set_option maxHeartbeats 800000 in
--- a binder type formed through a Euclidean arrow: slow to compare
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
-    (.all (.nu (.at (.bnd 0) .base))
-      (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base))
-      (.ex (.at (.free [0]) (.nu (.at (.bnd 0) .base)))
-        (Ctx.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
-          (Ctx.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩ (Ctx.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+    (.all (.nu (.at (.bnd 0) .base)) w0
+      (.ex (.at (.free [0]) (.nu (.at (.bnd 0) .base))) w1
         (.nu [0] ⟨_, rfl⟩
           (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.eq
@@ -11238,14 +11310,15 @@ def law1 :=
          (Ctx.wfTy_dia trivial .base)))
      (hin := r0) (.top_intro (hin := r0)) :
     Proof.Img σ c0 [] _ r0)
-set_option maxHeartbeats 800000 in
--- a binder type formed through a Euclidean arrow: slow to compare
+theorem w0 : Ctx.WfTy c0 (.dia .base) :=
+  Ctx.wfTy_dia trivial .base
+theorem w1 : Ctx.WfTy (Ctx.bind c0 (.dia .base) w0) (.at (.free [0]) (.dia .base)) :=
+  Ctx.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
+    (Ctx.wfTy_dia trivial .base)
 /-- Line 1 (law). -/
 def l1 : Proof.Img σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
-      (.ex (.at (.free [0]) (.dia .base))
-        (Ctx.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
-          (Ctx.wfTy_dia trivial .base))
+    (.all (.dia .base) w0
+      (.ex (.at (.free [0]) (.dia .base)) w1
         (.nu [0] ⟨_, rfl⟩
           (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp
@@ -11273,14 +11346,10 @@ def l1 : Proof.Img σ c0 []
     r0 :=
   Proof.Img.cast (by simp only [WFF.ontoLiftDE, WFF.eqH_size, Term.eta_size]; rfl) (hin := r0) law1
 
-set_option maxHeartbeats 800000 in
--- a binder type formed through a Euclidean arrow: slow to compare
 /-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
 def result : Proof σ c0 []
-    (.all (.dia .base) (Ctx.wfTy_dia trivial .base)
-      (.ex (.at (.free [0]) (.dia .base))
-        (Ctx.wfTy_at (.eucl (p := []) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))
-          (Ctx.wfTy_dia trivial .base))
+    (.all (.dia .base) w0
+      (.ex (.at (.free [0]) (.dia .base)) w1
         (.nu [0] ⟨_, rfl⟩
           (.goto [2, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
             (.imp

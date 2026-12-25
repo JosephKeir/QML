@@ -23,8 +23,8 @@
  * * Arrows are given as proof terms built from the closure (`Tree.Arrow` constructors), membership
  *   and inclusion as explicit chains or `decide`.
  * * **Stage 3** (plan §10.6): each entry's type is proved well formed on the positions alone.  A quantifier's type is written with
- *   its `hT` (`Ctx.wfTy_*`, the view found from the expected type; `ν.B`'s body at the view's next
- *   branch, `Tree.WfTy.nu_of_bd`).  Addresses are typed step by step (`Tree.Ref`), terms written by
+ *   its `hT` (`Ctx.wfTy_*`; `ν.B`'s body at the context's next branch, `Tree.WfTy.nu_of_bd`), stated
+ *   once as a theorem at the binder's context, `wN` (elaborated inside the statement it was slow).  Addresses are typed step by step (`Tree.Ref`), terms written by
  *   their introductions (`Term.nutm (V := …)` naming its view), a variable of another type η-long
  *   (`Term.eta`).  A term line of stage 3 is written from its term.
  * * **Stage 4a** (plan §11.4): each position's openings are listed and proved possible contents
@@ -45,15 +45,6 @@ import { orECases } from '../rules/connectives';
 import { checkDerivation } from '../check/check';
 import { anon, app, flat, list, named, render, tuple, type T } from './layout';
 
-
-/** A heartbeat allowance for a declaration whose statement types variables under a binder whose
- *  type is formed through a Euclidean arrow: Lean rechecks that proof while comparing contexts
- *  (`docs/v12-cleanup.md`, "Slow binder proofs in the web export"). */
-function slowCheck(stmt: string): string {
-  return stmt.includes('Ctx.wfTy_at (.eucl')
-    ? 'set_option maxHeartbeats 800000 in\n-- a binder type formed through a Euclidean arrow: slow to compare\n'
-    : '';
-}
 
 export class ExportError extends Error {}
 
@@ -275,14 +266,14 @@ class Exporter {
     ];
     let tail: string[];
     if (thm) {
-      tail = [...slowCheck(concl).split('\n').filter(l => l !== ''),
+      tail = [
         '/-- ⭐The theorem, at the root, from no hypotheses. -/',
         'def theorem_ : Proof σ Ctx.root []', `    ${concl} :=`,
         `  Proof.Img.toProof (H := []) (hin := ${this.readingOf.get(last)}) ${last}`];
     } else {
       const { ats, body } = this.reseatAll(L, c, map, vmap, last);
       const cn = this.ctx(c);
-      tail = [...slowCheck(concl).split('\n').filter(l => l !== ''),
+      tail = [
         `/-- ⭐Line ${target + 1}, in its own context, from its hypotheses at places of its tree. -/`,
         `def result : Proof σ ${cn} [${ats.join(', ')}]`, `    ${concl} :=`,
         `  ${render(app('Proof.Img.toProof', `(H := [${ats.join(', ')}])`, '(hin := HypsIn.toHyp _)', body), 2, true)}`];
@@ -710,7 +701,9 @@ class Exporter {
   private fml(f: WFF, c: LCtx, map: Map<number, Pos>, vmap: VMap, binders0: Bind[] = [],
     miss?: Map<string, LAddr>): T {
     let op: LOpened = c.op ?? {};
-    const go = (g: WFF, ps: Pos[], bd: number, focus: Pos, bound: Pos[], binders: Bind[]): T => {
+    // The Lean context at each point, while it can be written (a formula at the line's context).
+    const go = (g: WFF, ps: Pos[], bd: number, focus: Pos, bound: Pos[], binders: Bind[],
+      cx: T | null): T => {
       const ref = this.refOf(map, bound);
       const v: TV = { ps, bd, focus, expr: null, op, miss };
       const tm = (t: Term) => this.term(t, v, vmap, binders, map, bound).e;
@@ -724,19 +717,22 @@ class Exporter {
         case 'top': return '.top';
         case 'bot': return '.bot';
         case 'and': case 'or': case 'imp':
-          return app(`.${g.k}`, go(g.a, ps, bd, focus, bound, binders), go(g.b, ps, bd, focus, bound, binders));
+          return app(`.${g.k}`, go(g.a, ps, bd, focus, bound, binders, cx),
+            go(g.b, ps, bd, focus, bound, binders, cx));
         case 'all': case 'ex': {
           const T0 = lty(g.ty, ref);
-          return app(`.${g.k}`, ltyLean(T0), this.wfTy(T0, v),
-            go(g.b, ps, bd, focus, bound, [...binders, { pos: focus, ty: T0 }]));
+          const h = this.binderWf(T0, v, cx);
+          return app(`.${g.k}`, ltyLean(T0), h, go(g.b, ps, bd, focus, bound, [...binders, { pos: focus, ty: T0 }],
+            cx && app('Ctx.bind', cx, ltyLean(T0), h)));
         }
         case 'nu': {
           const m = ref(g.m), nw = [bd, ...m];
-          return app('.nu', plit(m), '⟨_, rfl⟩', go(g.b, [nw, ...ps], bd + 1, focus, [nw, ...bound], binders));
+          return app('.nu', plit(m), '⟨_, rfl⟩', go(g.b, [nw, ...ps], bd + 1, focus, [nw, ...bound], binders,
+            cx && app('Ctx.nu', cx, plit(m), '⟨_, rfl⟩')));
         }
         case 'goto': {
-          const t = ref(g.t);
-          return app('.goto', plit(t), this.arrow(ps, focus, t), go(g.b, ps, bd, t, bound, binders));
+          const t = ref(g.t), a = this.arrow(ps, focus, t);
+          return app('.goto', plit(t), a, go(g.b, ps, bd, t, bound, binders, cx && app('Ctx.goto', cx, plit(t), a)));
         }
         case 'opn': {
           // ◇⁰_y φ: φ in the tree with y opened where it lives (Lean `Ctx.openW`).
@@ -744,13 +740,34 @@ class Exporter {
           const w = this.proveAddr(y, v, true);
           const saved = op;
           op = withOpening(op, y);
-          const b = go(g.b, ps, bd, focus, bound, binders);
+          const b = go(g.b, ps, bd, focus, bound, binders, cx && app('Ctx.openW', cx, w.e, w.proof));
           op = saved;
           return app('.opn', w.e, w.proof, b);
         }
       }
     };
-    return go(f, c.ps, c.bd, c.focus, [], binders0);
+    return go(f, c.ps, c.bd, c.focus, [], binders0, binders0.length ? null : this.ctx(c));
+  }
+
+  private wfNames = new Map<string, string>();
+
+  /** A quantifier's `hT`: stated once as a theorem at the binder's context when that context can be
+   *  written, so that the formula's statement uses a constant.  Elaborated in place, a proof through
+   *  an arrow took about 20 s per statement (`docs/v12-cleanup.md`, "Slow binder proofs in the
+   *  web export"). */
+  private binderWf(t: LTy, v: TV, cx: T | null): T {
+    const pf = this.wfTy(t, v);
+    if (cx === null || typeof pf === 'string') return pf;
+    const ty = app('Ctx.WfTy', cx, ltyLean(t));
+    const key = flat(ty);
+    let n = this.wfNames.get(key);
+    if (!n) {
+      n = `w${this.wfNames.size}`;
+      this.wfNames.set(key, n);
+      const head = `theorem ${n} : `;
+      this.out.push(`${head}${render(ty, head.length, true, 3)} :=\n  ${render(pf, 2, true)}`);
+    }
+    return n;
   }
 
   /** A term a rule takes, as a `def` of its own at context `c`, typed. */
@@ -1179,7 +1196,7 @@ class Exporter {
     const concl = this.fml(L.concl, c, map, vmap);
     const ty = `Proof.Img σ ${cn} [${names.join(', ')}]`;
     const cs = render(concl, 4, false, 3);
-    this.out.push(`${slowCheck(cs)}/-- Line ${i + 1} (${L.rule}). -/\ndef ${name} : ${ty}\n    ${cs}\n    ${rd} :=\n  ` +
+    this.out.push(`/-- Line ${i + 1} (${L.rule}). -/\ndef ${name} : ${ty}\n    ${cs}\n    ${rd} :=\n  ` +
       render(body, 2, true));
     this.readingOf.set(name, rd);
     return name;

@@ -606,12 +606,14 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   the injectivity laws, `EqFact.app`, `Proof.Img.eqH_graft`, `WFF.eqH_nu_move`) lost a step; one
   `Term.move_agree` (two moves agreeing, into equal contexts) in `QML_v14_TermT` replaces the
   copies in `CanonNec` and `CanonGT` (`move_agree'`).
-* **Slow binder proofs in the web export (V14, 2026-12-25).**  `WebExport.Check26` (strong
-  surjective 5) needs about 25 s per statement: with the binder type's well-formedness proof (an
-  Euclidean arrow, `View.wfTy_at (.eucl …)`) inline, typing a variable under the binder rechecks it
-  (with that proof replaced by an opaque one it is instant).  For now the exporter raises
-  `maxHeartbeats` to 800000 on such declarations (`slowCheck` in `web/src/export/lean.ts`); the fix is for the exporter to state such proofs once, as
-  theorems (as it does for `LiftK` facts, `hpN`).
+* ~~**Slow binder proofs in the web export (V14, 2026-12-25).**~~  `WebExport.Check26` (strong
+  surjective 5) needed about 22 s per statement: a quantifier's well-formedness proof through an
+  arrow, elaborated inside the statement while its context was still being worked out (as a
+  theorem with its statement fixed it is instant; postponing it with `by exact` cured Check26 but
+  sent Check25 past the heartbeat limit).  *Done (2026-12-25):* the exporter carries the Lean
+  context through each formula and states every non-atomic binder proof once, `theorem wN :
+  Ctx.WfTy <context> T` (`binderWf` in `web/src/export/lean.ts`); the heartbeat allowance is gone.
+  `QML_v14_WebExamples` compiles in 1m06 (was 2m35), 69 lines longer.
 * **`Der.Raw` and `Normal.Raw` onto boards (V14, 2026-12-25; plan §7.2s).**  Natural deduction is
   one board-indexed type (`Pf`, `Proof.Img`); the tree sequents (`Der.Raw`) and the normal proofs
   (`Neutral.Raw`/`Normal.Raw`) still take hypotheses at their own contexts, behind public
