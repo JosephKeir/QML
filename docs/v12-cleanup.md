@@ -598,10 +598,14 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * ~~**`Ctx` into `View` (V14, 2026-12-25; plan §7.2r).**~~  *Done (2026-12-25, plan §7.2t):* one
   structure `Ctx`, `View` gone; the clashing notions renamed (`bindAt`, `MovesT`, `ShrinkT`), the
   restatements dropped.
-* **`Term.wkTo` along `Tree.Le.refl` (V14, 2026-12-25; plan §7.2r).**  A term's body entered its
-  formula along `Tree.le_add_thaw`; that is now `Tree.Le.refl`, so `≡` at `ν.B` and `◇A`
-  (`WFF.eqH`, `WFF.eqHNu`, `Ctx.le_diaXX₁/₂`) weaken along the identity.  The body could be used
-  as it stands (`Term.wkTo_refl`), simplifying `QML_v14_EqHLaws` and `QML_v14_SubstLaws`.
+* ~~**`Term.wkTo` along `Tree.Le.refl` (V14, 2026-12-25; plan §7.2r).**~~  *Done (2026-12-25):*
+  at `ν.B` a term's own branch and the formula's `ν` are one context, so `WFF.eqH`/`eqHNu` (and
+  the export copy `WFF.eqHF`) use the bodies as they stand; at `◇A` the weakening is real (the
+  second content opened) and stays, its bounds `Ctx.le_diaXX₁/₂` without the `Le.refl` step.  The
+  proofs that unwrapped the identity move (`WFF.eqH_move`, `WFF.subst_eqH`, `sat_eqH`, soundness of
+  the injectivity laws, `EqFact.app`, `Proof.Img.eqH_graft`, `WFF.eqH_nu_move`) lost a step; one
+  `Term.move_agree` (two moves agreeing, into equal contexts) in `QML_v14_TermT` replaces the
+  copies in `CanonNec` and `CanonGT` (`move_agree'`).
 * **Slow binder proofs in the web export (V14, 2026-12-25).**  `WebExport.Check26` (strong
   surjective 5) needs about 25 s per statement: with the binder type's well-formedness proof (an
   Euclidean arrow, `View.wfTy_at (.eucl …)`) inline, typing a variable under the binder rechecks it

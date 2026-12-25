@@ -398,11 +398,7 @@ def WFF.eqHF : ℕ → (T : Ty) → {Γ : Ctx} → Term σ Γ T → Term σ Γ T
   | n + 1, .prod A B, _, .pair t₁ t₂, .pair s₁ s₂ =>
       .and (WFF.eqHF n A t₁ s₁) (WFF.eqHF n B t₂ s₂)
   | n + 1, .nu B, Γ, t, s =>
-      .nu Γ.focus Γ.here (WFF.eqHF n (B.inst 0 Γ.c)
-        (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-          (Tree.Le.refl _) t.nuBody)
-        (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-          (Tree.Le.refl _) s.nuBody))
+      .nu Γ.focus Γ.here (WFF.eqHF n (B.inst 0 Γ.c) t.nuBody s.nuBody)
   | n + 1, .at _ A, _, .atm p ha u, .atm _ _ v => .goto p ha (WFF.eqHF n A u v)
   | n + 1, .dia A, Γ, t, s =>
       .box (.imp (.or (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty) .top)

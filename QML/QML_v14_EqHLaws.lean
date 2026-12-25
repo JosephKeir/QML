@@ -162,18 +162,13 @@ theorem WFF.subst_eqH : ∀ (T : Ty) {Γ Δ : Ctx} {θ : Subst σ} (h : θ.OnC �
       have eN : Δ.nu Γ.focus (h.view.ok.sk.has _ Γ.here) = Δ.nu Δ.focus Δ.here :=
         Ctx.nu_congr h.view.focus.symm _ _
       have eB : B.inst 0 Γ.c = B.inst 0 Δ.c := by rw [h.view.c]
-      have side : ∀ (u : Term σ Γ (.nu B)) {Ω Ω' : Ctx}
-          (h₃ : θ.On (Γ.nu Γ.focus Γ.here) Ω) (eΩ : Ω = Ω')
-          (hle : Δ.child.tree.Le Ω'.tree) (hf : Ω'.focus = Δ.child.focus),
-          HEq (Term.subst h₃ (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here))
-              rfl (Tree.Le.refl _) u.nuBody))
-            (Term.wkTo (V := Δ.child) (W := Ω') hf hle
-              (Term.subst h.view u).nuBody) := fun u Ω Ω' h₃ eΩ hle hf => by
-        subst eΩ
-        exact (Term.subst_wkTo h.view.child h₃ rfl _ rfl hf hle u.nuBody).trans
-          (Term.wkTo_congr_heq rfl rfl _ _ _ _ eB (Term.nuBody_subst h.view u).symm)
+      have side : ∀ (u : Term σ Γ (.nu B)) {Ω : Ctx} (h₃ : θ.On (Γ.nu Γ.focus Γ.here) Ω)
+          (eΩ : Ω = Δ.nu Δ.focus Δ.here),
+          HEq (Term.subst h₃ u.nuBody) (Term.subst h.view u).nuBody := fun u _ h₃ eΩ =>
+        (Term.subst_target_heq h₃ h.view.child eΩ u.nuBody).trans
+          (Term.nuBody_subst h.view u).symm
       exact WFF.nu_congr h.view.focus.symm _ _
-        (WFF.eqH_heq eN eB (side t _ eN _ rfl) (side s _ eN _ rfl))
+        (WFF.eqH_heq eN eB (side t _ eN) (side s _ eN))
   | .dia A, Γ, Δ, θ, h, t, s => by
       simp only [WFF.eqH, WFF.subst]
       rw [WFF.subst_eqH (A.inst 0 Γ.c)]

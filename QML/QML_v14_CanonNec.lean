@@ -16,20 +16,6 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-! ## Moves that agree -/
-
-/-- The identity move of a context. -/
-theorem Ctx.movesId (W : Ctx) : W.MovesT (fun p => p) W (fun r => r.name) :=
-  ⟨rfl, Tree.Moves.of_le (Tree.Le.refl _)⟩
-
-/-- ⭐**Two moves agreeing on the tree move a term alike.** -/
-theorem Term.move_agree {V W : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} (N : V.MovesT ρ W ν)
-    (N' : V.MovesT ρ' W ν') (e : ∀ p, V.tree.Has p → ρ p = ρ' p)
-    (en : ∀ r, V.tree.HasRoot r → ν r = ν' r) {T : Ty} (t : Term σ V T) :
-    HEq (Term.move N t) (Term.move N' t) :=
-  (Term.move_fix W.movesId rfl (fun _ _ => rfl) (Term.move N t)).symm.trans
-    (Term.move_move N W.movesId N' rfl e en t)
-
 /-! ## Grafting -/
 
 /-- ⭐**A `ν`-term's value one move away**: its body, the new branch sent there. -/
@@ -47,20 +33,12 @@ def Proof.Img.eqH_graft {Γ : Ctx} {H : List (Hyp σ)} {hin : HypsIn H Γ} {B : 
     {t t' : Term σ Γ (.nu B)}
     {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (p : Proof.Img σ Γ H (WFF.eqH (.nu B) t t')) :
     Proof.Img σ Γ H (WFF.eqH (B.inst 0 l) (t.graft ha) (t'.graft ha)) :=
-  have P := Proof.Img.nu_elim ha (φ := WFF.eqH (B.inst 0 Γ.c)
-    (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-      (Tree.Le.refl _) t.nuBody)
-    (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-      (Tree.Le.refl _) t'.nuBody))
+  have P := Proof.Img.nu_elim ha (φ := WFF.eqH (B.inst 0 Γ.c) t.nuBody t'.nuBody)
     (Proof.Img.cast (by rw [WFF.eqH]) p)
   have side : ∀ s : Term σ Γ (.nu B),
-      HEq (Term.move (Γ.nuE Γ.focus Γ.here ha).view
-          (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-            (Tree.Le.refl _) s.nuBody))
-        (s.graft ha) := fun s =>
-    (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
-      ((Term.move_move _ _ (Γ.graftMoves ha) rfl (fun _ _ => rfl) (fun _ _ => rfl)
-        _).trans (Term.graft_heq s ha).symm)
+      HEq (Term.move (Γ.nuE Γ.focus Γ.here ha).view s.nuBody) (s.graft ha) := fun s =>
+    (Term.move_agree _ (Γ.graftMoves ha) rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
+      (Term.graft_heq s ha).symm
   Proof.Img.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
     (Ty.inst_c_move (V := Γ) (show B.Supp _ _ 1 from (Term.wfTy t).supp Γ.good Γ.here) l)
     (side t) (side t')))) P
@@ -146,24 +124,14 @@ theorem WFF.move_liftE_nuE {Γ Γ' : Ctx} (h : Γ.Inc Γ') {t : Pos} (ht : Γ.tr
 /-- ⭐**`≡`'s `ν`-body, moved to a successor, is `≡` of the grafts.** -/
 theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ Γ (.nu B))
     {l : Pos} (ha : Γ'.tree.Arrow Γ'.focus l) :
-    (WFF.eqH (B.inst 0 Γ.c)
-      (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-        (Tree.Le.refl _) t.nuBody)
-      (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-        (Tree.Le.refl _) s.nuBody)).move (Ctx.nuE_inc h ha) =
+    (WFF.eqH (B.inst 0 Γ.c) t.nuBody s.nuBody).move (Ctx.nuE_inc h ha) =
     WFF.eqH (B.inst 0 l) ((t.wk h).graft ha) ((s.wk h).graft ha) := by
   have hB : B.Supp Γ.tree.Has Γ.tree.HasRoot 1 := (Term.wfTy t).supp Γ.good Γ.here
   have N : Γ.child.MovesT (upd (fun q => q) Γ.c l) Γ' (fun r => r.name) :=
-    ⟨(Ctx.nuE_inc h ha).view.focus,
-      (Tree.Moves.of_le (Tree.Le.refl _)).comp (Ctx.nuE_inc h ha).view.tree⟩
+    (Ctx.nuE_inc h ha).view
   have side : ∀ u : Term σ Γ (.nu B),
-      HEq (Term.move (Ctx.nuE_inc h ha).view
-          (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-            (Tree.Le.refl _) u.nuBody))
-        ((u.wk h).graft ha) := fun u =>
-    (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
-      ((Term.move_move _ _ N rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
-        (Term.graft_of_move h u ha N (fun _ _ => rfl) (fun _ _ => rfl)))
+      HEq (Term.move (Ctx.nuE_inc h ha).view u.nuBody) ((u.wk h).graft ha) := fun u =>
+    Term.graft_of_move h u ha N (fun _ _ => rfl) (fun _ _ => rfl)
   exact (WFF.eqH_move _ _ _ _).trans
     (eq_of_heq (WFF.eqH_heq rfl (Ty.inst_c_move (V := Γ) hB l) (side t) (side s)))
 

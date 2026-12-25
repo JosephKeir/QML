@@ -74,14 +74,6 @@ def GT.wk {L L' : Tree} {bd bd' : ℕ} {hg : L.Good bd} {hg' : L'.Good bd'} (hle
   | p, .dia _, ⟨hp, t⟩ => ⟨hle.sk.has _ hp, Term.wkTo (V := ⟨L, bd, p, hg, hp⟩)
       (W := ⟨L', bd', p, hg', hle.sk.has _ hp⟩) rfl hle t⟩
 
-/-- Two moves agreeing on the tree, into equal contexts, move a term alike. -/
-theorem Term.move_agree' {V W W' : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} (ev : W = W')
-    (N : V.MovesT ρ W ν) (N' : V.MovesT ρ' W' ν') (e : ∀ p, V.tree.Has p → ρ p = ρ' p)
-    (en : ∀ r, V.tree.HasRoot r → ν r = ν' r) {T : Ty} (t : Term σ V T) :
-    HEq (Term.move N t) (Term.move N' t) := by
-  subst ev
-  exact Term.move_agree N N' e en t
-
 /-! ## Objects in the canonical model -/
 
 namespace Canon
@@ -138,7 +130,7 @@ theorem tob_move_agree {V : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name}
   refine (Term.wk_heq _ _).trans (k₁.trans (HEq.trans ?_ (k₂.symm.trans (Term.wk_heq _ _).symm)))
   have ev : stageAt g (max n n') (ρ V.focus) h₁ = stageAt g (max n n') (ρ' V.focus) h₂ := by
     simp only [stageAt, Grow.cx, Ctx.place, hf]
-  exact Term.move_agree' ev M₁ M₂ e en t
+  exact Term.move_agree M₁ M₂ ev e en t
 
 /-! ## Objects of generalised terms -/
 

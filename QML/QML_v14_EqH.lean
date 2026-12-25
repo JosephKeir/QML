@@ -12,8 +12,9 @@ recursion on the type, reading each term through its introduction form (terms ar
   `□((◇⁰_{x.dia ▢0} ⊤ ∨ ◇⁰_{x'.dia ▢0} ⊤) → ◇⁰_{x.dia ▢0} ◇⁰_{x'.dia ▢0} (u ≡ v))`: at every
   successor, either content is present only if both are, and then they are `≡`.
 
-A term's body enters the formula along the identity (`Term.wkTo`): a term's own branch and a
-formula's `ν` add the same layer.
+A term's own branch and a formula's `ν` are the same context, so at `ν.B` the bodies enter the
+formula as they stand; at `◇A` each body is weakened (`Term.wkTo`) into the context where both
+contents are opened.
 
 The definition is in `QML_v14_EqHDef` (before natural deduction, whose injectivity rule states
 `≡`).  `Proof.eqH_refl`: reflexivity, with the derived rule `Pf.opn_of` (a `◇⁰_y` fact opens `y`
@@ -57,9 +58,7 @@ def Proof.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ T) →
       Pf.cast rfl (by rw [WFF.eqH])
           (.and_intro (Proof.eqH_refl A t₁) (Proof.eqH_refl B t₂))
   | .nu B, Γ, t => Pf.cast rfl (by rw [WFF.eqH])
-      (.nu_intro (Proof.eqH_refl (B.inst 0 Γ.c)
-      (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-        (Tree.Le.refl _) t.nuBody)))
+      (.nu_intro (Proof.eqH_refl (B.inst 0 Γ.c) t.nuBody))
   | .at _ A, Γ, .atm _ ha u => Pf.cast rfl (by rw [WFF.eqH]; rfl)
       (.goto_intro (Proof.eqH_refl A (Γ := Γ.goto _ ha) u))
   | .dia A, Γ, t => by

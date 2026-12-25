@@ -2175,7 +2175,8 @@ places of the tree (reuse `SeqND`'s helpers), and the public form over `HypAt`.
   new instances are sound: the semantics never used the rule).  Every metatheorem is unchanged in
   statement.
 * **Clean-up left** (`docs/v12-cleanup.md`): merge `Ctx` into `View` (about 1,700 `toView`s);
-  `Term.wkTo` along `Tree.Le.refl` can become the identity.
+  `Term.wkTo` along `Tree.Le.refl` can become the identity.  Both done (§7.2t; the second the
+  same day: `≡` at `ν.B` uses the bodies as they stand).
 
 ### 7.2s `Proof.Raw` retired: one natural deduction type (user, 2026-12-24; built 2026-12-25)
 

@@ -58,14 +58,12 @@ abbrev Ctx.diaXXCtx (Γ : Ctx) (x x' : Addr) (hx : ∃ X, Γ.Ty x (.dia X))
 theorem Ctx.le_diaXX₁ (Γ : Ctx) {x x' : Addr} (hx : ∃ X, Γ.Ty x (.dia X))
     (hx' : ∃ X, Γ.Ty x' (.dia X)) :
     (Γ.diaBody x hx).tree.Le (Γ.diaXXCtx x x' hx hx').tree :=
-  ((Tree.Le.refl _).openW (Γ.cont x)).trans
-    (Tree.le_openW ((Γ.tree.add Γ.c).openW (Γ.cont x)) (Γ.cont x'))
+  Tree.le_openW ((Γ.tree.add Γ.c).openW (Γ.cont x)) (Γ.cont x')
 
 theorem Ctx.le_diaXX₂ (Γ : Ctx) {x x' : Addr} (hx : ∃ X, Γ.Ty x (.dia X))
     (hx' : ∃ X, Γ.Ty x' (.dia X)) :
     (Γ.diaBody x' hx').tree.Le (Γ.diaXXCtx x x' hx hx').tree :=
-  ((Tree.Le.refl _).openW (Γ.cont x')).trans
-    ((Tree.le_openW (Γ.tree.add Γ.c) (Γ.cont x)).openW (Γ.cont x'))
+  (Tree.le_openW (Γ.tree.add Γ.c) (Γ.cont x)).openW (Γ.cont x')
 
 /-- ⭐**`≡`**, defined by recursion on the type. -/
 def WFF.eqH : (T : Ty) → {Γ : Ctx} → Term σ Γ T → Term σ Γ T → WFF σ Γ
@@ -73,11 +71,7 @@ def WFF.eqH : (T : Ty) → {Γ : Ctx} → Term σ Γ T → Term σ Γ T → WFF 
   | .unit, _, _, _ => .top
   | .prod A B, _, .pair t₁ t₂, .pair s₁ s₂ => .and (WFF.eqH A t₁ s₁) (WFF.eqH B t₂ s₂)
   | .nu B, Γ, t, s =>
-      .nu Γ.focus Γ.here (WFF.eqH (B.inst 0 Γ.c)
-        (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-          (Tree.Le.refl _) t.nuBody)
-        (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-          (Tree.Le.refl _) s.nuBody))
+      .nu Γ.focus Γ.here (WFF.eqH (B.inst 0 Γ.c) t.nuBody s.nuBody)
   | .at _ A, _, .atm p ha u, .atm _ _ v => .goto p ha (WFF.eqH A u v)
   | .dia A, Γ, t, s =>
       .box (.imp (.or (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty) .top)
@@ -99,11 +93,7 @@ def WFF.eqH : (T : Ty) → {Γ : Ctx} → Term σ Γ T → Term σ Γ T → WFF 
 /-- `≡` at `ν.B`, its body: the two values at the new branch, the focus staying. -/
 abbrev WFF.eqHNu {Γ : Ctx} {B : Ty} (t s : Term σ Γ (.nu B)) :
     WFF σ (Γ.nu Γ.focus Γ.here) :=
-  WFF.eqH (B.inst 0 Γ.c)
-    (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-      (Tree.Le.refl _) t.nuBody)
-    (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-      (Tree.Le.refl _) s.nuBody)
+  WFF.eqH (B.inst 0 Γ.c) t.nuBody s.nuBody
 
 theorem WFF.eqH_nu {Γ : Ctx} {B : Ty} (t s : Term σ Γ (.nu B)) :
     WFF.eqH (.nu B) t s = .nu Γ.focus Γ.here (WFF.eqHNu t s) := by

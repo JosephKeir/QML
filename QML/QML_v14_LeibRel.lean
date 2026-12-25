@@ -319,21 +319,15 @@ def app {B : Ty} {l : Pos} (F : EqFact H Δ p (.nu B) e₁ e₂) (k₁ : e₁.Fi
     EqFact H Δ p (B.inst 0 l) (e₁.proj (.app l)) (e₂.proj (.app l)) :=
   fun hp h₁ h₂ hU =>
     have P := Pf.nu_elim ha (φ := WFF.eqH (B.inst 0 (Δ.at p hp).c)
-      (Term.wkTo (V := (Δ.at p hp).child) (W := ((Δ.at p hp).nu p hp)) rfl
-        (Tree.Le.refl _) (e₁.toTermT k₁ kU).nuBody)
-      (Term.wkTo (V := (Δ.at p hp).child) (W := ((Δ.at p hp).nu p hp)) rfl
-        (Tree.Le.refl _) (e₂.toTermT k₂ kU).nuBody))
-      (Proof.Img.cast (by rw [WFF.eqH]; rfl) (F hp k₁ k₂ kU))
+      (e₁.toTermT k₁ kU).nuBody (e₂.toTermT k₂ kU).nuBody)
+      (Proof.Img.cast (by rw [WFF.eqH]) (F hp k₁ k₂ kU))
     have M := (Δ.at p hp).graftMoves (l := l) ha
     have side : ∀ (e : SubE σ) (k : e.Fits Δ.tree p (.nu B))
         (h : (e.proj (.app l)).Fits Δ.tree p (B.inst 0 l)),
-        HEq (Term.move ((Δ.at p hp).nuE p hp ha).view
-            (Term.wkTo (V := (Δ.at p hp).child) (W := ((Δ.at p hp).nu p hp)) rfl
-              (Tree.Le.refl _) (e.toTermT k kU).nuBody))
+        HEq (Term.move ((Δ.at p hp).nuE p hp ha).view (e.toTermT k kU).nuBody)
           ((e.proj (.app l)).toTermT (W := (Δ.at p hp)) h hU) := fun e k h =>
-      (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
-        ((Term.move_move _ _ M rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
-          (SubE.toTermT_app e k kU M h hU))
+      (Term.move_agree _ M rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
+        (SubE.toTermT_app e k kU M h hU)
     Proof.Img.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
       (Ty.inst_c_move (V := (Δ.at p hp)) (show B.Supp _ _ 1 from kU.supp Δ.good hp) l)
       (side e₁ k₁ h₁) (side e₂ k₂ h₂)))) P

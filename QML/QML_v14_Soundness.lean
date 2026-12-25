@@ -159,8 +159,7 @@ theorem Model.sat_liftB_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits 
     have h₁ := h u hu
     rw [sat_move (Γ.liftE _ _ hl.has (Γ.liftArrow hl)) _
       (Env.along_liftE η Γ _ Γ.here _ u)] at h₁
-    rw [sat_eqH hM _ (hη.push Γ.good Γ.here hv), Term.interp_wkTo,
-      Term.interp_wkTo] at h₁
+    rw [sat_eqH hM _ (hη.push Γ.good Γ.here hv)] at h₁
     have e₁ : Term.interp (η.push (Γ.newAt Γ.focus) u) x.nuBody = _ := hn _ hv
     have e₂ : Term.interp (η.push (Γ.newAt Γ.focus) u) y.nuBody = _ := hn' _ hv
     rw [e₁, e₂] at h₁
@@ -176,8 +175,7 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
   | box hs ha x y =>
     have hv : M.frame.R (η.world Γ.focus) (η.world _) := hη.arrow ha.arrow
     rw [sat_move (Γ.nuE _ _ ha.arrow) _ (Env.along_nuE η Γ _ _ _)] at h
-    rw [sat_eqH hM _ (hη.push Γ.good Γ.here hv), Term.interp_wkTo,
-      Term.interp_wkTo] at h
+    rw [sat_eqH hM _ (hη.push Γ.good Γ.here hv)] at h
     rw [sat_eqH hM _ hη]
     obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ x η hη)
     obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.mp (hM _ _ y η hη)

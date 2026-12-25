@@ -114,14 +114,10 @@ theorem sat_eqH :
       rw [Term.interp_nu η s] at ho' ⊢
       simp only [WFF.eqH, sat]
       have key : ∀ v, M.frame.R (η.world Γ.focus) v →
-          (sat (η.push (Γ.newAt Γ.focus) v) (WFF.eqH (B.inst 0 Γ.c)
-            (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-              (Tree.Le.refl _) t.nuBody)
-            (Term.wkTo (V := Γ.child) (W := (Γ.nu Γ.focus Γ.here)) rfl
-              (Tree.Le.refl _) s.nuBody)) ↔
+          (sat (η.push (Γ.newAt Γ.focus) v) (WFF.eqH (B.inst 0 Γ.c) t.nuBody s.nuBody) ↔
             Term.interp (η.push Γ.c v) t.nuBody =
               Term.interp (η.push Γ.c v) s.nuBody) := fun v hv => by
-        rw [sat_eqH _ (hη.push Γ.good Γ.here hv), Term.interp_wkTo, Term.interp_wkTo]
+        rw [sat_eqH _ (hη.push Γ.good Γ.here hv)]
       refine (forall₂_congr key).trans ⟨Model.nuVal_congr, fun h v hv => ?_⟩
       have eo : o = o' := Option.some.inj (ho.symm.trans (h.trans ho'))
       subst eo

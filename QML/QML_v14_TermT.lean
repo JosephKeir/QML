@@ -49,6 +49,18 @@ theorem Term.move_heq {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (h : 
   cases ht
   rfl
 
+/-- The identity move of a context. -/
+theorem Ctx.movesId (W : Ctx) : W.MovesT (fun p => p) W (fun r => r.name) :=
+  ⟨rfl, Tree.Moves.of_le (Tree.Le.refl _)⟩
+
+/-- ⭐**Two moves agreeing on the tree, into equal contexts, move a term alike.** -/
+theorem Term.move_agree {V W W' : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name}
+    (N : V.MovesT ρ W ν) (N' : V.MovesT ρ' W' ν') (ev : W = W')
+    (e : ∀ p, V.tree.Has p → ρ p = ρ' p) (en : ∀ r, V.tree.HasRoot r → ν r = ν' r) {T : Ty}
+    (t : Term σ V T) : HEq (Term.move N t) (Term.move N' t) :=
+  (Term.move_fix W.movesId rfl (fun _ _ => rfl) (Term.move N t)).symm.trans
+    (Term.move_move N W.movesId N' ev e en t)
+
 /-- `B` opened at a term's new branch and moved is `B` moved, opened at the image's. -/
 theorem Ty.inst_move_c {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} {B : Ty} {k j : ℕ}
     (hB : B.Supp V.tree.Has V.tree.HasRoot j) :
@@ -306,23 +318,14 @@ theorem WFF.eqH_move : ∀ (T : Ty) {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root
         exact Ty.inst_move_c (show B.Supp _ _ 1 from Term.suppTy t)
       have Kn : Γ.child.MovesT (upd ρ Γ.c Γ'.c)
           (Γ'.nu Γ'.focus Γ'.here) ν :=
-        ⟨M.view.child.focus, M.view.child.tree.trans_le (Tree.Le.refl _)⟩
+        M.view.child
       have side : ∀ u : Term σ Γ (.nu B),
-          HEq (Term.move (M.nu Γ.focus Γ.here).view (Term.wkTo (V := Γ.child)
-              (W := (Γ.nu Γ.focus Γ.here)) rfl (Tree.Le.refl _) u.nuBody))
-            (Term.wkTo (V := Γ'.child) (W := (Γ'.nu Γ'.focus Γ'.here)) rfl
-              (Tree.Le.refl _) (Term.move M.view u).nuBody) := fun u =>
-        ((Term.move_heq _ (Ty.move_id _).symm (Term.cast_heq _ _)).trans
-          (Term.move_move _ _ Kn eN
-            (fun p _ => congrArg (fun c' => upd ρ (Γ.newAt Γ.focus) c' p) hc)
-            (fun _ _ => rfl) _)).trans
-        ((Term.wkTo_heq _ _ _).trans ((Term.move_heq _
-          (Ty.inst_move_c (show B.Supp _ _ 1 from Term.suppTy u)).symm
-          (Term.nuBody_move M.view u)).trans
-          (Term.move_move M.view.child (⟨rfl, Tree.Moves.of_le (Tree.Le.refl _)⟩ :
-              Γ'.child.MovesT (fun p => p) (Γ'.nu Γ'.focus Γ'.here)
-                (fun r => r.name)) Kn rfl
-            (fun _ _ => rfl) (fun _ _ => rfl) u.nuBody))).symm
+          HEq (Term.move (M.nu Γ.focus Γ.here).view u.nuBody)
+            (Term.move M.view u).nuBody := fun u =>
+        (Term.move_agree _ Kn eN
+          (fun p _ => congrArg (fun c' => upd ρ (Γ.newAt Γ.focus) c' p) hc)
+          (fun _ _ => rfl) _).trans
+        (Term.nuBody_move M.view u).symm
       exact WFF.nu_congr M.view.focus.symm _ _ (WFF.eqH_heq eN eB (side t) (side s))
   | .dia A, Γ, Γ', ρ, ν, M, t, s => by
       change _ = WFF.eqH (.dia (A.move ρ ν)) _ _
