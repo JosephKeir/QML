@@ -2240,6 +2240,192 @@ the focus held), where terms and formulas both live; `View` is gone (user's choi
 * **Web export**: `Term σ cN` (no `.toView`), `Ctx.wfTy_*`, `Ctx.diaBody`.  Checked: `qbuild
   --strict`, the web tests, WebExamples and FlatExamples rebuilt.
 
+### 7.2u Strong laws and restrictions: the collapses, options A–C (2026-12-25, paper)
+
+Found while starting HOML's C5 (expressivity in strong S5).  On paper; the user found the
+arguments convincing and wants no Lean check of them.  Write-up §15.
+* **Uniform injectivity collapses.**  The inj rows hold at every type.
+  1. *`◇𝟙`, and through it every type.*  Inj ◇ at `𝟙` makes distinct `◇𝟙` objects disjoint
+     (§8 item 3's note).  `diatm p ⟨⟩` is `p`'s extent as a `◇𝟙` object (D18: terms keep
+     extents), so possible objects present at a common successor are coextensive.  With naming
+     at `𝟙` a world's successors split into cells, every extent one cell.
+  2. *Products.*  Inj ◇ at `ι` and a pair object `o` with content `(a, b)` at `v` (from naming at
+     `ι × ι` or anywhere else): its projections (`diatm o` on `o`'s content's `fst`, `snd`) have
+     `o`'s extent and contents `a`, `b`, so they are `a`'s and `b`'s possible objects, and
+     compresent individuals are coextensive.  A pair lives where both components are; its
+     projections are restrictions, which strict injectivity forbids.
+  3. *Relational types (HOML only).*  Inj □ at `⟨𝟙⟩`, on `ν.λ_. φ` and `ν.λ_. ⊤`, gives
+     `◇φ → □φ` (Alt1) for `φ` at the branch; at the loop (T), `φ → □φ` (Triv); inj ◇ at `⟨𝟙⟩`:
+     what holds at one world of an extent holds throughout it.  These are the propositional
+     principles read at the type of propositions (propositions as objects).  With propositions
+     as types injectivity says nothing (write-up §10).
+  So strong S5 with naming and injectivity (HOML's C5 system, decided 2026-12-23) has possible
+  individuals bound to cells and, in HOML, worlds within a cell that nothing tells apart.
+* **Fibres.**  The fibre of the content map at a successor `v` over `x`: the possible objects
+  present at `v` with content `x`.  Naming: nonempty.  Strict injectivity: at most one.
+  *Coherence*: pairwise compatible (they agree wherever both are present).  *Gluing*: directed
+  (any two have a common extension).  With possible objects ordered by restriction, "directed"
+  is the analogue of "at most one"; gluing asserts existence but sits on the injective side.
+* **Three maps at K's value pairs.**  Value at `v` (`ν.A` to `A` at `v`): onto □ (comprehension),
+  inj □.  Content at `v` (`◇A` to `A` at `v`): naming; inj ◇ or gluing.  Restriction (`ν.A` to
+  `◇A`, `n` restricted to an extent: strength `ν.A × ◇B → ◇(A × B)` at `B = 𝟙`, a term):
+  its surjectivity is **extension**, `∀p:◇A ∃n:ν.A. □_p(n's value ≡ p°)` (new; propositional
+  shadow `◇p → □p`; with naming it gives onto □); its injectivity follows from inj □.
+  Coherence's dual for necessary objects is inj □ itself: total sections that share one value
+  are equal.
+* **Classically.**  Inj □ is the necessity of identity and distinctness with rigid variables;
+  coherence is its varying-domain form, `x = y → □(Ex ∧ Ey → x = y)`.  Classical models have
+  strict injectivity and pairing together because a classical pair's projections are the
+  individuals themselves: the extent belongs to the individual (option C).
+* **Options.**
+  * (A) Strict injectivity at the non-product types only (`ι`, `ν.B`, `◇A`, `@t A`; not `×`,
+    `𝟙`, `⟨·⟩`).  A possible pair is a couple: that its components share their extent is a
+    theorem.  Pairing cannot link individuals whose extents differ.  User: not out of the window.
+  * (B) Gluing (injective side), pairing (surjective side, up to restriction) and naming.
+    Gluing: `◇(◇⁰_a ◇⁰_b (a° ≡ b°)) → ∃c. □_a ◇⁰_c (a° ≡ c°) ∧ □_b ◇⁰_c (b° ≡ c°)`; it implies
+    coherence.  Pairing: `◇(◇⁰_p ◇⁰_q ⊤) → ∃o:◇(A × B). □(◇⁰_p ⊤ ∧ ◇⁰_q ⊤ → ◇⁰_o ⊤) ∧
+    □_o ◇⁰_p ◇⁰_q (o° ≡ (p°, q°))`, surjectivity of the map read off `◇(p ∧ q) → ◇p ∧ ◇q` onto
+    the compresent pairs.  With naming, possible objects modulo coinciding (chained) behave as
+    classical individuals, and counts modulo them are the necessitist's.  Sums, if added, would
+    need restrictions too.  **The user leans to B (2026-12-25).**
+  * (C) Projections take their component's own extent: the classical picture, but it gives up
+    D18.  Rejected.
+  * Whatever the choice, the relational types (HOML) get their own flags: strong laws indexed by
+    kind of type (user: more flags are fine, ad hoc restrictions are not).
+* **Types** (user, 2026-12-25).  Finite products and the modalities; no sums, zero or
+  exponentials.  Coherent as it is; products kept for their expressive gain.  `□`/`◇` are not
+  the analogues of `∀`/`∃` (dependent products and pairs would be).  HOML's relational types
+  serve the debate it intervenes in, not the nicest logic; a modal type theory on this pattern
+  with sums, exponentials and inductive types is a possible follow-up project.
+* **Step 3 (user, 2026-12-25): B's laws as rows, on paper.**  Work list item 12.
+  * *Only `◇` gets new rows.*  For necessary objects (total sections) gluing is injectivity (a
+    common extension of two is equal to both) and pairing is a bijection by terms
+    (`ν.(A × B) ≅ ν.A × ν.B`).  So two new tables beside `onto` and `inj`:
+    `glue : Kind → Bool`, `pair : Kind → Bool`, each gated by its axiom, as `inj .dia k`.
+  * *Kinds: the value pairs (`edge`, `loop`, `conv`) and `ser`; lift rows add nothing*
+    (paper check of the lifts, user's request, 2026-12-25).  A lift pair `(w, v)`
+    (`Frame.LiftK`: 4's is `w R v`, 5's is `v R w`; either way `R(v) ⊆ R(w)`) has the
+    restriction map `Pos_w → Pos_v`, `p ↦ p` on `R(v)` (4: `w` the focus, `v = t`; 5: `w = s`,
+    `v` the focus).
+    * *Gluing.*  The ordered reading of "the fibres of the restriction map are directed": `x`,
+      `y` held at `w` whose restrictions coincide somewhere, at `u ∈ R(v)`, have a common
+      extension at `w`.  That is K's row at `w` along `w → u`, and the tree has the arrow:
+      opening `u` by `ν` at `t` (4) or at the focus (5), `Tree.Arrow`'s closure gives
+      `focus → u` (4, `trans`) or `s → u` (5, `eucl` from `focus → s`, `focus → u`); for 5 the
+      row is used at `Γ.goto s`.  So lift rows would only be K's rows restricted to the lift's
+      successors: a weakening, not a law with a map of its own.  The other reading, fibres over
+      *equal* restrictions, has a case over the empty restriction (`x`, `y` both absent from
+      `R(v)`) that would make any two such objects coherent; the up-to-restriction reading
+      drops it.
+    * *Pairing* (nullary included) is about the product map, not the lifts; objects compresent
+      at `u ∈ R(v)` pair by K's row at `w` along the same arrow.
+    * *Found on the way: strict lift injectivity has the same empty case.*  `cont_liftK` /
+      `ev_liftK` at a 4-pair `(w, t)` with `R(t) = ∅` (possible in K4, KD4 without T) make all
+      possible (necessary) objects held at `w` of each type equal: with naming (comprehension)
+      every successor of `w` then has at most one object of each type.  At 5's pairs `R(v)`
+      contains `s`, so 5 is not affected; nor is anything with T.  It belongs with the
+      collapses above (strict injectivity's, not B's).
+  * *Form: axioms (premise `⊤`), mirroring `WFF.injDia` and `WFF.ontoDia`* (every strong law an
+    axiom; the K/T/B inj rows are rules only for historical reasons).  One new formula
+    builder, `o ⊑ c` ("`c` extends `o`"): `ν.goto(◇⁰_o ⊤ → ◇⁰_o ◇⁰_c (o° ≡ c°))`, the half of
+    `WFF.eqHDiaNu` with one presence implying the other (`eqHDiaBoth` as its consequent).  At an
+    arrow `focus → t` of kind `k`:
+    * `glueDia`: `∀o o' : ◇A. goto t ◇⁰_{o.dia t} ◇⁰_{o'.dia t} (o.dia t ≡ o'.dia t) →
+      ∃c : ◇A. o ⊑ c ∧ o' ⊑ c` (`injDia`'s premise; conclusion `∃c` for `o ≡ o'`);
+    * `pairDia`: `∀o : ◇A ∀o' : ◇B. goto t ◇⁰_{o.dia t} ◇⁰_{o'.dia t} ⊤ → ∃c : ◇(A × B).
+      ν.goto((◇⁰_o ⊤ ∧ ◇⁰_{o'} ⊤ ↔ ◇⁰_c ⊤) ∧ (◇⁰_c ⊤ → ◇⁰_c ◇⁰_o ◇⁰_{o'}
+      (c°.fst ≡ o° ∧ c°.snd ≡ o'°)))`: `c`'s extent is exactly the overlap.
+    * `ser`: each under `¬ν¬` with `t` the new branch (`WFF.serD`), as `injDiaD`.
+  * *Choices, decided (user, 2026-12-25): gluing not exact, pairing exact, nullary pairing in;
+    the lifts checked on paper first (above), before any Lean.*  (i) Gluing as stated gives
+    *some* common extension (enough for counting); the exact form (the join) would add
+    `ν.goto(◇⁰_c ⊤ → ◇⁰_o ⊤ ∨ ◇⁰_{o'} ⊤)`.  Pairing as stated is exact (the meet); the weak
+    form (`c` present at `t`, its projections restrictions of `o`, `o'`) would suffice for
+    linking.  (ii) Nullary pairing, the `𝟙` case of products: at `t`, `∃o : ◇𝟙` present at
+    every successor (the meet of no extents); with D at `ser` it gives strong D, and more.
+  * *Lift rows after all, for uniformity (user, 2026-12-25): every kind gets its row*, as in
+    the other tables where some entries coincide.  At a lift pair `(w, v)` the premise is the
+    coincidence (presence, for pairing) at *some* successor of `v`, opened by `¬ν_v¬`; the
+    conclusion is K's, at `w`.  4 (`w` the focus, `v = t`): `∀x y : ◇A. ¬ν_t ¬ goto u
+    (◇⁰_x ◇⁰_y (x° ≡ y°)) → ∃c. x ⊑ c ∧ y ⊑ c`, `u` the new branch (the arrow `focus → u` by
+    `trans`).  5 (`w = s`, `v` the focus): the same under `goto s`, with `ν` at the focus's
+    place (`WFF.nu` takes any place, the focus staying) and the arrow `s → u` by `eucl`.
+    Pairing's and nullary pairing's lift rows alike.  Each is derivable from the K row at `w`
+    and weaker than it; gated by 4 and 5.
+  * *Strength's surjectivity, extension, as a third table* `ext : Kind → Bool` (user's question,
+    2026-12-25).  `∀p : ◇A. (p present at t) → ∃n : ν.A. p ⊑ n`, with `p ⊑ n` the formula
+    `ν.goto(◇⁰_p ⊤ → ◇⁰_p (p° ≡ n.app u))` (`n`'s value at the new branch `u`).  The premise
+    keeps it at an arrow, so it has rows at every kind as gluing and pairing do (lift rows by
+    `¬ν_v¬`, D's under `¬ν¬`); without it an empty-extent object would still demand an `n`.
+    Meaning: every possible object present somewhere is a necessary object restricted to its
+    extent; propositionally `◇p → □p`.  Canonical model: `ontoBox`'s case already supplies
+    Henkin witnesses of `ν`-type, so the same route.  Flag map: `ext k` with naming at `A`
+    gives `onto .box k` at `A`; with `inj .box k`, each possible object restricts exactly one
+    necessary object.  **Not part of B**: with B it gives constant domains.  Coherence (from
+    gluing) makes necessary objects follow careers: `diatm P (n's value)` coincides with `P`
+    wherever `n`'s value is `P`'s content, so if they agree at one world of `P`'s extent they
+    agree on all of it.  With nullary pairing's total extent `e`, `diatm e (n's value)` is a
+    possible object present everywhere; extension puts every `p` under some `n`, so every
+    class of possible objects (modulo coinciding) contains one present at every successor, and
+    by coherence meets each successor once: every possible individual exists at every
+    successor.  *Internal and external* (user, 2026-12-25): the theorem is internal, "every
+    possible object present somewhere extends to one present at every successor" (unique, by
+    coherence and `≡` at `◇A`), with naming "every object at a successor is such a one's
+    content"; "same career" is internal too (`∃c. p ⊑ c ∧ q ⊑ c`, an equivalence under
+    gluing).  Reading a career as one individual existing at every world is external: it is
+    identity of base objects across worlds, which the logic does not express.  A necessitist
+    option, independent of A/B.
+  * *Semantics.*  Existence laws, so `Model.Laws` fields stated over well-formed types (with
+    `ws`), as `dia`: `glue`: at a `RelK k` pair `(w, v)`, possible objects of a well-formed
+    family present at `v` with one content have a common extension (`∀ u hp, ∃ hc, cont c u hc
+    = cont p u hp`, likewise for `q`); `pair`: possible objects of two well-formed families,
+    both present at `v`, have a possible object of the product family present exactly where
+    both are, contents the pairs.  Meanings `Model.sat_glueDia`, `sat_pairDia`, through a
+    `sat_le` lemma for `⊑` (as `eqHDiaNu`'s).
+  * *Soundness*: the fields, read through the meanings (`sat_ontoDia_of`'s pattern).
+  * *Canonical model (the check asked for)*: **satisfied by the existing route, no new
+    machinery expected.**  `Canon.onto`'s cases realise a view at a Henkin stage and read the
+    law there by the truth lemma; a canonical possible object is a term's (`exists_ob₂`), so for
+    `p`, `q` the axiom instance at their terms is in the theory, its premise true by the truth
+    lemma (as in `injDia`'s case, which already takes two objects), and its `∃c` gets a Henkin
+    witness term (as in `ontoDia`'s case), whose value satisfies the field by the truth lemma
+    and `sat_le`.  Families no type gives have no canonical possible objects (vacuous, as for
+    the inj fields).  `ser`'s rows take the successor from `serD_succ`, as the D rows do.
+  * *The rest of the metatheory.*  Axioms with premise `⊤`: no new rule cases for cut
+    elimination, normalisation, the subformula property; new `_move`/`_subst` lemmas for the two
+    formulas (`QML_v14_SeqMap`, `QML_v14_SeqSubst`) and their `LawInst` cases in the
+    constructive algorithms.  Craig: `ModalSys.HasLaw` gains the two tables (the existing
+    restriction).  Conservativity (`ConsSys`): `Model.kripke` has one object of each type,
+    present at every successor, so both fields hold trivially.  Flag map: `inj .dia k` gives
+    `glue k` (take `c := o`); `glue` gives coherence; `pair k` with naming at `A` and `B` gives
+    naming at `A × B`; `pair` with `inj .dia k` at `A` gives coextension (the collapse).
+  * *Models of B with varying extents* (for HOML's C5): a necessitist structure (individuals
+    with existence sets, S5) with counterpart classes at every type generated from the
+    individuals; possible objects the restrictions of classes to nonempty subsets of their
+    extents; necessary objects and function symbols rigid (one class), so `diatm` lands in a
+    class.  Naming, gluing (unions, within a class) and pairing (intersections) hold; closure
+    under terms would be proved as `Rigid`'s is in HOML.
+  * *Cost in QML*: one table pair in `ModalSys`, two formulas and `⊑`, four `LawInst`
+    constructors (K/T/B rows and `ser`'s, each law), two `Model.Laws` fields, their soundness
+    and canonical cases, the closure lemmas, and the flag map.  Comparable in size to the D
+    rows (§8 item 3).
+  * **Built (2026-12-26, uncommitted): all three tables, every kind, sorry-free.**  Flags
+    `glue`, `pair`, `ext : Kind → Bool` (`ModalSys`); formulas in `QML_v14_EqHDef` (`WFF.leDia`,
+    `glueDia`, `pairBin`, `pairNull`, `pairDia`, `extLe`, `extDia`; `Ty.boxT` moved there from
+    `QML_v14_Proof`); nine `LawInst` constructors (value pairs, `…D` at `ser` under `serD`,
+    `…L` at lifts under `ν`); `_move`/`_subst` lemmas (`SeqMap`, `SeqSubst`); `Model.Laws`
+    fields `glue…`, `pair…`, `ext…` (19 fields in all) over `Model.GlueAt`, `PairAt`, `ExtAt`
+    with meanings `sat_glueDia`, `sat_pairDia`, `sat_extDia` (`QML_v14_Onto`); soundness; the
+    canonical model (`QML_v14_CanonOnto`, the existing route as predicted: truth lemma plus
+    Henkin witness; pairing needed `nu_stage₂`, two types at one stage); Craig's `HasLaw`, the
+    isomorphism transfer, `Full`, `ConsModal`, `ConsFO`, `DStrict`, `USubst`, `LinMain`'s
+    `NoLaws`.  *Extension's form*: `p ⊑ n` states `n`'s value at `□`'s new branch directly
+    (`extVal`, the branch's `app` then `at`), not through a new restriction term; its binder
+    pair is `Ctx.extCtx` (`◇A` then `Ty.boxT A`, `Ctx.wfTy_boxT`).  `DStrict`'s model satisfies
+    extension without its `hon` hypothesis.  *Not built*: the flag-map lemmas of the bullets
+    above (`inj .dia k ⇒ glue k`, coherence, naming at products, the collapse, extension with
+    naming ⇒ `onto .box`); left for the flag-map pass.
+
 ## 8. Work list (agreed with the user, 2026-12-15)
 
 In order.
@@ -2689,3 +2875,7 @@ In order.
     von Plato–Siders' normal form.  Normalisation and the subformula property
     done (`QML_v14_Normal`, `QML_v14_NormalSeq`, `QML_v14_NormalSub`: `Proof.normalD`,
     `Proof.normal_subformula`).*
+12. **Strong laws up to restriction, option B** (user, 2026-12-25; §7.2u, write-up §15):
+    gluing and pairing as axiom rows beside the inj rows, the relational types' flags apart
+    (HOML), then the canonical model.  Blocks HOML's C5.  *Built with extension, every kind
+    (2026-12-26, §7.2u); flag-map lemmas left.*

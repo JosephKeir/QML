@@ -68,6 +68,16 @@ class ModalSys where
   onto : Map → Kind → Bool := fun _ _ => false
   /-- Injectivity: axiom `k`'s `m`-half map loses nothing (plan §7.2j). -/
   inj : Map → Kind → Bool := fun _ _ => false
+  /-- Gluing (plan §7.2u): at axiom `k`'s pairs, possible objects with one content at the
+      second world have a common extension. -/
+  glue : Kind → Bool := fun _ => false
+  /-- Pairing (plan §7.2u): at axiom `k`'s pairs, possible objects both present at the second
+      world pair up exactly on their common extent; and some `◇𝟙` object is present at every
+      successor. -/
+  pair : Kind → Bool := fun _ => false
+  /-- Extension (plan §7.2u): at axiom `k`'s pairs, a possible object present at the second
+      world is a necessary object restricted to its extent. -/
+  ext : Kind → Bool := fun _ => false
 
 /-- The system K. -/
 def ModalSys.K : ModalSys := {}

@@ -322,6 +322,352 @@ theorem WFF.injDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty
       (SubE.toTermT_congr (e' := .ren Δ.slotN) ?_ _ _ _ _)
     exact hrN _ rfl
 
+/-- ⭐**`⊑` under a substitution.** -/
+theorem WFF.leDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty}
+    (t s : Term σ Γ (.dia A)) :
+    WFF.subst h (WFF.leDia t s) = WFF.leDia (Term.subst h t) (Term.subst h s) := by
+  have e := WFF.subst_eqH (.dia A) h t s
+  rw [WFF.eqH_dia_both, WFF.eqH_dia_both] at e
+  simp only [WFF.box, WFF.subst] at e
+  unfold WFF.leDia
+  simp only [WFF.box, WFF.subst]
+  exact WFF.nu_goto_imp_or_left e
+
+/-- ⭐**The dia gluing law under a substitution**: the slots go to the target's slots. -/
+theorem WFF.glueDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.WfTy (.dia A)) (ha' : Δ.tree.Arrow Δ.focus t)
+    (hT' : Δ.WfTy (.at (.free t) (A.inst 0 t))) (hA' : Δ.WfTy (.dia A)) :
+    WFF.subst h (WFF.glueDia (σ := σ) Γ ha hT hA) = WFF.glueDia Δ ha' hT' hA' := by
+  have ef : Γ.focus = Δ.focus := h.focus.symm
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (.dia A) hA).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hneO : (⟨Γ.focus, .bnd (Γ.bind (.dia A) hA).sd⟩ : Root) ≠
+      ⟨Γ.focus, .bnd (Γ.bind₂ hA hA).sd⟩ := by
+    simp only [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hneN : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind₂ hA hA).sd⟩ := by
+    simp only [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.glueDia
+  simp only [WFF.subst, WFF.subst_eqH, WFF.leDia_subst]
+  have eO : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) →
+      θ'.at (Γ.contO hA t) = .ren (Δ.contO hA' t) := fun θ' e => by
+    change (θ'.root _).proj _ = _
+    rw [e]
+    rfl
+  have hO : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) →
+      θ'.wit (Γ.contO hA t) = Δ.contO hA' t := fun θ' e => by
+    unfold Subst.wit
+    rw [eO θ' e]
+    rfl
+  have eN : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) →
+      θ'.at (.step Γ.slotN (.dia t)) = .ren (.step Δ.slotN (.dia t)) :=
+    fun θ' e => by
+      change (θ'.root _).proj _ = _
+      rw [e]
+      rfl
+  have hN : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) →
+      θ'.wit (.step Γ.slotN (.dia t)) = .step Δ.slotN (.dia t) := fun θ' e => by
+    unfold Subst.wit
+    rw [eN θ' e]
+    rfl
+  have hr : ∀ θ' : Subst σ, θ' = (θ.under Γ.focus Γ.sd Δ.sd).under
+      (Γ.bind _ hA).focus (Γ.bind _ hA).sd (Δ.bind _ hA').sd →
+      θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+        .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) := fun θ' e => by
+    subst e
+    exact (Subst.set_self _ _ _).trans (by change SubE.ren (.root ⟨Γ.focus, _⟩) = _; rw [ef])
+  have hrN : ∀ θ' : Subst σ, θ' = (θ.under Γ.focus Γ.sd Δ.sd).under
+      (Γ.bind _ hA).focus (Γ.bind _ hA).sd (Δ.bind _ hA').sd →
+      θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) := fun θ' e => by
+    subst e
+    exact (Subst.set_ne hne).trans ((Subst.set_self _ _ _).trans (by rw [ef]))
+  refine WFF.ishape_congr' rfl rfl (hO _ (hr _ rfl)) (hN _ (hrN _ rfl)) ?_ ?_ ?_
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
+      (SubE.toTermT_ishape_heq (hO _ (hr _ rfl)) (hN _ (hrN _ rfl)) (eO _ (hr _ rfl)))
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
+      (SubE.toTermT_ishape_heq (hO _ (hr _ rfl)) (hN _ (hrN _ rfl)) (eN _ (hrN _ rfl)))
+  · congr 1
+    congr 1 <;> congr 1
+    all_goals refine (Term.subst_eta' _ _ _ _).trans (SubE.toTermT_congr (e' := .ren _) ?_ _ _ _ _)
+    · exact (Subst.set_ne hneO).trans (hr _ rfl)
+    · exact (Subst.set_self _ _ _).trans (congrArg (fun p => SubE.ren (.root ⟨p, _⟩)) ef)
+    · exact (Subst.set_ne hneN).trans (hrN _ rfl)
+    · exact (Subst.set_self _ _ _).trans (congrArg (fun p => SubE.ren (.root ⟨p, _⟩)) ef)
+
+theorem Term.subst_fst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) {A B : Ty}
+    (p : Term σ V (.prod A B)) : Term.subst h (Term.fst p) = Term.fst (Term.subst h p) := by
+  cases p
+  rfl
+
+/-- ⭐**A possible pair's projection substituted** is the substituted pair's. -/
+theorem Term.diaFst_subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) {A B : Ty}
+    (t : Term σ V (.dia (.prod A B))) :
+    Term.subst h (Term.diaFst t) = Term.diaFst (Term.subst h t) := by
+  have eW : (Term.subst h (Term.diaFst t)).diaHeld = (Term.subst h t).diaHeld := by
+    rw [Term.diaHeld_subst, Term.diaHeld_subst, Term.diaFst_held]
+  have hd₁ : θ.On (V.diaBody (Term.diaFst t).diaHeld (Term.diaHeld_ty _))
+      (W.diaBody (Term.subst h (Term.diaFst t)).diaHeld (Term.diaHeld_ty _)) := by
+    rw [Ctx.diaBody_congr (Term.diaHeld_subst h _) _ (h.held (Term.diaHeld_ty _))]
+    exact h.diaBody _ _
+  have hd₂ : θ.On (V.diaBody t.diaHeld t.diaHeld_ty)
+      (W.diaBody (Term.subst h t).diaHeld (Term.diaHeld_ty _)) := by
+    rw [Ctx.diaBody_congr (Term.diaHeld_subst h _) _ (h.held t.diaHeld_ty)]
+    exact h.diaBody _ _
+  refine Term.dia_ext (eW.trans (Term.diaFst_held _).symm) ?_
+  refine (Term.diaBodyTm_subst h _ hd₁).trans ?_
+  refine (Term.subst_src_heq (Ctx.diaBody_congr (Term.diaFst_held t) _ _)
+    (Ctx.diaBody_congr eW _ _) hd₁ hd₂ rfl (Term.diaFst_body t)).trans ?_
+  rw [Term.subst_fst]
+  refine HEq.trans ?_ (Term.diaFst_body (Term.subst h t)).symm
+  exact Term.fst_heq rfl (by rw [h.c]) (by rw [h.c]) (Term.diaBodyTm_subst h t hd₂).symm
+
+theorem Term.subst_snd {θ : Subst σ} {V W : Ctx} (h : θ.On V W) {A B : Ty}
+    (p : Term σ V (.prod A B)) : Term.subst h (Term.snd p) = Term.snd (Term.subst h p) := by
+  cases p
+  rfl
+
+/-- ⭐**A possible pair's projection substituted** is the substituted pair's. -/
+theorem Term.diaSnd_subst {θ : Subst σ} {V W : Ctx} (h : θ.On V W) {A B : Ty}
+    (t : Term σ V (.dia (.prod A B))) :
+    Term.subst h (Term.diaSnd t) = Term.diaSnd (Term.subst h t) := by
+  have eW : (Term.subst h (Term.diaSnd t)).diaHeld = (Term.subst h t).diaHeld := by
+    rw [Term.diaHeld_subst, Term.diaHeld_subst, Term.diaSnd_held]
+  have hd₁ : θ.On (V.diaBody (Term.diaSnd t).diaHeld (Term.diaHeld_ty _))
+      (W.diaBody (Term.subst h (Term.diaSnd t)).diaHeld (Term.diaHeld_ty _)) := by
+    rw [Ctx.diaBody_congr (Term.diaHeld_subst h _) _ (h.held (Term.diaHeld_ty _))]
+    exact h.diaBody _ _
+  have hd₂ : θ.On (V.diaBody t.diaHeld t.diaHeld_ty)
+      (W.diaBody (Term.subst h t).diaHeld (Term.diaHeld_ty _)) := by
+    rw [Ctx.diaBody_congr (Term.diaHeld_subst h _) _ (h.held t.diaHeld_ty)]
+    exact h.diaBody _ _
+  refine Term.dia_ext (eW.trans (Term.diaSnd_held _).symm) ?_
+  refine (Term.diaBodyTm_subst h _ hd₁).trans ?_
+  refine (Term.subst_src_heq (Ctx.diaBody_congr (Term.diaSnd_held t) _ _)
+    (Ctx.diaBody_congr eW _ _) hd₁ hd₂ rfl (Term.diaSnd_body t)).trans ?_
+  rw [Term.subst_snd]
+  refine HEq.trans ?_ (Term.diaSnd_body (Term.subst h t)).symm
+  exact Term.snd_heq rfl (by rw [h.c]) (by rw [h.c]) (Term.diaBodyTm_subst h t hd₂).symm
+
+/-- A possible object's presence at every successor, under a substitution. -/
+theorem WFF.presDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty}
+    (t : Term σ Γ (.dia A)) :
+    WFF.subst h (WFF.box (WFF.presDia t)) = WFF.box (WFF.presDia (Term.subst h t)) := by
+  have e := WFF.subst_eqH (.dia A) h t t
+  rw [WFF.eqH_dia_both, WFF.eqH_dia_both] at e
+  simp only [WFF.box, WFF.subst] at e
+  simp only [WFF.box, WFF.subst]
+  exact WFF.nu_goto_imp_or_left_left e
+
+theorem WFF.boxPres_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty}
+    (t : Term σ Γ (.dia A)) :
+    WFF.subst h (WFF.boxPres t) = WFF.boxPres (Term.subst h t) :=
+  WFF.presDia_subst h t
+
+/-- ⭐**Presence in a meet, under a substitution.** -/
+theorem WFF.meetDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A B C : Ty}
+    (t : Term σ Γ (.dia A)) (s : Term σ Γ (.dia B)) (c : Term σ Γ (.dia C)) :
+    WFF.subst h (WFF.meetDia t s c) =
+      WFF.meetDia (Term.subst h t) (Term.subst h s) (Term.subst h c) := by
+  have e₁ := WFF.presDia_subst h t
+  have e₂ := WFF.presDia_subst h s
+  have e₃ := WFF.presDia_subst h c
+  simp only [WFF.box, WFF.subst] at e₁ e₂ e₃
+  unfold WFF.meetDia
+  simp only [WFF.box, WFF.subst]
+  exact WFF.nu_goto_imp_and e₁ e₂ e₃
+
+/-- ⭐**Binary pairing under a substitution**: the slots go to the target's slots. -/
+theorem WFF.pairBin_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A B : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hA : Γ.WfTy (.dia A)) (hB : Γ.WfTy (.dia B))
+    (ha' : Δ.tree.Arrow Δ.focus t) (hA' : Δ.WfTy (.dia A)) (hB' : Δ.WfTy (.dia B)) :
+    WFF.subst h (WFF.pairBin (σ := σ) Γ ha hA hB) = WFF.pairBin Δ ha' hA' hB' := by
+  have ef : Γ.focus = Δ.focus := h.focus.symm
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (.dia A) hA).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hneO : (⟨Γ.focus, .bnd (Γ.bind (.dia A) hA).sd⟩ : Root) ≠
+      ⟨Γ.focus, .bnd (Γ.bind₂ hA hB).sd⟩ := by
+    simp only [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hneN : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind₂ hA hB).sd⟩ := by
+    simp only [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.pairBin
+  simp only [WFF.subst, WFF.leDia_subst, WFF.meetDia_subst, Term.diaFst_subst,
+    Term.diaSnd_subst]
+  have eO : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) →
+      θ'.at (Γ.contO hA t) = .ren (Δ.contO hA' t) := fun θ' e => by
+    change (θ'.root _).proj _ = _
+    rw [e]
+    rfl
+  have hO : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) →
+      θ'.wit (Γ.contO hA t) = Δ.contO hA' t := fun θ' e => by
+    unfold Subst.wit
+    rw [eO θ' e]
+    rfl
+  have eN : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) →
+      θ'.at (.step Γ.slotN (.dia t)) = .ren (.step Δ.slotN (.dia t)) :=
+    fun θ' e => by
+      change (θ'.root _).proj _ = _
+      rw [e]
+      rfl
+  have hN : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) →
+      θ'.wit (.step Γ.slotN (.dia t)) = .step Δ.slotN (.dia t) := fun θ' e => by
+    unfold Subst.wit
+    rw [eN θ' e]
+    rfl
+  have hr : ∀ θ' : Subst σ, θ' = (θ.under Γ.focus Γ.sd Δ.sd).under
+      (Γ.bind _ hA).focus (Γ.bind _ hA).sd (Δ.bind _ hA').sd →
+      θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+        .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) := fun θ' e => by
+    subst e
+    exact (Subst.set_self _ _ _).trans (by change SubE.ren (.root ⟨Γ.focus, _⟩) = _; rw [ef])
+  have hrN : ∀ θ' : Subst σ, θ' = (θ.under Γ.focus Γ.sd Δ.sd).under
+      (Γ.bind _ hA).focus (Γ.bind _ hA).sd (Δ.bind _ hA').sd →
+      θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) := fun θ' e => by
+    subst e
+    exact (Subst.set_ne hne).trans ((Subst.set_self _ _ _).trans (by rw [ef]))
+  refine WFF.pshape_congr rfl (hO _ (hr _ rfl)) (hN _ (hrN _ rfl)) ?_
+  congr 1
+  congr 1 <;> congr 1
+  all_goals try refine congrArg₂ WFF.leDia ?_ ?_
+  all_goals first
+    | refine congrArg Term.diaFst ((Term.subst_eta' _ _ _ _).trans
+        (SubE.toTermT_congr (e' := .ren _) ?_ _ _ _ _))
+    | refine congrArg Term.diaSnd ((Term.subst_eta' _ _ _ _).trans
+        (SubE.toTermT_congr (e' := .ren _) ?_ _ _ _ _))
+    | refine (Term.subst_eta' _ _ _ _).trans (SubE.toTermT_congr (e' := .ren _) ?_ _ _ _ _)
+  all_goals first
+    | exact (Subst.set_ne hneN).trans (hrN _ rfl)
+    | exact (Subst.set_ne hneO).trans (hr _ rfl)
+    | exact (Subst.set_self _ _ _).trans (congrArg (fun p => SubE.ren (.root ⟨p, _⟩)) ef)
+
+/-- ⭐**Nullary pairing under a substitution.** -/
+theorem WFF.pairNull_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) :
+    WFF.subst h (WFF.pairNull (σ := σ) Γ) = WFF.pairNull Δ := by
+  have ef : Γ.focus = Δ.focus := h.focus.symm
+  unfold WFF.pairNull
+  simp only [WFF.subst, WFF.boxPres_subst]
+  congr 1
+  congr 1
+  refine (Term.subst_eta' _ _ _ _).trans (SubE.toTermT_congr (e' := .ren _) ?_ _ _ _ _)
+  exact (Subst.set_self _ _ _).trans (congrArg (fun p => SubE.ren (.root ⟨p, _⟩)) ef)
+
+/-- ⭐**The pairing law under a substitution.** -/
+theorem WFF.pairDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A B : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hA : Γ.WfTy (.dia A)) (hB : Γ.WfTy (.dia B))
+    (ha' : Δ.tree.Arrow Δ.focus t) (hA' : Δ.WfTy (.dia A)) (hB' : Δ.WfTy (.dia B)) :
+    WFF.subst h (WFF.pairDia (σ := σ) Γ ha hA hB) = WFF.pairDia Δ ha' hA' hB' := by
+  unfold WFF.pairDia
+  simp only [WFF.subst]
+  rw [WFF.pairBin_subst h ha hA hB ha' hA' hB', WFF.pairNull_subst]
+
+/-- An entry renaming to an address, as a term in extension's body, is the address's
+    η-expansion there. -/
+theorem SubE.toTermT_eshape_heq {Δ : Ctx} {m m' c c' : Pos} {y y' w' : Addr} {X X' : Ty}
+    (em : m = m') (ec : c = c') (ey : y = y') (eX : X = X') {e : SubE σ} (he : e = .ren w')
+    {hm : Δ.tree.Has m} {hm' : Δ.tree.Has m'}
+    {hc : (Δ.nu m hm).tree.Arrow (Δ.nu m hm).focus c}
+    {hc' : (Δ.nu m' hm').tree.Arrow (Δ.nu m' hm').focus c'}
+    {hy : ∃ Y, ((Δ.nu m hm).goto c hc).tree.Wit y Y}
+    {hy' : ∃ Y, ((Δ.nu m' hm').goto c' hc').tree.Wit y' Y}
+    {h : e.Fits (Δ.eshape hm hc hy).tree (Δ.eshape hm hc hy).focus X}
+    {hX : (Δ.eshape hm hc hy).tree.WfTy (Δ.eshape hm hc hy).focus X}
+    {hw' : (Δ.eshape hm' hc' hy').Ty w' X'}
+    {hX' : (Δ.eshape hm' hc' hy').tree.WfTy (Δ.eshape hm' hc' hy').focus X'} :
+    HEq (e.toTermT (W := Δ.eshape hm hc hy) h hX) (Term.eta (σ := σ) X' w' hw' hX') := by
+  subst em ec ey eX he
+  rfl
+
+/-- ⭐**`n` extends `p`, under a substitution** sending the two slots to the target's. -/
+theorem WFF.extLe_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty}
+    (hA : Γ.WfTy (.dia A)) (hA' : Δ.WfTy (.dia A)) {θ' : Subst σ}
+    (h₂ : θ'.On (Γ.extCtx hA) (Δ.extCtx hA'))
+    (hN : θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩))
+    (hO : θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩)) :
+    WFF.subst h₂ (WFF.extLe (σ := σ) Γ hA) = WFF.extLe Δ hA' := by
+  have ef : Γ.focus = Δ.focus := h.focus.symm
+  have hc : (Γ.extCtx hA).newAt Γ.focus = (Δ.extCtx hA').newAt Δ.focus := h.c.symm
+  have eY : θ'.at ((Γ.extCtx hA).cont Γ.slotN) = .ren ((Δ.extCtx hA').cont Δ.slotN) := by
+    change (θ'.root _).proj _ = _
+    rw [hN]
+    change SubE.ren (.step (.root ⟨Δ.focus, .bnd Δ.sd⟩) (.dia ((Γ.extCtx hA).newAt Γ.focus))) = _
+    rw [hc]
+    rfl
+  have eYw : θ'.wit ((Γ.extCtx hA).cont Γ.slotN) = (Δ.extCtx hA').cont Δ.slotN := by
+    unfold Subst.wit
+    rw [eY]
+    rfl
+  have eV : θ'.at (Γ.extVal hA) = .ren (Δ.extVal hA') := by
+    change ((θ'.root _).proj _).proj _ = _
+    rw [hO]
+    change SubE.ren (.step (.step (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩)
+      (.app ((Γ.extCtx hA).newAt Γ.focus))) (.at ((Γ.extCtx hA).newAt Γ.focus))) = _
+    rw [hc]
+  have eX : A.inst 0 ((Γ.extCtx hA).newAt Γ.focus) = A.inst 0 ((Δ.extCtx hA').newAt Δ.focus) := by
+    rw [hc]
+  unfold WFF.extLe
+  simp only [WFF.subst, WFF.subst_eqH]
+  refine WFF.eshape_congr ef hc eYw eX ?_ ?_
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_eshape_heq ef hc eYw eX eY)
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_eshape_heq ef hc eYw eX eV)
+
+/-- ⭐**The extension law under a substitution**: the slots go to the target's slots. -/
+theorem WFF.extDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hA : Γ.WfTy (.dia A)) (ha' : Δ.tree.Arrow Δ.focus t)
+    (hA' : Δ.WfTy (.dia A)) :
+    WFF.subst h (WFF.extDia (σ := σ) Γ ha hA) = WFF.extDia Δ ha' hA' := by
+  have ef : Γ.focus = Δ.focus := h.focus.symm
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (.dia A) hA).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.extDia
+  simp only [WFF.subst]
+  have hN₁ : (θ.under Γ.focus Γ.sd Δ.sd).root ⟨Γ.focus, .bnd Γ.sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) :=
+    (Subst.set_self _ _ _).trans (by rw [ef])
+  have eN : (θ.under Γ.focus Γ.sd Δ.sd).at (.step Γ.slotN (.dia t)) =
+      .ren (.step Δ.slotN (.dia t)) := by
+    change ((θ.under Γ.focus Γ.sd Δ.sd).root _).proj _ = _
+    rw [hN₁]
+    rfl
+  have ez : (θ.under Γ.focus Γ.sd Δ.sd).wit (.step Γ.slotN (.dia t)) = .step Δ.slotN (.dia t) := by
+    unfold Subst.wit
+    rw [eN]
+    rfl
+  refine WFF.xshape_congr ez (WFF.extLe_subst h hA hA' _ ?_ ?_)
+  · exact (Subst.set_ne hne).trans ((Subst.set_self _ _ _).trans (by rw [ef]))
+  · exact (Subst.set_self _ _ _).trans (by change SubE.ren (.root ⟨Γ.focus, _⟩) = _; rw [ef])
+
 /-- An entry renaming to an address, as a term in the forward lift law's body, is the address's
     η-expansion there, the new branch's name read along. -/
 theorem SubE.toTermT_lshape_heq {Γ : Ctx} {T U X X' : Ty} {m m' u u' : Pos} {w' : Addr}
@@ -636,6 +982,115 @@ theorem WFF.injDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : T
   rw [WFF.injDia_subst h' _ hT hA ha'' (h'.wfTy hT) (h'.wfTy hA)]
   exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_injDia_congr ef et)
 
+/-- ⭐**D's gluing row under a substitution**: K's, under `ν`. -/
+theorem WFF.glueDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).WfTy
+      (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+    (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A))
+    (hT' : (Δ.nu Δ.focus Δ.here).WfTy
+      (.at (.free (Δ.newAt Δ.focus)) (A.inst 0 (Δ.newAt Δ.focus))))
+    (hA' : (Δ.nu Δ.focus Δ.here).WfTy (.dia A)) :
+    WFF.subst h (WFF.serD Γ (WFF.glueDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) =
+      WFF.serD Δ (WFF.glueDia _ (Δ.arrow_nu Δ.focus Δ.here) hT' hA') := by
+  have ef : Γ.focus = Δ.focus := h.focus.symm
+  have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [h.bd, ef]
+  have hm := h.ok.sk.has Γ.focus Γ.here
+  have h' := h.nu Γ.focus Γ.here hm
+  have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
+    exact h'.arrow (Γ.arrow_nu Γ.focus Γ.here)
+  simp only [WFF.serD, WFF.neg, WFF.subst]
+  rw [WFF.glueDia_subst h' _ hT hA ha'' (h'.wfTy hT) (h'.wfTy hA)]
+  exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_glueDia_congr ef et)
+
+/-- ⭐**A lift gluing row under a substitution**: K's, under `ν_q`. -/
+theorem WFF.glueDiaL_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {q : Pos}
+    (hl : Γ.tree.LiftK k Γ.focus q) (hl' : Δ.tree.LiftK k Δ.focus q) {A : Ty}
+    (hT : (Γ.nu q hl.has).WfTy (.at (.free (Γ.newAt q)) (A.inst 0 (Γ.newAt q))))
+    (hA : (Γ.nu q hl.has).WfTy (.dia A))
+    (hT' : (Δ.nu q hl'.has).WfTy (.at (.free (Δ.newAt q)) (A.inst 0 (Δ.newAt q))))
+    (hA' : (Δ.nu q hl'.has).WfTy (.dia A)) :
+    WFF.subst h (WFF.nu q hl.has (WFF.glueDia (σ := σ) _ (Γ.liftArrow hl) hT hA)) =
+      WFF.nu q hl'.has (WFF.glueDia _ (Δ.liftArrow hl') hT' hA') := by
+  have et : Γ.newAt q = Δ.newAt q := by
+    change Γ.bd :: q = Δ.bd :: q
+    rw [h.bd]
+  have h' := h.nu q hl.has hl'.has
+  have ha'' : (Δ.nu q hl'.has).tree.Arrow (Δ.nu q hl'.has).focus (Γ.newAt q) :=
+    h'.arrow (Γ.liftArrow hl)
+  simp only [WFF.subst]
+  rw [WFF.glueDia_subst h' _ hT hA ha'' (h'.wfTy hT) (h'.wfTy hA)]
+  exact congrArg (WFF.nu _ _) (WFF.glueDia_congr et)
+
+/-- ⭐**D's pairing row under a substitution**: K's at the new branch, under `¬ν¬`. -/
+theorem WFF.pairDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A B : Ty}
+    (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) (hB : (Γ.nu Γ.focus Γ.here).WfTy (.dia B))
+    (hA' : (Δ.nu Δ.focus Δ.here).WfTy (.dia A)) (hB' : (Δ.nu Δ.focus Δ.here).WfTy (.dia B)) :
+    WFF.subst h (WFF.serD Γ (WFF.pairDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hA hB)) =
+      WFF.serD Δ (WFF.pairDia _ (Δ.arrow_nu Δ.focus Δ.here) hA' hB') := by
+  have ef : Γ.focus = Δ.focus := h.focus.symm
+  have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [h.bd, ef]
+  have hm := h.ok.sk.has Γ.focus Γ.here
+  have h' := h.nu Γ.focus Γ.here hm
+  have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
+    exact h'.arrow (Γ.arrow_nu Γ.focus Γ.here)
+  simp only [WFF.serD, WFF.neg, WFF.subst]
+  rw [WFF.pairDia_subst h' _ hA hB ha'' (h'.wfTy hA) (h'.wfTy hB)]
+  exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_pairDia_congr ef et)
+
+/-- ⭐**A lift pairing row under a substitution**: K's, under `ν_q`. -/
+theorem WFF.pairDiaL_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {q : Pos}
+    (hl : Γ.tree.LiftK k Γ.focus q) (hl' : Δ.tree.LiftK k Δ.focus q) {A B : Ty}
+    (hA : (Γ.nu q hl.has).WfTy (.dia A)) (hB : (Γ.nu q hl.has).WfTy (.dia B))
+    (hA' : (Δ.nu q hl'.has).WfTy (.dia A)) (hB' : (Δ.nu q hl'.has).WfTy (.dia B)) :
+    WFF.subst h (WFF.nu q hl.has (WFF.pairDia (σ := σ) _ (Γ.liftArrow hl) hA hB)) =
+      WFF.nu q hl'.has (WFF.pairDia _ (Δ.liftArrow hl') hA' hB') := by
+  have et : Γ.newAt q = Δ.newAt q := by
+    change Γ.bd :: q = Δ.bd :: q
+    rw [h.bd]
+  have h' := h.nu q hl.has hl'.has
+  have ha'' : (Δ.nu q hl'.has).tree.Arrow (Δ.nu q hl'.has).focus (Γ.newAt q) :=
+    h'.arrow (Γ.liftArrow hl)
+  simp only [WFF.subst]
+  rw [WFF.pairDia_subst h' _ hA hB ha'' (h'.wfTy hA) (h'.wfTy hB)]
+  exact congrArg (WFF.nu _ _) (WFF.pairDia_congr et)
+
+/-- ⭐**D's extension row under a substitution**: K's at the new branch, under `¬ν¬`. -/
+theorem WFF.extDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {A : Ty}
+    (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) (hA' : (Δ.nu Δ.focus Δ.here).WfTy (.dia A)) :
+    WFF.subst h (WFF.serD Γ (WFF.extDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hA)) =
+      WFF.serD Δ (WFF.extDia _ (Δ.arrow_nu Δ.focus Δ.here) hA') := by
+  have ef : Γ.focus = Δ.focus := h.focus.symm
+  have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [h.bd, ef]
+  have hm := h.ok.sk.has Γ.focus Γ.here
+  have h' := h.nu Γ.focus Γ.here hm
+  have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
+    exact h'.arrow (Γ.arrow_nu Γ.focus Γ.here)
+  simp only [WFF.serD, WFF.neg, WFF.subst]
+  rw [WFF.extDia_subst h' _ hA ha'' (h'.wfTy hA)]
+  exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_extDia_congr ef et)
+
+/-- ⭐**A lift extension row under a substitution**: K's, under `ν_q`. -/
+theorem WFF.extDiaL_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {q : Pos}
+    (hl : Γ.tree.LiftK k Γ.focus q) (hl' : Δ.tree.LiftK k Δ.focus q) {A : Ty}
+    (hA : (Γ.nu q hl.has).WfTy (.dia A)) (hA' : (Δ.nu q hl'.has).WfTy (.dia A)) :
+    WFF.subst h (WFF.nu q hl.has (WFF.extDia (σ := σ) _ (Γ.liftArrow hl) hA)) =
+      WFF.nu q hl'.has (WFF.extDia _ (Δ.liftArrow hl') hA') := by
+  have et : Γ.newAt q = Δ.newAt q := by
+    change Γ.bd :: q = Δ.bd :: q
+    rw [h.bd]
+  have h' := h.nu q hl.has hl'.has
+  have ha'' : (Δ.nu q hl'.has).tree.Arrow (Δ.nu q hl'.has).focus (Γ.newAt q) :=
+    h'.arrow (Γ.liftArrow hl)
+  simp only [WFF.subst]
+  rw [WFF.extDia_subst h' _ hA ha'' (h'.wfTy hA)]
+  exact congrArg (WFF.nu _ _) (WFF.extDia_congr et)
+
 /-- ⭐**A lift law's premise under a substitution**: the body substituted, taken at `t`. -/
 theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {k : Kind} {t : Pos}
     (hl : Γ.tree.LiftK k Γ.focus t) (hl' : Δ.tree.LiftK k Δ.focus t)
@@ -848,6 +1303,71 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.On Γ Δ) {pre post 
     have hU' : Δ.WfTy (.at (.free s) (.dia A)) := h.wfTy hU
     rw [WFF.ontoLiftDE_subst h hl hT hU hl' hT' hU']
     exact LawInst.ontoLiftDE hs hl' hT' hU'
+  | @glue k hs t ha A hT hA =>
+    have ha' : Δ.tree.ArrowK k Δ.focus t := by
+      rw [h.focus]; exact h.ok.sk.arrowK ha
+    have hT' : Δ.WfTy (.at (.free t) (A.inst 0 t)) := h.wfTy hT
+    have hA' : Δ.WfTy (.dia A) := h.wfTy hA
+    rw [WFF.glueDia_subst h ha.arrow hT hA ha'.arrow hT' hA']
+    exact LawInst.glue hs ha' hT' hA'
+  | @glueD hD hs A hT hA =>
+    have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+      change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+      rw [h.bd, h.focus]
+    have hm := h.ok.sk.has Γ.focus Γ.here
+    have h' := h.nu Γ.focus Γ.here hm
+    have hT' := h'.wfTy hT
+    rw [et] at hT'
+    have hT'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) hT'
+    have hA'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.wfTy hA)
+    rw [WFF.glueDiaD_subst h hT hA hT'' hA'']
+    exact LawInst.glueD hD hs hT'' hA''
+  | @glueL k hs q hl A hT hA =>
+    have hl' : Δ.tree.LiftK k Δ.focus q := by
+      rw [h.focus]; exact h.ok.sk.liftK hl
+    have et : Γ.newAt q = Δ.newAt q := by
+      change Γ.bd :: q = Δ.bd :: q
+      rw [h.bd]
+    have h' := h.nu q hl.has hl'.has
+    have hT' := h'.wfTy hT
+    rw [et] at hT'
+    rw [WFF.glueDiaL_subst h hl hl' hT hA hT' (h'.wfTy hA)]
+    exact LawInst.glueL hs hl' hT' (h'.wfTy hA)
+  | @pair k hs t ha A B hA hB =>
+    have ha' : Δ.tree.ArrowK k Δ.focus t := by
+      rw [h.focus]; exact h.ok.sk.arrowK ha
+    rw [WFF.pairDia_subst h ha.arrow hA hB ha'.arrow (h.wfTy hA) (h.wfTy hB)]
+    exact LawInst.pair hs ha' (h.wfTy hA) (h.wfTy hB)
+  | @pairD hD hs A B hA hB =>
+    have hm := h.ok.sk.has Γ.focus Γ.here
+    have h' := h.nu Γ.focus Γ.here hm
+    have hA'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.wfTy hA)
+    have hB'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.wfTy hB)
+    rw [WFF.pairDiaD_subst h hA hB hA'' hB'']
+    exact LawInst.pairD hD hs hA'' hB''
+  | @pairL k hs q hl A B hA hB =>
+    have hl' : Δ.tree.LiftK k Δ.focus q := by
+      rw [h.focus]; exact h.ok.sk.liftK hl
+    have h' := h.nu q hl.has hl'.has
+    rw [WFF.pairDiaL_subst h hl hl' hA hB (h'.wfTy hA) (h'.wfTy hB)]
+    exact LawInst.pairL hs hl' (h'.wfTy hA) (h'.wfTy hB)
+  | @ext k hs t ha A hA =>
+    have ha' : Δ.tree.ArrowK k Δ.focus t := by
+      rw [h.focus]; exact h.ok.sk.arrowK ha
+    rw [WFF.extDia_subst h ha.arrow hA ha'.arrow (h.wfTy hA)]
+    exact LawInst.ext hs ha' (h.wfTy hA)
+  | @extD hD hs A hA =>
+    have hm := h.ok.sk.has Γ.focus Γ.here
+    have h' := h.nu Γ.focus Γ.here hm
+    have hA'' := Ctx.wfTy_nu_congr h.focus.symm (hm' := Δ.here) (h'.wfTy hA)
+    rw [WFF.extDiaD_subst h hA hA'']
+    exact LawInst.extD hD hs hA''
+  | @extL k hs q hl A hA =>
+    have hl' : Δ.tree.LiftK k Δ.focus q := by
+      rw [h.focus]; exact h.ok.sk.liftK hl
+    have h' := h.nu q hl.has hl'.has
+    rw [WFF.extDiaL_subst h hl hl' hA (h'.wfTy hA)]
+    exact LawInst.extL hs hl' (h'.wfTy hA)
 
 /-! ## Hypotheses and their images -/
 

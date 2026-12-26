@@ -40,9 +40,10 @@ theorem Hyp.Reads.not_triv {C : Ctx} {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ}
 
 /-! ## The invariant -/
 
-/-- Some strong law is in force: an injectivity or onto flag. -/
+/-- Some strong law is in force: an injectivity, onto, gluing, pairing or extension flag. -/
 def ModalSys.HasLaw : Prop :=
-  (∃ m k, ModalSys.inj m k = true) ∨ (∃ m k, ModalSys.onto m k = true)
+  (∃ m k, ModalSys.inj m k = true) ∨ (∃ m k, ModalSys.onto m k = true) ∨
+    ∃ k, ModalSys.glue k = true ∨ ModalSys.pair k = true ∨ ModalSys.ext k = true
 
 theorem LawInst.hasLaw {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre post) :
     ModalSys.HasLaw := by
@@ -51,16 +52,25 @@ theorem LawInst.hasLaw {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre pos
   | @dia k hs => exact .inl ⟨.dia, k, hs⟩
   | @liftB k hs => exact .inl ⟨.box, k, hs⟩
   | @liftD k hs => exact .inl ⟨.dia, k, hs⟩
-  | @ontoBox k hs => exact .inr (⟨.box, k, hs⟩)
-  | @ontoDia k hs => exact .inr (⟨.dia, k, hs⟩)
-  | ontoBoxD _ hs => exact .inr ⟨.box, .ser, hs⟩
-  | ontoDiaD _ hs => exact .inr ⟨.dia, .ser, hs⟩
+  | @ontoBox k hs => exact .inr (.inl ⟨.box, k, hs⟩)
+  | @ontoDia k hs => exact .inr (.inl ⟨.dia, k, hs⟩)
+  | ontoBoxD _ hs => exact .inr (.inl ⟨.box, .ser, hs⟩)
+  | ontoDiaD _ hs => exact .inr (.inl ⟨.dia, .ser, hs⟩)
   | injBoxD _ hs => exact .inl ⟨.box, .ser, hs⟩
   | injDiaD _ hs => exact .inl ⟨.dia, .ser, hs⟩
-  | ontoLiftB hs => exact .inr (⟨.box, .comp, hs⟩)
-  | ontoLiftD hs => exact .inr (⟨.dia, .comp, hs⟩)
-  | ontoLiftBE hs => exact .inr (⟨.box, .eucl, hs⟩)
-  | ontoLiftDE hs => exact .inr (⟨.dia, .eucl, hs⟩)
+  | ontoLiftB hs => exact .inr (.inl ⟨.box, .comp, hs⟩)
+  | ontoLiftD hs => exact .inr (.inl ⟨.dia, .comp, hs⟩)
+  | ontoLiftBE hs => exact .inr (.inl ⟨.box, .eucl, hs⟩)
+  | ontoLiftDE hs => exact .inr (.inl ⟨.dia, .eucl, hs⟩)
+  | @glue k hs => exact .inr (.inr ⟨k, .inl hs⟩)
+  | glueD _ hs => exact .inr (.inr ⟨.ser, .inl hs⟩)
+  | @glueL k hs => exact .inr (.inr ⟨k, .inl hs⟩)
+  | @pair k hs => exact .inr (.inr ⟨k, .inr (.inl hs)⟩)
+  | pairD _ hs => exact .inr (.inr ⟨.ser, .inr (.inl hs)⟩)
+  | @pairL k hs => exact .inr (.inr ⟨k, .inr (.inl hs)⟩)
+  | @ext k hs => exact .inr (.inr ⟨k, .inr (.inr hs)⟩)
+  | extD _ hs => exact .inr (.inr ⟨.ser, .inr (.inr hs)⟩)
+  | @extL k hs => exact .inr (.inr ⟨k, .inr (.inr hs)⟩)
 
 /-- ⭐**The invariant of the dispatcher**: the hypotheses on the tree, the right ones at places
     reached from `f`, the left ones reached or trivial; and, with a strong law in force, every

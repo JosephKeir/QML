@@ -324,9 +324,34 @@ theorem Model.fo.obj_heq {S : FOStruct.{u} σ} {w w' : PUnit.{u + 1}} {T T' : Se
   cases h
   rfl
 
+theorem cast_prod_fst {α β γ δ : Type u} (e : (α × β) = (γ × δ)) (e₁ : α = γ) (e₂ : β = δ)
+    (a : α) (b : β) : (cast e (a, b)).1 = cast e₁ a := by
+  subst e₁ e₂
+  rfl
+
+theorem cast_prod_snd {α β γ δ : Type u} (e : (α × β) = (γ × δ)) (e₁ : α = γ) (e₂ : β = δ)
+    (a : α) (b : β) : (cast e (a, b)).2 = cast e₂ b := by
+  subst e₁ e₂
+  rfl
+
+/-- Pairing in the one-world model: the pair of the carriers' elements. -/
+theorem Model.fo_pairAt (S : FOStruct.{u} σ) (w v : (Model.fo S).frame.W)
+    (G H : SemTy (Model.fo S).frame.W) : (Model.fo S).PairAt w v G H :=
+  ⟨fun x y _ _ => ⟨((x, y) : FDom S.dom G × FDom S.dom H), fun _ _ _ => trivial,
+    fun u _ => ⟨trivial, (cast_prod_fst _ _
+      ((Frame.fo.dom_eq S u _).trans (FDom_inst S.dom H 0 u)).symm x y).symm⟩,
+    fun u _ => ⟨trivial, (cast_prod_snd _
+      ((Frame.fo.dom_eq S u _).trans (FDom_inst S.dom G 0 u)).symm _ x y).symm⟩⟩,
+    PUnit.unit, fun _ _ => trivial⟩
+
+/-- Extension in the one-world model: the possible object's element, as a necessary object. -/
+theorem Model.fo_extAt (S : FOStruct.{u} σ) (w v : (Model.fo S).frame.W)
+    (G : SemTy (Model.fo S).frame.W) : (Model.fo S).ExtAt w v G :=
+  fun x _ => ⟨(x : FDom S.dom G), fun _ _ _ => rfl⟩
+
 /-- ⭐**The one-world model satisfies every strong law's condition**: its carriers are full. -/
 theorem Model.fo_laws (S : FOStruct.{u} σ) : (Model.fo S).Laws := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro _ _ _ _ _ _ _ _ _ x
     exact ⟨cast ((Frame.fo.dom_eq S _ _).trans (FDom_inst _ _ 0 _)) x,
       fun _ => cast_cast_self _ _ x⟩
@@ -351,6 +376,25 @@ theorem Model.fo_laws (S : FOStruct.{u} σ) : (Model.fo S).Laws := by
     exact ⟨PUnit.unit, trivial, fun _ _ h => (cast_inj _).mp h⟩
   · intro _ _ _ _ _ _ _
     exact ⟨PUnit.unit, trivial, fun _ _ _ _ h => (cast_inj _).mp h⟩
+  · intro _ _ _ _ _ _ _ v _ x y _ _ h
+    exact ⟨x, fun u _ => by cases u; cases v; exact ⟨trivial, h.symm⟩, fun _ hu => ⟨hu, rfl⟩⟩
+  · intro _ _ _ _ _ _ _
+    exact ⟨PUnit.unit, trivial, fun x y _ _ h =>
+      ⟨x, fun u _ => by cases u; exact ⟨trivial, h.symm⟩, fun _ hu => ⟨hu, rfl⟩⟩⟩
+  · intro _ _ _ _ _ _ _ _ _ v _ x y _ _ h
+    exact ⟨x, fun u _ => by cases u; cases v; exact ⟨trivial, h.symm⟩, fun _ hu => ⟨hu, rfl⟩⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _
+    exact Model.fo_pairAt S _ _ _ _
+  · intro _ _ _ _ _ _ _ _ _
+    exact ⟨PUnit.unit, trivial, Model.fo_pairAt S _ _ _ _⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _ _ _
+    exact Model.fo_pairAt S _ _ _ _
+  · intro _ _ _ _ _ _ _ _ _
+    exact Model.fo_extAt S _ _ _
+  · intro _ _ _ _ _ _ _
+    exact ⟨PUnit.unit, trivial, Model.fo_extAt S _ _ _⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _
+    exact Model.fo_extAt S _ _ _
 
 /-! ## Every term has a value there -/
 

@@ -235,7 +235,8 @@ theorem Env.Fits.of_reread {η : Env M} {L : Tree} (h : (η.reread rel func).Fit
 
 theorem Model.Laws.reread (hO : M.Laws) : (M.reread rel func).Laws :=
   ⟨hO.box, hO.dia, hO.liftB, hO.liftD, hO.liftBE, hO.liftDE, hO.boxD, hO.diaD, hO.injBoxD,
-    hO.injDiaD⟩
+    hO.injDiaD, hO.glue, hO.glueD, hO.glueL, hO.pair, hO.pairD, hO.pairL, hO.ext, hO.extD,
+    hO.extL⟩
 
 end Reread
 

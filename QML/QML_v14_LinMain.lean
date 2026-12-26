@@ -20,12 +20,16 @@ variable [ModalSys] {σ : Signature}
 /-! ## The fragment's invariants -/
 
 /-- ⭐**No strong laws.** -/
-def NoLaws : Prop := ∀ (m : Map) (k : Kind), ModalSys.onto m k = false ∧ ModalSys.inj m k = false
+def NoLaws : Prop := ∀ (m : Map) (k : Kind), ModalSys.onto m k = false ∧ ModalSys.inj m k = false ∧
+  ModalSys.glue k = false ∧ ModalSys.pair k = false ∧ ModalSys.ext k = false
 
 theorem NoLaws.not_inst (hN : NoLaws) {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre post) :
     False := by
   have h1 : ∀ m k, ModalSys.onto m k = false := fun m k => (hN m k).1
-  have h2 : ∀ m k, ModalSys.inj m k = false := fun m k => (hN m k).2
+  have h2 : ∀ m k, ModalSys.inj m k = false := fun m k => (hN m k).2.1
+  have h3 : ∀ k, ModalSys.glue k = false := fun k => (hN .box k).2.2.1
+  have h4 : ∀ k, ModalSys.pair k = false := fun k => (hN .box k).2.2.2.1
+  have h5 : ∀ k, ModalSys.ext k = false := fun k => (hN .box k).2.2.2.2
   cases h <;> simp_all
 
 /-- Not a `goto`. -/

@@ -286,6 +286,54 @@ theorem WFF.not_occ_eqH (r : σ.RelSyms) : ∀ (T : Ty) {Γ : Ctx} (t s : Term �
     all_goals simp only [Ty.size, Ty.size_inst]
     all_goals omega
 
+/-- `⊑` has no relation symbol. -/
+theorem WFF.not_occ_leDia (r : σ.RelSyms) {Γ : Ctx} {A : Ty} (t s : Term σ Γ (.dia A)) :
+    ¬ (WFF.leDia t s).Occ r := by
+  unfold WFF.leDia
+  simp only [WFF.Occ, false_or]
+  exact WFF.not_occ_eqH r _ _ _
+
+/-- The gluing row has no relation symbol. -/
+theorem WFF.not_occ_glueDia (r : σ.RelSyms) {Γ : Ctx} {A : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.WfTy (.dia A)) : ¬ (WFF.glueDia (σ := σ) Γ ha hT hA).Occ r := by
+  unfold WFF.glueDia
+  simp only [WFF.Occ]
+  rintro (h | h | h)
+  · exact WFF.not_occ_eqH r _ _ _ h
+  · exact WFF.not_occ_leDia r _ _ h
+  · exact WFF.not_occ_leDia r _ _ h
+
+/-- Presence in a meet has no relation symbol. -/
+theorem WFF.not_occ_meetDia (r : σ.RelSyms) {Γ : Ctx} {A B C : Ty} (t : Term σ Γ (.dia A))
+    (s : Term σ Γ (.dia B)) (c : Term σ Γ (.dia C)) : ¬ (WFF.meetDia t s c).Occ r := by
+  unfold WFF.meetDia
+  simp only [WFF.Occ, or_self, not_false_eq_true]
+
+/-- The pairing row has no relation symbol. -/
+theorem WFF.not_occ_pairDia (r : σ.RelSyms) {Γ : Ctx} {A B : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hA : Γ.WfTy (.dia A)) (hB : Γ.WfTy (.dia B)) :
+    ¬ (WFF.pairDia (σ := σ) Γ ha hA hB).Occ r := by
+  unfold WFF.pairDia WFF.pairBin WFF.pairNull WFF.boxPres
+  simp only [WFF.Occ]
+  rintro ((h | h | h | h) | h)
+  · exact h
+  · exact WFF.not_occ_meetDia r _ _ _ h
+  · exact WFF.not_occ_leDia r _ _ h
+  · exact WFF.not_occ_leDia r _ _ h
+  · exact h
+
+/-- The extension row has no relation symbol. -/
+theorem WFF.not_occ_extDia (r : σ.RelSyms) {Γ : Ctx} {A : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hA : Γ.WfTy (.dia A)) :
+    ¬ (WFF.extDia (σ := σ) Γ ha hA).Occ r := by
+  unfold WFF.extDia WFF.extLe
+  simp only [WFF.Occ]
+  rintro (h | h | h)
+  · exact h
+  · exact h
+  · exact WFF.not_occ_eqH r _ _ _ h
+
 /-- ⭐**The strong laws are logical**: neither formula has a relation symbol. -/
 theorem LawInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre post)
     (r : σ.RelSyms) : ¬ pre.Occ r ∧ ¬ post.Occ r := by
@@ -348,5 +396,32 @@ theorem LawInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre po
     refine ⟨fun ho => ho, fun ho => ?_⟩
     simp only [WFF.ontoLiftDE, WFF.Occ, or_self, false_or] at ho
     exact WFF.not_occ_eqH r _ _ _ ho
+  | glue hs ha hT hA => exact ⟨fun ho => ho, WFF.not_occ_glueDia r _ _ _⟩
+  | glueD hD hs hT hA =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.Occ, or_false] at ho
+    exact WFF.not_occ_glueDia r _ _ _ ho
+  | glueL hs hl hT hA =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.Occ] at ho
+    exact WFF.not_occ_glueDia r _ _ _ ho
+  | pair hs ha hA hB => exact ⟨fun ho => ho, WFF.not_occ_pairDia r _ _ _⟩
+  | pairD hD hs hA hB =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.Occ, or_false] at ho
+    exact WFF.not_occ_pairDia r _ _ _ ho
+  | pairL hs hl hA hB =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.Occ] at ho
+    exact WFF.not_occ_pairDia r _ _ _ ho
+  | ext hs ha hA => exact ⟨fun ho => ho, WFF.not_occ_extDia r _ _⟩
+  | extD hD hs hA =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.Occ, or_false] at ho
+    exact WFF.not_occ_extDia r _ _ ho
+  | extL hs hl hA =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.Occ] at ho
+    exact WFF.not_occ_extDia r _ _ ho
 
 end V14

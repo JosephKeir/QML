@@ -193,6 +193,113 @@ theorem inj_dia {X y : M.frame.W} {G : SemTy M.frame.W} {G' : SemTy M'.frame.W}
     (Frame.Obj.mk_inj (I.fr.obj_injective ?_)))
   rw [I.cont, I.cont, h]
 
+/-- Extension, along the isomorphism. -/
+theorem diaLe {X : M.frame.W} {G : SemTy M.frame.W} {p c : M.frame.Pos X G}
+    (h : M.DiaLe p c) : M'.DiaLe (I.fr.pos X G p) (I.fr.pos X G c) := by
+  intro u' hu'
+  obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+  obtain ⟨hc, ec⟩ := h u ((I.ext p u).mpr hu')
+  refine ⟨(I.ext c u).mp hc, ?_⟩
+  have k₁ := I.cont c u hc
+  have k₂ := I.cont p u ((I.ext p u).mpr hu')
+  rw [ec] at k₁
+  exact Frame.Obj.mk_inj (k₁.symm.trans k₂)
+
+/-- Gluing, along the isomorphism. -/
+theorem glue {X y : M.frame.W} {G : SemTy M.frame.W} {G' : SemTy M'.frame.W}
+    (e : G.map I.fr.w = G') (H : M.GlueAt X y G) : M'.GlueAt (I.fr.w X) (I.fr.w y) G' := by
+  subst e
+  intro x' z' hz hx h
+  obtain ⟨x, rfl⟩ := (I.fr.pos X G).surjective x'
+  obtain ⟨z, rfl⟩ := (I.fr.pos X G).surjective z'
+  obtain ⟨c, h₁, h₂⟩ := H x z ((I.ext z y).mpr hz) ((I.ext x y).mpr hx)
+    (Frame.Obj.mk_inj (I.fr.obj_injective (by rw [I.cont, I.cont, h])))
+  exact ⟨I.fr.pos X G c, I.diaLe h₁, I.diaLe h₂⟩
+
+/-- A pair's equation gives its first component's. -/
+theorem _root_.V14.Frame.Obj.prod_fst {F : Frame.{u} σ} {v : F.W} {S T S' T' : SemTy F.W}
+    {a : F.Dom v S} {b : F.Dom v T} {q : F.Dom v (.prod S' T')}
+    (h : (⟨v, .prod S T, ((a, b) : F.Dom v S × F.Dom v T)⟩ : F.Obj) = ⟨v, .prod S' T', q⟩) :
+    (⟨v, S, a⟩ : F.Obj) = ⟨v, S', q.1⟩ := by
+  obtain ⟨-, h⟩ := Sigma.mk.inj_iff.mp h
+  obtain ⟨h₁, h₂⟩ := Sigma.mk.inj_iff.mp (eq_of_heq h)
+  injection h₁ with e₁ e₂
+  subst e₁ e₂
+  cases h₂
+  rfl
+
+/-- A pair's equation gives its second component's. -/
+theorem _root_.V14.Frame.Obj.prod_snd {F : Frame.{u} σ} {v : F.W} {S T S' T' : SemTy F.W}
+    {a : F.Dom v S} {b : F.Dom v T} {q : F.Dom v (.prod S' T')}
+    (h : (⟨v, .prod S T, ((a, b) : F.Dom v S × F.Dom v T)⟩ : F.Obj) = ⟨v, .prod S' T', q⟩) :
+    (⟨v, T, b⟩ : F.Obj) = ⟨v, T', q.2⟩ := by
+  obtain ⟨-, h⟩ := Sigma.mk.inj_iff.mp h
+  obtain ⟨h₁, h₂⟩ := Sigma.mk.inj_iff.mp (eq_of_heq h)
+  injection h₁ with e₁ e₂
+  subst e₁ e₂
+  cases h₂
+  rfl
+
+/-- Pairing, along the isomorphism. -/
+theorem pair {X y : M.frame.W} {G H : SemTy M.frame.W} {G' H' : SemTy M'.frame.W}
+    (eG : G.map I.fr.w = G') (eH : H.map I.fr.w = H') (P : M.PairAt X y G H) :
+    M'.PairAt (I.fr.w X) (I.fr.w y) G' H' := by
+  subst eG eH
+  obtain ⟨P, e, he⟩ := P
+  refine ⟨fun x' z' hz hx => ?_, I.fr.pos X .unit e, fun u' hu' => ?_⟩
+  · obtain ⟨x, rfl⟩ := (I.fr.pos X G).surjective x'
+    obtain ⟨z, rfl⟩ := (I.fr.pos X H).surjective z'
+    obtain ⟨c, h₁, h₂, h₃⟩ := P x z ((I.ext z y).mpr hz) ((I.ext x y).mpr hx)
+    refine ⟨I.fr.pos X (.prod G H) c, fun u' hxu hzu => ?_, fun u' hc' => ?_, fun u' hc' => ?_⟩
+    · obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+      exact (I.ext c u).mp (h₁ u ((I.ext x u).mpr hxu) ((I.ext z u).mpr hzu))
+    · obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+      have hc := (I.ext c u).mpr hc'
+      obtain ⟨hxu, ex⟩ := h₂ u hc
+      refine ⟨(I.ext x u).mp hxu, ?_⟩
+      have k₂ := Frame.Obj.prod_fst (I.cont c u hc)
+      have k₃ := I.cont x u hxu
+      rw [ex] at k₃
+      exact Frame.Obj.mk_inj (k₃.symm.trans k₂)
+    · obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+      have hc := (I.ext c u).mpr hc'
+      obtain ⟨hzu, ez⟩ := h₃ u hc
+      refine ⟨(I.ext z u).mp hzu, ?_⟩
+      have k₂ := Frame.Obj.prod_snd (I.cont c u hc)
+      have k₃ := I.cont z u hzu
+      rw [ez] at k₃
+      exact Frame.Obj.mk_inj (k₃.symm.trans k₂)
+  · obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+    exact (I.ext e u).mp (he u ((I.fr.rel _ _).mpr hu'))
+
+/-- An `@`-object's equation gives its body's. -/
+theorem _root_.V14.Frame.Obj.at_strip {F : Frame.{u} σ} {x v : F.W} {S S' : SemTy F.W}
+    {b : F.Dom v S} {c : F.Dom v S'}
+    (h : (⟨x, .at v S, b⟩ : F.Obj) = ⟨x, .at v S', c⟩) : (⟨v, S, b⟩ : F.Obj) = ⟨v, S', c⟩ := by
+  obtain ⟨-, h⟩ := Sigma.mk.inj_iff.mp h
+  obtain ⟨h₁, h₂⟩ := Sigma.mk.inj_iff.mp (eq_of_heq h)
+  injection h₁ with _ e
+  subst e
+  cases h₂
+  rfl
+
+/-- Extension, along the isomorphism. -/
+theorem extAt {X y : M.frame.W} {G : SemTy M.frame.W} {G' : SemTy M'.frame.W}
+    (e : G.map I.fr.w = G') (H : M.ExtAt X y G) : M'.ExtAt (I.fr.w X) (I.fr.w y) G' := by
+  subst e
+  intro x' hx'
+  obtain ⟨x, rfl⟩ := (I.fr.pos X G).surjective x'
+  obtain ⟨n, hn⟩ := H x ((I.ext x y).mpr hx')
+  refine ⟨I.fr.nec X (.atB 0 G) n, fun u' hu' hxu' => ?_⟩
+  obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+  have hu := (I.fr.rel _ _).mpr hu'
+  have hxu := (I.ext x u).mpr hxu'
+  have h₁ := I.ev n u hu
+  have h₂ := I.cont x u hxu
+  rw [hn u hu hxu] at h₁
+  have k := Frame.Obj.mk_inj ((Frame.Obj.at_strip h₁).symm.trans h₂)
+  exact k
+
 include I in
 /-- ⭐⭐**The strong laws are kept along an isomorphism.** -/
 theorem laws (hO : M.Laws) : M'.Laws where
@@ -242,6 +349,54 @@ theorem laws (hO : M.Laws) : M'.Laws where
     obtain ⟨v, hv, H⟩ := hO.injDiaD hD hs V A ws (I.fr.arrows ws harr) hwf
     exact ⟨I.fr.w v, (I.fr.rel _ _).mp hv,
       I.inj_dia (by rw [SemTy.map_ofTyK, RefMap.upd_comp]) H⟩
+  glue {k} hs V A ws' harr hwf {v'} hk := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨v, rfl⟩ := I.fr.w.surjective v'
+    exact I.glue (SemTy.map_ofTyK _ _ _ _) (hO.glue hs V A ws (I.fr.arrows ws harr) hwf
+      ((I.fr.relK k (ws (.free V.focus)) v).mpr hk))
+  glueD hD hs V A ws' harr hwf := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨v, hv, H⟩ := hO.glueD hD hs V A ws (I.fr.arrows ws harr) hwf
+    exact ⟨I.fr.w v, (I.fr.rel _ _).mp hv,
+      I.glue (by rw [SemTy.map_ofTyK, RefMap.upd_comp]) H⟩
+  glueL {k} hs V A ws' harr {q} hl hwf u' hu' := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+    exact I.glue (by rw [SemTy.map_ofTyK, RefMap.upd_comp])
+      (hO.glueL hs V A ws (I.fr.arrows ws harr) hl hwf u ((I.fr.rel _ _).mpr hu'))
+  pair {k} hs V A B ws' harr hA hB {v'} hk := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨v, rfl⟩ := I.fr.w.surjective v'
+    exact I.pair (SemTy.map_ofTyK _ _ _ _) (SemTy.map_ofTyK _ _ _ _)
+      (hO.pair hs V A B ws (I.fr.arrows ws harr) hA hB
+        ((I.fr.relK k (ws (.free V.focus)) v).mpr hk))
+  pairD hD hs V A B ws' harr hA hB := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨v, hv, H⟩ := hO.pairD hD hs V A B ws (I.fr.arrows ws harr) hA hB
+    exact ⟨I.fr.w v, (I.fr.rel _ _).mp hv,
+      I.pair (by rw [SemTy.map_ofTyK, RefMap.upd_comp])
+        (by rw [SemTy.map_ofTyK, RefMap.upd_comp]) H⟩
+  pairL {k} hs V A B ws' harr {q} hl hA hB u' hu' := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+    exact I.pair (by rw [SemTy.map_ofTyK, RefMap.upd_comp])
+      (by rw [SemTy.map_ofTyK, RefMap.upd_comp])
+      (hO.pairL hs V A B ws (I.fr.arrows ws harr) hl hA hB u ((I.fr.rel _ _).mpr hu'))
+  ext {k} hs V A ws' harr hA {v'} hk := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨v, rfl⟩ := I.fr.w.surjective v'
+    exact I.extAt (SemTy.map_ofTyK _ _ _ _) (hO.ext hs V A ws (I.fr.arrows ws harr) hA
+      ((I.fr.relK k (ws (.free V.focus)) v).mpr hk))
+  extD hD hs V A ws' harr hA := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨v, hv, H⟩ := hO.extD hD hs V A ws (I.fr.arrows ws harr) hA
+    exact ⟨I.fr.w v, (I.fr.rel _ _).mp hv,
+      I.extAt (by rw [SemTy.map_ofTyK, RefMap.upd_comp]) H⟩
+  extL {k} hs V A ws' harr {q} hl hA u' hu' := by
+    obtain ⟨ws, rfl⟩ := I.fr.comp_surj ws'
+    obtain ⟨u, rfl⟩ := I.fr.w.surjective u'
+    exact I.extAt (by rw [SemTy.map_ofTyK, RefMap.upd_comp])
+      (hO.extL hs V A ws (I.fr.arrows ws harr) hl hA u ((I.fr.rel _ _).mpr hu'))
 
 /-! ## Closure -/
 

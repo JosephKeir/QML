@@ -94,6 +94,19 @@ def Model.one (σ : Signature) : Model.{0} σ where
   ev_liftK _ _ _ := rfl
   cont_liftK _ _ _ _ := rfl
 
+/-- Pairing in the one-point model: every possible object is the one object, present
+    everywhere. -/
+theorem Model.one_pairAt (w v : (Model.one σ).frame.W) (G H : SemTy (Model.one σ).frame.W) :
+    (Model.one σ).PairAt w v G H :=
+  ⟨fun _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ _ => trivial,
+    fun _ _ => ⟨trivial, Frame.one.eq _ _⟩, fun _ _ => ⟨trivial, Frame.one.eq _ _⟩⟩,
+    (PUnit.unit : PUnit.{1}), fun _ _ => trivial⟩
+
+/-- Extension in the one-point model: the one necessary object. -/
+theorem Model.one_extAt (w v : (Model.one σ).frame.W) (G : SemTy (Model.one σ).frame.W) :
+    (Model.one σ).ExtAt w v G :=
+  fun _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ _ => Frame.one.eq _ _⟩
+
 /-- The one-world model satisfies every strong law's condition: each type has one object. -/
 theorem Model.one_laws : (Model.one σ).Laws :=
   ⟨fun _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ => Frame.one.eq _ _⟩,
@@ -109,7 +122,19 @@ theorem Model.one_laws : (Model.one σ).Laws :=
     fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun _ =>
       ⟨(PUnit.unit : PUnit.{1}), trivial, Frame.one.eq _ _⟩⟩,
     fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun _ _ _ => rfl⟩,
-    fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun _ _ _ _ _ => rfl⟩⟩
+    fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun _ _ _ _ _ => rfl⟩,
+    fun _ _ _ _ _ _ _ _ x _ _ _ _ => ⟨x, fun _ _ => ⟨trivial, Frame.one.eq _ _⟩,
+      fun _ hu => ⟨hu, rfl⟩⟩,
+    fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun x _ _ _ _ =>
+      ⟨x, fun _ _ => ⟨trivial, Frame.one.eq _ _⟩, fun _ hu => ⟨hu, rfl⟩⟩⟩,
+    fun _ _ _ _ _ _ _ _ _ _ x _ _ _ _ => ⟨x, fun _ _ => ⟨trivial, Frame.one.eq _ _⟩,
+      fun _ hu => ⟨hu, rfl⟩⟩,
+    fun _ _ _ _ _ _ _ _ _ _ => Model.one_pairAt _ _ _ _,
+    fun _ _ V _ _ ws _ _ _ => ⟨ws (.free V.focus), trivial, Model.one_pairAt _ _ _ _⟩,
+    fun _ _ _ _ _ _ _ _ _ _ _ _ => Model.one_pairAt _ _ _ _,
+    fun _ _ _ _ _ _ _ _ => Model.one_extAt _ _ _,
+    fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, Model.one_extAt _ _ _⟩,
+    fun _ _ _ _ _ _ _ _ _ _ => Model.one_extAt _ _ _⟩
 
 /-! ## Every term has a value there -/
 

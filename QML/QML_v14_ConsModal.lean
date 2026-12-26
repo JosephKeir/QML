@@ -185,10 +185,22 @@ theorem PForm.holds_kripke_toK (K : KModel.{u} σ) :
   | .or φ ψ, w => or_congr (holds_kripke_toK K φ w) (holds_kripke_toK K ψ w)
   | .box φ, _ => forall_congr' fun v => imp_congr Iff.rfl (holds_kripke_toK K φ v)
 
+/-- Pairing in the Kripke model: every possible object is the one object, present at every
+    successor. -/
+theorem Model.kripke_pairAt (K : KModel.{u} σ) (w v : (Model.kripke K).frame.W)
+    (G H : SemTy (Model.kripke K).frame.W) : (Model.kripke K).PairAt w v G H :=
+  ⟨fun _ _ _ _ => ⟨PUnit.unit, fun _ hu _ => hu, fun _ hu => ⟨hu, Frame.kripke.eq _ _⟩,
+    fun _ hu => ⟨hu, Frame.kripke.eq _ _⟩⟩, PUnit.unit, fun _ hu => hu⟩
+
+/-- Extension in the Kripke model: the one necessary object. -/
+theorem Model.kripke_extAt (K : KModel.{u} σ) (w v : (Model.kripke K).frame.W)
+    (G : SemTy (Model.kripke K).frame.W) : (Model.kripke K).ExtAt w v G :=
+  fun _ _ => ⟨PUnit.unit, fun _ _ _ => Frame.kripke.eq _ _⟩
+
 /-- ⭐**The Kripke model satisfies every strong law's condition**: each type has one object, and
     possible objects are present at every successor. -/
 theorem Model.kripke_laws (K : KModel.{u} σ) : (Model.kripke K).Laws := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro _ _ _ _ _ _ _ _ _ _
     exact ⟨PUnit.unit, fun _ => Frame.kripke.eq _ _⟩
   · intro _ _ _ _ _ _ _ _ hk _
@@ -215,6 +227,28 @@ theorem Model.kripke_laws (K : KModel.{u} σ) : (Model.kripke K).Laws := by
   · intro hD _ V _ ws _ _
     obtain ⟨v, hv⟩ := K.serial hD (ws (.free V.focus))
     exact ⟨v, hv, fun _ _ _ _ _ => rfl⟩
+  · intro _ _ _ _ _ _ _ _ _ x _ _ _ _
+    exact ⟨x, fun _ hu => ⟨hu, Frame.kripke.eq _ _⟩, fun _ hu => ⟨hu, rfl⟩⟩
+  · intro hD _ V _ ws _ _
+    obtain ⟨v, hv⟩ := K.serial hD (ws (.free V.focus))
+    exact ⟨v, hv, fun x _ _ _ _ =>
+      ⟨x, fun _ hu => ⟨hu, Frame.kripke.eq _ _⟩, fun _ hu => ⟨hu, rfl⟩⟩⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _ x _ _ _ _
+    exact ⟨x, fun _ hu => ⟨hu, Frame.kripke.eq _ _⟩, fun _ hu => ⟨hu, rfl⟩⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _
+    exact Model.kripke_pairAt K _ _ _ _
+  · intro hD _ V _ _ ws _ _ _
+    obtain ⟨v, hv⟩ := K.serial hD (ws (.free V.focus))
+    exact ⟨v, hv, Model.kripke_pairAt K _ _ _ _⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _ _ _
+    exact Model.kripke_pairAt K _ _ _ _
+  · intro _ _ _ _ _ _ _ _ _
+    exact Model.kripke_extAt K _ _ _
+  · intro hD _ V _ ws _ _
+    obtain ⟨v, hv⟩ := K.serial hD (ws (.free V.focus))
+    exact ⟨v, hv, Model.kripke_extAt K _ _ _⟩
+  · intro _ _ _ _ _ _ _ _ _ _ _
+    exact Model.kripke_extAt K _ _ _
 
 /-! ## Every term has a value there -/
 

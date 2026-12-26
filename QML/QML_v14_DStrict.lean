@@ -263,6 +263,24 @@ noncomputable def model : Model.{0} σ where
         simp only [hp, hq, Option.get_some] at this
         rw [hq, this]
 
+/-- Pairing in the model: the pair of the contents, present at the one successor; and the unit,
+    present there. -/
+theorem pairAt (w v : Unit) (G H : SemTy Unit) : (model σ).PairAt w v G H := by
+  refine ⟨fun x y hy hx => ⟨⟨some (.pr (x.1.get hx) (y.1.get hy)), fun z hz => ?_⟩,
+    fun _ _ _ => rfl, fun _ _ => ⟨hx, rfl⟩, fun _ _ => ⟨hy, rfl⟩⟩,
+    ⟨some .u, fun z hz => ?_⟩, fun _ _ => rfl⟩
+  · obtain rfl := Option.some.inj hz
+    exact ⟨⟨rfl, (x.2 _ (Option.some_get _).symm).1, (y.2 _ (Option.some_get _).symm).1⟩,
+      (x.2 _ (Option.some_get _).symm).2, (y.2 _ (Option.some_get _).symm).2⟩
+  · obtain rfl := Option.some.inj hz
+    exact ⟨rfl, trivial⟩
+
+/-- Extension in the model: a possible object's content, as a necessary object's value (both
+    cut down at their bound world). -/
+theorem extAt (w v : Unit) (G : SemTy Unit) : (model σ).ExtAt w v G :=
+  fun x hx => ⟨⟨x.1.get hx, (x.2 _ (Option.some_get _).symm).1,
+    (x.2 _ (Option.some_get _).symm).2⟩, fun _ _ _ => rfl⟩
+
 /-- ⭐**The model meets the strong laws' conditions** when no onto flag is on: the injective rows
     of D hold at the one successor. -/
 theorem laws (hon : ∀ m k, ModalSys.onto m k = false) : (model σ).Laws where
@@ -282,6 +300,20 @@ theorem laws (hon : ∀ m k, ModalSys.onto m k = false) : (model σ).Laws where
     have := dec_inj h
     simp only [ea, eb, Option.get_some] at this
     rw [ea, eb, this]⟩
+  glue := by
+    intro _ _ _ _ _ _ _ v _ x y _ hx h
+    exact ⟨x, fun u _ => by cases u; cases v; exact ⟨hx, h.symm⟩, fun _ hu => ⟨hu, rfl⟩⟩
+  glueD _ _ _ _ _ _ _ := ⟨(), trivial, fun x y _ hx h =>
+    ⟨x, fun u _ => by cases u; exact ⟨hx, h.symm⟩, fun _ hu => ⟨hu, rfl⟩⟩⟩
+  glueL := by
+    intro _ _ _ _ _ _ _ _ _ v _ x y _ hx h
+    exact ⟨x, fun u _ => by cases u; cases v; exact ⟨hx, h.symm⟩, fun _ hu => ⟨hu, rfl⟩⟩
+  pair _ _ _ _ _ _ _ _ _ _ := pairAt _ _ _ _
+  pairD _ _ _ _ _ _ _ _ _ := ⟨(), trivial, pairAt _ _ _ _⟩
+  pairL _ _ _ _ _ _ _ _ _ _ _ _ := pairAt _ _ _ _
+  ext _ _ _ _ _ _ _ _ := extAt _ _ _
+  extD _ _ _ _ _ _ _ := ⟨(), trivial, extAt _ _ _⟩
+  extL _ _ _ _ _ _ _ _ _ _ := extAt _ _ _
 
 /-! ## Restriction on the syntax -/
 

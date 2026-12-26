@@ -311,7 +311,8 @@ and neither is a world name.
 ## 10. Injectivity of the same maps (option of 2026-12-10, built in V14)
 
 *(2026-12-10, recorded as an option; built 2026-12-15 as the `inj` table, `docs/v14-plan.md` §7.2j.
-Literature cited from memory: to verify.  How the flags depend on one another: §11.)*
+Literature cited from memory: to verify.  How the flags depend on one another: §11.  Uniform injectivity collapses
+at `◇𝟙`, at products and at relational types; the alternative, laws up to restriction: §15.)*
 
 The strong laws had been surjectivity of the maps of plan §2.4 (strong surjective X).  Injectivity of the same
 maps (strong injective X) is the other natural refinement.
@@ -624,3 +625,39 @@ places all accessible to one another in K?  A model may well have more arrows th
   as an interesting avenue, not taken: `E⁺_{p,q}⊤` is the edge formula, so the logic would talk
   directly about accessibility (irreflexivity, cycles), a significantly stronger logic that
   changes even the propositional case (close to `↓`-hybrid logic, cf. §9).
+
+## 15. Strong laws up to restriction (2026-12-25, paper; `docs/v14-plan.md` §7.2u)
+
+*(Found while starting HOML's C5.  Open design question; the user leans to option B.)*
+
+* **The problem.**  Injectivity of the content map, applied at every type, says more than
+  identity of individuals.  At `◇𝟙` it makes extents disjoint, and since a term built on a
+  possible object keeps its extent, possible objects present together are coextensive.  With
+  pairs it says the same of any two individuals that can be paired: a pair lives where both its
+  components are, so its projections are *restrictions* of them, and strict injectivity leaves
+  no room for restrictions.  At the type of propositions (HOML) it gives back `◇p → □p` and,
+  with T, `p → □p`.  Strong S5 with naming and injectivity then has world-bound individuals.
+* **The fibre picture.**  For a successor `v` and an object `x` there, take the possible objects
+  present at `v` with content `x`.  Naming: there is one.  Strict injectivity: at most one.
+  Once possible objects are ordered by restriction the right analogue of "at most one" is
+  *directed*: any two have a common extension.  That is **gluing**, `◇(◇⁰_a ◇⁰_b (a° ≡ b°)) →
+  ∃c. □_a ◇⁰_c (a° ≡ c°) ∧ □_b ◇⁰_c (b° ≡ c°)`.  It implies *coherence* (possible objects with
+  one content in common agree wherever both are present), which is the necessity of identity
+  in its varying-domain form; for necessary objects, present everywhere, coherence is the
+  existing injectivity.
+* **Its surjective partner, pairing**: compresent possible objects make a possible pair, present
+  wherever both are.  It is surjectivity of the map read off `◇(p ∧ q) → ◇p ∧ ◇q` onto its
+  natural image, the compresent pairs, up to restriction.
+* **A third map, restriction** of a necessary object to an extent (strength,
+  `□A ∧ ◇B → ◇(A ∧ B)`, at `B = ⊤`).  Its injectivity follows from injectivity for necessary
+  objects; its surjectivity, *extension* (every possible object is a necessary one restricted),
+  would be a new law, propositionally `◇p → □p`.
+* **Three options.**  (A) Strict injectivity at the non-product types only: possible pairs are
+  couples, whose components share their extent.  (B) Gluing, pairing and naming: classical
+  individuals return as possible objects modulo restriction, and counts modulo them are the
+  necessitist's.  (C) The classical picture, where the extent belongs to the individual and a
+  pair's projections are the individuals themselves; it gives up "no new extents" and is
+  rejected.  Laws at relational types get flags of their own in any case.
+* **Framing.**  The propositional laws leave open whether their maps are injective, surjective
+  or both (§10); at types the choice also has an ordered version, "up to restriction", which is
+  what the classical principles about identity become once pairs are possible objects.

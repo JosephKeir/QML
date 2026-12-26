@@ -267,22 +267,6 @@ theorem Term.nu_ext {V : Ctx} {B : Ty} {t s : Term σ V (.nu B)}
     (h : HEq t.nuBody s.nuBody) : t = s :=
   eq_of_heq ((Term.nu_eta t).trans ((Term.nutm_heq rfl h).trans (Term.nu_eta s).symm))
 
-/-- A term of `◇A` is `diatm` of what it holds and its content. -/
-theorem Term.dia_eta {V : Ctx} {A : Ty} (t : Term σ V (.dia A))
-    (hA : V.child.tree.WfTy V.c (A.inst 0 V.c)) :
-    HEq t (Term.diatm t.diaHeld t.diaHeld_ty hA t.diaBodyTm) := by
-  cases t with
-  | diatm x hx hA₀ u =>
-      simp only [Term.diaBodyTm]
-      exact Term.diatm_heq rfl (Ty.inst_abst 0 V.c _).symm _ _ _ _ (Term.cast_heq _ _).symm
-
-theorem Term.dia_ext {V : Ctx} {A : Ty} {t s : Term σ V (.dia A)}
-    (eh : t.diaHeld = s.diaHeld) (hb : HEq t.diaBodyTm s.diaBodyTm) : t = s :=
-  have hA : V.child.tree.WfTy V.c (A.inst 0 V.c) :=
-    (Term.wfTy t).dia_inv V.bd (V.good.freshB (Nat.le_refl _))
-  eq_of_heq ((Term.dia_eta t hA).trans ((Term.diatm_heq eh rfl _ _ _ _ hb).trans
-    (Term.dia_eta s hA).symm))
-
 theorem upd_id_self (c : Pos) : upd (fun q => q) c c = fun q => q := funext fun q => by
   unfold upd
   split <;> simp_all

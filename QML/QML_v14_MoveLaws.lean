@@ -301,4 +301,46 @@ theorem Ctx.contC_move_upd {V : Ctx} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia 
   rw [Addr.move_congr (ρ' := ρ) (ν' := ν) (fun q hq => hold q hq)
     (fun r hr => ⟨hold _ hr.has, rfl⟩) (V.good.ref hx.2).1]
 
+/-! ## Reading possible objects; possible pairs' projections -/
+
+theorem Term.diaHeld_heq {V : Ctx} {A A' : Ty} (e : A = A') {t : Term σ V (.dia A)}
+    {t' : Term σ V (.dia A')} (h : HEq t t') : t.diaHeld = t'.diaHeld := by
+  subst e
+  cases h
+  rfl
+
+theorem Term.diaBodyTm_heq {V : Ctx} {A A' : Ty} (e : A = A') {t : Term σ V (.dia A)}
+    {t' : Term σ V (.dia A')} (h : HEq t t') : HEq t.diaBodyTm t'.diaBodyTm := by
+  subst e
+  cases h
+  rfl
+
+theorem Term.diaFst_held {V : Ctx} {A B : Ty} (t : Term σ V (.dia (.prod A B))) :
+    (Term.diaFst t).diaHeld = t.diaHeld := by
+  dsimp only [Term.diaFst]
+  exact Term.diaHeld_heq (Ty.abst_inst (V.not_has_bd V.focus) 0 A
+    (show (Ty.prod A B).Supp _ _ 1 from Term.suppTy t).1).symm (Term.cast_heq _ _)
+
+theorem Term.diaSnd_held {V : Ctx} {A B : Ty} (t : Term σ V (.dia (.prod A B))) :
+    (Term.diaSnd t).diaHeld = t.diaHeld := by
+  dsimp only [Term.diaSnd]
+  exact Term.diaHeld_heq (Ty.abst_inst (V.not_has_bd V.focus) 0 B
+    (show (Ty.prod A B).Supp _ _ 1 from Term.suppTy t).2).symm (Term.cast_heq _ _)
+
+theorem Term.diaFst_body {V : Ctx} {A B : Ty} (t : Term σ V (.dia (.prod A B))) :
+    HEq (Term.diaFst t).diaBodyTm (Term.fst t.diaBodyTm) := by
+  dsimp only [Term.diaFst]
+  refine (Term.diaBodyTm_heq (Ty.abst_inst (V.not_has_bd V.focus) 0 A
+    (show (Ty.prod A B).Supp _ _ 1 from Term.suppTy t).1).symm (Term.cast_heq _ _)).trans ?_
+  simp only [Term.diaBodyTm]
+  exact Term.cast_heq _ _
+
+theorem Term.diaSnd_body {V : Ctx} {A B : Ty} (t : Term σ V (.dia (.prod A B))) :
+    HEq (Term.diaSnd t).diaBodyTm (Term.snd t.diaBodyTm) := by
+  dsimp only [Term.diaSnd]
+  refine (Term.diaBodyTm_heq (Ty.abst_inst (V.not_has_bd V.focus) 0 B
+    (show (Ty.prod A B).Supp _ _ 1 from Term.suppTy t).2).symm (Term.cast_heq _ _)).trans ?_
+  simp only [Term.diaBodyTm]
+  exact Term.cast_heq _ _
+
 end V14

@@ -237,18 +237,6 @@ theorem Term.nuBody_heq {V : Ctx} {B B' : Ty} (e : B = B') {t : Term σ V (.nu B
   cases h
   rfl
 
-theorem Term.diaHeld_heq {V : Ctx} {A A' : Ty} (e : A = A') {t : Term σ V (.dia A)}
-    {t' : Term σ V (.dia A')} (h : HEq t t') : t.diaHeld = t'.diaHeld := by
-  subst e
-  cases h
-  rfl
-
-theorem Term.diaBodyTm_heq {V : Ctx} {A A' : Ty} (e : A = A') {t : Term σ V (.dia A)}
-    {t' : Term σ V (.dia A')} (h : HEq t t') : HEq t.diaBodyTm t'.diaBodyTm := by
-  subst e
-  cases h
-  rfl
-
 theorem Term.nuBody_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (M : V.MovesT ρ V' ν)
     {B : Ty} (t : Term σ V (.nu B)) :
     HEq (Term.move M t).nuBody (Term.move M.child t.nuBody) := by
@@ -282,6 +270,105 @@ theorem Term.diaBodyTm_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx}
       refine (Term.cast_heq _ _).trans (HEq.trans ?_
         (Term.move_heq hm (Ty.inst_abst 0 V.c _) (Term.cast_heq _ _)).symm)
       exact Term.move_target_heq _ _ (Ctx.diaBody_congr (Term.diaHeld_heq eA k).symm _ _) _
+
+/-- A term of `◇A` is `diatm` of what it holds and its content. -/
+theorem Term.dia_eta {V : Ctx} {A : Ty} (t : Term σ V (.dia A))
+    (hA : V.child.tree.WfTy V.c (A.inst 0 V.c)) :
+    HEq t (Term.diatm t.diaHeld t.diaHeld_ty hA t.diaBodyTm) := by
+  cases t with
+  | diatm x hx hA₀ u =>
+      simp only [Term.diaBodyTm]
+      exact Term.diatm_heq rfl (Ty.inst_abst 0 V.c _).symm _ _ _ _ (Term.cast_heq _ _).symm
+
+theorem Term.dia_ext {V : Ctx} {A : Ty} {t s : Term σ V (.dia A)}
+    (eh : t.diaHeld = s.diaHeld) (hb : HEq t.diaBodyTm s.diaBodyTm) : t = s :=
+  have hA : V.child.tree.WfTy V.c (A.inst 0 V.c) :=
+    (Term.wfTy t).dia_inv V.bd (V.good.freshB (Nat.le_refl _))
+  eq_of_heq ((Term.dia_eta t hA).trans ((Term.diatm_heq eh rfl _ _ _ _ hb).trans
+    (Term.dia_eta s hA).symm))
+
+/-! ## Possible pairs' projections moved -/
+
+theorem Term.move_heq_view {ρ : Pos → Pos} {ν : Root → Name} {V₁ V₂ W : Ctx} (e : V₁ = V₂)
+    {T₁ T₂ : Ty} (eT : T₁ = T₂) {t₁ : Term σ V₁ T₁} {t₂ : Term σ V₂ T₂} (h : HEq t₁ t₂)
+    (M₁ : V₁.MovesT ρ W ν) (M₂ : V₂.MovesT ρ W ν) : HEq (Term.move M₁ t₁) (Term.move M₂ t₂) := by
+  subst e eT
+  cases h
+  rfl
+
+theorem Term.move_fst {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (M : V.MovesT ρ V' ν)
+    {A B : Ty} (p : Term σ V (.prod A B)) :
+    Term.move M (Term.fst p) = Term.fst (Term.move M p) := by
+  cases p
+  rfl
+
+theorem Term.move_snd {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (M : V.MovesT ρ V' ν)
+    {A B : Ty} (p : Term σ V (.prod A B)) :
+    Term.move M (Term.snd p) = Term.snd (Term.move M p) := by
+  cases p
+  rfl
+
+theorem Term.fst_heq {V V' : Ctx} (e : V = V') {A A' B B' : Ty} (eA : A = A') (eB : B = B')
+    {p : Term σ V (.prod A B)} {p' : Term σ V' (.prod A' B')} (h : HEq p p') :
+    HEq (Term.fst p) (Term.fst p') := by
+  subst e eA eB
+  cases h
+  rfl
+
+theorem Term.snd_heq {V V' : Ctx} (e : V = V') {A A' B B' : Ty} (eA : A = A') (eB : B = B')
+    {p : Term σ V (.prod A B)} {p' : Term σ V' (.prod A' B')} (h : HEq p p') :
+    HEq (Term.snd p) (Term.snd p') := by
+  subst e eA eB
+  cases h
+  rfl
+
+/-- A possible object's body moved, its held object's image given by an equation. -/
+theorem Term.diaBody_moves {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx}
+    (M : V.MovesT ρ V' ν) {x x' : Addr} (hx : ∃ X, V.Ty x (.dia X))
+    (hx' : ∃ X, V'.Ty x' (.dia X)) (e : x.move ρ ν = x') :
+    (V.diaBody x hx).MovesT (upd ρ V.c V'.c) (V'.diaBody x' hx') ν :=
+  (M.child.at' V.c V.child_has_c (upd_self _ _ _) V'.child_has_c).openW' _ _
+    (by subst e; exact hx.elim fun _ hX => M.contC_move hX) _
+
+/-- ⭐**A possible pair's first projection moved** is the moved pair's. -/
+theorem Term.diaFst_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (M : V.MovesT ρ V' ν)
+    {A B : Ty} (t : Term σ V (.dia (.prod A B))) :
+    Term.move M (Term.diaFst t) = Term.diaFst (Term.move M t) := by
+  have eW : (Term.move M (Term.diaFst t)).diaHeld = (Term.move M t).diaHeld := by
+    rw [Term.diaHeld_move, Term.diaFst_held, Term.diaHeld_move]
+  have e₁ : t.diaHeld.move ρ ν = (Term.move M t).diaHeld := (Term.diaHeld_move M t).symm
+  have e₂ : t.diaHeld.move ρ ν = (Term.move M (Term.diaFst t)).diaHeld := by
+    rw [Term.diaHeld_move, Term.diaFst_held]
+  have hS := show (Ty.prod A B).Supp _ _ 1 from Term.suppTy t
+  refine Term.dia_ext (eW.trans (Term.diaFst_held _).symm) ?_
+  refine (Term.diaBodyTm_move M _ (Term.diaBody_moves M _ _ (Term.diaHeld_move M _).symm)).trans ?_
+  refine (Term.move_heq_view (Ctx.diaBody_congr (Term.diaFst_held t) _ _) rfl
+    (Term.diaFst_body t) _ (Term.diaBody_moves M t.diaHeld_ty _ e₂)).trans ?_
+  rw [Term.move_fst]
+  refine HEq.trans ?_ (Term.diaFst_body (Term.move M t)).symm
+  exact Term.fst_heq (Ctx.diaBody_congr eW _ _) (Ty.inst_move_c hS.1) (Ty.inst_move_c hS.2)
+    ((Term.move_target_heq _ _ (Ctx.diaBody_congr eW _ _) _).trans
+      (Term.diaBodyTm_move M t (Term.diaBody_moves M t.diaHeld_ty _ e₁)).symm)
+
+/-- ⭐**A possible pair's second projection moved** is the moved pair's. -/
+theorem Term.diaSnd_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : Ctx} (M : V.MovesT ρ V' ν)
+    {A B : Ty} (t : Term σ V (.dia (.prod A B))) :
+    Term.move M (Term.diaSnd t) = Term.diaSnd (Term.move M t) := by
+  have eW : (Term.move M (Term.diaSnd t)).diaHeld = (Term.move M t).diaHeld := by
+    rw [Term.diaHeld_move, Term.diaSnd_held, Term.diaHeld_move]
+  have e₁ : t.diaHeld.move ρ ν = (Term.move M t).diaHeld := (Term.diaHeld_move M t).symm
+  have e₂ : t.diaHeld.move ρ ν = (Term.move M (Term.diaSnd t)).diaHeld := by
+    rw [Term.diaHeld_move, Term.diaSnd_held]
+  have hS := show (Ty.prod A B).Supp _ _ 1 from Term.suppTy t
+  refine Term.dia_ext (eW.trans (Term.diaSnd_held _).symm) ?_
+  refine (Term.diaBodyTm_move M _ (Term.diaBody_moves M _ _ (Term.diaHeld_move M _).symm)).trans ?_
+  refine (Term.move_heq_view (Ctx.diaBody_congr (Term.diaSnd_held t) _ _) rfl
+    (Term.diaSnd_body t) _ (Term.diaBody_moves M t.diaHeld_ty _ e₂)).trans ?_
+  rw [Term.move_snd]
+  refine HEq.trans ?_ (Term.diaSnd_body (Term.move M t)).symm
+  exact Term.snd_heq (Ctx.diaBody_congr eW _ _) (Ty.inst_move_c hS.1) (Ty.inst_move_c hS.2)
+    ((Term.move_target_heq _ _ (Ctx.diaBody_congr eW _ _) _).trans
+      (Term.diaBodyTm_move M t (Term.diaBody_moves M t.diaHeld_ty _ e₁)).symm)
 
 /-! ## `≡` moved -/
 
@@ -414,13 +501,6 @@ theorem WFF.eqH_move : ∀ (T : Ty) {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root
 theorem Term.nuBody_cast_nutm {V : Ctx} {B' X : Ty} (e : B'.abst 0 V.c = X)
     (b : Term σ V.child B') : HEq ((congrArg Ty.nu e) ▸ Term.nutm b : Term σ V (.nu X)).nuBody b :=
   (Term.nuBody_heq e.symm (Term.cast_heq _ _)).trans (Term.cast_heq _ _)
-
-theorem Term.move_heq_view {ρ : Pos → Pos} {ν : Root → Name} {V₁ V₂ W : Ctx} (e : V₁ = V₂)
-    {T₁ T₂ : Ty} (eT : T₁ = T₂) {t₁ : Term σ V₁ T₁} {t₂ : Term σ V₂ T₂} (h : HEq t₁ t₂)
-    (M₁ : V₁.MovesT ρ W ν) (M₂ : V₂.MovesT ρ W ν) : HEq (Term.move M₁ t₁) (Term.move M₂ t₂) := by
-  subst e eT
-  cases h
-  rfl
 
 theorem Term.diaBodyTm_cast_diatm {V : Ctx} {B' X : Ty} (e : B'.abst 0 V.c = X) (y : Addr)
     (hy : ∃ X, V.Ty y (.dia X)) (hA : V.child.tree.WfTy V.c B') (b : Term σ (V.diaBody y hy) B') :

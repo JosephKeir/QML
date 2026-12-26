@@ -137,6 +137,14 @@ theorem Env.semB_push_newAt (η : Env M) (Γ : Ctx) (v : M.frame.W) (B : Ty) :
     ((η.push (Γ.newAt Γ.focus) v).wsem (η.push (Γ.newAt Γ.focus) v).ρ₀) 1 _
   rw [Env.wsem_push η (List.cons_ne_nil _ _) v]
 
+/-- A new branch at any place, pushed: a body means what it means with the branch sent to `v`. -/
+theorem Env.semB_push_newAt' (η : Env M) (Γ : Ctx) (m : Pos) (v : M.frame.W) (B : Ty) :
+    SemTy.ofTyK (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt m) v) 1 B =
+      (η.push (Γ.newAt m) v).semB (η.push (Γ.newAt m) v).ρ₀ B := by
+  change _ = SemTy.ofTyK
+    ((η.push (Γ.newAt m) v).wsem (η.push (Γ.newAt m) v).ρ₀) 1 _
+  rw [Env.wsem_push η (List.cons_ne_nil _ _) v]
+
 /-- ⭐**The `liftB` law holds wherever agreement at every successor of `t` makes necessary objects
     the same**: by the lift's own injectivity (`ev_liftK`, in `sat_law`), or by K's with D
     (`QML_v14_FlagMap`). -/
@@ -282,6 +290,52 @@ theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fi
     exact (Model.sat_ontoLiftBE hM hη hl hT hU).mpr fun x => hO.liftBE_env hs hη hl hT hU x
   | @ontoLiftDE hs s hl A hT hU =>
     exact (Model.sat_ontoLiftDE hM hη hl hT hU).mpr fun x => hO.liftDE_env hs hη hl hT hU x
+  | @glue k hs t ha A hT hA =>
+    exact (Model.sat_glueDia hM hη ha.arrow hT hA).mpr
+      (hO.glue hs Γ A (η.wsem η.ρ₀) hη.arrowW hA (hη.arrowK ha))
+  | @glueD hD hs A hT hA =>
+    obtain ⟨v, hv, hP⟩ := hO.glueD hD hs Γ A (η.wsem η.ρ₀) hη.arrowW hA
+    have hf := hη.push Γ.good Γ.here hv
+    refine Model.sat_serD ⟨v, hv, (Model.sat_glueDia hM hf _ hT hA).mpr ?_⟩
+    exact Model.glue_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
+      (η.semB_push_newAt Γ v A) hP
+  | @glueL k hs q hl A hT hA =>
+    intro u hu
+    have hf := hη.push Γ.good hl.has hu
+    refine (Model.sat_glueDia hM hf _ hT hA).mpr ?_
+    exact Model.glue_transfer (if_neg (Γ.ne_newAt Γ.here q)).symm (if_pos rfl).symm
+      (η.semB_push_newAt' Γ q u A) (hO.glueL hs Γ A (η.wsem η.ρ₀) hη.arrowW hl hA u hu)
+  | @pair k hs t ha A B hA hB =>
+    exact (Model.sat_pairDia hM hη ha.arrow hA hB).mpr
+      (hO.pair hs Γ A B (η.wsem η.ρ₀) hη.arrowW hA hB (hη.arrowK ha))
+  | @pairD hD hs A B hA hB =>
+    obtain ⟨v, hv, hP⟩ := hO.pairD hD hs Γ A B (η.wsem η.ρ₀) hη.arrowW hA hB
+    have hf := hη.push Γ.good Γ.here hv
+    refine Model.sat_serD ⟨v, hv, (Model.sat_pairDia hM hf _ hA hB).mpr ?_⟩
+    exact Model.pair_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
+      (η.semB_push_newAt Γ v A) (η.semB_push_newAt Γ v B) hP
+  | @pairL k hs q hl A B hA hB =>
+    intro u hu
+    have hf := hη.push Γ.good hl.has hu
+    refine (Model.sat_pairDia hM hf _ hA hB).mpr ?_
+    exact Model.pair_transfer (if_neg (Γ.ne_newAt Γ.here q)).symm (if_pos rfl).symm
+      (η.semB_push_newAt' Γ q u A) (η.semB_push_newAt' Γ q u B)
+      (hO.pairL hs Γ A B (η.wsem η.ρ₀) hη.arrowW hl hA hB u hu)
+  | @ext k hs t ha A hA =>
+    exact (Model.sat_extDia hM hη ha.arrow hA).mpr
+      (hO.ext hs Γ A (η.wsem η.ρ₀) hη.arrowW hA (hη.arrowK ha))
+  | @extD hD hs A hA =>
+    obtain ⟨v, hv, hP⟩ := hO.extD hD hs Γ A (η.wsem η.ρ₀) hη.arrowW hA
+    have hf := hη.push Γ.good Γ.here hv
+    refine Model.sat_serD ⟨v, hv, (Model.sat_extDia hM hf _ hA).mpr ?_⟩
+    exact Model.ext_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
+      (η.semB_push_newAt Γ v A) hP
+  | @extL k hs q hl A hA =>
+    intro u hu
+    have hf := hη.push Γ.good hl.has hu
+    refine (Model.sat_extDia hM hf _ hA).mpr ?_
+    exact Model.ext_transfer (if_neg (Γ.ne_newAt Γ.here q)).symm (if_pos rfl).symm
+      (η.semB_push_newAt' Γ q u A) (hO.extL hs Γ A (η.wsem η.ρ₀) hη.arrowW hl hA u hu)
 
 /-! ## Soundness -/
 

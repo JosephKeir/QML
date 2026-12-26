@@ -134,9 +134,6 @@ theorem HypsIn.cons {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ) {x : Hyp σ
 
 /-! ## The lift onto laws' formulas -/
 
-/-- `□A` as the lift rows read it: `ν.@▢0 A`, each value held where it is formed. -/
-abbrev Ty.boxT (A : Ty) : Ty := .nu (.at (.bnd 0) A)
-
 /-- A lift pair from the focus, in the two binders' context. -/
 theorem Ctx.liftK_bind₂ (Γ : Ctx) {k : Kind} {T U : V14.Ty} {t : Pos}
     (hl : Γ.tree.LiftK k Γ.focus t) (hT : Γ.WfTy T) (hU : Γ.WfTy U) :
@@ -375,6 +372,49 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
   | ontoLiftDE (hs : ModalSys.onto .dia .eucl = true) {s : Pos}
       (hl : Γ.tree.LiftK .eucl s Γ.focus) {A : Ty} (hT : Γ.WfTy (.dia A))
       (hU : Γ.WfTy (.at (.free s) (.dia A))) : LawInst Γ .top (WFF.ontoLiftDE Γ hl hT hU)
+  /-- `glue` (plan §7.2u), an axiom: at a value pair, possible objects both present at `t` with
+      one content there have a common extension. -/
+  | glue {k : Kind} (hs : ModalSys.glue k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
+      {A : Ty} (hT : Γ.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.WfTy (.dia A)) :
+      LawInst Γ .top (WFF.glueDia Γ ha.arrow hT hA)
+  /-- `glue ser`: D's gluing row, K's at some successor, under `¬ν¬`. -/
+  | glueD (hD : ModalSys.D = true) (hs : ModalSys.glue .ser = true) {A : Ty}
+      (hT : (Γ.nu Γ.focus Γ.here).WfTy
+        (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+      (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) :
+      LawInst Γ .top (WFF.serD Γ (WFF.glueDia _ (Γ.arrow_nu Γ.focus Γ.here) hT hA))
+  /-- `glue comp`, `glue eucl`: at a lift pair `(Γ.focus, q)`, K's gluing row at every
+      successor of `q` (one of the focus's), under `ν_q`. -/
+  | glueL {k : Kind} (hs : ModalSys.glue k = true) {q : Pos} (hl : Γ.tree.LiftK k Γ.focus q)
+      {A : Ty} (hT : (Γ.nu q hl.has).WfTy (.at (.free (Γ.newAt q)) (A.inst 0 (Γ.newAt q))))
+      (hA : (Γ.nu q hl.has).WfTy (.dia A)) :
+      LawInst Γ .top (.nu q hl.has (WFF.glueDia _ (Γ.liftArrow hl) hT hA))
+  /-- ⭐`pair k`: at a value pair of `k`, binary and nullary pairing (plan §7.2u). -/
+  | pair {k : Kind} (hs : ModalSys.pair k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
+      {A B : Ty} (hA : Γ.WfTy (.dia A)) (hB : Γ.WfTy (.dia B)) :
+      LawInst Γ .top (WFF.pairDia Γ ha.arrow hA hB)
+  /-- `pair ser`: D's pairing row, K's at some successor, under `¬ν¬`. -/
+  | pairD (hD : ModalSys.D = true) (hs : ModalSys.pair .ser = true) {A B : Ty}
+      (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) (hB : (Γ.nu Γ.focus Γ.here).WfTy (.dia B)) :
+      LawInst Γ .top (WFF.serD Γ (WFF.pairDia _ (Γ.arrow_nu Γ.focus Γ.here) hA hB))
+  /-- `pair comp`, `pair eucl`: at a lift pair `(Γ.focus, q)`, K's pairing row at every
+      successor of `q`, under `ν_q`. -/
+  | pairL {k : Kind} (hs : ModalSys.pair k = true) {q : Pos} (hl : Γ.tree.LiftK k Γ.focus q)
+      {A B : Ty} (hA : (Γ.nu q hl.has).WfTy (.dia A)) (hB : (Γ.nu q hl.has).WfTy (.dia B)) :
+      LawInst Γ .top (.nu q hl.has (WFF.pairDia _ (Γ.liftArrow hl) hA hB))
+  /-- ⭐`ext k`: at a value pair of `k`, extension (plan §7.2u). -/
+  | ext {k : Kind} (hs : ModalSys.ext k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
+      {A : Ty} (hA : Γ.WfTy (.dia A)) :
+      LawInst Γ .top (WFF.extDia Γ ha.arrow hA)
+  /-- `ext ser`: D's extension row, K's at some successor, under `¬ν¬`. -/
+  | extD (hD : ModalSys.D = true) (hs : ModalSys.ext .ser = true) {A : Ty}
+      (hA : (Γ.nu Γ.focus Γ.here).WfTy (.dia A)) :
+      LawInst Γ .top (WFF.serD Γ (WFF.extDia _ (Γ.arrow_nu Γ.focus Γ.here) hA))
+  /-- `ext comp`, `ext eucl`: at a lift pair `(Γ.focus, q)`, K's extension row at every
+      successor of `q`, under `ν_q`. -/
+  | extL {k : Kind} (hs : ModalSys.ext k = true) {q : Pos} (hl : Γ.tree.LiftK k Γ.focus q)
+      {A : Ty} (hA : (Γ.nu q hl.has).WfTy (.dia A)) :
+      LawInst Γ .top (.nu q hl.has (WFF.extDia _ (Γ.liftArrow hl) hA))
 
 /-- D's box row, congruent in `ν`'s world and the new branch. -/
 theorem WFF.nu_ontoBox_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t = t') {B : Ty}
@@ -424,6 +464,65 @@ theorem WFF.nu_injDia_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t =
     WFF.nu m hm (WFF.injDia (σ := σ) _ ha hT hA).neg =
       WFF.nu m' hm' (WFF.injDia _ ha' hT' hA').neg := by
   subst em et
+  rfl
+
+/-- D's gluing row, congruent in `ν`'s world and the new branch. -/
+theorem WFF.nu_glueDia_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t = t') {A : Ty}
+    {hm : Γ.tree.Has m} {hm' : Γ.tree.Has m'}
+    {ha : (Γ.nu m hm).tree.Arrow (Γ.nu m hm).focus t}
+    {ha' : (Γ.nu m' hm').tree.Arrow (Γ.nu m' hm').focus t'}
+    {hT : (Γ.nu m hm).WfTy (.at (.free t) (A.inst 0 t))}
+    {hT' : (Γ.nu m' hm').WfTy (.at (.free t') (A.inst 0 t'))}
+    {hA : (Γ.nu m hm).WfTy (.dia A)} {hA' : (Γ.nu m' hm').WfTy (.dia A)} :
+    WFF.nu m hm (WFF.glueDia (σ := σ) _ ha hT hA).neg =
+      WFF.nu m' hm' (WFF.glueDia _ ha' hT' hA').neg := by
+  subst em et
+  rfl
+
+/-- The gluing row, congruent in its second world. -/
+theorem WFF.glueDia_congr {Γ : Ctx} {t t' : Pos} (et : t = t') {A : Ty}
+    {ha : Γ.tree.Arrow Γ.focus t} {ha' : Γ.tree.Arrow Γ.focus t'}
+    {hT : Γ.WfTy (.at (.free t) (A.inst 0 t))} {hT' : Γ.WfTy (.at (.free t') (A.inst 0 t'))}
+    {hA hA' : Γ.WfTy (.dia A)} :
+    WFF.glueDia (σ := σ) Γ ha hT hA = WFF.glueDia Γ ha' hT' hA' := by
+  subst et
+  rfl
+
+/-- D's pairing row, congruent in `ν`'s world and the new branch. -/
+theorem WFF.nu_pairDia_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t = t') {A B : Ty}
+    {hm : Γ.tree.Has m} {hm' : Γ.tree.Has m'}
+    {ha : (Γ.nu m hm).tree.Arrow (Γ.nu m hm).focus t}
+    {ha' : (Γ.nu m' hm').tree.Arrow (Γ.nu m' hm').focus t'}
+    {hA : (Γ.nu m hm).WfTy (.dia A)} {hA' : (Γ.nu m' hm').WfTy (.dia A)}
+    {hB : (Γ.nu m hm).WfTy (.dia B)} {hB' : (Γ.nu m' hm').WfTy (.dia B)} :
+    WFF.nu m hm (WFF.pairDia (σ := σ) _ ha hA hB).neg =
+      WFF.nu m' hm' (WFF.pairDia _ ha' hA' hB').neg := by
+  subst em et
+  rfl
+
+/-- The pairing law, congruent in its world. -/
+theorem WFF.pairDia_congr {Γ : Ctx} {t t' : Pos} (et : t = t') {A B : Ty}
+    {ha : Γ.tree.Arrow Γ.focus t} {ha' : Γ.tree.Arrow Γ.focus t'}
+    {hA hA' : Γ.WfTy (.dia A)} {hB hB' : Γ.WfTy (.dia B)} :
+    WFF.pairDia (σ := σ) Γ ha hA hB = WFF.pairDia Γ ha' hA' hB' := by
+  subst et
+  rfl
+
+/-- D's extension row, congruent in `ν`'s world and the new branch. -/
+theorem WFF.nu_extDia_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t = t') {A : Ty}
+    {hm : Γ.tree.Has m} {hm' : Γ.tree.Has m'}
+    {ha : (Γ.nu m hm).tree.Arrow (Γ.nu m hm).focus t}
+    {ha' : (Γ.nu m' hm').tree.Arrow (Γ.nu m' hm').focus t'}
+    {hA : (Γ.nu m hm).WfTy (.dia A)} {hA' : (Γ.nu m' hm').WfTy (.dia A)} :
+    WFF.nu m hm (WFF.extDia (σ := σ) _ ha hA).neg = WFF.nu m' hm' (WFF.extDia _ ha' hA').neg := by
+  subst em et
+  rfl
+
+/-- The extension law, congruent in its world. -/
+theorem WFF.extDia_congr {Γ : Ctx} {t t' : Pos} (et : t = t') {A : Ty}
+    {ha : Γ.tree.Arrow Γ.focus t} {ha' : Γ.tree.Arrow Γ.focus t'} {hA hA' : Γ.WfTy (.dia A)} :
+    WFF.extDia (σ := σ) Γ ha hA = WFF.extDia Γ ha' hA' := by
+  subst et
   rfl
 
 /-! ## Boards and hypotheses at places -/
