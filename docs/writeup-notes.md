@@ -370,6 +370,10 @@ T gives D.
 
 **1. The weak axioms.**
 * T gives D.  B and 4 give 5; B and 5 give 4; T and 5 give B and 4.
+* D and B with 4 or 5 give T (paper, 2026-12-26).  D gives `s` a successor `t`, and B the arrow back,
+  `t → s`.  With 4, `s → t → s` gives `s → s`.  With 5, the arrow `t → s` taken twice gives `s → s`.
+  So KDB4, KDB5 and S5 have the same theorems at the weak level.  The strong laws still follow
+  their axiom (next point), so T's rows (`loop`) need T switched on, which costs nothing.
 * *Strong laws follow their axiom, not the frame.*  With T and 5 on and 4 off, the frame is transitive, but
   strong surjective and strong injective 4 are not available: they strengthen axiom 4, so one switches 4 on, which costs nothing at the weak
   level.  This is a choice (plan §7.2m).  Lifts need a flag in any case: "every successor of `t` is one of
