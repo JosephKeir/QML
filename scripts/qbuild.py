@@ -23,7 +23,7 @@ TOP = ["ProofLib", "BCompactness", "Compactness", "StrongD", "LeibnizProof", "Ar
 TOP13 = ["13/Completeness", "13/SeqSound", "13/SeqCut", "13/SeqSubst", "13/Lower", "13/SeqCraig", "13/SubstEta", "13/CraigGen", "13/TreeItp", "13/TreeCraig", "13/TreeNorm", "13/TreeConv"]
 # The current development (docs/v14-plan.md): the modules no other v14 module imports.
 TOP14 = ["14/Completeness", "14/CraigMain", "14/SeqSound", "14/Subformula", "14/Barcan",
-         "14/USubst", "14/StrongD", "14/FlagMap", "14/BarcanSem",
+         "14/USubst", "14/StrongD", "14/FlagMap", "14/FlagMapRestr", "14/BarcanSem",
          "14/ConsSys", "14/ConsFO", "14/ConsFlat", "14/GenConst", "14/DStrict", "14/WebExamples",
          "14/FlatExamples",
          "14/LinExist", "14/Iso", "14/IsoLaws", "14/NormalSub"]

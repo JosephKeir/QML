@@ -447,6 +447,19 @@ presence needs an arrow.
 * `inj dia k` versus the built-in extensionality of possible objects (`pos_inj`): the row is strictly
   stronger, comparing at one world instead of all.
 
+**7. Gluing, pairing and extension (§15; checked in Lean, `QML_v14_FlagMapRestr`, 2026-12-26).**
+* Strong injective X for possible objects gives gluing at X's pairs (the two objects are one, a
+  common extension of both); K's injectivity gives the lift gluing rows.  Gluing gives coherence
+  (one content in common at a world of the pair, the same content wherever both are present).
+* As for the other tables, each new table's D row follows from its K, T or B row (with D, T, or
+  B and D), and its 4 and 5 rows are K's row under `ν` at the lift pair's new branch.
+* Pairing with naming at `A` and at `B` gives naming at `A × B`; extension with naming gives
+  comprehension at `□A`, and with strong injective X for necessary objects each possible object
+  extends exactly one necessary object.
+* **The collapse** (checked in models): pairing with strong injective X for possible objects makes
+  compresent possible objects coextensive, since a pair's first projection has the pair's extent and
+  the first object's content.  That is why option B puts gluing where injectivity was.
+
 ## 12. The Barcan forms (V14, 2026-12-15)
 
 *(Paper, 2026-12-15; checked in Lean 2026-12-17, see the end of this section.  Literature from memory,

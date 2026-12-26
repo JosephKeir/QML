@@ -2422,9 +2422,21 @@ arguments convincing and wants no Lean check of them.  Write-up §15.
     `NoLaws`.  *Extension's form*: `p ⊑ n` states `n`'s value at `□`'s new branch directly
     (`extVal`, the branch's `app` then `at`), not through a new restriction term; its binder
     pair is `Ctx.extCtx` (`◇A` then `Ty.boxT A`, `Ctx.wfTy_boxT`).  `DStrict`'s model satisfies
-    extension without its `hon` hypothesis.  *Not built*: the flag-map lemmas of the bullets
-    above (`inj .dia k ⇒ glue k`, coherence, naming at products, the collapse, extension with
-    naming ⇒ `onto .box`); left for the flag-map pass.
+    extension without its `hon` hypothesis.  Committed 0d6ac1f.
+  * **Flag map built (2026-12-26, `QML_v14_FlagMapRestr`, uncommitted).**  Strong injective X
+    for possible objects gives gluing: value rows at X's pairs (`Proof.glueDia_of_inj`), D's
+    row at a supplied kind (`glueD_of_inj`), the lift rows from K's (`glueL_of_inj`).  Gluing
+    gives coherence (`Model.GlueAt.coherent`, in models).  D's rows of the three tables from a
+    supplied kind (`Proof.glueD_of`, `pairD_of`, `extD_of`); the lift rows are K's under `ν_q`
+    syntactically (`LawInst.glueL_edge`, `pairL_edge`, `extL_edge`).  Pairing with naming at `A`
+    and `B` gives naming at `A × B` (`Proof.ontoDia_prod`, an implication between the
+    instances); extension with naming gives comprehension at `□A` (`Proof.ontoBox_of_ext`);
+    with strong injective X for necessary objects the extension is unique (`Model.ext_unique`).
+    **The collapse** in models (`Model.coext_of_pair_inj`): at a pair of strong injective X for
+    possible objects, compresent possible objects with a possible pair are coextensive (through
+    `Model.diaFst_exists`, a full model's projections).  Left: the collapse and coherence as
+    derivable formulas (each a new formula and its meaning), and extension's constant-domains
+    consequence (the bullet above).
 
 ## 8. Work list (agreed with the user, 2026-12-15)
 
@@ -2878,4 +2890,4 @@ In order.
 12. **Strong laws up to restriction, option B** (user, 2026-12-25; §7.2u, write-up §15):
     gluing and pairing as axiom rows beside the inj rows, the relational types' flags apart
     (HOML), then the canonical model.  Blocks HOML's C5.  *Built with extension, every kind
-    (2026-12-26, §7.2u); flag-map lemmas left.*
+    (2026-12-26, §7.2u), committed 0d6ac1f; flag map `QML_v14_FlagMapRestr`.*
