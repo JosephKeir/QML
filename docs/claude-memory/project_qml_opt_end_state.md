@@ -1,25 +1,37 @@
 ---
 name: project-qml-opt-end-state
-description: "QML target end state for the box view of possible objects (Opt): shapes deleted, interpolation in every system, Opt a semi-independent flag required only where needed"
+description: "QML end state (decided 2026-11-17): uniform formula formers in every system (□, ◇_x, ◇⁰, ⇑, quantifiers, ≡); each axiom adds only the address steps/witness kinds for its arrows; the Opt flag dissolves"
 metadata:
   node_type: memory
   type: project
   originSessionId: 82584446-806a-4407-a2ac-aca5e14b84dd
-  modified: 2026-11-09T12:07:43.515Z
+  modified: 2026-11-27T20:42:27.197Z
 ---
 
-The user's target (2026-11-10) for the `wip/in-atom` line: **delete shapes** and have **Craig
-interpolation in every case** (every system of the cube), if it can be done.  `Opt` (the box view
-of possible objects, `◇⁰`/`In`) becomes a **semi-independent modal flag**: a requirement field
-forces it on where a system needs it (as `CubeSys.strongB : BStrong → B` does), and elsewhere it is
-an independent choice ("you can have this machinery if you want").
+**Decided (user, 2026-11-17), replacing the 2026-11-10 "Opt a semi-independent flag" target:**
+the formula formers are the same in every system — `□`, `◇_x`, `◇⁰` (arrow witness view), `⇑`,
+the quantifiers, and `≡` (derived from `◇⁰`). Each axiom contributes the address steps and witness
+kinds for the arrows its frame law provides, plus its rules: T `.here`/`.at` and the identity kind
+`◇⁰ᵀ`; 4 `.keep`; B `.back h` and back witnesses (`⇑`'s back entries); 5 side steps. Relations
+(`Here`, `Back`, links, `Ind`) and shapes go. Recorded in docs §12.54.
 
-**Why:** `In` exists to repair interpolation (KT lacks Craig with `Here` at `◇`-content) and to
-carry the identification principle, which is what lets shapes and `Ind` go.  K, D and 4 never
-needed it: their completeness, GK, cut elimination and Craig hold with `Opt` off.
+**Why:** `◇⁰` is K-valid and gives equality of possible objects (≡ at ◇-types), a gap in every
+system, not T's; the identity *kind* is what is T's. `⇑` reads the world a view was entered from,
+present in every frame; only its back entries need B, and without B it is eliminable (one
+elimination theorem covers every B-free system). Step sets already vary by system (§12.39: level
+steps = generators of the arrows), so that is the motivated place for variation.
 
-**How to apply:** decide which flag combinations require `Opt` by that target: T and strong B
-certainly (no semantics once shapes go); weak B and 5 according to whether their interpolation
-needs it.  Keep the Opt-off results for K, D, 4 as final.  Order: M1 (K with `Opt` on), M2 (KT),
-M3 (GK with `In`), then 4, B, 5 and the requirement fields.  See [[project-qml-current-position]],
-[[feedback-qml-principled-over-minimal]], [[project-qml-scope-cube]].
+**How to apply:**
+* The `Opt` flag disappears in the end state; Opt-off results stand as results about the
+  `◇⁰`-free fragment (same frames).
+* Every system's finished state includes `◇⁰`: K4/KD4 completeness with `◇⁰` is required, not
+  optional.
+* `⇑` arrives with B's infrastructure; B-free systems get it via the elimination theorem.
+* `[sib]` is `⇑□` (not a former); `⇓` not needed.
+* Interpolation is still the goal everywhere; shapes deleted.
+* (User, 2026-11-29) Two end states: the historical FIRST end state (whole cube sound+complete
+  with relations/predicates, `Opt` off) stays as it is; the TARGET end state has no "`Opt` free"
+  cases. So scopes like `ModalSys.NoBO` ("B off, Opt free") are staging only (docs/v12-cleanup.md).
+
+See [[project_qml_current_position]], [[feedback_qml_operators_over_relations]],
+[[feedback_qml_principled_over_minimal]].

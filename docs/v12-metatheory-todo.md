@@ -767,6 +767,11 @@ forms).  What carries over, system by system:
 
 ## 9. V13 metatheory list *(user, 2026-12-06)*
 
+**Final status (2026-12-28, the project finished).**  Done for V14: items 1-7 and 9-12 except
+two optional pieces, left open: generalisation on constants with T or B and their strong
+surjective rows (item 3; paper analysis only, `docs/v14-plan.md` §8 item 4), and the root
+theorems package (item 8; low priority, partly covered by the conservativity results).
+
 Open for the V13 tree core (the v12m results of items 2-3 were for v12m's calculus; they do not carry over
 automatically).  Order: after the Craig milestones (stacked-core spec §5.20), unless the user says otherwise.
 
@@ -799,6 +804,10 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    frames and as derivable rules), including the status of the **Barcan formula** in both versions, for
    necessary objects (`□`-BF) and for possible objects (`◇`-BF); see the memory note on B's domains (weak B
    frame only; strong B gives `□`-BF; `BStrongW` gives `◇`-BF) and the cube-versus-Barcan decision.
+   *V14: done (2026-12-19 to 12-26): `QML_v14_FlagMap` and, for gluing, pairing and extension,
+   `QML_v14_FlagMapRestr` (the derivable rules), `QML_v14_BarcanSem` and `QML_v14_Barcan` (the
+   Barcan forms, semantically and syntactically); the map on paper in `docs/writeup-notes.md`
+   §11, the Barcan forms §12.*
 7. ~~**Craig, the tree interpolant on larger trees**~~ *Closed (user, 2026-12-22): not needed; V14's Craig
    (`QML_v14_CraigMain`) is the form kept.*
 8. **Root theorems package** *(user, 2026-12-07; not a priority: after the system's final shape and its main

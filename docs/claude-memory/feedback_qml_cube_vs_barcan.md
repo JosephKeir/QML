@@ -23,3 +23,5 @@ philosophical choice.
 into an axiom's flag. Keep them as separate, optional principles. Inward transport should be
 designed as existence-plus-relation, and outward transport as terms or view items (see
 [[project-qml-current-position]]).
+
+Update 2026-12-05: the user accepts naming at every type (`◇∃z:A Φ ⊢ ∃x:◇A(◇_x⊤ ∧ □_xΦ(x.dia))`, the possibilist Barcan formula with separation) as a separate flag that gives Craig. Still outside the cube; it gives no classical or `□`-Barcan (no constant domains).

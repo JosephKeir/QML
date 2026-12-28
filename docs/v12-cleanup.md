@@ -5,8 +5,16 @@ all the cleanup jobs").  The clean-up phase comes after the main work (roadmap, 
 phase").  Add new items here as they arise, with a pointer to where they were found; strike them
 through (~~…~~) with the commit when done.  Section numbers are `docs/v12-modal-extensions.md`'s.
 
-**Which entries are live (2026-12-20).**  The logic's current development is V14 (`QML_v14_*`); entries
-marked V14, and §6's web and export items, are the live ones.  The other entries concern the frozen
+**Final status (user, 2026-12-28: the project is finished).**  Every entry not struck through
+concerns the frozen developments (v12m, V13, the K-only V12, the legacy files): **closed, not to
+be done**, kept as a record in case those files are revisited.  Two V14 entries stay open by
+decision, neither a fault: `≡` and `Term.eta` with fuel (§6; waits on Lean unfolding
+well-founded definitions) and `Der.Raw`/`Normal.Raw` onto boards (§6; the user's decision:
+record, port later if at all).  The legacy files (§5) are still in the repository, outside every
+top module.  Old branches are archived as tags `archive/<branch>` (2026-12-28).
+
+*Earlier (2026-12-20):* the logic's current development is V14 (`QML_v14_*`); entries marked V14,
+and §6's web and export items, are the live ones.  The other entries concern the frozen
 developments (v12m, V13): kept as a record, and done only if those files are revisited.
 
 Deferred **work** is not here: KT4/KDT4 in `GKN` (`keepOpt`, §12.61), strong 4 in `GKN` (revisit
